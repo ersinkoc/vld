@@ -225,7 +225,6 @@ export function createEmitter<TEvents extends EventMap = EventMap>(): Emitter<TE
  * Mixin to add event emitter capabilities to a class
  */
 export function withEmitter<TEvents extends EventMap>() {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return function <TBase extends new (...args: any[]) => object>(Base: TBase) {
     return class extends Base {
       /** @internal */

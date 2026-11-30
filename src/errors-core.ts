@@ -281,6 +281,36 @@ function stringifyIssuesForMessage(issues: VldIssue[]): string {
   }
 }
 
+const LAZY_MESSAGES = new WeakMap<object, string>();
+
+function getLazyMessage(this: VldError): string {
+  let message = LAZY_MESSAGES.get(this);
+  if (message === undefined) {
+    message = stringifyIssuesForMessage(this.issues);
+    LAZY_MESSAGES.set(this, message);
+  }
+  return message;
+}
+
+function setLazyMessage(this: VldError, value: string): void {
+  // Plain assignment semantics: the message becomes an ordinary own property.
+  Object.defineProperty(this, 'message', { value, writable: true, enumerable: false, configurable: true });
+}
+
+/**
+ * Zod parity: ZodError.message is the pretty-printed issue list, computed on
+ * first read (as Zod 4 does) rather than at construction. Nested failures
+ * build one error per level on the way out; serializing every intermediate
+ * error eagerly made rejecting a value nested N levels deep cost O(N^3) -
+ * about 2 s for a 200-level JSON value - for messages nobody read.
+ */
+const LAZY_MESSAGE_DESCRIPTOR: PropertyDescriptor = {
+  get: getLazyMessage,
+  set: setLazyMessage,
+  enumerable: false,
+  configurable: true,
+};
+
 export class VldError extends Error {
   public readonly issues: VldIssue[];
   /** Alias of `issues` (own, non-enumerable; defined in the constructor). */
@@ -290,13 +320,11 @@ export class VldError extends Error {
   constructor(issues: VldIssue[], customMessage?: string) {
     // Zod parity: ZodError.message is the pretty-printed issue list
     // (JSON.stringify(issues, null, 2), BigInt values serialized as
-    // strings); an explicit custom message overrides.
-    const message =
-      customMessage !== undefined
-        ? customMessage
-        : stringifyIssuesForMessage(issues);
-
-    super(message);
+    // strings), serialized lazily; an explicit custom message overrides.
+    super(customMessage);
+    if (customMessage === undefined) {
+      Object.defineProperty(this, 'message', LAZY_MESSAGE_DESCRIPTOR);
+    }
     this.name = 'ZodError';
     this.issues = issues;
     // Node's util.inspect treats an Error with an array `errors` like an

@@ -31,7 +31,6 @@ export type ParseResult<T> =
 export type SafeParseSuccess<T> = { readonly success: true; readonly data: T; readonly error?: undefined };
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export type SafeParseError<_T = unknown> = { readonly success: false; readonly error: VldError; readonly data?: undefined };
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export type SafeParseReturnType<_Input, Output> = SafeParseSuccess<Output> | SafeParseError<_Input>;
 
 export function ensureVldError(error: unknown): VldError {
@@ -40,6 +39,127 @@ export function ensureVldError(error: unknown): VldError {
   }
   const message = error instanceof Error ? error.message : String(error);
   return new VldError([{ code: 'custom', path: [], message }]);
+}
+
+/**
+ * Reporting a failed child without validating it twice.
+ *
+ * Collection validators parse elements on the fast path and, on the first
+ * failure, re-collect issues through each element's safeParse(). The element
+ * that failed was therefore validated twice - once by parse(), once by
+ * safeParse() - and with nested collections (recursive schemas, JSON-like
+ * trees) that doubled the work at every level: an invalid leaf 25-30 levels
+ * deep took seconds to minutes to reject (exponential time). failureOf()
+ * derives the safeParse() result from the error parse() already threw
+ * whenever that is exact:
+ *
+ * - schemas whose safeParse() is `try { parse() } catch` map the thrown error
+ *   the same way their safeParse() does (registerParseFailureMapper);
+ * - other schemas record the failure they threw (settleFailure), optionally
+ *   with a deferred completion of the same work;
+ * - pass-through wrappers (lazy, optional, nullable, nullish, default,
+ *   exactOptional, readonly, brand, meta) are looked through when they
+ *   delegate the value unchanged.
+ *
+ * Anything else is validated again through safeParse(), as before.
+ */
+interface SettledFailure {
+  readonly schema: object;
+  readonly value: unknown;
+  readonly resolve: (() => ParseResult<unknown>) | undefined;
+}
+
+// One error can settle several nested schemas (a pipe and its first stage).
+const SETTLED_FAILURES = new WeakMap<object, SettledFailure[]>();
+const PARSE_FAILURE_MAPPERS = new WeakMap<object, (thrown: unknown) => VldError>();
+const TRANSPARENT_SCHEMAS = new WeakMap<object, () => unknown>();
+
+/**
+ * @internal Declare that `ctor.prototype.safeParse(value)` is exactly
+ * `{ success: false, error: map(e) }` for any `e` its parse(value) throws.
+ */
+export function registerParseFailureMapper(ctor: { prototype: object }, map: (thrown: unknown) => VldError): void {
+  PARSE_FAILURE_MAPPERS.set(ctor.prototype, map);
+}
+
+/** @internal Mark a wrapper whose parse()/safeParse() delegate to `inner()` unchanged. */
+export function markTransparentSchema(schema: object, inner: () => unknown): void {
+  TRANSPARENT_SCHEMAS.set(schema, inner);
+}
+
+/**
+ * @internal Record that `error`, thrown by `schema.parse(value)`, is what
+ * `schema.safeParse(value)` reports (or what `resolve()` completes to).
+ * Only VldErrors are recorded; anything else is returned untouched.
+ */
+export function settleFailure<E>(
+  error: E,
+  schema: object,
+  value: unknown,
+  resolve?: () => ParseResult<unknown>
+): E {
+  if (error instanceof VldError) {
+    const entry = { schema, value, resolve };
+    const entries = SETTLED_FAILURES.get(error);
+    if (entries === undefined) SETTLED_FAILURES.set(error, [entry]);
+    else entries.push(entry);
+  }
+  return error;
+}
+
+/** The schema whose parse(value)/safeParse(value) `schema` runs unchanged. */
+function delegateFor(schema: unknown, value: unknown): unknown {
+  for (let depth = 0; depth < 64; depth++) {
+    const inner = passThroughOf(schema, value);
+    if (inner === undefined) return schema;
+    schema = inner;
+  }
+  return schema;
+}
+
+/** The inner schema a wrapper hands `value` to unchanged, or undefined. */
+function passThroughOf(schema: unknown, value: unknown): unknown {
+  // These wrappers only answer undefined / null themselves.
+  if (schema instanceof VldOptional || schema instanceof VldDefault) {
+    return value === undefined ? undefined : schema.unwrap();
+  }
+  if (schema instanceof VldNullable) {
+    return value === null ? undefined : schema.unwrap();
+  }
+  if (schema instanceof VldNullish) {
+    return value === undefined || value === null ? undefined : schema.unwrap();
+  }
+  if (schema instanceof VldExactOptional || schema instanceof VldReadonly) {
+    return schema.unwrap();
+  }
+  const inner = TRANSPARENT_SCHEMAS.get(schema as object);
+  return inner === undefined ? undefined : inner();
+}
+
+/**
+ * @internal What `schema.safeParse(value)` reports, given that
+ * `schema.parse(value)` just threw `thrown`, without validating `value` again
+ * when the thrown error already determines it.
+ */
+export function failureOf<T>(schema: VldBase<any, T>, value: unknown, thrown: unknown): ParseResult<T> {
+  const target = delegateFor(schema, value);
+  // A lazy getter may resolve to a non-schema (even null): Object(target)
+  // keeps getPrototypeOf from throwing, and the lookup then simply misses.
+  const map = PARSE_FAILURE_MAPPERS.get(Object.getPrototypeOf(Object(target)));
+  if (map !== undefined) {
+    return { success: false, error: map(thrown) };
+  }
+  const entries = SETTLED_FAILURES.get(thrown as object);
+  if (entries !== undefined) {
+    for (const settled of entries) {
+      if (settled.value === value && settled.schema === target) {
+        return (settled.resolve
+          ? settled.resolve()
+          : { success: false, error: thrown as unknown as VldError }) as ParseResult<T>;
+      }
+    }
+  }
+  return schema.safeParse(value);
 }
 
 /**
@@ -1166,6 +1286,8 @@ export class VldMeta<TInput, TOutput> extends VldBase<TInput, TOutput> {
     private readonly metadata: Partial<SchemaMetadata>
   ) {
     super(VLD_VALIDATOR_TYPES.META);
+    // parse()/safeParse() delegate unchanged (see failureOf).
+    markTransparentSchema(this, () => this.baseValidator);
   }
 
   parse(value: unknown): TOutput {
@@ -1282,6 +1404,8 @@ export class VldBrand<TInput, TOutput, TBrand extends string> extends VldBase<
     private readonly baseValidator: VldBase<TInput, TOutput>
   ) {
     super(VLD_VALIDATOR_TYPES.BRAND);
+    // parse() delegates unchanged and safeParse() passes failures through (see failureOf).
+    markTransparentSchema(this, () => this.baseValidator);
   }
 
   parse(value: unknown): TOutput & { readonly __brand: TBrand } {
@@ -2400,7 +2524,16 @@ export class VldPipe<TInput, TIntermediate, TOutput> extends VldBase<TInput, TOu
   }
 
   parse(value: unknown): TOutput {
-    const intermediateResult = this.first.parse(value);
+    let intermediateResult: TIntermediate;
+    try {
+      intermediateResult = this.first.parse(value);
+    } catch (error) {
+      // safeParse() reports the first stage's failure as is (see failureOf).
+      throw settleFailure(error, this, value, () => {
+        const first = failureOf(this.first, value, error);
+        return first.success ? this.safeParse(value) : first;
+      });
+    }
     return this.second.parse(intermediateResult);
   }
 
@@ -2451,7 +2584,16 @@ export class VldSuperRefine<TInput, TOutput> extends VldBase<TInput, TOutput> {
     try {
       result = this._inner.parse(value);
     } catch (error) {
-      throw this.continueAfterInnerFailure(value, error);
+      const reported = this.continueAfterInnerFailure(value, error);
+      // safeParse() applies the same continuation to the inner failure.
+      throw reported === error
+        ? settleFailure(error, this, value, () => {
+          const inner = failureOf(this._inner, value, error);
+          return inner.success
+            ? this.safeParse(value)
+            : { success: false, error: ensureVldError(this.continueAfterInnerFailure(value, inner.error)) };
+        })
+        : reported;
     }
 
     const { ctx, issues } = createIssueContext(result);
@@ -2763,7 +2905,13 @@ export class VldPreprocess<TInput, TOutput> extends VldBase<unknown, TOutput> {
   }
 
   parse(value: unknown): TOutput {
-    return this._schema.parse(this.runPreprocessor(value));
+    const preprocessed = this.runPreprocessor(value);
+    try {
+      return this._schema.parse(preprocessed);
+    } catch (error) {
+      // safeParse() reports the schema's failure on the preprocessed value.
+      throw settleFailure(error, this, value, () => failureOf(this._schema, preprocessed, error));
+    }
   }
 
   /** Run the preprocessor; issues it reports through ctx.addIssue fail the parse. */
@@ -2947,8 +3095,8 @@ export class VldArray<T> extends VldBase<unknown[], T[]> {
       for (let i = 0; i < length; i++) {
         try {
           result[i] = this.config.itemValidator.parse(value[i]);
-        } catch {
-          this.throwArrayIssues(value, i);
+        } catch (error) {
+          this.throwArrayIssues(value, i, error);
         }
       }
     }
@@ -2975,10 +3123,14 @@ export class VldArray<T> extends VldBase<unknown[], T[]> {
    * VldError carrying one issue per failing element (path `[index, ...]`) plus
    * any pending lower-bound size issue, matching Zod's reporting order.
    */
-  private throwArrayIssues(value: unknown[], startIndex: number): never {
+  private throwArrayIssues(value: unknown[], startIndex: number, thrown?: unknown): never {
     const issues: VldIssue[] = [];
     for (let i = startIndex; i < value.length; i++) {
-      const item = this.config.itemValidator.safeParse(value[i]);
+      // The element at startIndex already failed: report it from that failure
+      // rather than validating it again (see settleFailure).
+      const item = i === startIndex && thrown !== undefined
+        ? failureOf(this.config.itemValidator, value[i], thrown)
+        : this.config.itemValidator.safeParse(value[i]);
       if (!item.success) {
         issues.push(...nestIssues(item.error, i, message => message));
       }
@@ -3310,8 +3462,13 @@ export function createUnionError(customMessage: string | undefined, optionErrors
       ? survivor
       : new VldError([{ code: 'custom', path: [], message: survivor instanceof Error ? survivor.message : String(survivor) }]);
   }
-  const message = customMessage || getMessages().unionNoMatch(
-    optionErrors.map(error => (error instanceof Error ? error.message : String(error)))
+  const unionNoMatch = getMessages().unionNoMatch;
+  // Reading each option's message serializes its whole issue tree; skip that
+  // when the locale's template takes no arguments (English: "Invalid input").
+  const message = customMessage || unionNoMatch(
+    unionNoMatch.length === 0
+      ? []
+      : optionErrors.map(error => (error instanceof Error ? error.message : String(error)))
   );
   const errors: VldIssue[][] = optionErrors.map(error =>
     error instanceof VldError
@@ -3507,8 +3664,9 @@ export class VldUnion<T extends readonly VldBase<any, any>[]> extends VldBase<
       }
     }
 
-    // All validators failed - throw with collected errors
-    throw createUnionError(this.errorMessage, this.collectOptionErrors(value, optionErrors));
+    // All validators failed - throw with collected errors. safeParse() runs the
+    // same option loop and reports this same error (see failureOf).
+    throw settleFailure(createUnionError(this.errorMessage, this.collectOptionErrors(value, optionErrors)), this, value);
   }
   
   /**
@@ -3793,3 +3951,13 @@ export class VldIntersection<A, B> extends VldBase<unknown, A & B> {
   }
 }
 
+
+// safeParse() of these schemas is `try { parse() } catch (e) { map(e) }`, so a
+// failure their parse() threw already is their safeParse() result (failureOf).
+const mapToVldError = (thrown: unknown): VldError => ensureVldError(thrown);
+registerParseFailureMapper(VldArray, thrown =>
+  thrown instanceof VldError ? thrown : createArrayError((thrown as Error).message));
+registerParseFailureMapper(VldIntersection, thrown =>
+  thrown instanceof VldError ? thrown : createIntersectionError((thrown as Error).message));
+registerParseFailureMapper(VldRefine, mapToVldError);
+registerParseFailureMapper(VldTransform, mapToVldError);

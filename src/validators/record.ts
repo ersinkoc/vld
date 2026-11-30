@@ -1,4 +1,4 @@
-import { VldBase, ParseResult, VLD_VALIDATOR_TYPES } from './base';
+import { VldBase, ParseResult, VLD_VALIDATOR_TYPES, failureOf, registerParseFailureMapper } from './base';
 import { getMessages } from '../locales/runtime';
 import { isDangerousKey, isProtoKey } from '../utils/security';
 import { VldError, nestIssues, type VldIssue, createInvalidTypeIssue, getTypeName } from '../errors-core';
@@ -236,8 +236,8 @@ export class VldRecord<T, K extends PropertyKey = string> extends VldBase<unknow
 
       try {
         result[key] = this.valueValidator.parse(val);
-      } catch {
-        this.throwRecordIssues(obj);
+      } catch (error) {
+        this.throwRecordIssues(obj, key, error);
       }
     }
 
@@ -248,11 +248,15 @@ export class VldRecord<T, K extends PropertyKey = string> extends VldBase<unknow
    * Re-validates every entry in issue-collection mode and throws a VldError
    * with one nested issue per failing value at path `[key]` (Zod).
    */
-  private throwRecordIssues(obj: Record<string, unknown>): never {
+  private throwRecordIssues(obj: Record<string, unknown>, failedKey?: PropertyKey, thrown?: unknown): never {
     const issues: VldIssue[] = [];
     for (const key of Object.keys(obj)) {
       if (isProtoKey(key)) continue;
-      const item = this.valueValidator.safeParse(obj[key]);
+      // The value at failedKey already failed: report it from that failure
+      // instead of validating it again (see failureOf in ./base).
+      const item = key === failedKey
+        ? failureOf(this.valueValidator, obj[key], thrown)
+        : this.valueValidator.safeParse(obj[key]);
       if (!item.success) {
         issues.push(...nestIssues(item.error, key, message => message));
       }
@@ -303,8 +307,8 @@ export class VldRecord<T, K extends PropertyKey = string> extends VldBase<unknow
 
       try {
         result[parsedKey.data] = this.valueValidator.parse(obj[rawKey as keyof typeof obj]);
-      } catch {
-        this.throwKeyedRecordIssues(obj);
+      } catch (error) {
+        this.throwKeyedRecordIssues(obj, rawKey, error);
       }
     }
 
@@ -357,7 +361,7 @@ export class VldRecord<T, K extends PropertyKey = string> extends VldBase<unknow
    * with origin `record` and the nested key issues; a failing value nests its
    * issues at `[key]`; missing exhaustive keys and unrecognized keys follow.
    */
-  private throwKeyedRecordIssues(obj: Record<string, unknown>): never {
+  private throwKeyedRecordIssues(obj: Record<string, unknown>, failedKey?: PropertyKey, thrown?: unknown): never {
     const issues: VldIssue[] = [];
     const finiteKeys = this.keyValidator === undefined ? undefined : finiteKeyValues(this.keyValidator);
     const finiteKeySet = finiteKeys === undefined ? undefined : new Set(finiteKeys.filter(key => typeof key === 'string' || typeof key === 'number').map(String));
@@ -398,7 +402,9 @@ export class VldRecord<T, K extends PropertyKey = string> extends VldBase<unknow
       if (typeof parsedKey.data === 'string' && isProtoKey(parsedKey.data)) {
         continue;
       }
-      const item = this.valueValidator.safeParse(obj[rawKey as keyof typeof obj]);
+      const item = rawKey === failedKey
+        ? failureOf(this.valueValidator, obj[rawKey as keyof typeof obj], thrown)
+        : this.valueValidator.safeParse(obj[rawKey as keyof typeof obj]);
       if (!item.success) {
         issues.push(...nestIssues(item.error, rawKey as PropertyKey, message => message));
       }
@@ -598,3 +604,6 @@ class VldLooseRecord<T, K extends PropertyKey = string> extends VldBase<unknown,
     return this;
   }
 }
+
+// safeParse() is `try { parse() } catch`: a failure parse() threw is its result.
+registerParseFailureMapper(VldRecord, thrown => thrown as VldError);

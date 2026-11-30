@@ -8,8 +8,7 @@ import { v } from '../../src';
 describe('VldLazy', () => {
   describe('recursive object schema', () => {
     it('should validate simple recursive structure', () => {
-      let CategorySchema: any;
-      CategorySchema = v.object({
+      const CategorySchema: any = v.object({
         name: v.string(),
         subcategories: v.array(v.lazy(() => CategorySchema)).default([])
       });
@@ -36,8 +35,7 @@ describe('VldLazy', () => {
     });
 
     it('should reject invalid nested structure', () => {
-      let CategorySchema: any;
-      CategorySchema = v.object({
+      const CategorySchema: any = v.object({
         name: v.string(),
         subcategories: v.array(v.lazy(() => CategorySchema)).default([])
       });
@@ -54,8 +52,7 @@ describe('VldLazy', () => {
     });
 
     it('should handle deep nesting', () => {
-      let CategorySchema: any;
-      CategorySchema = v.object({
+      const CategorySchema: any = v.object({
         name: v.string(),
         subcategories: v.array(v.lazy(() => CategorySchema)).default([])
       });
@@ -87,8 +84,7 @@ describe('VldLazy', () => {
 
   describe('tree structure', () => {
     it('should validate binary tree structure', () => {
-      let TreeNodeSchema: any;
-      TreeNodeSchema = v.object({
+      const TreeNodeSchema: any = v.object({
         value: v.number(),
         left: v.nullable(v.lazy(() => TreeNodeSchema)),
         right: v.nullable(v.lazy(() => TreeNodeSchema))
@@ -118,8 +114,7 @@ describe('VldLazy', () => {
     });
 
     it('should accept null leaves', () => {
-      let TreeNodeSchema: any;
-      TreeNodeSchema = v.object({
+      const TreeNodeSchema: any = v.object({
         value: v.number(),
         left: v.nullable(v.lazy(() => TreeNodeSchema)),
         right: v.nullable(v.lazy(() => TreeNodeSchema))
@@ -142,8 +137,7 @@ describe('VldLazy', () => {
 
   describe('linked list', () => {
     it('should validate linked list structure', () => {
-      let ListNodeSchema: any;
-      ListNodeSchema = v.object({
+      const ListNodeSchema: any = v.object({
         value: v.string(),
         next: v.nullable(v.lazy(() => ListNodeSchema))
       });
@@ -172,8 +166,7 @@ describe('VldLazy', () => {
 
   describe('unwrap', () => {
     it('should return the inner schema', () => {
-      let recursiveSchema: any;
-      recursiveSchema = v.object({
+      const recursiveSchema: any = v.object({
         value: v.number(),
         nested: v.lazy(() => recursiveSchema).optional()
       });
@@ -187,8 +180,7 @@ describe('VldLazy', () => {
 
   describe('circular references', () => {
     it('should handle mutually recursive types', () => {
-      let PersonSchema: any;
-      PersonSchema = v.object({
+      const PersonSchema: any = v.object({
         name: v.string(),
         friends: v.array(v.lazy(() => PersonSchema)).default([])
       });
@@ -208,8 +200,7 @@ describe('VldLazy', () => {
 
   describe('error messages', () => {
     it('should provide proper error messages for nested validation failures', () => {
-      let CategorySchema: any;
-      CategorySchema = v.object({
+      const CategorySchema: any = v.object({
         name: v.string(),
         subcategories: v.array(v.lazy(() => CategorySchema)).default([])
       });

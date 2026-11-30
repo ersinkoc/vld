@@ -549,8 +549,7 @@ describe('Zod 4 parity additions', () => {
   });
 
   it('supports recursive object getters without eager construction-time resolution', () => {
-    let Category: any;
-    Category = v.object({
+    const Category: any = v.object({
       name: v.string(),
       get children() {
         return v.array(Category).optional();

@@ -2,7 +2,7 @@ import { itemShape, type ItemShape } from './item-shape';
 
 export { itemShape };
 export type { ItemShape };
-import { VldBase, ParseResult, VLD_VALIDATOR_TYPES, isAsyncRequiredError } from './base';
+import { VldBase, ParseResult, VLD_VALIDATOR_TYPES, isAsyncRequiredError, failureOf, registerParseFailureMapper } from './base';
 import { VldOptional } from './base';
 import type { VldExactOptional, VldNullish } from './base';
 import type { VldOptionalV2, VldNullishV2 } from './wrapper-v2';
@@ -263,8 +263,8 @@ export class VldTuple<
       try {
         const validator = this.validators[i]!;
         result[i] = validator.parse(item);
-      } catch {
-        this.throwTupleIssues(value, oversizeIssue);
+      } catch (error) {
+        this.throwTupleIssues(value, oversizeIssue, i, error);
       }
     }
 
@@ -272,8 +272,8 @@ export class VldTuple<
       for (let i = this._length; i < value.length; i++) {
         try {
           result[i] = this.restValidator.parse(value[i]);
-        } catch {
-          this.throwTupleIssues(value, oversizeIssue);
+        } catch (error) {
+          this.throwTupleIssues(value, oversizeIssue, i, error);
         }
       }
     }
@@ -313,18 +313,29 @@ export class VldTuple<
    * one issue per failing position at path `[index, ...]`, after any leading
    * arity issue (Zod reports an oversized tuple's too_big first).
    */
-  private throwTupleIssues(value: unknown[], lead: VldIssue[] | null): never {
+  private throwTupleIssues(
+    value: unknown[],
+    lead: VldIssue[] | null,
+    failedIndex = -1,
+    thrown?: unknown
+  ): never {
     const issues: VldIssue[] = [...(lead ?? [])];
     const itemCount = Math.min(this._length, value.length);
     for (let i = 0; i < itemCount; i++) {
-      const item = this.validators[i]!.safeParse(value[i]);
+      // The item at failedIndex already failed: report it from that failure
+      // instead of validating it again (see failureOf in ./base).
+      const item = i === failedIndex
+        ? failureOf(this.validators[i]!, value[i], thrown)
+        : this.validators[i]!.safeParse(value[i]);
       if (!item.success) {
         issues.push(...nestIssues(item.error, i, message => message));
       }
     }
     if (this.restValidator) {
       for (let i = this._length; i < value.length; i++) {
-        const item = this.restValidator.safeParse(value[i]);
+        const item = i === failedIndex
+          ? failureOf(this.restValidator, value[i], thrown)
+          : this.restValidator.safeParse(value[i]);
         if (!item.success) {
           issues.push(...nestIssues(item.error, i, message => message));
         }
@@ -461,3 +472,7 @@ export class VldTuple<
     return length < this._minLength || (this.restValidator === null && length > this._length);
   }
 }
+
+// safeParse() is `try { parse() } catch`: a failure parse() threw is its result.
+registerParseFailureMapper(VldTuple, thrown =>
+  thrown instanceof VldError ? thrown : createTupleError((thrown as Error).message));

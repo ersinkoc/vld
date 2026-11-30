@@ -1,4 +1,4 @@
-import { VldBase, ParseResult, VLD_VALIDATOR_TYPES } from './base';
+import { VldBase, ParseResult, VLD_VALIDATOR_TYPES, failureOf, registerParseFailureMapper } from './base';
 import { getMessages } from '../locales/runtime';
 import { VldError, type VldIssue, stringifyForMessage, nestIssues, createInvalidTypeIssue, getTypeName } from '../errors-core';
 
@@ -250,16 +250,21 @@ export class VldMap<K, V> extends VldBase<unknown, Map<K, V>> {
       }
     } else {
       for (const [key, val] of value) {
+        let keyParsed = false;
         try {
           const validKey = simpleKeyMode === undefined
             ? this.keyValidator.parse(key)
             : this.parseSimpleItem<K>(simpleKeyMode as ConcreteSimpleMapItemMode, this._simpleKeyValue, key);
+          keyParsed = true;
           const validValue = simpleValueMode === undefined
             ? this.valueValidator.parse(val)
             : this.parseSimpleItem<V>(simpleValueMode as ConcreteSimpleMapItemMode, this._simpleValueValue, val);
           result.set(validKey, validValue);
-        } catch {
-          this.throwMapIssues(value);
+        } catch (error) {
+          // Hand over what the key or value schema itself threw, so that entry
+          // is reported from its failure instead of being validated again.
+          const fromSchema = keyParsed ? simpleValueMode === undefined : simpleKeyMode === undefined;
+          this.throwMapIssues(value, fromSchema ? { key, keyParsed, thrown: error } : undefined);
         }
       }
     }
@@ -281,12 +286,24 @@ export class VldMap<K, V> extends VldBase<unknown, Map<K, V>> {
    * `invalid_key` / `invalid_element` issue at the root. Lower-bound size
    * issues are appended after the entry issues.
    */
-  private throwMapIssues(value: Map<unknown, unknown>): never {
+  private throwMapIssues(
+    value: Map<unknown, unknown>,
+    failed?: { readonly key: unknown; readonly keyParsed: boolean; readonly thrown: unknown }
+  ): never {
     const issues: VldIssue[] = [];
     const parsed = new Map<K, V>();
+    let pending = failed;
     for (const [key, val] of value) {
-      const parsedKey = this.keyValidator.safeParse(key);
-      const parsedValue = this.valueValidator.safeParse(val);
+      // Map keys are unique (SameValueZero), so at most one entry matches.
+      const failedHere = pending !== undefined && (key === pending.key || (key !== key && pending.key !== pending.key));
+      const failure = failedHere ? pending : undefined;
+      if (failedHere) pending = undefined;
+      const parsedKey = failure !== undefined && !failure.keyParsed
+        ? failureOf(this.keyValidator, key, failure.thrown)
+        : this.keyValidator.safeParse(key);
+      const parsedValue = failure !== undefined && failure.keyParsed
+        ? failureOf(this.valueValidator, val, failure.thrown)
+        : this.valueValidator.safeParse(val);
       if (!parsedKey.success) {
         issues.push(...this.mapEntryIssues(parsedKey.error, key));
       }
@@ -392,3 +409,6 @@ export class VldMap<K, V> extends VldBase<unknown, Map<K, V>> {
     return this.min(1, message || 'Map cannot be empty');
   }
 }
+
+// safeParse() is `try { parse() } catch`: a failure parse() threw is its result.
+registerParseFailureMapper(VldMap, thrown => thrown as VldError);

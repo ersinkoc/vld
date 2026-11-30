@@ -356,7 +356,6 @@ describe('Mini API', () => {
   describe('Utility Validators', () => {
     test('lazy() creates a lazy validator', () => {
       // Recursive schema for tree-like structures
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const nodeSchema: any = lazy(() => object({
         value: string(),
         children: optional(array(nodeSchema)),

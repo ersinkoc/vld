@@ -5,7 +5,7 @@
  */
 
 import {
-  VldBase, VLD_VALIDATOR_TYPES, ensureVldError,
+  VldBase, VLD_VALIDATOR_TYPES, ensureVldError, failureOf, settleFailure,
   VldMeta, VldReadonly, VldBrand, VldRefine, VldSuperRefine,
   VldOptional, VldExactOptional, VldNullable, VldNullish
 } from './base';
@@ -145,7 +145,26 @@ export class VldDiscriminatedUnion<K extends string, Options extends readonly Vl
       throw this.noMatchError(discriminatorValue);
     }
 
-    return this.parseOption(matchedSchema, value as Record<string, unknown>) as UnionMemberOutput<Options[number]>;
+    try {
+      return this.parseOption(matchedSchema, value as Record<string, unknown>) as UnionMemberOutput<Options[number]>;
+    } catch (error) {
+      // safeParse() reports this failure through optionFailure(); record how,
+      // so a collection parent does not parse the value again (see failureOf).
+      throw settleFailure(error, this, value, () => this.optionFailure(matchedSchema, value, error));
+    }
+  }
+
+  /**
+   * safeParse()'s report once the matched option's parse threw `error`: the
+   * option's own safeParse() issues (codes and field paths intact), derived
+   * from that failure where possible instead of parsing the value again.
+   */
+  private optionFailure(option: VldBase<unknown, any>, value: unknown, error: unknown): ParseResult<UnionMemberOutput<Options[number]>> {
+    const detailed = failureOf(option, value, error);
+    return {
+      success: false,
+      error: detailed.success ? ensureVldError(error) : ensureVldError(detailed.error)
+    };
   }
 
   private parseOption(option: VldBase<unknown, any>, value: Record<string, unknown>): unknown {
@@ -201,13 +220,9 @@ export class VldDiscriminatedUnion<K extends string, Options extends readonly Vl
         data: this.parseOption(matchedSchema, value as Record<string, unknown>) as UnionMemberOutput<Options[number]>
       };
     } catch (error) {
-      // Failure path only: re-run the option's own safeParse so issues keep
-      // their codes and field paths instead of one flattened message.
-      const detailed = matchedSchema.safeParse(value);
-      return {
-        success: false,
-        error: detailed.success ? ensureVldError(error) : ensureVldError(detailed.error)
-      };
+      // Failure path only: report the option's own safeParse issues so they
+      // keep their codes and field paths instead of one flattened message.
+      return this.optionFailure(matchedSchema, value, error);
     }
   }
 

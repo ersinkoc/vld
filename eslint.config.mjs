@@ -32,6 +32,30 @@ export default [
     },
   },
   {
+    files: ['tests/**/*.ts'],
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: 'module',
+      parser: tsParser,
+      parserOptions: { project: './tsconfig.test.json' },
+      globals: { ...globals.es2021, ...globals.node, ...globals.jest },
+    },
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'off',
+      // Type tests bind schemas only to read `typeof schema`; unused locals are
+      // already enforced by tsc (noUnusedLocals via tsconfig.test.json).
+      '@typescript-eslint/no-unused-vars': 'off',
+      // Tests load the CommonJS build and probe require() paths on purpose.
+      '@typescript-eslint/no-require-imports': 'off',
+    },
+  },
+  {
+    // Smoke scripts run against the installed package (scripts/check-package.mjs).
+    files: ['tests/package/**/*.{mjs,cjs}'],
+    languageOptions: { globals: { ...globals.node } },
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
+  {
     files: [
       'src/cli/**/*.ts',
       'src/compat/emitter.ts',

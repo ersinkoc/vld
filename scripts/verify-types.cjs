@@ -1,6 +1,7 @@
 const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const { flattenConditions } = require('./export-conditions.cjs');
 
 const rootDir = path.resolve(__dirname, '..');
 const packageJson = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
@@ -62,7 +63,7 @@ function collectTypeSpecifiers() {
       continue;
     }
 
-    const typeTarget = typeof entry === 'string' ? entry : entry.types;
+    const typeTarget = typeof entry === 'string' ? entry : flattenConditions(entry).types;
     if (typeof typeTarget !== 'string') {
       continue;
     }

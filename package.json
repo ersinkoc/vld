@@ -1,6 +1,6 @@
 {
   "name": "@oxog/vld",
-  "version": "3.3.3",
+  "version": "3.4.0",
   "description": "Ultra-fast TypeScript-first schema validation with zero dependencies, 68 languages covering every zod locale, plugin system, and CLI tools",
   "type": "module",
   "main": "./dist/cjs/index.cjs",
@@ -14,129 +14,249 @@
   },
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/cjs/index.cjs"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.cts",
+        "default": "./dist/cjs/index.cjs"
+      }
     },
     "./mini": {
-      "types": "./dist/mini.d.ts",
-      "import": "./dist/mini.js",
-      "require": "./dist/cjs/mini.cjs"
+      "import": {
+        "types": "./dist/mini.d.ts",
+        "default": "./dist/mini.js"
+      },
+      "require": {
+        "types": "./dist/cjs/mini.d.cts",
+        "default": "./dist/cjs/mini.cjs"
+      }
     },
     "./errors": {
-      "types": "./dist/errors.d.ts",
-      "import": "./dist/errors.js",
-      "require": "./dist/cjs/errors.cjs"
+      "import": {
+        "types": "./dist/errors.d.ts",
+        "default": "./dist/errors.js"
+      },
+      "require": {
+        "types": "./dist/cjs/errors.d.cts",
+        "default": "./dist/cjs/errors.cjs"
+      }
     },
     "./validators": {
-      "types": "./dist/validators/index.d.ts",
-      "import": "./dist/validators/index.js",
-      "require": "./dist/cjs/validators/index.cjs"
+      "import": {
+        "types": "./dist/validators/index.d.ts",
+        "default": "./dist/validators/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/validators/index.d.cts",
+        "default": "./dist/cjs/validators/index.cjs"
+      }
     },
     "./validators/*": {
-      "types": "./dist/validators/*.d.ts",
-      "import": "./dist/validators/*.js",
-      "require": "./dist/cjs/validators/*.cjs"
+      "import": {
+        "types": "./dist/validators/*.d.ts",
+        "default": "./dist/validators/*.js"
+      },
+      "require": {
+        "types": "./dist/cjs/validators/*.d.cts",
+        "default": "./dist/cjs/validators/*.cjs"
+      }
     },
     "./coercion": {
-      "types": "./dist/coercion/index.d.ts",
-      "import": "./dist/coercion/index.js",
-      "require": "./dist/cjs/coercion/index.cjs"
+      "import": {
+        "types": "./dist/coercion/index.d.ts",
+        "default": "./dist/coercion/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/coercion/index.d.cts",
+        "default": "./dist/cjs/coercion/index.cjs"
+      }
     },
     "./codecs": {
-      "types": "./dist/codecs/index.d.ts",
-      "import": "./dist/codecs/index.js",
-      "require": "./dist/cjs/codecs/index.cjs"
+      "import": {
+        "types": "./dist/codecs/index.d.ts",
+        "default": "./dist/codecs/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/codecs/index.d.cts",
+        "default": "./dist/cjs/codecs/index.cjs"
+      }
     },
     "./locales": {
-      "types": "./dist/locales/index.d.ts",
-      "import": "./dist/locales/index.js",
-      "require": "./dist/cjs/locales/index.cjs"
+      "import": {
+        "types": "./dist/locales/index.d.ts",
+        "default": "./dist/locales/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/locales/index.d.cts",
+        "default": "./dist/cjs/locales/index.cjs"
+      }
     },
     "./v3": {
-      "types": "./dist/v3/index.d.ts",
-      "import": "./dist/v3/index.js",
-      "require": "./dist/cjs/v3/index.cjs"
+      "import": {
+        "types": "./dist/v3/index.d.ts",
+        "default": "./dist/v3/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/v3/index.d.cts",
+        "default": "./dist/cjs/v3/index.cjs"
+      }
     },
     "./v4": {
-      "types": "./dist/v4/index.d.ts",
-      "import": "./dist/v4/index.js",
-      "require": "./dist/cjs/v4/index.cjs"
+      "import": {
+        "types": "./dist/v4/index.d.ts",
+        "default": "./dist/v4/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/v4/index.d.cts",
+        "default": "./dist/cjs/v4/index.cjs"
+      }
     },
     "./v4-mini": {
-      "types": "./dist/v4-mini/index.d.ts",
-      "import": "./dist/v4-mini/index.js",
-      "require": "./dist/cjs/v4-mini/index.cjs"
+      "import": {
+        "types": "./dist/v4-mini/index.d.ts",
+        "default": "./dist/v4-mini/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/v4-mini/index.d.cts",
+        "default": "./dist/cjs/v4-mini/index.cjs"
+      }
     },
     "./v4/mini": {
-      "types": "./dist/v4/mini/index.d.ts",
-      "import": "./dist/v4/mini/index.js",
-      "require": "./dist/cjs/v4/mini/index.cjs"
+      "import": {
+        "types": "./dist/v4/mini/index.d.ts",
+        "default": "./dist/v4/mini/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/v4/mini/index.d.cts",
+        "default": "./dist/cjs/v4/mini/index.cjs"
+      }
     },
     "./v4/core": {
-      "types": "./dist/v4/core/index.d.ts",
-      "import": "./dist/v4/core/index.js",
-      "require": "./dist/cjs/v4/core/index.cjs"
+      "import": {
+        "types": "./dist/v4/core/index.d.ts",
+        "default": "./dist/v4/core/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/v4/core/index.d.cts",
+        "default": "./dist/cjs/v4/core/index.cjs"
+      }
     },
     "./v4/locales": {
-      "types": "./dist/v4/locales/index.d.ts",
-      "import": "./dist/v4/locales/index.js",
-      "require": "./dist/cjs/v4/locales/index.cjs"
+      "import": {
+        "types": "./dist/v4/locales/index.d.ts",
+        "default": "./dist/v4/locales/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/v4/locales/index.d.cts",
+        "default": "./dist/cjs/v4/locales/index.cjs"
+      }
     },
     "./v4/locales/types": null,
     "./v4/locales/runtime": null,
     "./v4/locales/*": {
-      "types": "./dist/locales/*.d.ts",
-      "import": "./dist/locales/*.js",
-      "require": "./dist/cjs/locales/*.cjs"
+      "import": {
+        "types": "./dist/locales/*.d.ts",
+        "default": "./dist/locales/*.js"
+      },
+      "require": {
+        "types": "./dist/cjs/locales/*.d.cts",
+        "default": "./dist/cjs/locales/*.cjs"
+      }
     },
     "./compile": {
-      "types": "./dist/compile.d.ts",
-      "import": "./dist/compile.js",
-      "require": "./dist/cjs/compile.cjs"
+      "import": {
+        "types": "./dist/compile.d.ts",
+        "default": "./dist/compile.js"
+      },
+      "require": {
+        "types": "./dist/cjs/compile.d.cts",
+        "default": "./dist/cjs/compile.cjs"
+      }
     },
     "./locales/lazy": {
-      "types": "./dist/locales/lazy.d.ts",
-      "import": "./dist/locales/lazy.js",
-      "require": "./dist/cjs/locales/lazy.cjs"
+      "import": {
+        "types": "./dist/locales/lazy.d.ts",
+        "default": "./dist/locales/lazy.js"
+      },
+      "require": {
+        "types": "./dist/cjs/locales/lazy.d.cts",
+        "default": "./dist/cjs/locales/lazy.cjs"
+      }
     },
     "./locales/types": null,
     "./locales/runtime": null,
     "./locales/backup-en": null,
     "./locales/*": {
-      "types": "./dist/locales/*.d.ts",
-      "import": "./dist/locales/*.js",
-      "require": "./dist/cjs/locales/*.cjs"
+      "import": {
+        "types": "./dist/locales/*.d.ts",
+        "default": "./dist/locales/*.js"
+      },
+      "require": {
+        "types": "./dist/cjs/locales/*.d.cts",
+        "default": "./dist/cjs/locales/*.cjs"
+      }
     },
     "./result": {
-      "types": "./dist/compat/result.d.ts",
-      "import": "./dist/compat/result.js",
-      "require": "./dist/cjs/compat/result.cjs"
+      "import": {
+        "types": "./dist/compat/result.d.ts",
+        "default": "./dist/compat/result.js"
+      },
+      "require": {
+        "types": "./dist/cjs/compat/result.d.cts",
+        "default": "./dist/cjs/compat/result.cjs"
+      }
     },
     "./kernel": {
-      "types": "./dist/kernel.d.ts",
-      "import": "./dist/kernel.js",
-      "require": "./dist/cjs/kernel.cjs"
+      "import": {
+        "types": "./dist/kernel.d.ts",
+        "default": "./dist/kernel.js"
+      },
+      "require": {
+        "types": "./dist/cjs/kernel.d.cts",
+        "default": "./dist/cjs/kernel.cjs"
+      }
     },
     "./registry": {
-      "types": "./dist/registry.d.ts",
-      "import": "./dist/registry.js",
-      "require": "./dist/cjs/registry.cjs"
+      "import": {
+        "types": "./dist/registry.d.ts",
+        "default": "./dist/registry.js"
+      },
+      "require": {
+        "types": "./dist/cjs/registry.d.cts",
+        "default": "./dist/cjs/registry.cjs"
+      }
     },
     "./pigment": {
-      "types": "./dist/pigment.d.ts",
-      "import": "./dist/pigment.js",
-      "require": "./dist/cjs/pigment.cjs"
+      "import": {
+        "types": "./dist/pigment.d.ts",
+        "default": "./dist/pigment.js"
+      },
+      "require": {
+        "types": "./dist/cjs/pigment.d.cts",
+        "default": "./dist/cjs/pigment.cjs"
+      }
     },
     "./cli": {
-      "types": "./dist/cli/index.d.ts",
-      "import": "./dist/cli/index.js",
-      "require": "./dist/cjs/cli/index.cjs"
+      "import": {
+        "types": "./dist/cli/index.d.ts",
+        "default": "./dist/cli/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/cli/index.d.cts",
+        "default": "./dist/cjs/cli/index.cjs"
+      }
     },
     "./plugins": {
-      "types": "./dist/plugins/index.d.ts",
-      "import": "./dist/plugins/index.js",
-      "require": "./dist/cjs/plugins/index.cjs"
+      "import": {
+        "types": "./dist/plugins/index.d.ts",
+        "default": "./dist/plugins/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/plugins/index.d.cts",
+        "default": "./dist/cjs/plugins/index.cjs"
+      }
     },
     "./package.json": "./package.json"
   },
@@ -145,13 +265,14 @@
     "access": "public"
   },
   "scripts": {
-    "build": "npm run build:clean && npm run build:bundle && npm run build:hoist && npm run build:types && npm run build:fix",
+    "build": "npm run build:clean && npm run build:bundle && npm run build:hoist && npm run build:types && npm run build:fix && npm run build:cjs-types",
     "build:clean": "node -e \"require('fs').rmSync('./dist', { recursive: true, force: true })\"",
     "build:bundle": "rollup -c rollup.config.mjs",
     "build:esm": "npm run build:bundle",
     "build:cjs": "npm run build:bundle",
     "build:types": "tsc -p tsconfig.build.json",
     "build:fix": "node scripts/fix-imports.cjs",
+    "build:cjs-types": "node scripts/emit-cjs-types.cjs",
     "build:legacy": "tsc && node scripts/fix-imports.cjs",
     "verify:exports": "node scripts/verify-exports.cjs",
     "verify:ascii": "node scripts/verify-ascii.cjs",
@@ -165,7 +286,10 @@
     "verify:types": "node scripts/verify-types.cjs",
     "verify:zod": "node scripts/verify-zod-parity.cjs",
     "test": "jest --coverage",
-    "test:types": "tsc --noEmit",
+    "test:coverage": "jest --coverage",
+    "test:types": "npm run typecheck",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
+    "test:package": "node scripts/check-package.mjs",
     "benchmark": "npm run build && node benchmarks/quick-bench.cjs",
     "benchmark:stable": "npm run build && node benchmarks/stable-bench.cjs",
     "benchmark:guard": "npm run build && npm run benchmark:guard:built",
@@ -180,17 +304,18 @@
     "benchmark:memory": "npm run build && node --expose-gc benchmarks/memory.cjs",
     "benchmark:startup": "npm run build && node benchmarks/startup.cjs",
     "benchmark:all": "npm run build && node benchmarks/quick-bench.cjs && node --expose-gc benchmarks/memory.cjs && node benchmarks/startup.cjs",
-    "lint": "eslint src --ext .ts",
+    "lint": "eslint src tests --max-warnings=0",
     "format": "prettier --write \"src/**/*.ts\"",
     "prepack": "npm run build",
     "release": "node scripts/release.cjs",
-    "release:check": "npm run lint && npm run test:types && npm test -- --runInBand && npm run build && npm run verify:ascii && npm run verify:docs && npm run verify:exports && npm run verify:bundle && npm run verify:types && npm run verify:package && npm run verify:install && npm run verify:security && npm run verify:drop-in && npm run verify:zod && npm run verify:ecosystem && npm run verify:treeshake && npm run benchmark:guard:built && npm run benchmark:validate && npm run benchmark:startup:guard && npm run benchmark:memory:guard",
-    "prepublishOnly": "npm run release:check",
+    "release:check": "npm run lint && npm run typecheck && npm test -- --runInBand && npm run build && npm run test:package && npm run verify:ascii && npm run verify:docs && npm run verify:exports && npm run verify:bundle && npm run verify:types && npm run verify:package && npm run verify:install && npm run verify:security && npm run verify:drop-in && npm run verify:zod && npm run verify:ecosystem && npm run verify:treeshake && npm run benchmark:guard:built && npm run benchmark:validate && npm run benchmark:startup:guard && npm run benchmark:memory:guard",
+    "prepublishOnly": "npm run check && npm run build && npm run test:package",
     "verify:zod:canary": "node scripts/verify-zod-parity.cjs --tag canary",
     "verify:treeshake": "node scripts/verify-treeshake.cjs",
     "docs:guarded-table": "node scripts/sync-guarded-table.cjs",
     "verify:ecosystem": "node scripts/verify-ecosystem.cjs",
-    "build:hoist": "node scripts/hoist-root-exports.cjs"
+    "build:hoist": "node scripts/hoist-root-exports.cjs",
+    "check": "npm run lint && npm run typecheck && npm run test:coverage"
   },
   "keywords": [
     "validation",
@@ -221,7 +346,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/ersinkoc/vld.git"
+    "url": "git+https://github.com/ersinkoc/vld.git"
   },
   "bugs": {
     "url": "https://github.com/ersinkoc/vld/issues"

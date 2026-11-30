@@ -5,9 +5,7 @@
  * compatible with @oxog/pigment when available.
  */
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 declare const window: any;
-/* eslint-enable @typescript-eslint/no-explicit-any */
 
 /**
  * Check if colors are supported in the current environment
@@ -96,14 +94,12 @@ const ANSI = {
   bgBrightWhite: '\x1b[107m'
 } as const;
 
-/* eslint-disable no-control-regex */
 const ANSI_ESCAPE_PATTERN = new RegExp(
   // OSC sequences (e.g. OSC-8 hyperlinks: ESC ] ... BEL or ESC \), then CSI/SGR.
   '\\u001b\\][^\\u0007\\u001b]*(?:\\u0007|\\u001b\\\\)|' +
   '[\\u001b\\u009b][[()#;?]*(?:[0-9]{1,4}(?:;[0-9]{0,4})*)?[0-9A-ORZcf-nqry=><]',
   'g'
 );
-/* eslint-enable no-control-regex */
 
 /**
  * Wrap text in a style. A nested style closes with a full reset, which would

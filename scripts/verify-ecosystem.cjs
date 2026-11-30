@@ -63,10 +63,17 @@ function main() {
   fs.writeFileSync(path.join(tempDir, 'package.json'), JSON.stringify({ name: 'vld-ecosystem-probe', version: '0.0.0', private: true }, null, 2));
 
   const npmCommand = 'npm';
+  // Settings inherited from an outer `npm run` break nested project installs:
+  // npm 12 rejects `allow-scripts` there, and `dry-run` (from
+  // `npm publish --dry-run`) would skip the install. Same filter as
+  // verify-install.cjs / verify-security.cjs.
+  const installEnv = Object.fromEntries(
+    Object.entries(process.env).filter(([key]) => !['npm_config_allow_scripts', 'npm_config_dry_run'].includes(key.toLowerCase()))
+  );
   const install = (specs, label) => {
     const list = Array.isArray(specs) ? specs : [specs];
     const joined = list.map((s) => (s.includes(' ') || s.includes('"') ? JSON.stringify(s) : s)).join(' ');
-    shellRun(label, `npm install --no-audit --no-fund --legacy-peer-deps --silent ${joined}`, { cwd: tempDir });
+    shellRun(label, `npm install --no-audit --no-fund --legacy-peer-deps --silent ${joined}`, { cwd: tempDir, env: installEnv });
   };
 
   install(['@hookform/resolvers@latest', 'react-hook-form@latest', 'react@latest'], 'install @hookform/resolvers');

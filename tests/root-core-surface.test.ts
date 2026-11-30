@@ -11,7 +11,6 @@ import { v } from '../src';
 import * as subpathModule from '../src/v4/core';
 import * as zod from 'zod';
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 type Any = any;
 
 const root = v.core as unknown as Record<string, Any>;
@@ -168,8 +167,7 @@ describe('v.core helpers match the v4/core subpath', () => {
   });
 
   it('detects recursive schemas the same way', () => {
-    let cyclic: Any;
-    cyclic = v.lazy(() => cyclic);
+    const cyclic: Any = v.lazy(() => cyclic);
     const throwing = v.lazy(() => {
       throw new Error('not ready');
     });

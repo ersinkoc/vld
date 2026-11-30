@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { flattenConditions } = require('./export-conditions.cjs');
 const { execFileSync } = require('child_process');
 
 const rootDir = path.resolve(__dirname, '..');
@@ -98,9 +99,7 @@ function checkExportEntry(exportName, entry) {
     return;
   }
 
-  const fields = Object.fromEntries(
-    Object.entries(entry).filter(([, value]) => typeof value === 'string')
-  );
+  const fields = flattenConditions(entry);
 
   if (Object.values(fields).some((target) => target.includes('*'))) {
     const candidates = expandWildcardTargets(fields);

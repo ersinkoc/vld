@@ -56,6 +56,67 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   regex literals so a brace inside a pattern can no longer desync the
   depth counter into a mid-expression splice.
 
+## [3.4.0] - 2026-11-30
+
+### Fixed
+
+- **Rejecting a deeply nested invalid value took exponential time.** Arrays,
+  tuples, records, maps and sets parse their elements on a fast path and, on
+  the first failure, collect issues through each element's `safeParse()`. The
+  element that had just failed was therefore validated a second time, and with
+  nested collections - recursive `v.lazy()` trees, JSON-like schemas,
+  `get children() { ... }` shapes, discriminated-union ASTs - that doubled the
+  work at every level: an invalid leaf 18 levels deep ran its check 262,144
+  times, ~25 levels took seconds, and a few hundred bytes of hostile JSON nested
+  ~1000 levels never finished (a denial-of-service vector for servers that
+  validate request bodies). A failed element is now reported from the error its
+  `parse()` already threw, whenever that error is exactly what its `safeParse()`
+  would report, so rejection is linear in depth. Reported issues, paths,
+  messages and parsed data are unchanged: a 4,320-case differential against
+  3.3.3 (35 container/wrapper shapes x 5 leaves x 12 inputs x 2 depths, in the
+  en, de, ja and fa locales) reports zero differences. The one observable
+  difference is for checks that are not pure: a refinement that fails is no
+  longer run a second time to collect its issue.
+- **Nested failures built a message nobody read at every level.**
+  `ZodError.message` (the pretty-printed issue list) was serialized eagerly in
+  the constructor, and union errors also read every option's message to build
+  the English "Invalid input" text that ignores them. Rejecting a 200-level
+  JSON value spent ~2 s formatting intermediate messages. The message is now
+  computed on first read and cached, as Zod 4 does; assigning `error.message`
+  still works, and its value is unchanged. (Like Zod 4's, a lazily computed
+  message is not carried by `structuredClone()`.)
+- **CommonJS consumers got ES-module type declarations.** Every `require`
+  export condition pointed at the ESM `.d.ts` files, so
+  `import vld = require('@oxog/vld')` failed under `module: node16` with
+  TS1471 ("only resolves to an ES module") and newer compilers typed the
+  require as an ESM import. The package now ships CommonJS declarations
+  (`dist/cjs/**/*.d.cts`) and each export lists `types` per condition.
+- `verify:ecosystem` failed under `npm run` with npm 12: the nested installs
+  inherited `npm_config_allow_scripts`, which project installs reject.
+
+### Added
+
+- `npm run test:package` (`scripts/check-package.mjs`): packs the archive,
+  installs it into a scratch project, imports every entry point through ESM
+  and CommonJS, type-checks both under NodeNext and Node16, and runs the smoke
+  tests in `tests/package/` (including the installed `vld` bin).
+- `tests/nested-failure-complexity.test.ts`: call-count regression tests for
+  every container and wrapper shape above.
+
+### Changed
+
+- `exports` entries now use per-condition `types`
+  (`import: { types, default }`, `require: { types, default }`). Resolution
+  for existing ESM, CommonJS and bundler consumers is unchanged.
+- `npm run lint` covers `src` and `tests` with `--max-warnings=0`;
+  `npm run typecheck` also type-checks the tests (`tsconfig.test.json`);
+  `check` / `prepublishOnly` run lint, typecheck, coverage, build and the
+  package check. `release:check` (used by `npm run release`) also runs
+  `test:package`.
+- Package budgets in `verify:package` / `verify:bundle` raised for the CJS
+  declarations (+169 files, ~595 KiB packed) and the failure-reuse
+  helpers in the lean `string()` bundle (a few hundred bytes).
+
 ## [3.3.3] - 2026-11-25
 
 ### Changed

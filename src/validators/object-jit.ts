@@ -207,7 +207,6 @@ export function buildObjectParser(ops: readonly ObjectParserOp[]): ObjectParser 
     `${lines.join('')}return out;};`;
 
   try {
-    // eslint-disable-next-line no-new-func
     return new Function('V', 'G', source)(values, children) as ObjectParser;
   } catch {
     return null;

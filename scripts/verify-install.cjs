@@ -1,6 +1,7 @@
 const { execFileSync, execSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const { flattenConditions } = require('./export-conditions.cjs');
 
 // Windows resolves bare commands (npm) and .cmd/.bat shims (e.g. the installed
 // vld.cmd binary) only through a shell: Node refuses to spawn a .cmd without one
@@ -83,7 +84,7 @@ function collectSpecifiers(field) {
       continue;
     }
 
-    const target = typeof entry === 'string' ? entry : entry[field];
+    const target = typeof entry === 'string' ? entry : flattenConditions(entry)[field];
     if (typeof target !== 'string') {
       continue;
     }

@@ -1,4 +1,4 @@
-import { VldBase, ParseResult, VldOptional, VldExactOptional, VldDefault, VldCatch, VLD_VALIDATOR_TYPES } from './base';
+import { VldBase, ParseResult, VldOptional, VldExactOptional, VldDefault, VldCatch, VLD_VALIDATOR_TYPES, failureOf, settleFailure } from './base';
 import { getMessages } from '../locales/runtime';
 import { VldEnum } from './enum';
 import { isDangerousKey, isProtoKey } from '../utils/security';
@@ -30,6 +30,17 @@ const LEAF_FIELD_TYPES: ReadonlySet<string> = new Set([
   VLD_VALIDATOR_TYPES.FILE,
   VLD_VALIDATOR_TYPES.DATE
 ]);
+
+/**
+ * Where an interpreted parse stopped: the partial result, the field index it
+ * stopped at (the field count once every field passed), and - when a field
+ * threw - what that field threw.
+ */
+interface ObjectParseProgress {
+  result: any;
+  index: number;
+  thrown?: unknown;
+}
 
 type SimpleFieldMode =
   | 'string'
@@ -723,15 +734,30 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
     if (parser !== null) {
       const parsed = parser(value, this._parserState);
       if (parsed !== null) return parsed as T;
-      const { index, error } = this._parserState;
+      const { index, data, error } = this._parserState;
       if (error !== null) {
-        throw this.fieldParseError(error, this._shapeKeys[index]!);
+        // parse() reports the first failing field; safeParse() would finish
+        // the remaining fields from exactly this state, so a collection
+        // parent reports this object from it instead of parsing it again.
+        throw settleFailure(this.fieldParseError(error, this._shapeKeys[index]!), this, value,
+          () => this.safeParseFrom(value, data, index, error));
       }
     }
 
+    // Without a generated parser (strict / passthrough / catchall shapes,
+    // getter fields, CSP), record where the interpreter stopped so a
+    // collection parent can finish this object's safeParse() from there.
+    const progress: ObjectParseProgress | undefined =
+      parser === null && trustedKey === undefined && !this._canUseSimpleObjectFastPath
+        ? { result: undefined, index: 0 }
+        : undefined;
     try {
-      return this.parseObjectValue(value, trustedKey, trusted);
+      return this.parseObjectValue(value, trustedKey, trusted, progress);
     } catch (error) {
+      if (progress !== undefined && error instanceof VldError && progress.result !== undefined) {
+        const stopped = progress;
+        throw settleFailure(error, this, value, () => this.safeParseFrom(value, {}, 0, null, stopped));
+      }
       return this.rethrowWithIssues(value, error);
     }
   }
@@ -743,14 +769,14 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
   private rethrowWithIssues(value: unknown, error: unknown): never {
     if (error instanceof VldError) throw error;
     const result = this.safeParse(value);
-    throw result.success ? error : result.error;
+    throw result.success ? error : settleFailure(result.error, this, value);
   }
 
   private parseObjectValue(
     obj: Record<string, unknown>,
     trustedKey?: string,
     skipTrustedLiteralCheck = false,
-    progress?: { result: any; index: number }
+    progress?: ObjectParseProgress
   ): T {
     // A resumed parse already owns a partial result: start from that field.
     if (this._canUseSimpleObjectFastPath && progress === undefined) {
@@ -869,7 +895,10 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
     } catch (error) {
       // Fields before `i` already succeeded: safeParse resumes from here
       // instead of running their transforms / refinements a second time.
-      if (progress) progress.index = i;
+      if (progress) {
+        progress.index = i;
+        progress.thrown = error;
+      }
       throw this.fieldParseError(error, currentKey);
     }
 
@@ -940,26 +969,52 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
 
     const obj = value as Record<string, unknown>;
 
-    let result: any = {};
-    let resumeFrom = 0;
-    const issues: VldIssue[] = [];
-
     const parser = this.objectParser();
     if (parser !== null) {
       const parsed = parser(obj, this._parserState);
       if (parsed !== null) return { success: true, data: parsed as T };
       const { index, data, error } = this._parserState;
-      result = data;
-      resumeFrom = index;
-      if (error !== null) {
-        // That field already ran and failed: report its issues, then keep
-        // collecting the fields after it.
-        issues.push(...this.createSafeParseError(error, this._shapeKeys[resumeFrom]).issues);
-        resumeFrom += 1;
+      return this.safeParseFrom(obj, data, index, error);
+    }
+    return this.safeParseFrom(obj, {}, 0, null);
+  }
+
+  /**
+   * The rest of safeParse() once the generated parser (if any) stopped at
+   * field `resumeFrom` with the partial `result`. A non-null `error` is what
+   * that field threw: it already ran, so its issues come from the error.
+   */
+  private safeParseFrom(
+    obj: Record<string, unknown>,
+    result: any,
+    resumeFrom: number,
+    error: unknown,
+    stopped?: ObjectParseProgress
+  ): ParseResult<T> {
+    const issues: VldIssue[] = [];
+    if (error !== null) {
+      // That field already ran and failed: report its issues, then keep
+      // collecting the fields after it.
+      issues.push(...this.createSafeParseError(error, this._shapeKeys[resumeFrom]).issues);
+      resumeFrom += 1;
+    }
+
+    // The field the fast path stopped at, and what it threw (see failureOf).
+    let failedIndex = -1;
+    let failedWith: unknown;
+
+    // parse() already ran the fast path on this input and stopped here
+    // (see parseObject): resume from that point instead of running it again.
+    if (stopped !== undefined) {
+      result = stopped.result;
+      resumeFrom = stopped.index;
+      if ('thrown' in stopped) {
+        failedIndex = stopped.index;
+        failedWith = stopped.thrown;
       }
     }
 
-    if (issues.length === 0 && resumeFrom === 0 && this._canUseSimpleObjectFastPath) {
+    if (stopped === undefined && issues.length === 0 && resumeFrom === 0 && this._canUseSimpleObjectFastPath) {
       try {
         return { success: true, data: this.parseSimpleObjectValue(obj) };
       } catch {
@@ -967,8 +1022,8 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
       }
     }
 
-    if (issues.length === 0 && this._canUseSafeParseFastPath) {
-      const progress = { result, index: resumeFrom };
+    if (stopped === undefined && issues.length === 0 && this._canUseSafeParseFastPath) {
+      const progress: ObjectParseProgress = { result, index: resumeFrom };
       try {
         return { success: true, data: this.parseObjectValue(obj, undefined, false, progress) };
       } catch {
@@ -977,6 +1032,10 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
         if (progress.result !== undefined) {
           result = progress.result;
           resumeFrom = progress.index;
+          if ('thrown' in progress) {
+            failedIndex = progress.index;
+            failedWith = progress.thrown;
+          }
         }
       }
     }
@@ -1056,8 +1115,11 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
           continue;
         }
         // Containers and wrappers go through the child's safeParse so every
-        // nested issue is collected with its full path.
-        const parseResult = (validator as any).safeParse(fieldValue);
+        // nested issue is collected with its full path. The field the fast
+        // path stopped at is reported from what it threw when that settles it.
+        const parseResult = i === failedIndex && validator instanceof VldBase
+          ? failureOf(validator, fieldValue, failedWith)
+          : (validator as any).safeParse(fieldValue);
         if (!parseResult.success) {
           const err = this.createSafeParseError(parseResult.error, key);
           issues.push(...err.issues);

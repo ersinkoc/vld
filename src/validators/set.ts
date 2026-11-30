@@ -1,4 +1,4 @@
-import { VldBase, ParseResult, VLD_VALIDATOR_TYPES } from './base';
+import { VldBase, ParseResult, VLD_VALIDATOR_TYPES, failureOf, registerParseFailureMapper } from './base';
 import { getMessages } from '../locales/runtime';
 import { VldError, type VldIssue, createInvalidTypeIssue, getTypeName } from '../errors-core';
 
@@ -187,8 +187,8 @@ export class VldSet<T> extends VldBase<unknown, Set<T>> {
       for (const item of value) {
         try {
           result.add(this.itemValidator.parse(item));
-        } catch {
-          this.throwSetIssues(value);
+        } catch (error) {
+          this.throwSetIssues(value, { item, thrown: error });
         }
       }
     }
@@ -209,11 +209,18 @@ export class VldSet<T> extends VldBase<unknown, Set<T>> {
    * set members without an index segment) plus any pending lower-bound issue.
    * Size checks see the set of successfully parsed members, as in Zod.
    */
-  private throwSetIssues(value: Set<unknown>): never {
+  private throwSetIssues(value: Set<unknown>, failed?: { readonly item: unknown; readonly thrown: unknown }): never {
     const issues: VldIssue[] = [];
     const parsed = new Set<T>();
+    let pending = failed;
     for (const item of value) {
-      const result = this.itemValidator.safeParse(item);
+      // The member that already failed is reported from that failure instead
+      // of being validated again (see failureOf in ./base). Members are unique.
+      const failedHere = pending !== undefined && (item === pending.item || (item !== item && pending.item !== pending.item));
+      const result = failedHere
+        ? failureOf(this.itemValidator, item, pending!.thrown)
+        : this.itemValidator.safeParse(item);
+      if (failedHere) pending = undefined;
       if (result.success) {
         parsed.add(result.data);
       } else {
@@ -295,3 +302,6 @@ export class VldSet<T> extends VldBase<unknown, Set<T>> {
     return this.min(1, message || 'Set cannot be empty');
   }
 }
+
+// safeParse() is `try { parse() } catch`: a failure parse() threw is its result.
+registerParseFailureMapper(VldSet, thrown => thrown as VldError);

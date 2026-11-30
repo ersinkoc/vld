@@ -1,6 +1,7 @@
 const { execFileSync, execSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const { flattenConditions } = require('./export-conditions.cjs');
 
 // Windows resolves bare commands (npm) and .cmd/.bat shims only through a shell:
 // Node refuses to spawn a .cmd without one (EINVAL) and cannot find a bare "npm"
@@ -36,18 +37,22 @@ const errors = [];
 // dist forms: 390 -> 481 KiB packed.
 // The generated root core surface ships in all six dist forms: 481 -> ~499 KiB
 // packed. Consumer bundle cost is unaffected (see the `verify:bundle` note).
-const MAX_TARBALL_BYTES = Number(process.env.VLD_MAX_TARBALL_BYTES || 520_000);
+// 3.4.0 ships CommonJS declarations (dist/cjs/**/*.d.cts, one per .d.ts) so
+// `require` consumers get CJS types: 499 -> ~595 KiB packed, +169 files,
+// ~+950 KiB unpacked. Consumer bundles are unaffected (types only).
+const MAX_TARBALL_BYTES = Number(process.env.VLD_MAX_TARBALL_BYTES || 630_000);
 // Current full compatibility declarations still keep VLD well below half of
 // Zod 4.4.3's unpacked package size (~4.56 MB). Retain a narrow local ceiling.
 // The root `v.core` surface (312 Zod core names as getters) adds ~27 KiB
 // unpacked; it is tree-shaken away from consumer bundles that never read it
 // (`verify:bundle` keeps guarding that), so only the shipped size grows.
-const MAX_UNPACKED_BYTES = Number(process.env.VLD_MAX_UNPACKED_BYTES || 2_240_000);
+const MAX_UNPACKED_BYTES = Number(process.env.VLD_MAX_UNPACKED_BYTES || 2_760_000);
 // Zod 4.6 parity added per-locale modules and the IBAN/currencyCode/validate
 // surface; the packed count moved 320 -> 351 and index.d.ts 100 KiB -> ~106 KiB.
 // 395: +30 files for the 10 ported locales (2026-10-27) on top of the
 // lazy-locale chunk; each locale ships ESM + CJS + d.ts.
-const MAX_PACKED_FILE_COUNT = Number(process.env.VLD_MAX_PACKED_FILE_COUNT || 475);
+// 650: +169 CommonJS declaration files (3.4.0).
+const MAX_PACKED_FILE_COUNT = Number(process.env.VLD_MAX_PACKED_FILE_COUNT || 650);
 const FILE_SIZE_BUDGETS = {
   // +~6 KiB for the generated root core surface (312 getter entries). The
   // consumer-facing guarantee is `verify:bundle` (root-string 96.0 KiB), which
@@ -110,7 +115,7 @@ function collectExportTargets(entry) {
   if (typeof entry === 'string') {
     return [entry];
   }
-  return Object.values(entry).filter((value) => typeof value === 'string');
+  return Object.values(flattenConditions(entry));
 }
 
 function collectExpectedFiles() {

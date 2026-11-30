@@ -177,8 +177,7 @@ describe('deepPartial', () => {
   });
 
   it('supports recursive schemas through lazy deferral', () => {
-    let node: any;
-    node = v.object({
+    const node: any = v.object({
       name: v.string(),
       children: v.optional(v.array(v.lazy(() => node)))
     });

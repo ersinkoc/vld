@@ -4,7 +4,7 @@
  * Allows schemas that reference themselves (e.g., tree structures, nested categories)
  */
 
-import { VldBase, VLD_VALIDATOR_TYPES } from './base';
+import { VldBase, VLD_VALIDATOR_TYPES, markTransparentSchema } from './base';
 import type { ParseResult } from './base';
 
 /**
@@ -21,6 +21,9 @@ export class VldLazy<TInput, TOutput> extends VldBase<TInput, TOutput> {
     private readonly _schemaGetter: () => VldBase<TInput, TOutput>
   ) {
     super(VLD_VALIDATOR_TYPES.LAZY);
+    // parse() and safeParse() both delegate to the resolved schema unchanged,
+    // so a failure the resolved schema settled is also this schema's result.
+    markTransparentSchema(this, () => this._getSchema());
   }
 
   static create<TInput, TOutput>(
