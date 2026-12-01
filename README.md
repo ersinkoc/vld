@@ -8,13 +8,13 @@
 
 ## Highlights
 
-- **Release-Gated Speed**: CI-enforced performance floors against Zod on every commit - ~5x average guarded ratio, an observed 34.9x peak on the `validate()` head-to-head, with 1.44x less retained heap.
+- **Release-Gated Speed**: CI-enforced performance floors against Zod on every commit - ~5x average guarded ratio, `validate()` faster than Zod's in all 6 head-to-head scenarios (1.5x-31x, 2026-12-01), with 1.44x less retained heap in the memory guard.
 - **Zero Dependencies**: Pure TypeScript/JavaScript with zero third-party runtime bloat.
 - **Drop-in Zod Compatibility**: Swap imports directly or use subpaths (`@oxog/vld/v4`, `@oxog/vld/mini`, `@oxog/vld/v4/core`, `@oxog/vld/v4/locales`). Ecosystem duck-typing included: `@hookform/resolvers`' `zodResolver` works with vld schemas unchanged, verified in CI against the real npm packages.
 - **CSP-Safe Everywhere**: `new Function` blocked (edge runtimes, MV3 extensions, strict CSP)? `.validate()` automatically falls back from AOT compilation to an interpreter walker that calls the runtime parser's own check closures - rejection allocates nothing (~12M ops/s vs ~0.05M for runtime `safeParse`).
 - **LLM Structured-Output Tooling**: `toRetryMessage()` turns a failed parse into the exact string to send back to a model (enum vocabularies named verbatim - the measured difference between 0/30 and 30/30 recovery), and `describeSchema()` derives the first-attempt prompt constraints from the schema itself.
 - **Full Static Inference**: Automatic type extraction using `v.infer<typeof schema>`.
-- **Tree-Shakeable Mini API**: Build hyper-optimized bundles with `@oxog/vld/mini` - a root `import { NEVER }` tree-shakes to 72.2 KB under esbuild (minified ESM, `sideEffects: false` probe guarded by `verify:treeshake`; rollup, which keeps a `v.core` getter object it cannot prove unused, measures 74.6 KB).
+- **Tree-Shakeable Mini API**: Build hyper-optimized bundles with `@oxog/vld/mini` - a root `import { NEVER }` tree-shakes to 74.0 KB under esbuild (minified ESM, `sideEffects: false` probe guarded by `verify:treeshake`; rollup, which keeps a `v.core` getter object it cannot prove unused, measures 77.0 KB). VLD still bundles larger than Zod 4.6.7 for real schemas: 140.7 KiB vs 87.8 KiB minified for a small named-import schema under esbuild (measured on 3.4.0, see [vld.oxog.dev/benchmark](https://vld.oxog.dev/benchmark)).
 - **Built-in i18n**: Out-of-the-box error localization for 68 languages - every zod locale code, with lazy-loading support (`@oxog/vld/locales/lazy`).
 - **Result Pattern & Codecs**: Functional error handling (`tryCatch`, `match`, `Ok`, `Err`) and bidirectional data transformations.
 - **100% Test Coverage**: Verified across 3500+ tests, 68 locale catalogs, and drop-in TypeScript application suites.
@@ -260,6 +260,8 @@ import { v, deepPartial, input, output } from '@oxog/vld';
 ```
 
 - Structured error issues with `expected`, `received`, `minimum`, `maximum`, and `path`.
+- Zod-style error params: `v.string("msg")` / `v.string({ error })` set the schema's own type message, and a check's message function receives the issue (`v.number().min(18, { error: (iss) => 'min ' + iss.minimum })`, with `iss.input`).
+- Default English message text is vld's own and differs from Zod's for many checks (e.g. `String must be at least 2 characters` where Zod says `Too small: expected string to have >=2 characters`); match on `issue.code`, not on message text, when porting Zod code.
 - `ZodError` parity: `error.message` is Zod's pretty-printed JSON issue list, `name`/`constructor.name` report `ZodError`.
 - Zod v4 core introspection on every schema (`_zod.def/traits/version/bag`), so ecosystem libraries that duck-type zod schemas work unchanged - `@hookform/resolvers`' `zodResolver` is verified end to end in CI against the real npm packages.
 - Compatibility tested against latest stable Zod releases (`npm run verify:zod` checks every public export - 259 as of zod 4.6.7).
@@ -394,7 +396,7 @@ VLD 3.0 ships the **V2 pattern** (single-def + check classes) for every chain-he
 validator. This matches Zod 4.5's "method memoization" optimization and is
 **3.03x faster** than Zod 4.6.4 on the honest head-to-head at introduction
 (10/10 wins, semantic-checked, see `benchmarks/dropin-median.cjs`, which runs that suite five times; against
-zod 4.6.7 the drop-in geomean is 3.31x, the per-scenario median of five full runs re-measured 2026-12-01 on 3.4.0; the adjacent `.validate()` head-to-head is a per-scenario median of five full runs on 2026-11-19 with a 34.9x observed peak) and **1.6-10x smaller** in memory.
+zod 4.6.7 the drop-in geomean is 3.31x, the per-scenario median of five full runs re-measured 2026-12-01 on 3.4.0; the adjacent `.validate()` head-to-head is a per-scenario median of five full runs on 2026-12-01, faster in all 6 scenarios, from 1.5x to 31x). Memory: the memory guard measures 1.44x less total retained heap than Zod 4.6.7 (1.0x-3.3x per case, 2026-12-01); the 1.6-10x per-instance figures in `docs/PERFORMANCE.md` are the historical v3.0.5 measurement.
 
 ### What changed
 
@@ -435,16 +437,13 @@ const schema = v.object({ email: v.string().email() });
 // All v.* calls now return V2 internally. v.object() composes them transparently.
 ```
 
-**Option 2 - Global V2 toggle (for existing codebases):**
+**Option 2 - `v.setV2Mode()` (deprecated, does not swap factories):**
 
-```ts
-import { v } from '@oxog/vld';
-
-// Switch all v.* factories to V2 once at app start
-v.setV2Mode(true);
-
-const s = v.string().email();   // now returns VldStringV2
-```
+`v.setV2Mode(true)` only sets the informational `v.useV2` flag; `v.string()`
+and the other `v.*` factories keep returning the V1 classes. A process-wide
+switch would change the classes, messages and types every module sharing `v`
+gets, so it is deprecated rather than implemented. Use Option 1 (`vV2`) or
+Option 3 instead.
 
 **Option 3 - Selective V2 (keep V1 by default, opt in where it matters):**
 
@@ -481,7 +480,7 @@ const s4 = v.object({ a: v.numberV2().int() });   // mixed - V2 child, V1 object
 
 | Zod 4.6 API | VLD | Notes |
 |---|---|---|
-| `schema.validate(data)` | yes | Boolean check, no result object; lazily AOT-compiles on first call - **3.2-34.9x faster than `zod.validate()`** across the five 2026-11-19 runs, excluding the `z.iban()` checksum pair, which is the 1.4x outlier outside that range (`node benchmarks/validate-vs-zod.cjs`) |
+| `schema.validate(data)` | yes | Boolean check, no result object; lazily AOT-compiles on first call - **2.7-31x faster than `zod.validate()`** (per-scenario median of five runs on 2026-12-01), excluding the `z.iban()` checksum pair, which is the 1.5x outlier outside that range (`node benchmarks/validate-vs-zod.cjs`) |
 | `schema.validateAsync(data)` | yes | Async refinements supported |
 | `z.iban()` | yes | ISO 7064 MOD 97-10 checksum in code, pattern inlined for JSON Schema |
 | `z.instanceof(Cls).properties({...})` | yes | Validates instance fields in place; the prototype survives parsing |
@@ -594,7 +593,7 @@ VLD is optimized for modern V8 runtimes. CI gates enforce performance floors on 
 *Generated by `npm run docs:guarded-table` from `benchmark:guard:built`, so it is not hand-edited: per-scenario median of 3 guard runs on 2026-11-18 against Zod 4.6.7, 5 in-process samples each. The ratios swing between runs on shared hardware (Number / Positive Int spanned 8.6x-10.0x, average 4.78x-5.07x), so re-run the script instead of editing the numbers.*
 <!-- guarded-table:end -->
 
-Average guarded ratio ~5x across releases; memory guard shows 1.44x less retained heap and the `validate()` head-to-head wins every scenario (34.9x observed peak). Bundle-wise, a root `import { NEVER }` tree-shakes to 72.2 KB under esbuild (minified ESM; rollup: 74.6 KB).
+Average guarded ratio ~5x across releases; memory guard shows 1.44x less retained heap and the `validate()` head-to-head wins every scenario (1.5x-31x, 2026-12-01). Bundle-wise, a root `import { NEVER }` tree-shakes to 74.0 KB under esbuild (minified ESM; rollup: 77.0 KB), but a real schema bundles larger than with Zod 4.6.7 (140.7 KiB vs 87.8 KiB under esbuild for a small named-import schema, measured on 3.4.0).
 
 Explore full benchmark results and interactive visual comparisons at [vld.oxog.dev/benchmark](https://vld.oxog.dev/benchmark).
 

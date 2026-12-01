@@ -53,27 +53,19 @@ console.log('   vV2 object with V2 children:', v2User.parse({
 }));
 
 // ===========================================================================
-// 2. v.setV2Mode(true) — global toggle that swaps the v.* factories
+// 2. v.*V2() factories — opt in per call site
 // ===========================================================================
-console.log('\n2. v.setV2Mode(true) — global toggle:');
-console.log('   One call switches every v.string() / v.number() / v.object()');
-console.log('   to the V2 implementation. No source rewrites required.\n');
+// (v.setV2Mode(true) is deprecated: it only sets v.useV2 and does not swap
+// the v.* factories. Use vV2 or the v.*V2() factories instead.)
+console.log('\n2. v.*V2() factories:');
 
-v.setV2Mode(true);
+const vString = v.stringV2().email();
+const vNumber = v.numberV2().int().positive();
+const vObject = v.object({ a: v.stringV2(), b: v.numberV2() });
 
-// Now v.* returns V2 classes under the hood
-const vString = v.string().email();
-const vNumber = v.number().int().positive();
-const vObject = v.object({ a: v.string(), b: v.number() });
-
-console.log('   After setV2Mode(true):');
-console.log('     v.string().email():', vString.parse('still-works@example.com'));
-console.log('     v.number().int().positive():', vNumber.parse(7));
-console.log('     v.object:', vObject.parse({ a: 'x', b: 1 }));
-
-// Flip back to V1 if needed (composite validators still work either way)
-v.setV2Mode(false);
-console.log('   After setV2Mode(false): v is back to V1 default.\n');
+console.log('     v.stringV2().email():', vString.parse('still-works@example.com'));
+console.log('     v.numberV2().int().positive():', vNumber.parse(7));
+console.log('     v.object of V2 children:', vObject.parse({ a: 'x', b: 1 }), '\n');
 
 // ===========================================================================
 // 3. z — direct Zod-style alias of v

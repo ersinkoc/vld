@@ -58,10 +58,8 @@ console.log('vV2 object:', v2User.parse({
   age: 36
 }));
 
-// Global toggle: switch v.* to V2 everywhere
-v.setV2Mode(true);
-console.log('v.string().email() under V2 mode:', v.string().email().parse('global@example.com'));
-v.setV2Mode(false);
+// Per call site: v.stringV2() (v.setV2Mode() is deprecated and swaps nothing)
+console.log('v.stringV2().email():', v.stringV2().email().parse('global@example.com'));
 
 // ----- ZodError compat (optional) -----
 import { toZodError, ZodLikeError } from '@oxog/vld';

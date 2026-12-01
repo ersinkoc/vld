@@ -42,7 +42,7 @@ VLD provides a simple, chainable API for building validation schemas. The core c
 2. **Composable**: Build complex schemas from simple primitives
 3. **Performant**: Release-gated against the latest stable Zod for runtime, startup, and memory behavior
 4. **Drop-in Focused**: Root, v4, v4-mini, v4/core, and v4/locales entry points are checked against Zod
-5. **V2 Method-Memoization (v3.0)**: 3.31x drop-in geomean vs Zod 4.6.7 (10/10 honest wins, semantic-checked, per-scenario median of five full runs (`benchmarks/dropin-median.cjs`) re-measured 2026-12-01 on 3.4.0); the adjacent `.validate()` head-to-head is a per-scenario median of five full runs on 2026-11-19 with a 34.9x observed peak; 1.6-10x less memory per instance
+5. **V2 Method-Memoization (v3.0)**: 3.31x drop-in geomean vs Zod 4.6.7 (10/10 honest wins, semantic-checked, per-scenario median of five full runs (`benchmarks/dropin-median.cjs`) re-measured 2026-12-01 on 3.4.0); the adjacent `.validate()` head-to-head is a per-scenario median of five full runs on 2026-12-01, faster in all 6 scenarios (1.5x-31x); the memory guard measures 1.44x less total retained heap than Zod 4.6.7
 6. **ZodError Compatible (v3.0)**: `toZodError()` produces ZodError-shaped errors with `.format()` and `.flatten()`
 7. **Developer-Friendly**: Clear error messages and intuitive API
 
@@ -76,16 +76,17 @@ const schema = v.object({
 });
 ```
 
-### Global V2 Toggle
+### V2 for a Whole Module
 
 ```typescript
-import { v } from '@oxog/vld';
+import { vV2 as v } from '@oxog/vld';
 
-v.setV2Mode(true);
-// Now every v.* call returns V2 classes
+// Every v.* call in this module returns the V2 classes
 const schema = v.string().email();
-v.setV2Mode(false);
 ```
+
+`v.setV2Mode(true)` is deprecated: it only sets the informational `v.useV2`
+flag and does not swap the `v.*` factories.
 
 ### Tree-Shakable Mini API
 
@@ -536,13 +537,13 @@ import { vV2 } from '@oxog/vld';
 const schema = vV2.string().min(1).email();
 ```
 
-**2. v.setV2Mode(true) — global toggle (no source rewrites)**
+**2. v.*V2() factories — opt in per call site**
 ```typescript
 import { v } from '@oxog/vld';
-v.setV2Mode(true);
-const schema = v.string().min(1).email(); // Now V2
-v.setV2Mode(false); // Back to V1
+const schema = v.stringV2().min(1).email(); // V2; v.string() stays V1
 ```
+
+(`v.setV2Mode(true)` is deprecated: it only sets `v.useV2` and swaps nothing.)
 
 **3. z = v — keep the z.* style**
 ```typescript
@@ -593,7 +594,7 @@ Now that you understand the basics, explore these advanced topics:
 Check out our [examples directory](../examples) for more real-world use cases:
 
 - `basic.js` — V1 + V2 + toZodError side-by-side
-- `v3-features.js` — V2 method-memoization, vV2, setV2Mode, ZodError
+- `v3-features.js` — V2 method-memoization, vV2, v.*V2(), ZodError
 - `advanced.js`, `advanced-features.js` — Complex V2 chains
 - `zod-migration.js` — Step-by-step Zod → VLD migration
 - `express-api.js` — Express middleware with vV2 hot path

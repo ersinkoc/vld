@@ -110,7 +110,7 @@ const paginatedResponse = v.object({
 })
 
 // Framework-agnostic body validation helper
-function validateBody<T>(schema: v.ZodType<T, any, unknown>, body: unknown) {
+function validateBody<T>(schema: v.ZodType<T>, body: unknown) {
   const result = schema.safeParse(body)
   return result.success
     ? { status: 200, body: result.data }

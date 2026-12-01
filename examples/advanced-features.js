@@ -249,4 +249,4 @@ console.log('   API User Result:', {
 });
 
 console.log('\nAll advanced features demonstrated successfully.');
-console.log('Tip: enable v.setV2Mode(true) to swap the entire v.* factory to V2.');
+console.log('Tip: import { vV2 as v } to switch a module to the V2 classes.');

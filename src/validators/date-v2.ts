@@ -1,10 +1,12 @@
 /**
  * VldDateV2 - OPTIMIZED: check returns Issue | null.
  */
-import { VldBase, VLD_VALIDATOR_TYPES, type ErrorParam, type ParseResult } from './base';
+import { VldBase, VLD_VALIDATOR_TYPES, type ErrorParam, type ParseResult, type IssueMessageFn, optionalErrorMessage, withMessageFn, applyIssueMessage } from './base';
 import { VldError, createInvalidTypeIssue, getTypeName, type VldIssue } from '../errors-core';
 
 export abstract class VldDateCheck {
+  /** Message function of the check's error param, called per issue with the input. */
+  messageFn?: IssueMessageFn | undefined;
   abstract readonly kind: 'min' | 'max' | 'gt' | 'lt' | 'past' | 'future' | 'today' | 'weekday' | 'weekend';
   abstract check(value: Date): VldIssue | null;
   abstract meta(): Record<string, any>;
@@ -186,7 +188,7 @@ export class VldDateV2 extends VldBase<Date, Date> {
     const checks = this.__def.checks;
     for (let i = 0; i < checks.length; i++) {
       const issue = checks[i]!.check(value);
-      if (issue !== null) throw new VldError([issue]);
+      if (issue !== null) throw new VldError([applyIssueMessage(issue, checks[i]!.messageFn, value)]);
     }
     return value;
   }
@@ -205,13 +207,13 @@ export class VldDateV2 extends VldBase<Date, Date> {
     return new (this.constructor as any)(merged);
   }
 
-  min(date: Date | string | number, message?: ErrorParam): VldDateV2 { return this.withDef({ type: 'date', checks: [...this.__def.checks, new VldDateCheckMin(date, message as string)], jsonSchema: { ...this.__def.jsonSchema, minimum: toDate(date).toISOString() } }); }
-  max(date: Date | string | number, message?: ErrorParam): VldDateV2 { return this.withDef({ type: 'date', checks: [...this.__def.checks, new VldDateCheckMax(date, message as string)], jsonSchema: { ...this.__def.jsonSchema, maximum: toDate(date).toISOString() } }); }
-  past(message?: ErrorParam): VldDateV2 { return this.withDef({ type: 'date', checks: [...this.__def.checks, new VldDateCheckPast(message as string)] }); }
-  future(message?: ErrorParam): VldDateV2 { return this.withDef({ type: 'date', checks: [...this.__def.checks, new VldDateCheckFuture(message as string)] }); }
-  today(message?: ErrorParam): VldDateV2 { return this.withDef({ type: 'date', checks: [...this.__def.checks, new VldDateCheckToday(message as string)] }); }
-  weekday(message?: ErrorParam): VldDateV2 { return this.withDef({ type: 'date', checks: [...this.__def.checks, new VldDateCheckWeekday(message as string)] }); }
-  weekend(message?: ErrorParam): VldDateV2 { return this.withDef({ type: 'date', checks: [...this.__def.checks, new VldDateCheckWeekend(message as string)] }); }
-  gt(value: Date | number, message?: ErrorParam): VldDateV2 { return this.withDef({ type: 'date', checks: [...this.__def.checks, new VldDateCheckGt(value, message as string)] }); }
-  lt(value: Date | number, message?: ErrorParam): VldDateV2 { return this.withDef({ type: 'date', checks: [...this.__def.checks, new VldDateCheckLt(value, message as string)] }); }
+  min(date: Date | string | number, message?: ErrorParam): VldDateV2 { return this.withDef({ type: 'date', checks: [...this.__def.checks, withMessageFn(new VldDateCheckMin(date, optionalErrorMessage(message)), message)], jsonSchema: { ...this.__def.jsonSchema, minimum: toDate(date).toISOString() } }); }
+  max(date: Date | string | number, message?: ErrorParam): VldDateV2 { return this.withDef({ type: 'date', checks: [...this.__def.checks, withMessageFn(new VldDateCheckMax(date, optionalErrorMessage(message)), message)], jsonSchema: { ...this.__def.jsonSchema, maximum: toDate(date).toISOString() } }); }
+  past(message?: ErrorParam): VldDateV2 { return this.withDef({ type: 'date', checks: [...this.__def.checks, withMessageFn(new VldDateCheckPast(optionalErrorMessage(message)), message)] }); }
+  future(message?: ErrorParam): VldDateV2 { return this.withDef({ type: 'date', checks: [...this.__def.checks, withMessageFn(new VldDateCheckFuture(optionalErrorMessage(message)), message)] }); }
+  today(message?: ErrorParam): VldDateV2 { return this.withDef({ type: 'date', checks: [...this.__def.checks, withMessageFn(new VldDateCheckToday(optionalErrorMessage(message)), message)] }); }
+  weekday(message?: ErrorParam): VldDateV2 { return this.withDef({ type: 'date', checks: [...this.__def.checks, withMessageFn(new VldDateCheckWeekday(optionalErrorMessage(message)), message)] }); }
+  weekend(message?: ErrorParam): VldDateV2 { return this.withDef({ type: 'date', checks: [...this.__def.checks, withMessageFn(new VldDateCheckWeekend(optionalErrorMessage(message)), message)] }); }
+  gt(value: Date | number, message?: ErrorParam): VldDateV2 { return this.withDef({ type: 'date', checks: [...this.__def.checks, withMessageFn(new VldDateCheckGt(value, optionalErrorMessage(message)), message)] }); }
+  lt(value: Date | number, message?: ErrorParam): VldDateV2 { return this.withDef({ type: 'date', checks: [...this.__def.checks, withMessageFn(new VldDateCheckLt(value, optionalErrorMessage(message)), message)] }); }
 }

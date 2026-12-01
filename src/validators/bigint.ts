@@ -1,6 +1,6 @@
-import { VldBase, ParseResult, VLD_VALIDATOR_TYPES, ValidatorType } from './base';
+import { VldBase, ParseResult, VLD_VALIDATOR_TYPES, ValidatorType, createTypeIssue, type TypeErrorParam } from './base';
 import { getMessages } from '../locales/runtime';
-import { VldError, createInvalidTypeIssue, getTypeName, type VldIssue } from '../errors-core';
+import { VldError, type VldIssue } from '../errors-core';
 
 /**
  * Type for bigint validation check functions
@@ -37,6 +37,8 @@ interface BigIntValidatorConfig {
   readonly validatorType?: ValidatorType;
   readonly jsonSchema: BigIntJSONSchemaHints | undefined;
   readonly checkMetas?: ReadonlyArray<BigIntCheckMeta> | undefined;
+  /** Factory-level error param (`v.bigint({ error })`): the invalid_type message. */
+  readonly typeError?: TypeErrorParam | undefined;
 }
 
 type BigIntFastCheckMode=
@@ -64,7 +66,8 @@ export class VldBigInt extends VldBase<bigint, bigint> {
       checks: config?.checks || [],
       errorMessage: config?.errorMessage,
       jsonSchema: config?.jsonSchema,
-      checkMetas: config?.checkMetas
+      checkMetas: config?.checkMetas,
+      typeError: config?.typeError
     };
     this._checks = this.config.checks;
     this._fastCheckMode = this.detectFastCheckMode();
@@ -75,7 +78,7 @@ export class VldBigInt extends VldBase<bigint, bigint> {
    * (e.g. v.coerce.*) so every chain method preserves coercion.
    */
   protected derive(config: Partial<BigIntValidatorConfig>): this {
-    return new (this.constructor as new (config: Partial<BigIntValidatorConfig>) => this)(config);
+    return new (this.constructor as new (config: Partial<BigIntValidatorConfig>) => this)({ typeError: this.config.typeError, ...config });
   }
 
   get jsonSchema(): BigIntJSONSchemaHints | undefined {
@@ -83,7 +86,8 @@ export class VldBigInt extends VldBase<bigint, bigint> {
   }
 
   get isSimple(): boolean {
-    return this._checks.length === 0;
+    // A factory-level message keeps containers off their own type-check fast path.
+    return this._checks.length === 0 && this.config.typeError === undefined;
   }
 
   get minValue(): bigint | null {
@@ -101,8 +105,8 @@ export class VldBigInt extends VldBase<bigint, bigint> {
   /**
    * Create a new bigint validator
    */
-  static create(): VldBigInt {
-    return new VldBigInt();
+  static create(params?: TypeErrorParam): VldBigInt {
+    return new VldBigInt(params === undefined ? undefined : { typeError: params });
   }
 
   private detectFastCheckMode(): BigIntFastCheckMode {
@@ -137,7 +141,7 @@ export class VldBigInt extends VldBase<bigint, bigint> {
 
   /** invalid_type for a non-bigint: the type message, not the last check's. */
   private getTypeError(value: unknown): VldError {
-    return new VldError([createInvalidTypeIssue('bigint', getTypeName(value), getMessages().invalidBigint)]);
+    return new VldError([createTypeIssue('bigint', value, this.config.typeError, getMessages().invalidBigint)]);
   }
 
   /** Issue for the check at `index`, from its own metadata when present. */

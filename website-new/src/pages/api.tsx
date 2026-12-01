@@ -14,11 +14,11 @@ interface ApiMethod {
 
 const apiMethods: ApiMethod[] = [
   // Primitives
-  { name: 'v.string()', description: 'Creates a string validator with chainable methods', category: 'Primitives', signature: 'v.string(): VldString', methods: ['.min(n)', '.max(n)', '.length(n)', '.email()', '.url({hostname?, protocol?})', '.uuid()', '.regex(pattern)', '.startsWith(str)', '.endsWith(str)', '.includes(str)', '.trim()', '.lowercase()', '.uppercase()', '.toLowerCase()', '.toUpperCase()', '.jwt({alg?})', '.nonempty()'], example: `const schema = v.string().min(2).max(100).email()` },
-  { name: 'v.number()', description: 'Creates a number validator', category: 'Primitives', signature: 'v.number(): VldNumber', methods: ['.min(n)', '.max(n)', '.int()', '.positive()', '.negative()', '.nonnegative()', '.nonpositive()', '.finite()', '.safe()', '.multipleOf(n)'], example: `const schema = v.number().int().positive().max(100)` },
-  { name: 'v.boolean()', description: 'Creates a boolean validator', category: 'Primitives', signature: 'v.boolean(): VldBoolean', example: `const schema = v.boolean()` },
-  { name: 'v.bigint()', description: 'Creates a bigint validator', category: 'Primitives', signature: 'v.bigint(): VldBigInt', methods: ['.min(n)', '.max(n)', '.positive()', '.negative()', '.nonnegative()', '.nonpositive()'], example: `const schema = v.bigint().positive()` },
-  { name: 'v.date()', description: 'Date instance validation (Zod: strings/numbers are rejected - use v.coerce.date() or v.dateLegacy())', category: 'Primitives', signature: 'v.date(): VldDate', methods: ['.min(date)', '.max(date)', '.between(min, max)'], example: `const schema = v.date().min(new Date())` },
+  { name: 'v.string()', description: 'Creates a string validator with chainable methods', category: 'Primitives', signature: 'v.string(params?: string | { error?, message? }): VldString', methods: ['.min(n)', '.max(n)', '.length(n)', '.email()', '.url({hostname?, protocol?})', '.uuid()', '.regex(pattern)', '.startsWith(str)', '.endsWith(str)', '.includes(str)', '.trim()', '.lowercase()', '.uppercase()', '.toLowerCase()', '.toUpperCase()', '.jwt({alg?})', '.nonempty()'], example: `const schema = v.string().min(2).max(100).email()` },
+  { name: 'v.number()', description: 'Creates a number validator', category: 'Primitives', signature: 'v.number(params?: string | { error?, message? }): VldNumber', methods: ['.min(n)', '.max(n)', '.int()', '.positive()', '.negative()', '.nonnegative()', '.nonpositive()', '.finite()', '.safe()', '.multipleOf(n)'], example: `const schema = v.number().int().positive().max(100)` },
+  { name: 'v.boolean()', description: 'Creates a boolean validator', category: 'Primitives', signature: 'v.boolean(params?: string | { error?, message? }): VldBoolean', example: `const schema = v.boolean()` },
+  { name: 'v.bigint()', description: 'Creates a bigint validator', category: 'Primitives', signature: 'v.bigint(params?: string | { error?, message? }): VldBigInt', methods: ['.min(n)', '.max(n)', '.positive()', '.negative()', '.nonnegative()', '.nonpositive()'], example: `const schema = v.bigint().positive()` },
+  { name: 'v.date()', description: 'Date instance validation (Zod: strings/numbers are rejected - use v.coerce.date() or v.dateLegacy())', category: 'Primitives', signature: 'v.date(params?: string | { error?, message? }): VldDate', methods: ['.min(date)', '.max(date)', '.between(min, max)'], example: `const schema = v.date().min(new Date())` },
   { name: 'v.symbol()', description: 'Creates a symbol validator', category: 'Primitives', signature: 'v.symbol(): VldSymbol' },
   { name: 'v.int()', description: 'Shorthand for integer validation', category: 'Primitives', signature: 'v.int(): VldNumber', example: `const schema = v.int() // same as v.number().int()` },
   { name: 'v.int64()', description: "Signed 64-bit integer as a bigint with Zod's exact range checks (number inputs are rejected)", category: 'Primitives', signature: 'v.int64(): VldBigInt', example: `const schema = v.int64() // -9223372036854775808n .. 9223372036854775807n` },
@@ -304,12 +304,12 @@ vV2.tuple([vV2.string(), vV2.number()])
 vV2.literal("active")
 vV2.union([vV2.string(), vV2.number()])` },
   { name: 'v.coerce.stringV2() / v.coerce.numberV2()', description: 'V2 coercion variants - same surface as v.coerce.string() / v.coerce.number().', category: 'V2 (v3.0)', signature: 'v.coerce.stringV2() / v.coerce.numberV2()' },
-  { name: 'v.setV2Mode(enabled)', description: 'Sets the v.useV2 flag. In 3.4.0 the flag is not read by the factories - v.string() etc. keep returning V1 classes. Use vV2 for the V2 classes.', category: 'V2 (v3.0)', signature: 'v.setV2Mode(enabled: boolean): void' },
-  { name: 'v.useV2', description: 'Flag set by setV2Mode(); informational only in 3.4.0.', category: 'V2 (v3.0)', signature: 'v.useV2: boolean' },
+  { name: 'v.setV2Mode(enabled)', description: 'Deprecated. Sets the v.useV2 flag only - the flag is not read by the factories, so v.string() etc. keep returning V1 classes. Use vV2 for the V2 classes.', category: 'V2 (v3.0)', signature: 'v.setV2Mode(enabled: boolean): void' },
+  { name: 'v.useV2', description: 'Deprecated flag set by setV2Mode(); informational only.', category: 'V2 (v3.0)', signature: 'v.useV2: boolean' },
   { name: 'v.pipeline()', description: 'Alias for v.pipe(): the output of the first schema is parsed by the second.', category: 'V2 (v3.0)', signature: 'v.pipeline(a, b): VldPipe', example: `v.pipeline(v.string(), v.coerce.number()).parse("42") // 42` },
 
   // True Drop-in Replacement (v3.0 NEW) — `z` is a real alias for `v`
-  { name: 'z (drop-in alias for v)', description: '`import { z } from "@oxog/vld"` exposes the Zod factory names and chain methods, so most code migrates by changing the import line. Differences in 3.4.0: default English message text, factory-level error params (z.string({ error })), and error-map functions.', category: 'Drop-in (v3.0)', signature: 'export const z: typeof v', example: `// BEFORE
+  { name: 'z (drop-in alias for v)', description: '`import { z } from "@oxog/vld"` exposes the Zod factory names and chain methods, so most code migrates by changing the import line. The main difference is the default English message text; z.string("msg") / z.string({ error }) and error-map functions taking the issue are supported since 3.4.1.', category: 'Drop-in (v3.0)', signature: 'export const z: typeof v', example: `// BEFORE
 //   import { z } from 'zod'
 
 // AFTER - only the import line changes

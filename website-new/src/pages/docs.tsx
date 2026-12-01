@@ -127,8 +127,8 @@ const user = v.object({ email, age, name, count })
 user.safeParse({ email: "ada@example.com", age: 36, name: "Ada", count: 0 }).success // true`,
     lang: 'typescript',
     tips: [
-      'vV2.enum() takes an array (vV2.enum(["a", "b"])); the variadic form is only supported by v.enum()',
-      'v.setV2Mode(true) only sets the v.useV2 flag in 3.4.0 - it does not swap the v.* factories. Import vV2 to get the V2 classes',
+      'vV2.enum() takes an array (vV2.enum(["a", "b"])) or, since 3.4.1, the values as arguments (vV2.enum("a", "b"))',
+      'v.setV2Mode(true) is deprecated: it only sets the v.useV2 flag and does not swap the v.* factories. Import vV2 to get the V2 classes',
     ],
   },
   'zod-error': {
@@ -298,7 +298,7 @@ if (result.success) {
     lang: 'typescript',
     tips: [
       'The API surface is checked against Zod 4.6.7 by the repository\'s verify:zod script (export names and runtime types) and by differential accept/reject tests',
-      'Known differences from Zod 4.6.7 in 3.4.0: default English message text for many checks (e.g. "String must be at least 2 characters" instead of "Too small: expected string to have >=2 characters", and object fields are prefixed with Invalid field "name"); factory-level error params such as v.string({ error }) are not supported; error-map functions passed as { error: fn } do not receive the issue',
+      'Known difference from Zod 4.6.7: default English message text for many checks (e.g. "String must be at least 2 characters" instead of "Too small: expected string to have >=2 characters", and object fields are prefixed with Invalid field "name"). The issue structure (code, path, minimum, ...) follows Zod, so match on issue.code rather than on message text',
       '`v.core` mirrors Zod\'s `z.core` surface (312 names). It is an object of getters, so a bundle that never reads it does not pay for it; `@oxog/vld/v4/core` carries the same surface as a subpath',
       'Zod 4.6 APIs are built in: .validate(), .validateAsync(), z.iban(), z.currencyCode(), z.instanceof().properties(), z.withParser()',
     ],
@@ -1198,7 +1198,7 @@ if (!result.success) {
   },
   'custom-messages': {
     title: 'Custom Error Messages',
-    description: 'Override default error messages per check.',
+    description: 'Override default error messages per check, or the type message of a primitive schema (Zod factory params).',
     code: `import { v } from "@oxog/vld"
 
 // Inline custom messages
@@ -1226,11 +1226,21 @@ const password = v.string()
 const form = v.object({
   name: v.string().min(1, "Name is required"),
   email: v.string().email({ message: "Invalid email format" }),
-})`,
+})
+
+// Factory-level params: the schema's own type message (since 3.4.1)
+const title = v.string({ error: "Title must be text" })
+const count = v.number("Count must be a number")
+
+// A function receives the issue, including the input (since 3.4.1)
+const name = v.string({
+  error: (iss) => (iss.input === undefined ? "Name is required" : "Name must be text"),
+})
+const adult = v.number().min(18, { error: (iss) => \`Must be at least \${iss.minimum}\` })`,
     lang: 'typescript',
     tips: [
-      'Factory-level params such as v.string({ error: "..." }) are not supported in 3.4.0 - put the message on a check',
-      'A function passed as the message does not receive the issue in 3.4.0; use a string',
+      'v.string(), v.number(), v.boolean(), v.bigint() and v.date() take a message string or { error } / { message } for their invalid_type issue',
+      'A message function receives the issue (code, minimum / maximum, inclusive, format, input, ...); returning undefined keeps the default message, and a function that throws falls back to the default instead of failing the parse',
     ],
   },
 }

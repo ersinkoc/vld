@@ -332,10 +332,10 @@ export class VldError extends Error {
     // getter made console.log(error) throw. Expose it as an own, hidden alias.
     Object.defineProperty(this, 'errors', { value: issues, enumerable: false, configurable: true, writable: true });
 
-    // Skip stack capture in production for performance. Stack can be captured
-    // on demand by setting VLD_CAPTURE_STACK=true or calling captureStack().
-    // Each Error.captureStackTrace call costs ~5-10us - significant for
-    // high-throughput error paths.
+    // super() above already records a stack (the Error constructor always
+    // does), so `error.stack` is always set. Setting globalThis.VLD_CAPTURE_STACK
+    // (or calling captureStack()) only re-captures it with the VldError
+    // constructor frame omitted; it does not turn stack capture on or off.
     if ((globalThis as any).VLD_CAPTURE_STACK && Error.captureStackTrace) {
       Error.captureStackTrace(this, VldError);
     }

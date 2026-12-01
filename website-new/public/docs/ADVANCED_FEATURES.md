@@ -30,13 +30,14 @@ import { vV2 } from '@oxog/vld';
 const schema = vV2.string().min(1).email();
 ```
 
-**2. v.setV2Mode(true) — global toggle (no source rewrites)**
+**2. v.*V2() factories — opt in per call site**
 ```typescript
 import { v } from '@oxog/vld';
-v.setV2Mode(true);
-const schema = v.string().min(1).email(); // Now V2
-v.setV2Mode(false);
+const schema = v.stringV2().min(1).email(); // V2; v.string() stays V1
 ```
+
+`v.setV2Mode(true)` is deprecated: it only sets the informational `v.useV2`
+flag and does not swap the `v.*` factories.
 
 **3. z = vV2 — keep the z.* style**
 ```typescript

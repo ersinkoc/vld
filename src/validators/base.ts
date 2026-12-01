@@ -554,12 +554,44 @@ export type CustomErrorParams = {
   fatal?: boolean;
 };
 
-export type ErrorMap = (issue: { code?: string; input?: unknown; path?: PropertyKey[] }) => string | undefined;
+/**
+ * The issue a message function receives (Zod's error-map issue): the issue's
+ * fields (code, origin, minimum / maximum, inclusive, format, divisor, ...)
+ * plus `input`, the value that failed. `path` is relative to the schema that
+ * owns the check.
+ */
+export interface ErrorMapIssue {
+  code?: string | undefined;
+  input?: unknown;
+  path?: PropertyKey[] | undefined;
+  origin?: string | undefined;
+  expected?: string | undefined;
+  minimum?: number | bigint | undefined;
+  maximum?: number | bigint | undefined;
+  inclusive?: boolean | undefined;
+  exact?: number | boolean | undefined;
+  format?: string | undefined;
+  pattern?: string | undefined;
+  divisor?: number | bigint | undefined;
+  values?: unknown[] | undefined;
+  keys?: string[] | undefined;
+  [key: string]: unknown;
+}
+
+/** A message function: return the message, `{ message }`, or undefined to keep the default. */
+export type ErrorMap = (issue: ErrorMapIssue) => string | { message?: string } | undefined | null;
 export type ErrorParam =
   | string
   | CustomErrorParams
-  | ((value: any) => CustomErrorParams | string)
+  | ((issue: any) => CustomErrorParams | string | undefined)
   | { error?: string | ErrorMap; message?: string };
+
+/**
+ * Schema-level error param of the primitive factories (Zod's
+ * `z.string("msg")` / `z.string({ error })` / `z.string({ message })`):
+ * the message of the schema's own invalid_type issue.
+ */
+export type TypeErrorParam = string | { error?: string | ErrorMap; message?: string };
 
 const FATAL_ISSUE_CODES = new Set(['invalid_type', 'invalid_union', 'invalid_key', 'invalid_element', 'unrecognized_keys', 'invalid_object', 'invalid_array', 'invalid_date']);
 const CONTINUABLE_BASE_TYPES = new Set<string>(['string', 'number', 'bigint', 'boolean', 'date']);
@@ -607,22 +639,97 @@ export async function safeEncodeAsyncVia(schema: { encodeAsync(value: any): Prom
   }
 }
 
-export function resolveErrorMessage(error: ErrorParam | undefined, fallback: string): string {
+/** @internal A message function taken from an error param (`fn` or `{ error: fn }`). */
+export type IssueMessageFn = (issue: ErrorMapIssue) => unknown;
+
+/** @internal The message function of an error param, if it has one. */
+export function messageFnOf(error: ErrorParam | undefined): IssueMessageFn | undefined {
+  if (typeof error === 'function') return error as IssueMessageFn;
+  if (typeof error === 'object' && error !== null && typeof (error as { error?: unknown }).error === 'function') {
+    return (error as { error: IssueMessageFn }).error;
+  }
+  return undefined;
+}
+
+/**
+ * Calls a message function. A throwing function, or one that returns no
+ * message, keeps `fallback`: a message function must never make parsing throw.
+ */
+function callMessageFn(fn: IssueMessageFn, issue: ErrorMapIssue, fallback: string): string {
+  try {
+    const result = fn(issue);
+    if (typeof result === 'string' && result !== '') return result;
+    if (typeof result === 'object' && result !== null && typeof (result as { message?: unknown }).message === 'string') {
+      return (result as { message: string }).message;
+    }
+  } catch {
+    // fall through to the default message
+  }
+  return fallback;
+}
+
+/**
+ * Re-resolve an issue's message from the check's message function, now that
+ * the failing value is known (Zod calls error maps per issue, with `input`).
+ * @internal
+ */
+export function applyIssueMessage<I extends VldIssue>(issue: I, fn: IssueMessageFn | undefined, input: unknown): I {
+  if (fn !== undefined) {
+    const { message, ...fields } = issue;
+    issue.message = callMessageFn(fn, { ...fields, input }, message);
+  }
+  return issue;
+}
+
+/** @internal The message of an optional error param, or undefined to keep the check's default. */
+export function optionalErrorMessage(error: ErrorParam | undefined): string | undefined {
+  return error === undefined ? undefined : resolveErrorMessage(error, '') || undefined;
+}
+
+/** @internal Attach an error param's message function to a V2 check object; the validator applies it per issue. */
+export function withMessageFn<C extends { messageFn?: IssueMessageFn | undefined }>(check: C, error: unknown): C {
+  const fn = messageFnOf(error as ErrorParam | undefined);
+  if (fn !== undefined) check.messageFn = fn;
+  return check;
+}
+
+/**
+ * Resolve an error param to a message when the schema is built. A message
+ * function receives `issue` (the static fields of the check's issue; `input`
+ * is undefined here) - checks that know the failing value re-resolve it per
+ * issue with applyIssueMessage().
+ */
+export function resolveErrorMessage(error: ErrorParam | undefined, fallback: string, issue?: ErrorMapIssue): string {
   if (typeof error === 'string') {
     return error;
   }
-  if (typeof error === 'function') {
-    const res = error(undefined);
-    if (typeof res === 'string') return res;
-    if (typeof res === 'object' && res?.message) return res.message;
-    return fallback;
+  const fn = messageFnOf(error);
+  if (fn !== undefined) {
+    return callMessageFn(fn, { path: [], ...issue }, fallback);
   }
   if (typeof error === 'object' && error !== null) {
     if (typeof (error as any).error === 'string') return (error as any).error;
-    if (typeof (error as any).error === 'function') return (error as any).error({}) || fallback;
     if (typeof (error as any).message === 'string') return (error as any).message;
   }
   return fallback;
+}
+
+/**
+ * invalid_type issue of a primitive schema, honoring its factory-level error
+ * param (`v.string({ error })`); a message function receives the issue with
+ * `input`. @internal
+ */
+export function createTypeIssue(expected: string, value: unknown, typeError: TypeErrorParam | undefined, message?: string): VldIssue {
+  return applyTypeError(createInvalidTypeIssue(expected, getTypeName(value), message), typeError, value);
+}
+
+/** Apply a factory-level error param to a schema's own invalid_type issue. @internal */
+export function applyTypeError(issue: VldIssue, typeError: TypeErrorParam | undefined, value: unknown): VldIssue {
+  if (typeError === undefined) return issue;
+  const fn = messageFnOf(typeError);
+  if (fn !== undefined) return applyIssueMessage(issue, fn, value);
+  issue.message = resolveErrorMessage(typeError, issue.message);
+  return issue;
 }
 
 export function isPromiseLike<T = unknown>(value: unknown): value is PromiseLike<T> {

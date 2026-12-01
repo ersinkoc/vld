@@ -2,7 +2,7 @@
 
 A complete guide for migrating your codebase to VLD 3.0 with minimal changes, Zod-compatible package subpaths, and release-gated parity checks.
 
-**VLD 3.0 is a non-breaking major bump.** Existing `v.*` factories stay V1 by default (backward compatible); use `vV2` or `v.setV2Mode(true)` for the V2 method-memoization path. **3.31x faster** vs Zod 4.6.7 on the honest head-to-head benchmark (per-scenario median of five full runs re-measured on 3.4.0, 2026-12-01) (`benchmarks/dropin-median.cjs`, five runs of `benchmarks/dropin-vs-zod.cjs`, 10/10 wins, semantic-checked; the earlier 3.03x figure was measured against Zod 4.6.4). Zod 4.6 APIs (`.validate()`, `z.iban()`, `z.instanceof().properties()`, `z.withParser()`, new `fromJSONSchema` keywords) are fully supported; `.validate()` wins every scenario head-to-head (34.9x observed peak).
+**VLD 3.0 is a non-breaking major bump.** Existing `v.*` factories stay V1 by default (backward compatible); use `vV2` or the `v.*V2()` factories for the V2 method-memoization path (`v.setV2Mode()` is deprecated: it never swapped the factories). **3.31x faster** vs Zod 4.6.7 on the honest head-to-head benchmark (per-scenario median of five full runs re-measured on 3.4.0, 2026-12-01) (`benchmarks/dropin-median.cjs`, five runs of `benchmarks/dropin-vs-zod.cjs`, 10/10 wins, semantic-checked; the earlier 3.03x figure was measured against Zod 4.6.4). Zod 4.6 APIs (`.validate()`, `z.iban()`, `z.instanceof().properties()`, `z.withParser()`, new `fromJSONSchema` keywords) are fully supported; `.validate()` wins all 6 head-to-head scenarios (1.5x-31x, 2026-12-01).
 
 ## Table of Contents
 
@@ -23,16 +23,16 @@ A complete guide for migrating your codebase to VLD 3.0 with minimal changes, Zo
 
 ### Performance Benefits (v3.0 — V2 method-memoization; per-scenario rows vs Zod 4.6.4 are the historical 3.0.5 baseline)
 
-- **3.31x faster** than Zod 4.6.7 on the honest head-to-head (10/10 wins, semantic-checked, `benchmarks/dropin-median.cjs`; per-scenario median of five full runs re-measured 2026-12-01 on 3.4.0, and the adjacent `.validate()` head-to-head is a per-scenario median of five full runs on 2026-11-19 with a 34.9x observed peak)
-- **1.6-10x less memory** than Zod (per-instance retained heap)
+- **3.31x faster** than Zod 4.6.7 on the honest head-to-head (10/10 wins, semantic-checked, `benchmarks/dropin-median.cjs`; per-scenario median of five full runs re-measured 2026-12-01 on 3.4.0, and the adjacent `.validate()` head-to-head is a per-scenario median of five full runs on 2026-12-01, faster in all 6 scenarios, 1.5x-31x)
+- **1.44x less total retained heap** than Zod 4.6.7 in the memory guard (1.0x-3.3x per case, 2026-12-01; the v3.0.5 per-instance measurement showed 1.6-10x)
 - **10.3x faster** than Zod 4.6.4 on `number().int().positive().min(1)`
 - **2.0x faster** than Zod 4.6.4 on `string().min(1).email()`
-- **Zero dependencies** for smaller bundle size
+- **Zero runtime dependencies** (bundles are still larger than Zod 4.6.7's for real schemas: 140.7 KiB vs 87.8 KiB minified with esbuild for a small named-import schema, measured on 3.4.0)
 - **30-40% smaller** than VLD 2.x (V2 single-def layout)
 
 ### Additional Features (v3.0)
 
-- **V2 method-memoization**: 21 V2 classes shipped, opt-in via `vV2` / `v.*V2()` / `v.setV2Mode(true)`
+- **V2 method-memoization**: 21 V2 classes shipped, opt-in via `vV2` / `v.*V2()`
 - **ZodError compatibility layer**: `toZodError()` / `ZodLikeError` / `toZodSafeResult()`
 - **Built-in i18n**: 68 languages supported out of the box
 - **Better error formatting**: Tree, pretty, flatten, plus ZodError `.format()` / `.flatten()`
@@ -62,10 +62,9 @@ To opt into the V2 method-memoization path, choose one:
 import { vV2 } from '@oxog/vld';
 const schema = vV2.string().min(1).email();
 
-// Option B: Global V2 toggle (no source rewrites)
+// Option B: per call site on v (v.setV2Mode() is deprecated and swaps nothing)
 import { v } from '@oxog/vld';
-v.setV2Mode(true);
-const schema = v.string().min(1).email(); // Now V2
+const schema = v.stringV2().min(1).email();
 
 // Option C: z alias
 import { vV2 as z } from '@oxog/vld';
@@ -117,7 +116,7 @@ That's it. VLD is a drop-in replacement for Zod 4.6 (and 4.5). All public API su
 ### When to use V2
 
 - New code, hot paths
-- You want the 3.31x drop-in speedup vs Zod 4.6.7 (or 1.6-10x less memory with V2)
+- You want the 3.31x drop-in speedup vs Zod 4.6.7
 - You don't read internal fields
 
 ### Mixing V1 and V2
@@ -217,15 +216,14 @@ V2 (`vV2`, `v.*V2()`) is opt-in. If you don't import V2, your code is byte-ident
 
 ## Migration Strategies
 
-### Strategy 1: Zero-effort global swap
+### Strategy 1: Swap the import per module
 
 ```typescript
-// In a single init file (e.g. src/vld-init.ts)
-import { v } from '@oxog/vld';
-v.setV2Mode(true); // Every v.* call is now V2
+// Was: import { v } from '@oxog/vld';
+import { vV2 as v } from '@oxog/vld';
 ```
 
-No source changes. Every schema in your codebase automatically gets the V2 method-memoization path.
+One line per module; every `v.*` call in that module gets the V2 method-memoization path. There is no process-wide switch: `v.setV2Mode(true)` only sets the informational `v.useV2` flag and is deprecated since 3.4.1.
 
 ### Strategy 2: New code V2, existing code V1
 
@@ -341,10 +339,10 @@ const stringV2 = vV2.string().min(1).email();
 
 V2 hot path is functionally identical to V1. If you see a behavior difference, file an issue with a reproduction. 22/22 real-world Zod test and 3031/3031 unit tests pass on V2.
 
-### "v.setV2Mode(true) broke my tests"
+### "vV2 broke my tests"
 
 If your tests read internal V1 fields (`config`, `_checks`), V2 will fail those assertions. Either:
-- Switch to V1: `v.setV2Mode(false)`
+- Switch that module back to V1: `import { v } from '@oxog/vld'`
 - Update your tests to read `__def` (V2) or use the public `safeParse` API
 
 ### "How do I migrate from VLD 1.x?"

@@ -15,7 +15,7 @@
  */
 
 // Import base class
-import { VldCheck, VldBase, configureToJSONSchema, resolveErrorMessage, type ErrorParam, type ParseResult, type SchemaMetadata, type SuperRefineContext } from './validators/base';
+import { VldCheck, VldBase, configureToJSONSchema, resolveErrorMessage, type ErrorParam, type TypeErrorParam, type ParseResult, type SchemaMetadata, type SuperRefineContext } from './validators/base';
 import type { Infer, Input, Output } from './validators';
 import { globalRegistry, registry } from './registry';
 import { rootCoreSurface } from './v4/core/root-surface';
@@ -376,7 +376,11 @@ export type {
   StandardSchemaV1SuccessResult,
   StandardTypedV1,
   StandardTypedV1Props,
-  StandardTypedV1Types
+  StandardTypedV1Types,
+  ErrorParam,
+  ErrorMap,
+  ErrorMapIssue,
+  TypeErrorParam
 } from './validators/base';
 export type { Infer, Input, Output } from './validators';
 
@@ -917,10 +921,11 @@ const vVoidFactory = () => VldVoid.create();
 export const v = {
   // Primitive validators (legacy default for backwards compatibility)
   // V2 versions available as `v.stringV2()`, `v.numberV2()`, etc. - opt-in.
-  string: () => VldString.create(),
+  // Zod factory params: a string or { error } / { message } sets the schema's own invalid_type message.
+  string: (params?: TypeErrorParam) => VldString.create(params),
   stringLegacy: () => VldString.create(),
   stringV2: () => VldStringV2.create(),
-  number: () => VldNumber.create(),
+  number: (params?: TypeErrorParam) => VldNumber.create(params),
   numberLegacy: () => VldNumber.create(),
   numberV2: () => VldNumberV2.create(),
   int: () => VldNumber.create().int(),
@@ -931,13 +936,13 @@ export const v = {
   int64: (message?: string) => VldBigInt.create().min(-9223372036854775808n, message).max(9223372036854775807n, message),
   float32: () => VldNumber.create().float32(),
   float64: () => VldNumber.create().float64(),
-  boolean: () => VldBoolean.create(),
+  boolean: (params?: TypeErrorParam) => VldBoolean.create(params),
   booleanV2: () => VldBooleanV2.create(),
-  date: () => VldDate.create(),
+  date: (params?: TypeErrorParam) => VldDate.create(params),
   // The legacy alias keeps vld's pre-Zod-parity coercing behaviour.
   dateLegacy: () => VldCoerceDate.create(),
   dateV2: () => VldDateV2.create(),
-  bigint: () => VldBigInt.create(),
+  bigint: (params?: TypeErrorParam) => VldBigInt.create(params),
   bigintLegacy: () => VldBigInt.create(),
   bigintV2: () => VldBigIntV2.create(),
   symbol: () => VldSymbol.create(),
@@ -1094,11 +1099,19 @@ export const v = {
   // Function validator for function validation
   function: vFunctionFactory,
 
-  // ----- v3.0: Global V2 mode toggle -----
-  // When set to true, all `v.*` factories return V2 validators (faster + smaller).
-  // This is opt-in because V1 (legacy) is the stable default for backwards compat.
-  // Set once at app start: `v.useV2(true)`
+  // ----- v3.0: V2 mode flag (deprecated) -----
+  /**
+   * @deprecated Informational only: no factory reads it. `v.string()` and the
+   * other `v.*` factories always return the V1 classes. Import `vV2` (or call
+   * `v.stringV2()`, `v.numberV2()`, ...) for the V2 classes.
+   */
   useV2: false as boolean,
+  /**
+   * @deprecated Sets `v.useV2` and nothing else - it does NOT swap the `v.*`
+   * factories to the V2 classes. A global switch would change the classes,
+   * error messages and types every other module sharing `v` gets, so it is not
+   * implemented. Import `vV2` instead: `import { vV2 as v } from '@oxog/vld'`.
+   */
   setV2Mode: (enabled: boolean) => { (v as any).useV2 = enabled; },
 
   // Preprocessing
@@ -1364,14 +1377,26 @@ schema: VldBase<TInput, TOutput>
 };
 
 /**
+ * vV2.enum(): an array (`vV2.enum(["a", "b"])`) or the values as arguments
+ * (`vV2.enum("a", "b")`), like v.enum().
+ */
+function v2EnumFactory<T extends readonly (string | number)[]>(values: T): VldEnumV2<T>;
+function v2EnumFactory<const T extends readonly [string | number, ...(string | number)[]]>(...values: T): VldEnumV2<T>;
+function v2EnumFactory(...args: unknown[]): VldEnumV2<readonly (string | number)[]> {
+  return VldEnumV2.create((Array.isArray(args[0]) ? args[0] : args) as readonly (string | number)[]);
+}
+
+/**
  * v3.0: vV2 - drop-in factory that uses V2 validators everywhere.
  * Recommended for new code and migrations from Zod 4.5.
  *
  *   import { vV2 as v } from '@oxog/vld';
  *   const schema = v.object({ email: v.string().email() });
  *
- * Identical API to `v` but every factory returns the V2 implementation,
- * giving 2-6x faster parse and 1.6-10x smaller memory on hot paths.
+ * The factories below have the same names as on `v` and return the V2
+ * implementation (one shared definition plus check objects per chain); `v`
+ * has more factories than `vV2`. Speed and memory differences depend on the
+ * schema - see docs/PERFORMANCE.md for measured numbers.
  */
 export const vV2 = {
   string: () => VldStringV2.create(),
@@ -1396,7 +1421,7 @@ export const vV2 = {
     VldUnionV2.create(...(Array.isArray(args[0]) ? args[0] : args) as unknown as T),
   intersection: <A, B>(left: VldBase<any, A>, right: VldBase<any, B>) => VldIntersectionV2.create(left, right),
   literal: <T extends string | number | boolean | null | undefined>(value: T) => VldLiteralV2.create(value),
-  enum: <T extends readonly (string | number)[]>(values: T) => VldEnumV2.create(values),
+  enum: v2EnumFactory,
   optional: <T>(validator: VldBase<unknown, T>) => VldOptionalV2.create(validator),
   nullable: <T>(validator: VldBase<unknown, T>) => VldNullableV2.create(validator),
   nullish: <T>(validator: VldBase<unknown, T>) => VldNullishV2.create(validator),
@@ -1424,9 +1449,9 @@ export namespace v {
   export type infer<T extends VldBase<any, any>> = Infer<T>;
   export type input<T extends VldBase<any, any>> = Input<T>;
   export type output<T extends VldBase<any, any>> = Output<T>;
-  export type Schema<Output = any, _Def = any, Input = Output> = VldBase<Input, Output>;
-  export type ZodSchema<Output = any, _Def = any, Input = Output> = VldBase<Input, Output>;
-  export type ZodType<Output = any, _Def = any, Input = Output> = VldBase<Input, Output>;
+  export type Schema<Output = any, _Def = any, Input = unknown> = VldBase<Input, Output>;
+  export type ZodSchema<Output = any, _Def = any, Input = unknown> = VldBase<Input, Output>;
+  export type ZodType<Output = any, _Def = any, Input = unknown> = VldBase<Input, Output>;
   export type ZodTypeAny = VldBase<any, any>;
   export type ZodTypeDef = any;
   export type ZodError<_T = any> = VldError;
@@ -1447,9 +1472,9 @@ export namespace z {
   export type infer<T extends VldBase<any, any>> = Infer<T>;
   export type input<T extends VldBase<any, any>> = Input<T>;
   export type output<T extends VldBase<any, any>> = Output<T>;
-  export type Schema<Output = any, _Def = any, Input = Output> = VldBase<Input, Output>;
-  export type ZodSchema<Output = any, _Def = any, Input = Output> = VldBase<Input, Output>;
-  export type ZodType<Output = any, _Def = any, Input = Output> = VldBase<Input, Output>;
+  export type Schema<Output = any, _Def = any, Input = unknown> = VldBase<Input, Output>;
+  export type ZodSchema<Output = any, _Def = any, Input = unknown> = VldBase<Input, Output>;
+  export type ZodType<Output = any, _Def = any, Input = unknown> = VldBase<Input, Output>;
   export type ZodTypeAny = VldBase<any, any>;
   export type ZodTypeDef = any;
   export type ZodError<_T = any> = VldError;
@@ -1465,7 +1490,7 @@ export namespace z {
   };
 }
 
-export type ZodSchema<Output = any, _Def = any, Input = Output> = VldBase<Input, Output>;
+export type ZodSchema<Output = any, _Def = any, Input = unknown> = VldBase<Input, Output>;
 export type ZodTypeAny = VldBase<any, any>;
 export type ZodTypeDef = any;
 export type { VldIssue as ZodIssue };

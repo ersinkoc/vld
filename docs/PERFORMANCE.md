@@ -1,6 +1,6 @@
 # VLD Performance Guide (v3.3.3)
 
-Comprehensive guide to understanding and optimizing VLD's performance in your applications. As of 3.4.0 against Zod 4.6.7 the honest head-to-head is 3.31x geomean (10/10 wins, semantic-checked; per-scenario median of five full runs (`npm run benchmark:dropin-median`) on 2026-12-01, Node 24.15.0 / Linux x64; the individual runs spanned 3.06x-3.35x); the 3.03x figure below is the historical v3.0.5 measurement against Zod 4.6.4. On top of that, Zod 4.6's `.validate()` boolean API is covered by a dedicated head-to-head where VLD wins every scenario — a per-scenario median of five full runs on 2026-11-19, with an observed peak of 34.9x on the config object (26.5x-34.9x across those five runs). V2 method-memoization is opt-in via `vV2` or `v.setV2Mode(true)`; 1.6-10x smaller per instance.
+Comprehensive guide to understanding and optimizing VLD's performance in your applications. As of 3.4.0 against Zod 4.6.7 the honest head-to-head is 3.31x geomean (10/10 wins, semantic-checked; per-scenario median of five full runs (`npm run benchmark:dropin-median`) on 2026-12-01, Node 24.15.0 / Linux x64; the individual runs spanned 3.06x-3.35x); the 3.03x figure below is the historical v3.0.5 measurement against Zod 4.6.4. On top of that, Zod 4.6's `.validate()` boolean API is covered by a dedicated head-to-head where VLD wins all 6 scenarios — a per-scenario median of five full runs on 2026-12-01, from 1.5x (IBAN checksum) to 31x (config object). V2 method-memoization is opt-in via `vV2` or the `v.*V2()` factories (`v.setV2Mode()` is deprecated and does not swap factories). Memory: the release memory guard measures 1.44x less total retained heap than Zod 4.6.7 (1.0x-3.3x per case, 2026-12-01); the 1.6-10x per-instance figures below are the historical v3.0.5 measurement.
 
 These figures are not hand-edited: `npm run benchmark:dropin-median` runs the five-run median, writes `benchmarks/dropin-median.json`, and then applies the numbers to `README.md`, `docs/` and the website with `benchmarks/sync-dropin-figures.cjs`. Re-run that command after a measurement, and `node benchmarks/sync-dropin-figures.cjs --check` fails if any published value drifts from the JSON.
 
@@ -34,7 +34,7 @@ VLD 3.0 is built from the ground up with performance as a primary goal. The rele
 
 ## V2 vs V1 vs Zod 4.6 — Headline Numbers
 
-The runtime and memory tables in this section are the **historical v3.0.5 baseline**, measured against Zod 4.6.4 / 4.5. The current 3.4.0 re-measurement against Zod 4.6.7 (3.31x geomean, 10/10 wins, per-scenario median of five drop-in runs on 2026-12-01 via `npm run benchmark:dropin-median`) is in [Release-Gated Snapshot](#release-gated-snapshot); the adjacent `.validate()` head-to-head is a per-scenario median of five full runs on 2026-11-19 with a 34.9x observed peak.
+The runtime and memory tables in this section are the **historical v3.0.5 baseline**, measured against Zod 4.6.4 / 4.5. The current 3.4.0 re-measurement against Zod 4.6.7 (3.31x geomean, 10/10 wins, per-scenario median of five drop-in runs on 2026-12-01 via `npm run benchmark:dropin-median`) is in [Release-Gated Snapshot](#release-gated-snapshot); the adjacent `.validate()` head-to-head is a per-scenario median of five full runs on 2026-12-01, faster in all 6 scenarios (1.5x-31x).
 
 ### Runtime — historical v3.0.5 baseline (1M `safeParse` operations, pre-built schemas, Zod 4.6.4)
 
@@ -62,7 +62,7 @@ The runtime and memory tables in this section are the **historical v3.0.5 baseli
 
 - **130 test suites, 3620/3620 tests pass** (statement 100% / branch 99.04% / function 100% / line 100%)
 - **22/22 real-world Zod pattern test** (discriminated union, lazy, preprocess, pipe, brand, pick/omit, merge, extend, catch, default, transform, refine, etc.)
-- **455+ differential sweep cases** against the installed Zod 4.6.7 report zero divergences
+- **455+ differential sweep cases** against the installed Zod 4.6.7 match accept/reject and issue fields (default message text differs from Zod's; see `docs/ZOD_COMPATIBILITY.md`)
 
 ### `.validate()` vs Zod 4.6 `.validate()`
 
@@ -70,14 +70,14 @@ Zod 4.6 introduced `.validate()` — boolean validation without building result 
 
 | Schema | Zod validate | VLD validate | VLD vs Zod |
 |---|---:|---:|---:|
-| `string().min(3).max(64).regex()` | 28ms | 9ms | **3.2x faster** |
-| Wide object (12 string fields) | 333ms | 12ms | **27.2x faster** |
-| Nested object (3 levels) | 217ms | 38ms | **5.7x faster** |
-| Array of 50 objects | 2173ms | 73ms | **29.7x faster** |
-| Config object (defaults/optionals) | 87ms | 3ms | **27.8x faster** |
-| `z.iban()` checksum | 83ms | 59ms | **1.4x faster** |
+| `string().min(3).max(64).regex()` | 47.27ms | 17.66ms | **2.7x faster** |
+| Wide object (12 string fields) | 310.72ms | 13.12ms | **23.7x faster** |
+| Nested object (3 levels) | 233.86ms | 31.78ms | **7.4x faster** |
+| Array of 50 objects | 2201.22ms | 77.87ms | **28.3x faster** |
+| Config object (defaults/optionals) | 107.28ms | 3.45ms | **31.1x faster** |
+| `z.iban()` checksum | 91.98ms | 63.32ms | **1.5x faster** |
 
-*The table is the per-scenario median of five guarded runs of `npm run benchmark:validate` on 2026-11-19 (500k ops, median of 15 runs each, 10k warmup, win32 x64, Node 26.13.0); the website benchmark page reports the same medians. Across those five runs the per-scenario peak is 34.9x (config object; 26.5x-34.9x across runs) and 31.6x (array of 50 objects; 25.4x-31.6x; wide object 20.5x-29.7x), so the docs quote the observed 34.9x peak rather than rounding up to a ceiling.*
+*The table is the per-scenario median of five guarded runs of `npm run benchmark:validate` on 2026-12-01 against VLD 3.4.0 (500k ops, median of 15 runs each, 10k warmup, linux x64, Node 24.15.0); the website benchmark page reports the same medians. Across those five runs the config object spanned 23.3x-32.1x, the array of 50 objects 27.2x-29.5x and the wide object 23.0x-24.3x, so the docs quote the 31x per-scenario median rather than the single-run peak.*
 
 ## Benchmark Results
 
@@ -86,12 +86,12 @@ Zod 4.6 introduced `.validate()` — boolean validation without building result 
 | Guard | v3.3.1 Snapshot | Release Threshold |
 |-------|------------------|-------------------|
 | Runtime throughput (drop-in) | **3.31x faster than Zod 4.6.7** (10/10 wins, semantic-checked on 3.4.0; 3.03x vs 4.6.4) | Must stay faster |
-| `.validate()` head-to-head | **Faster than `zod.validate()` on every scenario**, 34.9x observed peak | Must stay faster |
-| Memory (V2) | **1.6-10x less than Zod 4.6** | Must stay below |
+| `.validate()` head-to-head | **Faster than `zod.validate()` on every scenario** (1.5x-31x, 2026-12-01) | Must stay faster |
+| Memory (memory guard) | **1.44x less total retained heap than Zod 4.6.7** (1.0x-3.3x per case, 2026-12-01) | >= 1.4x total |
 | Startup | **1.5x+ faster** | >= 1.10x |
 | 3620 unit tests | **PASS** | No regressions |
 | 22/22 real-world Zod test | **PASS** | All must pass |
-| Bundle size | **96.0 KiB root / 78.2 KiB mini** string probes (Zod 4.6.7 root: 182.8 KiB) | Release-gated |
+| Bundle size | **98.9 KiB root / 81.1 KiB mini** `string()` probes (Zod 4.6.7 root: 182.8 KiB); real schemas bundle larger than Zod (see [Bundle Size](#bundle-size)) | Release-gated |
 
 #### Guarded parse scenarios (`benchmark:guard:built`)
 
@@ -232,16 +232,17 @@ import { vV2 } from '@oxog/vld';
 const hotPathSchema = vV2.string().min(1).email();
 ```
 
-### 4. Use v.setV2Mode(true) for Existing Code (v3.0 new)
+### 4. Switch a Module to V2 with One Import
 
 ```javascript
-import { v } from '@oxog/vld';
+import { vV2 as v } from '@oxog/vld';
 
-v.setV2Mode(true);
-// No source rewrites — every v.* call is now V2
+// Every v.* call in this module now returns the V2 classes
 const existing = v.object({ name: v.string(), email: v.string().email() });
-v.setV2Mode(false); // Back to V1
 ```
+
+`v.setV2Mode(true)` does not do this: it only sets the informational
+`v.useV2` flag and is deprecated since 3.4.1.
 
 ### 5. Optimize Union Types
 
@@ -390,21 +391,21 @@ async function validateLargeDataset(filepath, schema, chunkSize = 1000) {
 
 ## Bundle Size
 
-VLD has zero dependencies, resulting in smaller bundle sizes:
+VLD has zero runtime dependencies, but it does not produce smaller bundles than Zod 4.6.7 for real schemas. Measured on 3.4.0 with esbuild 0.28.2 (bundle + minify, ESM, platform browser) for `object({ a: string().email(), b: number().int() })`: **140.7 KiB (33.6 KiB gzip) with VLD vs 87.8 KiB (25.6 KiB gzip) with Zod** through named imports, and **747.4 KiB vs 443.3 KiB** through `import { z }` (the website benchmark page has the same figures). The release-gated probes below track VLD's own size from release to release:
 
-| Library | Minified | Dependencies |
+| Probe | Size | Dependencies |
 |---------|----------|--------------|
-| VLD root string probe (`verify:bundle`, rollup) | 96.0 KiB | 0 |
-| VLD mini string probe (`verify:bundle`, rollup) | 78.2 KiB | 0 |
-| VLD root `NEVER` probe (`verify:treeshake`, rollup) | 74.6 KiB | 0 |
-| VLD realistic schema (`verify:treeshake`, rollup) | 134.9 KiB | 0 |
-| VLD root `NEVER` probe (`verify:treeshake`, esbuild) | 72.2 KiB | 0 |
-| VLD realistic schema (`verify:treeshake`, esbuild) | 130.5 KiB | 0 |
+| VLD root string probe (`verify:bundle`, rollup) | 98.9 KiB | 0 |
+| VLD mini string probe (`verify:bundle`, rollup) | 81.1 KiB | 0 |
+| VLD root `NEVER` probe (`verify:treeshake`, rollup) | 77.0 KiB | 0 |
+| VLD realistic schema (`verify:treeshake`, rollup) | 147.0 KiB | 0 |
+| VLD root `NEVER` probe (`verify:treeshake`, esbuild) | 74.0 KiB | 0 |
+| VLD realistic schema (`verify:treeshake`, esbuild) | 142.2 KiB | 0 |
 | Zod 4.6.7 root string probe (`verify:bundle`, rollup) | 182.8 KiB | 0 |
 | Yup (library's own published build, reference only) | 145 KB | 15 deps |
 | Joi (library's own published build, reference only) | 218 KB | 12 deps |
 
-*Same tree-shaken `string().min(2)` probe for the VLD/Zod rows, re-measured on 3.3.1 (2026-11-18, Node 26.13.0) and enforced by `npm run verify:bundle` / `npm run verify:treeshake`; rollup mirrors Vite production builds and keeps a `v.core` getter object it cannot prove unused, esbuild drops it. The Yup/Joi rows are 3.0-era reference sizes from those libraries' own builds and are not re-measured here.*
+*Same tree-shaken `string().min(2)` probe for the VLD/Zod string-probe rows, re-measured on 3.4.1 (2026-12-01, Node 24.15.0) and enforced by `npm run verify:bundle` / `npm run verify:treeshake`; rollup mirrors Vite production builds and keeps a `v.core` getter object it cannot prove unused, esbuild drops it. The Yup/Joi rows are 3.0-era reference sizes from those libraries' own builds and are not re-measured here.*
 
 The release gate checks bundle output and package size on every release. The 3.3.1 package check packs a 501.5 KiB tarball with 2,163.3 KiB unpacked across 473 files (historical: the v3.0.0 check produced 295 KiB / 1,674 KiB / 299 files).
 
@@ -471,7 +472,7 @@ This runs linting, TypeScript checks, the full Jest suite (3620 tests), build, A
 1. **Reuse schemas** — Create once, use many times
 2. **Use safeParse** — Avoid exception overhead
 3. **Use vV2 for hot paths** — part of the 3.31x drop-in geomean vs Zod 4.6.7
-4. **Use v.setV2Mode(true)** — One-line global V2 swap
+4. **Switch a module with `import { vV2 as v }`** - one-line V2 swap per module (`v.setV2Mode()` is deprecated and swaps nothing)
 5. **Optimize unions** — Most common types first
 6. **Flatten structures** — Avoid deep nesting
 7. **Coerce wisely** — Only when input types vary

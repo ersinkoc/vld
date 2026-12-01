@@ -1,9 +1,9 @@
-import { VldBase, ParseResult, VLD_VALIDATOR_TYPES, ValidatorType, type ErrorParam, resolveErrorMessage } from './base';
+import { VldBase, ParseResult, VLD_VALIDATOR_TYPES, ValidatorType, type ErrorParam, type ErrorMap, type IssueMessageFn, type TypeErrorParam, resolveErrorMessage, messageFnOf, applyIssueMessage, createTypeIssue } from './base';
 import { getMessages } from '../locales/runtime';
 import { codePointLength, hasExactLength, hasMaxLength, hasMinLength } from '../utils/string-length';
 import { isValidIPv6Address, isValidCidrV6 } from '../utils/ip-validation';
 import { regexes as FORMAT_REGEXES, isoDateTimeRegex, isoFormatOptions, isValidJwtToken, type ISODateTimeOptions, type ISOTimeOptions } from './regexes';
-import { VldError, getTypeName, createInvalidTypeIssue, type VldIssue } from '../errors-core';
+import { VldError, type VldIssue } from '../errors-core';
 
 /**
  * Email pattern shared with v.email() (Zod 4's default): rejects `mailto:`,
@@ -96,6 +96,8 @@ interface StringCheckMeta {
   readonly pattern?: string;
   readonly flags?: string;
   readonly message: string | undefined;
+  /** Message function of the check's error param, called per issue with the input. */
+  readonly messageFn?: IssueMessageFn | undefined;
 }
 
 /**
@@ -108,6 +110,8 @@ interface StringValidatorConfig {
   readonly validatorType?: ValidatorType;
   readonly jsonSchema: StringJSONSchemaHints | undefined;
   readonly checkMetas: ReadonlyArray<StringCheckMeta> | undefined;
+  /** Factory-level error param (`v.string({ error })`): the invalid_type message. */
+  readonly typeError?: TypeErrorParam | undefined;
 }
 
 function createStringError(message: string): VldError {
@@ -136,7 +140,8 @@ export class VldString extends VldBase<string, string> {
       transforms: config?.transforms || [],
       errorMessage: config?.errorMessage,
       jsonSchema: config?.jsonSchema,
-      checkMetas: config?.checkMetas
+      checkMetas: config?.checkMetas,
+      typeError: config?.typeError
     };
     this._checks = this.config.checks;
     this._transforms = this.config.transforms;
@@ -149,14 +154,14 @@ export class VldString extends VldBase<string, string> {
    * (e.g. v.coerce.*) so every chain method preserves coercion.
    */
   protected derive(config: Partial<StringValidatorConfig>): this {
-    return new (this.constructor as new (config: Partial<StringValidatorConfig>) => this)(config);
+    return new (this.constructor as new (config: Partial<StringValidatorConfig>) => this)({ typeError: this.config.typeError, ...config });
   }
 
   /**
    * Create a new string validator
    */
-  static create(): VldString {
-    return new VldString();
+  static create(params?: TypeErrorParam): VldString {
+    return new VldString(params === undefined ? undefined : { typeError: params });
   }
 
   /**
@@ -164,7 +169,8 @@ export class VldString extends VldBase<string, string> {
    * Used by VldObject for optimized fast-path dispatch
    */
   get isSimple(): boolean {
-    return this._isSimple;
+    // A factory-level message keeps containers off their own type-check fast path.
+    return this._isSimple && this.config.typeError === undefined;
   }
 
   get minLength(): number | null {
@@ -179,6 +185,10 @@ export class VldString extends VldBase<string, string> {
    * Build the Zod 4-compatible VldIssue for a failed check at the given index.
    */
   private _createCheckIssue(meta: StringCheckMeta, value?: string): VldIssue {
+    return applyIssueMessage(this._buildCheckIssue(meta, value), meta.messageFn, value);
+  }
+
+  private _buildCheckIssue(meta: StringCheckMeta, value?: string): VldIssue {
     switch (meta.kind) {
       case 'min':
         return {
@@ -280,7 +290,7 @@ export class VldString extends VldBase<string, string> {
    */
   parse(value: unknown): string {
     if (typeof value !== 'string') {
-      throw new VldError([createInvalidTypeIssue('string', getTypeName(value), undefined)]);
+      throw new VldError([createTypeIssue('string', value, this.config.typeError)]);
     }
 
     if (this._isSimple) {
@@ -335,7 +345,7 @@ export class VldString extends VldBase<string, string> {
     if (typeof value !== 'string') {
       return {
         success: false,
-        error: new VldError([createInvalidTypeIssue('string', getTypeName(value), undefined)])
+        error: new VldError([createTypeIssue('string', value, this.config.typeError)])
       };
     }
 
@@ -363,7 +373,7 @@ export class VldString extends VldBase<string, string> {
       transforms: this.config.transforms,
       errorMessage: resolveErrorMessage(message, getMessages().stringMin(length)),
       jsonSchema: { ...this.config.jsonSchema, minLength: length },
-      checkMetas: [...this._metasForExistingChecks(), { kind: 'min', value: length, message: resolveErrorMessage(message, getMessages().stringMin(length)) }]
+      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), kind: 'min', value: length, message: resolveErrorMessage(message, getMessages().stringMin(length)) }]
     });
   }
   
@@ -376,7 +386,7 @@ export class VldString extends VldBase<string, string> {
       transforms: this.config.transforms,
       errorMessage: resolveErrorMessage(message, getMessages().stringMax(length)),
       jsonSchema: { ...this.config.jsonSchema, maxLength: length },
-      checkMetas: [...this._metasForExistingChecks(), { kind: 'max', value: length, message: resolveErrorMessage(message, getMessages().stringMax(length)) }]
+      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), kind: 'max', value: length, message: resolveErrorMessage(message, getMessages().stringMax(length)) }]
     });
   }
   
@@ -389,7 +399,7 @@ export class VldString extends VldBase<string, string> {
       transforms: this.config.transforms,
       errorMessage: resolveErrorMessage(message, getMessages().stringLength(length)),
       jsonSchema: { ...this.config.jsonSchema, exactLength: length },
-      checkMetas: [...this._metasForExistingChecks(), { kind: 'length', value: length, message: resolveErrorMessage(message, getMessages().stringLength(length)) }]
+      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), kind: 'length', value: length, message: resolveErrorMessage(message, getMessages().stringLength(length)) }]
     });
   }
   
@@ -402,7 +412,7 @@ export class VldString extends VldBase<string, string> {
       transforms: this.config.transforms,
       errorMessage: resolveErrorMessage(message, getMessages().stringEmail),
       jsonSchema: { ...this.config.jsonSchema, format: 'email', pattern: "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$" },
-      checkMetas: [...this._metasForExistingChecks(), { kind: 'format', format: 'email', message: resolveErrorMessage(message, getMessages().stringEmail) }]
+      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), kind: 'format', format: 'email', message: resolveErrorMessage(message, getMessages().stringEmail) }]
     });
   }
   
@@ -432,7 +442,7 @@ export class VldString extends VldBase<string, string> {
       transforms: this.config.transforms,
       errorMessage: resolveErrorMessage(message, getMessages().stringUrl),
       jsonSchema: { ...this.config.jsonSchema, format: 'uri' },
-      checkMetas: [...this._metasForExistingChecks(), { kind: 'format', format: 'url', message: resolveErrorMessage(message, getMessages().stringUrl) }]
+      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), kind: 'format', format: 'url', message: resolveErrorMessage(message, getMessages().stringUrl) }]
     });
   }
   
@@ -445,7 +455,7 @@ export class VldString extends VldBase<string, string> {
       transforms: this.config.transforms,
       errorMessage: resolveErrorMessage(message, getMessages().stringUuid),
       jsonSchema: { ...this.config.jsonSchema, format: 'uuid', pattern: REGEX_PATTERNS.uuid.source },
-      checkMetas: [...this._metasForExistingChecks(), { kind: 'format', format: 'uuid', message: resolveErrorMessage(message, getMessages().stringUuid) }]
+      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), kind: 'format', format: 'uuid', message: resolveErrorMessage(message, getMessages().stringUuid) }]
     });
   }
 
@@ -455,7 +465,7 @@ export class VldString extends VldBase<string, string> {
       transforms: this.config.transforms,
       errorMessage: resolveErrorMessage(message, `Invalid ${formatName}`),
       jsonSchema: { ...this.config.jsonSchema, format: formatName, pattern: pattern.source },
-      checkMetas: [...this._metasForExistingChecks(), { kind: 'format', format: formatName, pattern: pattern.source, flags: pattern.flags, message: resolveErrorMessage(message, `Invalid ${formatName}`) }]
+      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), kind: 'format', format: formatName, pattern: pattern.source, flags: pattern.flags, message: resolveErrorMessage(message, `Invalid ${formatName}`) }]
     });
   }
 
@@ -476,7 +486,7 @@ export class VldString extends VldBase<string, string> {
       transforms: this.config.transforms,
       errorMessage: resolveErrorMessage(message, `Invalid jwt`),
       jsonSchema: { ...this.config.jsonSchema, format: 'jwt' },
-      checkMetas: [...this._metasForExistingChecks(), { kind: 'format', format: 'jwt', message: resolveErrorMessage(message, `Invalid jwt`) }]
+      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), kind: 'format', format: 'jwt', message: resolveErrorMessage(message, `Invalid jwt`) }]
     });
   }
   nanoid(message?: ErrorParam): VldString { return this.format(REGEX_PATTERNS.nanoid, 'nanoid', message); }
@@ -490,7 +500,7 @@ export class VldString extends VldBase<string, string> {
       transforms: this.config.transforms,
       errorMessage: resolveErrorMessage(message, 'Invalid cidrv6'),
       jsonSchema: { ...this.config.jsonSchema, format: 'cidrv6', pattern: '^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:))/(12[0-8]|1[01][0-9]|[1-9]?[0-9])$' },
-      checkMetas: [...this._metasForExistingChecks(), { kind: 'format', format: 'cidrv6', message: resolveErrorMessage(message, 'Invalid cidrv6') }]
+      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), kind: 'format', format: 'cidrv6', message: resolveErrorMessage(message, 'Invalid cidrv6') }]
     });
   }
   e164(message?: ErrorParam): VldString { return this.format(REGEX_PATTERNS.e164, 'e164', message); }
@@ -507,7 +517,7 @@ export class VldString extends VldBase<string, string> {
       transforms: this.config.transforms,
       errorMessage: resolveErrorMessage(params as ErrorParam, `Invalid time`),
       jsonSchema: { ...this.config.jsonSchema, pattern: pattern.source },
-      checkMetas: [...this._metasForExistingChecks(), { kind: 'format', format: 'time', pattern: pattern.source, flags: pattern.flags, message: resolveErrorMessage(params as ErrorParam, `Invalid time`) }]
+      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(params as ErrorParam), kind: 'format', format: 'time', pattern: pattern.source, flags: pattern.flags, message: resolveErrorMessage(params as ErrorParam, `Invalid time`) }]
     });
   }
   datetime(params?: ErrorParam | (ISODateTimeOptions & { message?: string })): VldString {
@@ -531,7 +541,7 @@ export class VldString extends VldBase<string, string> {
       transforms: this.config.transforms,
       errorMessage: resolveErrorMessage(message, getMessages().stringRegex),
       jsonSchema: { ...this.config.jsonSchema, pattern: pattern.source },
-      checkMetas: [...this._metasForExistingChecks(), { kind: 'regex', pattern: pattern.source, flags: pattern.flags, message: resolveErrorMessage(message, getMessages().stringRegex) }]
+      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), kind: 'regex', pattern: pattern.source, flags: pattern.flags, message: resolveErrorMessage(message, getMessages().stringRegex) }]
     });
   }
   
@@ -631,7 +641,7 @@ export class VldString extends VldBase<string, string> {
       errorMessage: resolveErrorMessage(message, getMessages().stringStartsWith(str)),
       jsonSchema: { ...this.config.jsonSchema, affixes: [...(this.config.jsonSchema?.affixes ?? []), { kind: 'startsWith', value: str }] },
       // Zod: affix failures report invalid_format with the affix as format.
-      checkMetas: [...this._metasForExistingChecks(), { kind: 'format', format: 'starts_with', message: resolveErrorMessage(message, getMessages().stringStartsWith(str)) }]
+      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), kind: 'format', format: 'starts_with', message: resolveErrorMessage(message, getMessages().stringStartsWith(str)) }]
     });
   }
   
@@ -644,7 +654,7 @@ export class VldString extends VldBase<string, string> {
       transforms: this.config.transforms,
       errorMessage: resolveErrorMessage(message, getMessages().stringEndsWith(str)),
       jsonSchema: { ...this.config.jsonSchema, affixes: [...(this.config.jsonSchema?.affixes ?? []), { kind: 'endsWith', value: str }] },
-      checkMetas: [...this._metasForExistingChecks(), { kind: 'format', format: 'ends_with', message: resolveErrorMessage(message, getMessages().stringEndsWith(str)) }]
+      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), kind: 'format', format: 'ends_with', message: resolveErrorMessage(message, getMessages().stringEndsWith(str)) }]
     });
   }
   
@@ -661,14 +671,18 @@ export class VldString extends VldBase<string, string> {
       transforms: this.config.transforms,
       errorMessage: resolveErrorMessage(message as ErrorParam, getMessages().stringIncludes(str)),
       jsonSchema: { ...this.config.jsonSchema, affixes: [...(this.config.jsonSchema?.affixes ?? []), { kind: 'includes', value: str }] },
-      checkMetas: [...this._metasForExistingChecks(), { kind: 'format', format: 'includes', message: resolveErrorMessage(message as ErrorParam, getMessages().stringIncludes(str)) }]
+      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), kind: 'format', format: 'includes', message: resolveErrorMessage(message as ErrorParam, getMessages().stringIncludes(str)) }]
     });
   }
   
   /**
-   * Create a new validator that checks for valid IP address (v4 or v6)
+   * Create a new validator that checks for valid IP address (v4 or v6).
+   * `{ version: 'v4' | 'v6' }` restricts it to one family (Zod 3's ip()).
    */
-  ip(message?: ErrorParam): VldString {
+  ip(message?: ErrorParam | { version?: 'v4' | 'v6'; message?: string; error?: string | ErrorMap }): VldString {
+    const version = typeof message === 'object' && message !== null ? (message as { version?: unknown }).version : undefined;
+    if (version === 'v4') return this.ipv4(message as ErrorParam);
+    if (version === 'v6') return this.ipv6(message as ErrorParam);
     return this.derive({
       checks: [...this.config.checks, (v: string) => {
         // Prevent ReDoS: Check length before regex
@@ -678,7 +692,7 @@ export class VldString extends VldBase<string, string> {
       transforms: this.config.transforms,
       errorMessage: resolveErrorMessage(message, getMessages().stringIp),
       jsonSchema: { ...this.config.jsonSchema, format: 'ip' },
-      checkMetas: [...this._metasForExistingChecks(), { kind: 'format', format: 'ip', message: resolveErrorMessage(message, getMessages().stringIp) }]
+      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), kind: 'format', format: 'ip', message: resolveErrorMessage(message, getMessages().stringIp) }]
     });
   }
   
@@ -691,7 +705,7 @@ export class VldString extends VldBase<string, string> {
       transforms: this.config.transforms,
       errorMessage: resolveErrorMessage(message, getMessages().stringIpv4),
       jsonSchema: { ...this.config.jsonSchema, format: 'ipv4', pattern: REGEX_PATTERNS.ipv4.source },
-      checkMetas: [...this._metasForExistingChecks(), { kind: 'format', format: 'ipv4', message: resolveErrorMessage(message, getMessages().stringIpv4) }]
+      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), kind: 'format', format: 'ipv4', message: resolveErrorMessage(message, getMessages().stringIpv4) }]
     });
   }
   
@@ -707,7 +721,7 @@ export class VldString extends VldBase<string, string> {
       transforms: this.config.transforms,
       errorMessage: resolveErrorMessage(message, getMessages().stringIpv6),
       jsonSchema: { ...this.config.jsonSchema, format: 'ipv6', pattern: '^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:))$' },
-      checkMetas: [...this._metasForExistingChecks(), { kind: 'format', format: 'ipv6', message: resolveErrorMessage(message, getMessages().stringIpv6) }]
+      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), kind: 'format', format: 'ipv6', message: resolveErrorMessage(message, getMessages().stringIpv6) }]
     });
   }
   
@@ -720,7 +734,7 @@ export class VldString extends VldBase<string, string> {
       transforms: this.config.transforms,
       errorMessage: resolveErrorMessage(message, getMessages().stringEmpty),
       jsonSchema: { ...this.config.jsonSchema, minLength: Math.max(this.config.jsonSchema?.minLength || 0, 1) },
-      checkMetas: [...this._metasForExistingChecks(), { kind: 'min', value: 1, message: resolveErrorMessage(message, getMessages().stringEmpty) }]
+      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), kind: 'min', value: 1, message: resolveErrorMessage(message, getMessages().stringEmpty) }]
     });
   }
 }

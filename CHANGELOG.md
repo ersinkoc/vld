@@ -56,6 +56,83 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   regex literals so a brace inside a pattern can no longer desync the
   depth counter into a mid-expression splice.
 
+## [3.4.1] - 2026-12-01
+
+### Fixed
+
+- **Message functions now receive the issue.** A function passed as a
+  check's message - `v.number().min(18, { error: (iss) => ... })` or
+  `.min(18, (iss) => ...)` - was called once with `undefined` (or `{}`) when
+  the schema was built, so `iss.minimum` read as `undefined` ("min undefined")
+  and destructuring it (`({ minimum }) => ...`) threw a TypeError. It is now
+  called per failure with a Zod-style issue: `code`, `origin`,
+  `minimum` / `maximum`, `inclusive`, `exact`, `format`, `pattern`,
+  `divisor`, ... plus `input`, the value that failed (`path` is relative to
+  the schema). This covers the number, string, string-format (`v.email()`
+  and friends) and `v.custom()` checks, and the V2 number, string, date,
+  bigint and array checks. A message function that throws, or returns
+  nothing, keeps the default message: parsing never throws because of it.
+  Returning `{ message }` works as in Zod.
+- **Factory-level error params.** `v.string("msg")`,
+  `v.string({ error: "msg" })`, `v.string({ message: "msg" })` and
+  `v.string({ error: (iss) => ... })` were rejected by the types and ignored
+  at runtime. They now set the schema's own invalid_type message (a function
+  receives the issue with `input`, so `iss.input === undefined` detects a
+  missing value) for `v.string()`, `v.number()`, `v.boolean()`, `v.bigint()`
+  and `v.date()`, the `z.*` aliases and the `@oxog/vld/mini` factories. The
+  message survives chaining (`v.string("msg").min(3)`) and applies inside
+  objects, arrays, tuples and records. Without a param nothing changes.
+- **`v.ZodType<T>` accepts `v.lazy()` schemas.** The namespace types
+  `v.ZodType` / `z.ZodType` / `ZodSchema` / `Schema` defaulted the input type
+  to the output type, so `const node: v.ZodType<Node> = v.lazy(...)` did not
+  type-check (lazy's input is `unknown`). The input now defaults to
+  `unknown`, as in Zod 4; passing it explicitly
+  (`v.ZodType<Out, any, In>`) is unchanged.
+- **`vV2.enum("a", "b")`** accepted only `"a"` at runtime (the first argument
+  was taken as the whole value list) while the types rejected the call. The
+  variadic form is now supported and typed, like `v.enum()`.
+- **`string().ip({ version: "v4" | "v6" })`** ignored `version` (any IP
+  passed) and the types rejected the option. It now restricts the check to
+  that family, on `v.string()` and `vV2.string()`.
+- V2 `date`, `bigint` and array checks used a `{ message }` object as the
+  issue message itself; the message string is used now.
+- The `VLD_CAPTURE_STACK` comment in `errors-core.ts` claimed the stack is
+  skipped unless the flag is set; `Error`'s constructor always records it.
+  The comment now says what the flag does (re-captures it without the
+  `VldError` frame).
+
+### Deprecated
+
+- `v.setV2Mode()` / `v.useV2`. The docs described a global switch that makes
+  every `v.*` factory return the V2 classes, but no factory ever read the
+  flag. It is deprecated (JSDoc `@deprecated`) rather than implemented: a
+  process-wide switch would change the classes, default messages and types
+  that every module sharing `v` gets. Use `import { vV2 as v }` or the
+  `v.*V2()` factories. Calling it still only sets `v.useV2`.
+
+### Documentation
+
+- `docs/ZOD_COMPATIBILITY.md` said the default English messages match Zod's
+  verbatim and that the differential sweeps report zero divergences. The
+  default messages are vld's own wording (unchanged in this patch, because
+  applications match on them); the docs now list that as a known difference
+  and recommend matching on `issue.code`.
+- README and `docs/*.md` now quote the 2026-12-01 measurements published on
+  the website: `.validate()` 1.5x-31x faster than Zod 4.6.7 in all 6
+  scenarios (was "34.9x peak" from an older run), memory guard 1.44x less
+  total retained heap (the 1.6-10x per-instance figures are labelled as the
+  v3.0.5 measurement), current bundle probes, and the esbuild comparison in
+  which VLD bundles larger than Zod for real schemas. `setV2Mode` examples
+  were replaced with `vV2`.
+
+### Changed
+
+- `verify:bundle` mini-string budget 83,000 -> 84,000 bytes for the
+  per-issue message helpers (81,997 -> 83,036 bytes measured).
+- New public types: `ErrorMapIssue`, `ErrorMap` (now typed with the issue
+  fields and allowed to return `{ message }`), `ErrorParam`,
+  `TypeErrorParam`.
+
 ## [3.4.0] - 2026-11-30
 
 ### Fixed

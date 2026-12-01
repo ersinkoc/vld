@@ -1,10 +1,12 @@
 /**
  * VldBigIntV2 - OPTIMIZED: check returns Issue | null.
  */
-import { VldBase, VLD_VALIDATOR_TYPES, type ErrorParam, type ParseResult } from './base';
+import { VldBase, VLD_VALIDATOR_TYPES, type ErrorParam, type ParseResult, type IssueMessageFn, optionalErrorMessage, withMessageFn, applyIssueMessage } from './base';
 import { VldError, createInvalidTypeIssue, getTypeName, type VldIssue } from '../errors-core';
 
 export abstract class VldBigIntCheck {
+  /** Message function of the check's error param, called per issue with the input. */
+  messageFn?: IssueMessageFn | undefined;
   abstract readonly kind: 'min' | 'max' | 'gt' | 'lt' | 'multipleOf' | 'positive' | 'negative' | 'nonnegative' | 'nonpositive';
   abstract check(value: bigint): VldIssue | null;
   abstract meta(): Record<string, any>;
@@ -116,7 +118,7 @@ export class VldBigIntV2 extends VldBase<bigint, bigint> {
     const checks = this.__def.checks;
     for (let i = 0; i < checks.length; i++) {
       const issue = checks[i]!.check(value);
-      if (issue !== null) throw new VldError([issue]);
+      if (issue !== null) throw new VldError([applyIssueMessage(issue, checks[i]!.messageFn, value)]);
     }
     return value;
   }
@@ -135,15 +137,15 @@ export class VldBigIntV2 extends VldBase<bigint, bigint> {
     return new (this.constructor as any)(merged);
   }
 
-  min(value: bigint | number | string, message?: ErrorParam): VldBigIntV2 { const bn = toBigInt(value); return this.withDef({ type: 'bigint', checks: [...this.__def.checks, new VldBigIntCheckMin(value, message as string)], jsonSchema: { ...this.__def.jsonSchema, minimum: bn.toString() } }); }
-  max(value: bigint | number | string, message?: ErrorParam): VldBigIntV2 { const bn = toBigInt(value); return this.withDef({ type: 'bigint', checks: [...this.__def.checks, new VldBigIntCheckMax(value, message as string)], jsonSchema: { ...this.__def.jsonSchema, maximum: bn.toString() } }); }
-  positive(message?: ErrorParam): VldBigIntV2 { return this.withDef({ type: 'bigint', checks: [...this.__def.checks, new VldBigIntCheckGt(0n, message as string)] }); }
-  negative(message?: ErrorParam): VldBigIntV2 { return this.withDef({ type: 'bigint', checks: [...this.__def.checks, new VldBigIntCheckLt(0n, message as string)] }); }
-  nonnegative(message?: ErrorParam): VldBigIntV2 { return this.withDef({ type: 'bigint', checks: [...this.__def.checks, new VldBigIntCheckMin(0n, message as string)] }); }
-  nonpositive(message?: ErrorParam): VldBigIntV2 { return this.withDef({ type: 'bigint', checks: [...this.__def.checks, new VldBigIntCheckMax(0n, message as string)] }); }
-  gt(value: bigint | number | string, message?: ErrorParam): VldBigIntV2 { return this.withDef({ type: 'bigint', checks: [...this.__def.checks, new VldBigIntCheckGt(value, message as string)] }); }
-  lt(value: bigint | number | string, message?: ErrorParam): VldBigIntV2 { return this.withDef({ type: 'bigint', checks: [...this.__def.checks, new VldBigIntCheckLt(value, message as string)] }); }
+  min(value: bigint | number | string, message?: ErrorParam): VldBigIntV2 { const bn = toBigInt(value); return this.withDef({ type: 'bigint', checks: [...this.__def.checks, withMessageFn(new VldBigIntCheckMin(value, optionalErrorMessage(message)), message)], jsonSchema: { ...this.__def.jsonSchema, minimum: bn.toString() } }); }
+  max(value: bigint | number | string, message?: ErrorParam): VldBigIntV2 { const bn = toBigInt(value); return this.withDef({ type: 'bigint', checks: [...this.__def.checks, withMessageFn(new VldBigIntCheckMax(value, optionalErrorMessage(message)), message)], jsonSchema: { ...this.__def.jsonSchema, maximum: bn.toString() } }); }
+  positive(message?: ErrorParam): VldBigIntV2 { return this.withDef({ type: 'bigint', checks: [...this.__def.checks, withMessageFn(new VldBigIntCheckGt(0n, optionalErrorMessage(message)), message)] }); }
+  negative(message?: ErrorParam): VldBigIntV2 { return this.withDef({ type: 'bigint', checks: [...this.__def.checks, withMessageFn(new VldBigIntCheckLt(0n, optionalErrorMessage(message)), message)] }); }
+  nonnegative(message?: ErrorParam): VldBigIntV2 { return this.withDef({ type: 'bigint', checks: [...this.__def.checks, withMessageFn(new VldBigIntCheckMin(0n, optionalErrorMessage(message)), message)] }); }
+  nonpositive(message?: ErrorParam): VldBigIntV2 { return this.withDef({ type: 'bigint', checks: [...this.__def.checks, withMessageFn(new VldBigIntCheckMax(0n, optionalErrorMessage(message)), message)] }); }
+  gt(value: bigint | number | string, message?: ErrorParam): VldBigIntV2 { return this.withDef({ type: 'bigint', checks: [...this.__def.checks, withMessageFn(new VldBigIntCheckGt(value, optionalErrorMessage(message)), message)] }); }
+  lt(value: bigint | number | string, message?: ErrorParam): VldBigIntV2 { return this.withDef({ type: 'bigint', checks: [...this.__def.checks, withMessageFn(new VldBigIntCheckLt(value, optionalErrorMessage(message)), message)] }); }
   gte(value: bigint | number | string, message?: ErrorParam): VldBigIntV2 { return this.min(value, message); }
   lte(value: bigint | number | string, message?: ErrorParam): VldBigIntV2 { return this.max(value, message); }
-  multipleOf(divisor: bigint | number | string, message?: ErrorParam): VldBigIntV2 { const bn = toBigInt(divisor); return this.withDef({ type: 'bigint', checks: [...this.__def.checks, new VldBigIntCheckMultipleOf(divisor, message as string)], jsonSchema: { ...this.__def.jsonSchema, multipleOf: bn.toString() } }); }
+  multipleOf(divisor: bigint | number | string, message?: ErrorParam): VldBigIntV2 { const bn = toBigInt(divisor); return this.withDef({ type: 'bigint', checks: [...this.__def.checks, withMessageFn(new VldBigIntCheckMultipleOf(divisor, optionalErrorMessage(message)), message)], jsonSchema: { ...this.__def.jsonSchema, multipleOf: bn.toString() } }); }
 }

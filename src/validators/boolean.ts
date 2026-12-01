@@ -1,18 +1,21 @@
-import { VldBase, ParseResult, VLD_VALIDATOR_TYPES, ValidatorType } from './base';
-import { VldError, getTypeName, createInvalidTypeIssue } from '../errors-core';
+import { VldBase, ParseResult, VLD_VALIDATOR_TYPES, ValidatorType, createTypeIssue, type TypeErrorParam } from './base';
+import { VldError } from '../errors-core';
 
 /**
  * Immutable boolean validator
  */
 export class VldBoolean extends VldBase<boolean, boolean> {
   private readonly errorMessage: string | undefined;
+  /** Factory-level error param (`v.boolean({ error })`): the invalid_type message. */
+  private readonly typeError: TypeErrorParam | undefined;
 
   /**
    * Protected constructor to allow extension while maintaining immutability
    */
-  protected constructor(errorMessage?: string, validatorType?: ValidatorType) {
+  protected constructor(errorMessage?: string, validatorType?: ValidatorType, typeError?: TypeErrorParam) {
     super(validatorType || VLD_VALIDATOR_TYPES.BOOLEAN);
     this.errorMessage = errorMessage;
+    this.typeError = typeError;
   }
 
   /**
@@ -20,14 +23,15 @@ export class VldBoolean extends VldBase<boolean, boolean> {
    * Used by VldObject for optimized fast-path dispatch
    */
   get isSimple(): boolean {
-    return true;
+    // A factory-level message keeps containers off their own type-check fast path.
+    return this.typeError === undefined;
   }
   
   /**
    * Create a new boolean validator
    */
-  static create(): VldBoolean {
-    return new VldBoolean();
+  static create(params?: TypeErrorParam): VldBoolean {
+    return new VldBoolean(undefined, undefined, params);
   }
   
   /**
@@ -35,7 +39,7 @@ export class VldBoolean extends VldBase<boolean, boolean> {
    */
   parse(value: unknown): boolean {
     if (typeof value !== 'boolean') {
-      throw new VldError([createInvalidTypeIssue('boolean', getTypeName(value), this.errorMessage)]);
+      throw new VldError([createTypeIssue('boolean', value, this.typeError, this.errorMessage)]);
     }
     return value;
   }
@@ -57,7 +61,7 @@ export class VldBoolean extends VldBase<boolean, boolean> {
     }
     return { 
       success: false, 
-      error: new VldError([createInvalidTypeIssue('boolean', getTypeName(value), this.errorMessage)])
+      error: new VldError([createTypeIssue('boolean', value, this.typeError, this.errorMessage)])
     };
   }
   

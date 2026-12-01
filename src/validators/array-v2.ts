@@ -2,7 +2,7 @@
  * VldArrayV2 - array validator with single-def + check-class pattern.
  * Public API mirrors the legacy VldArray 1:1. Exposed via v.arrayV2().
  */
-import { VldBase, VLD_VALIDATOR_TYPES, type ErrorParam, type ParseResult } from './base';
+import { VldBase, VLD_VALIDATOR_TYPES, type ErrorParam, type ParseResult, type IssueMessageFn, optionalErrorMessage, withMessageFn, applyIssueMessage } from './base';
 import { VldError, createInvalidTypeIssue, getTypeName } from '../errors-core';
 import { getMessages } from '../locales/runtime';
 import { VldArray } from './array';
@@ -13,6 +13,8 @@ export interface VldArrayCheckIssue { code: string; path: (string | number)[]; m
 export interface VldArrayCheckPayload { length: number; issues: VldArrayCheckIssue[] }
 
 export abstract class VldArrayCheck {
+  /** Message function of the check's error param, called per issue with the input. */
+  messageFn?: IssueMessageFn | undefined;
   abstract readonly kind: 'minLength' | 'maxLength' | 'exactLength' | 'nonempty' | 'unique';
   abstract readonly message: string | undefined;
   abstract check(value: { length: number; items?: unknown[] }, payload: VldArrayCheckPayload): void;
@@ -136,19 +138,19 @@ export class VldArrayV2<T> extends VldBase<unknown[], T[]> {
       for (let i = 0; i < checks.length; i++) {
         const c = checks[i]!;
         if (c.kind === 'minLength' && value.length < (c as VldArrayCheckMin).minLength) {
-          throw new VldError([{ code: 'too_small', path: [], origin: 'array',
+          throw new VldError([applyIssueMessage({ code: 'too_small', path: [], origin: 'array',
             minimum: (c as VldArrayCheckMin).minLength, inclusive: true,
-            message: c.message || `Array must have at least ${(c as VldArrayCheckMin).minLength} items` }]);
+            message: c.message || `Array must have at least ${(c as VldArrayCheckMin).minLength} items` }, c.messageFn, value)]);
         }
         if (c.kind === 'maxLength' && value.length > (c as VldArrayCheckMax).maxLength) {
-          throw new VldError([{ code: 'too_big', path: [], origin: 'array',
+          throw new VldError([applyIssueMessage({ code: 'too_big', path: [], origin: 'array',
             maximum: (c as VldArrayCheckMax).maxLength, inclusive: true,
-            message: c.message || `Array must have at most ${(c as VldArrayCheckMax).maxLength} items` }]);
+            message: c.message || `Array must have at most ${(c as VldArrayCheckMax).maxLength} items` }, c.messageFn, value)]);
         }
         if (c.kind === 'exactLength' && value.length !== (c as VldArrayCheckLength).exactLength) {
-          throw new VldError([{ code: value.length < (c as VldArrayCheckLength).exactLength ? 'too_small' : 'too_big', path: [], origin: 'array',
+          throw new VldError([applyIssueMessage({ code: value.length < (c as VldArrayCheckLength).exactLength ? 'too_small' : 'too_big', path: [], origin: 'array',
             exact: (c as VldArrayCheckLength).exactLength,
-            message: c.message || `Array must have exactly ${(c as VldArrayCheckLength).exactLength} items` }]);
+            message: c.message || `Array must have exactly ${(c as VldArrayCheckLength).exactLength} items` }, c.messageFn, value)]);
         }
         if (c.kind === 'unique' && def.hasUnique) {
           const seen = new Set<unknown>();
@@ -156,8 +158,8 @@ export class VldArrayV2<T> extends VldBase<unknown[], T[]> {
             // Structural key, as legacy VldArray.unique(): {a:1} twice is a duplicate.
             const item = typeof value[j] === 'object' && value[j] !== null ? VldArray.stableStringify(value[j]) : value[j];
             if (seen.has(item)) {
-              throw new VldError([{ code: 'custom', path: [j],
-                message: c.message || `Duplicate item at index ${j}` }]);
+              throw new VldError([applyIssueMessage({ code: 'custom', path: [j],
+                message: c.message || `Duplicate item at index ${j}` }, c.messageFn, value)]);
             }
             seen.add(item);
           }
@@ -206,38 +208,38 @@ export class VldArrayV2<T> extends VldBase<unknown[], T[]> {
   min(length: number, message?: ErrorParam): VldArrayV2<T> {
     return this.withDef({
       type: 'array',
-      checks: [...this.__def.checks, new VldArrayCheckMin(length, message as string)],
+      checks: [...this.__def.checks, withMessageFn(new VldArrayCheckMin(length, optionalErrorMessage(message)), message)],
     });
   }
   max(length: number, message?: ErrorParam): VldArrayV2<T> {
     return this.withDef({
       type: 'array',
-      checks: [...this.__def.checks, new VldArrayCheckMax(length, message as string)],
+      checks: [...this.__def.checks, withMessageFn(new VldArrayCheckMax(length, optionalErrorMessage(message)), message)],
     });
   }
   length(length: number, message?: ErrorParam): VldArrayV2<T> {
     return this.withDef({
       type: 'array',
-      checks: [...this.__def.checks, new VldArrayCheckLength(length, message as string)],
+      checks: [...this.__def.checks, withMessageFn(new VldArrayCheckLength(length, optionalErrorMessage(message)), message)],
     });
   }
   nonempty(message?: ErrorParam): VldArrayV2<T> {
     return this.withDef({
       type: 'array',
-      checks: [...this.__def.checks, new VldArrayCheckMin(1, message as string)],
+      checks: [...this.__def.checks, withMessageFn(new VldArrayCheckMin(1, optionalErrorMessage(message)), message)],
     });
   }
   unique(message?: ErrorParam): VldArrayV2<T> {
     return this.withDef({
       type: 'array',
-      checks: [...this.__def.checks, new VldArrayCheckUnique(message as string)],
+      checks: [...this.__def.checks, withMessageFn(new VldArrayCheckUnique(optionalErrorMessage(message)), message)],
       hasUnique: true,
     });
   }
   between(min: number, max: number, message?: ErrorParam): VldArrayV2<T> {
     return this.withDef({
       type: 'array',
-      checks: [...this.__def.checks, new VldArrayCheckMin(min, message as string), new VldArrayCheckMax(max, message as string)],
+      checks: [...this.__def.checks, withMessageFn(new VldArrayCheckMin(min, optionalErrorMessage(message)), message), withMessageFn(new VldArrayCheckMax(max, optionalErrorMessage(message)), message)],
     });
   }
 }

@@ -1,13 +1,11 @@
 // VLD v3.0 — Advanced usage
 // VLD is a drop-in replacement for Zod. The v.* factory returns V1 validators
 // (legacy) by default. vV2 is the V2 method-memoization variant and is the
-// recommended default for new code. Set v.setV2Mode(true) to globally swap
-// the v.* factories to V2.
+// recommended default for new code: `import { vV2 as v }` switches a module.
+// (v.setV2Mode(true) is deprecated - it does not swap the v.* factories.)
 
 import { v, vV2 } from '@oxog/vld';
 
-// Optional: enable V2 globally for every v.* factory call below
-// v.setV2Mode(true);
 
 // ----- Unions (multiple types) -----
 const idSchema = v.union(v.string().uuid(), v.number());

@@ -74,7 +74,7 @@ export { VldJson } from './validators/json';
 // Type Inference Helpers
 // ============================================
 
-import type { VldBase } from './validators/base';
+import type { VldBase, TypeErrorParam } from './validators/base';
 
 /** Infer the output type of a validator */
 export type Infer<T extends VldBase<any, any>> = T extends VldBase<any, infer U> ? U : never;
@@ -122,10 +122,10 @@ import { VldOptional, VldNullable, VldNullish, VldPreprocess } from './validator
 // --- Primitive Validators ---
 
 /** Create a string validator */
-export const string = () => VldString.create();
+export const string = (params?: TypeErrorParam) => VldString.create(params);
 
 /** Create a number validator */
-export const number = () => VldNumber.create();
+export const number = (params?: TypeErrorParam) => VldNumber.create(params);
 
 /** Create an integer validator */
 export const int = () => VldNumber.create().int();
@@ -134,13 +134,13 @@ export const int = () => VldNumber.create().int();
 export const int32 = () => VldNumber.create().int().min(-2147483648).max(2147483647);
 
 /** Create a boolean validator */
-export const boolean = () => VldBoolean.create();
+export const boolean = (params?: TypeErrorParam) => VldBoolean.create(params);
 
 /** Create a date validator */
-export const date = () => VldDate.create();
+export const date = (params?: TypeErrorParam) => VldDate.create(params);
 
 /** Create a bigint validator */
-export const bigint = () => VldBigInt.create();
+export const bigint = (params?: TypeErrorParam) => VldBigInt.create(params);
 
 /** Create a symbol validator */
 export const symbol = () => VldSymbol.create();

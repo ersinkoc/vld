@@ -167,7 +167,7 @@ export function HomePage() {
               <div className="animate-fade-in">
                 <div className="tag mb-6">
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>v3.4.0 - Zod 4-compatible API, 3.31x faster safeParse in the drop-in benchmark (10/10 scenarios vs Zod 4.6.7), 68 locale modules, CSP-safe validation, LLM retry tooling</span>
+                  <span>v3.4.1 - Zod 4-compatible API, 3.31x faster safeParse in the drop-in benchmark (10/10 scenarios vs Zod 4.6.7), 68 locale modules, CSP-safe validation, LLM retry tooling</span>
                 </div>
               </div>
 

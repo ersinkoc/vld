@@ -1,12 +1,12 @@
 # Zod compatibility policy
 
-Last audited: 2026-11-18 against Zod 4.6.7 (`latest` on npm); **259/259 public Zod exports covered**, 130 test suites / 3620 tests pass, and every behavioral differential sweep (string formats, container semantics, coercion edges, JSON Schema emission, error formatting) reports **zero divergences**.
+Last audited: 2026-11-18 against Zod 4.6.7 (`latest` on npm); **259/259 public Zod exports covered**, and the behavioral differential sweeps (string formats, container semantics, coercion edges, JSON Schema emission, error issue structure) pass. They compare accept/reject results and issue fields, not message text: the default English messages differ from Zod's (see [Known differences](#known-differences)). Re-checked for 3.4.1 on 2026-12-01: 132 test suites / 3693 tests pass.
 
 VLD 3.3.3 is a **drop-in replacement for Zod 4.6** (and remains a drop-in for 4.5). The release gate checks the exact npm `latest` version, all public package subpaths, root, subpath, and nested namespace exports, a compiled drop-in application, and a behavior suite covering the latest upstream fixes. A scheduled canary lane installs npm's current `canary` tag without changing the lockfile so upcoming surface changes are visible before they become stable.
 
 ## v3.0.5 highlights — Zod 4.6 parity
 
-- **`.validate()` / `.validateAsync()` on every schema**: boolean validation with no result objects, short-circuiting on the first failed check. Three-tier fast path: explicitly compiled validator -> lazily AOT-compiled (memoized on first call, CSP-safe) -> bound runtime parser. An observed peak of **34.9x faster than `zod.validate()`** (`npm run benchmark:validate`).
+- **`.validate()` / `.validateAsync()` on every schema**: boolean validation with no result objects, short-circuiting on the first failed check. Three-tier fast path: explicitly compiled validator -> lazily AOT-compiled (memoized on first call, CSP-safe) -> bound runtime parser. Faster than `zod.validate()` in all 6 head-to-head scenarios, from 1.5x (IBAN checksum) to 31x (config object), per-scenario median of five runs on 2026-12-01 (`npm run benchmark:validate`).
 - **`z.iban()`**: electronic IBAN with the ISO 7064 MOD 97-10 checksum (no BigInt), byte-compatible accept/reject set with Zod 4.6.
 - **`z.instanceof(Cls).properties(shape)`**: validates class-instance fields in place; the prototype survives parsing.
 - **`z.withParser(schema, parser)`**: install an externally generated parser (`INVALID` hands back to the runtime) - the CSP-friendly escape hatch.
@@ -14,9 +14,21 @@ VLD 3.3.3 is a **drop-in replacement for Zod 4.6** (and remains a drop-in for 4.
 - **Behavior parity**: `emoji` rejects component-only strings (official 4.6 regex); full 4.6 regex namespace (`currencyCode`, `anyString`, `iban`); `tg` (Tajik) locale.
 - **Compiler correctness fixes**: AOT lowering no longer skips email/url/uuid format checks, respects regex flags, refuses transform/strict/passthrough/catchall/unique schemas instead of mis-validating them, and models array bounds.
 
-### Known intentional differences
+### Known differences
 
-**None.** Every previously documented divergence has been closed:
+- **Default English message text.** vld's default `en` messages are its own
+  wording and differ from Zod's for many checks: `v.string().min(2)` reports
+  `String must be at least 2 characters` where Zod says `Too small: expected
+  string to have >=2 characters`, and object fields are prefixed with
+  `Invalid field "name": `. The issue *structure* (`code`, `path`,
+  `expected`, `minimum`, `origin`, ...) follows Zod, so match on
+  `issue.code` rather than on message text. Default messages are not
+  changed in patch releases, because applications match on them.
+- **Error-map paths.** A message function (`{ error: (iss) => ... }`)
+  receives the issue fields and `input`; `iss.path` is relative to the
+  schema that owns the check (Zod passes the full path).
+
+Closed divergences:
 
 - `email()` moved to Zod's official 4.6 pattern (3.0.9) and `lowercase()` /
   `uppercase()` became checks with `toLowerCase()` / `toUpperCase()` as the
@@ -51,20 +63,24 @@ params-object convention unlike `z.string().default(value)`. VLD's
 `.max(n)` / `.default(v)` follow the main-chain (and `checks:`-form)
 semantics.
 
-The only remaining differences are message **text** beyond the default `en`
-locale: translated summaries keep their wording (e.g. union messages), which
-is the locale system working as designed. The default `en` messages match
-Zod's verbatim, including `invalid_union`'s bare `Invalid input`.
+Message **text** also differs in the translated locales: translated
+summaries keep their own wording (e.g. union messages).
+
+Closed in 3.4.1: factory-level error params (`v.string("msg")`,
+`v.string({ error })`, also for `number`, `boolean`, `bigint` and `date`)
+set the schema's own invalid_type message, and message functions passed to
+checks receive the issue (`minimum`, `maximum`, `inclusive`, `format`,
+`input`, ...) instead of `undefined`.
 
 Closed in 3.0.8/3.0.9: `'~standard'` now returns full issue objects, and
 `base64url` enforces Zod 4.6's mod-4 length rule (RFC 4648 unpadded).
 
 ## v3.0 highlights (historical baseline)
 
-- **V2 method-memoization**: 21 V2 classes shipped, matching Zod 4.5's "method memoization" optimization. The 3.0.0 head-to-head on `benchmarks/dropin-vs-zod.cjs` showed 3.03x geomean vs Zod 4.6.4 (10/10 wins, semantic-checked); 1.6-10x smaller per instance. The current 3.4.0 re-measurement is 3.31x geomean vs Zod 4.6.7.
+- **V2 method-memoization**: 21 V2 classes shipped, matching Zod 4.5's "method memoization" optimization. The 3.0.0 head-to-head on `benchmarks/dropin-vs-zod.cjs` showed 3.03x geomean vs Zod 4.6.4 (10/10 wins, semantic-checked); 1.6-10x smaller per instance in the v3.0.5 memory measurement. The current 3.4.0 re-measurement is 3.31x geomean vs Zod 4.6.7.
 - **ZodError compatibility layer**: `toZodError()` / `ZodLikeError` / `toZodSafeResult()` for ZodError-shaped errors with `.format()` and `.flatten()`
 - **vV2 drop-in factory**: `import { vV2 as v } from '@oxog/vld'` for one-line V2 swap
-- **v.setV2Mode(true)** global toggle: no source rewrites needed
+- **v.setV2Mode(true)**: shipped as a global toggle but never wired to the factories; deprecated in 3.4.1 (it only sets `v.useV2`). Use `vV2`.
 - **z alias**: `import { v as z } from '@oxog/vld'` keeps the z.* style
 - The 3.0.0 baseline shipped with 109 test suites / 3113 tests; the current 3.3.1 tree has 130 suites / 3620 tests (see [Test results](#test-results-v331))
 
@@ -76,7 +92,7 @@ Closed in 3.0.8/3.0.9: `'~standard'` now returns full issue objects, and
 | Modern factories | Array-based `union`, `tuple`, `xor`, `discriminatedUnion`, `enum`, multi-value `literal`, two-schema `record`, and empty `object()` calls are supported. VLD's older rest-argument forms remain available as extensions. |
 | String formats | `regexes` mirrors Zod's nested public namespace, UUID versions v1-v8 are supported, URL protocol/hostname filters and normalization use WHATWG `URL`, and `iso.datetime()`/precision/offset/local options are available. |
 | Direction API | Every schema exposes `decode`, `encode`, safe variants, async variants, and `spa`; codecs override the backward direction with their inverse transform. Object, array, and tuple schemas recursively encode nested codecs. |
-| V2 method-memoization (v3.0) | `vV2.*` and `v.*V2()` ship the Zod 4.5 method-memoization pattern. Part of the 3.31x drop-in geomean vs Zod 4.6.7 (measured on 3.4.0); 1.6-10x smaller per instance. Use `v.setV2Mode(true)` for a global swap. |
+| V2 method-memoization (v3.0) | `vV2.*` and `v.*V2()` ship the Zod 4.5 method-memoization pattern. Part of the 3.31x drop-in geomean vs Zod 4.6.7 (measured on 3.4.0). Opt in per call site or with `import { vV2 as v }`; `v.setV2Mode()` is deprecated and does not swap the `v.*` factories. |
 | ZodError adapter (v3.0) | `toZodError()` returns a `ZodLikeError` with `.name === 'ZodError'`, `.issues`, `.format()`, `.flatten()`. `toZodSafeResult()` wraps a `safeParse` result in one call. |
 | Defaults | Constant arrays, objects, maps, and sets are shallow-cloned per parse. Factory defaults and direct `.prefault(value)` follow Zod 4 behavior. |
 | Records | Key schemas run and may transform keys; non-enumerable and unsafe prototype keys are skipped; invalid keys use the `invalid_key` issue code. |
@@ -92,7 +108,7 @@ Closed in 3.0.8/3.0.9: `'~standard'` now returns full issue objects, and
 
 VLD keeps its zero-runtime-dependency architecture while adding:
 
-- **V2 method-memoization** (v3.0 new): `vV2` drop-in factory, `v.setV2Mode(true)` global toggle, 21 V2 classes
+- **V2 method-memoization** (v3.0 new): `vV2` drop-in factory and `v.*V2()` factories, 21 V2 classes
 - **ZodError compatibility** (v3.0 new): `toZodError()`, `ZodLikeError`, `toZodSafeResult()`
 - Built-in bidirectional codec presets (19 codecs)
 - 68 locales with lazy loading
@@ -104,11 +120,11 @@ VLD keeps its zero-runtime-dependency architecture while adding:
 - Security hardening
 - Release-gated runtime/startup/memory benchmarks
 
-The bundle gate also compares equivalent tree-shaken root-string probes. The current VLD root string probe is 96.0 KiB versus Zod 4.6.7 at 182.8 KiB, and `@oxog/vld/mini` is 78.2 KiB (`npm run verify:bundle`, re-measured on 3.3.1 on 2026-11-18).
+The bundle gate also compares equivalent tree-shaken root-string probes. The current VLD root string probe (`import { string }`, rollup, unminified) is 98.9 KiB versus Zod 4.6.7 at 182.8 KiB, and `@oxog/vld/mini` is 81.1 KiB (`npm run verify:bundle`, re-measured on 3.4.1 on 2026-12-01). That probe is not a size comparison for real schemas: minified with esbuild, a small `object` / `string().email()` / `number().int()` schema is 140.7 KiB with VLD vs 87.8 KiB with Zod 4.6.7 (named imports), and 747.4 KiB vs 443.3 KiB through `import { z }` (measured on 3.4.0, see the website benchmark page).
 
 ## Performance — historical baseline (v3.0.5 vs Zod 4.6.4)
 
-Current head-to-head: **3.31x geomean vs Zod 4.6.7** (10/10 wins, semantic-checked on 3.4.0, per-scenario median of five full runs; `benchmarks/dropin-median.cjs` — see `PERFORMANCE.md`), while the adjacent `.validate()` head-to-head is a per-scenario median of five full runs on 2026-11-19 with a 34.9x observed peak. The tables below are the v3.0.5 measurement against Zod 4.6.4.
+Current head-to-head: **3.31x geomean vs Zod 4.6.7** (10/10 wins, semantic-checked on 3.4.0, per-scenario median of five full runs; `benchmarks/dropin-median.cjs` — see `PERFORMANCE.md`), while the adjacent `.validate()` head-to-head is a per-scenario median of five full runs on 2026-12-01, faster in all 6 scenarios (1.5x-31x). The tables below are the v3.0.5 measurement against Zod 4.6.4.
 
 | Schema | VLD vV2 | Zod 4.6.4 | V2 vs Zod |
 |---|---:|---:|---:|
@@ -125,14 +141,14 @@ Current head-to-head: **3.31x geomean vs Zod 4.6.7** (10/10 wins, semantic-check
 
 | Schema | Zod validate | VLD validate | VLD vs Zod |
 |---|---:|---:|---:|
-| `string().min(3).max(64).regex()` | 28ms | 9ms | **3.2x faster** |
-| Wide object (12 string fields) | 333ms | 12ms | **27.2x faster** |
-| Nested object (3 levels) | 217ms | 38ms | **5.7x faster** |
-| Array of 50 objects | 2173ms | 73ms | **29.7x faster** |
-| Config object (defaults/optionals) | 87ms | 3ms | **27.8x faster** |
-| `z.iban()` checksum | 83ms | 59ms | **1.4x faster** |
+| `string().min(3).max(64).regex()` | 47.27ms | 17.66ms | **2.7x faster** |
+| Wide object (12 string fields) | 310.72ms | 13.12ms | **23.7x faster** |
+| Nested object (3 levels) | 233.86ms | 31.78ms | **7.4x faster** |
+| Array of 50 objects | 2201.22ms | 77.87ms | **28.3x faster** |
+| Config object (defaults/optionals) | 107.28ms | 3.45ms | **31.1x faster** |
+| `z.iban()` checksum | 91.98ms | 63.32ms | **1.5x faster** |
 
-*Current guarded measurement (`npm run benchmark:validate`, re-measured for the 3.3.3 docs): per-scenario median of five runs on 2026-11-19 (500k ops, median of 15 runs each, 10k warmup, win32 x64, Node 26.13.0); the same medians populate the table on the website benchmark page and in `docs/PERFORMANCE.md`. Across those five runs the peak is 34.9x on the config object (26.5x-34.9x) and 31.6x on the array (25.4x-31.6x), so the docs quote the observed 34.9x peak rather than a ceiling.*
+*Current guarded measurement (`npm run benchmark:validate`): per-scenario median of five runs on 2026-12-01 against VLD 3.4.0 (500k ops, median of 15 runs each, 10k warmup, linux x64, Node 24.15.0); the same medians populate the table on the website benchmark page and in `docs/PERFORMANCE.md`. Across those five runs the config object spanned 23.3x-32.1x, the array 27.2x-29.5x and the wide object 23.0x-24.3x, so the docs quote the 31x per-scenario median rather than the single-run peak.*
 
 | Schema | VLD vV2 | Zod 4.5 | V2 vs Zod |
 |---|---:|---:|---:|
@@ -161,7 +177,7 @@ npm run verify:zod:canary
 
 - **130 test suites, 3620/3620 tests pass** (no regressions); statement 100% / branch 99.04% / function 100% / line 100% coverage
 - **22/22 real-world Zod pattern test** (discriminated union, lazy, preprocess, pipe, brand, pick/omit, merge, extend, catch, default, transform, refine, etc.)
-- **455+ differential sweep cases** against the installed Zod 4.6.7 (string formats, container semantics, coercion edges, JSON Schema emission, error formatting, union/record/object behavior) — zero divergences
+- **455+ differential sweep cases** against the installed Zod 4.6.7 (string formats, container semantics, coercion edges, JSON Schema emission, error issue structure, union/record/object behavior) - accept/reject and issue fields match; default message text is a known difference
 - **259/259 Zod public exports** have a VLD equivalent across root, `./mini`, `./v4`, `./v4-mini`, `./v4/core`, `./v4/locales`, `./compile`, and nested namespace entry points
 - **366 VLD exports** across all entry points
 - 15/15 drop-in application audit cases pass (`examples/dropin/audit.mjs`)

@@ -60,14 +60,15 @@ import { vV2 as v } from '@oxog/vld';
 const schema = v.object({ email: v.string().email() });
 ```
 
-### Global V2 Toggle
+### `v.setV2Mode()` (deprecated)
 
 ```typescript
 import { v } from '@oxog/vld';
-v.setV2Mode(true);
-// Now v.* returns V2 classes
-v.setV2Mode(false);
+v.setV2Mode(true); // sets v.useV2 only
+v.string();        // still the V1 VldString - use vV2 or v.stringV2() for V2
 ```
+
+`setV2Mode()` never swapped the factories; it is deprecated since 3.4.1.
 
 ### Tree-Shakable Mini API
 
@@ -122,7 +123,7 @@ const user = z.object({
 | `v.*` | V1 (legacy) | Backward compatibility, reading internal VldString/VldNumber fields |
 | `v.*V2()` | V2 single-class | Mixed V1/V2, granular opt-in |
 | `vV2.*` | V2 (always) | New code, hot paths, 3.31x drop-in geomean vs Zod 4.6.7 |
-| `v.setV2Mode(true)` | V2 globally | One-line global swap |
+| `v.setV2Mode(true)` | V1 (unchanged) | Deprecated: only sets `v.useV2` |
 | `z.*` (= `v.*`) | V1 (legacy) | Drop-in for `z` import alias |
 | `vV2 as z` | V2 (always) | New code, keep z.* style |
 

@@ -116,7 +116,7 @@ export function custom<TOutput = unknown>(
 ): VldCustom<TOutput> {
   if (typeof optionsOrPredicate === 'function') {
     const predicate = optionsOrPredicate;
-    const fail = () => ensureVldError(resolveErrorMessage(errorParam, 'Custom validation failed'));
+    const fail = (value: unknown) => ensureVldError(resolveErrorMessage(errorParam, 'Custom validation failed', { code: 'custom', input: value }));
     return VldCustom.create<TOutput>({
       parse: (value: unknown) => {
         const passed = predicate(value);
@@ -127,13 +127,13 @@ export function custom<TOutput = unknown>(
           throw ensureVldError('Use parseAsync for async refinements');
         }
         if (!passed) {
-          throw fail();
+          throw fail(value);
         }
         return value as TOutput;
       },
       parseAsync: async (value: unknown) => {
         if (!(await predicate(value))) {
-          throw fail();
+          throw fail(value);
         }
         return value as TOutput;
       }

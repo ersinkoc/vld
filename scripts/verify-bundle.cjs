@@ -12,7 +12,10 @@ const errors = [];
 // without late wiring), so the lean string() probe carries them too.
 // +1 KB (3.4.0): base.ts also carries the failure-reuse helpers that keep
 // rejecting deeply nested values linear-time (failureOf / settleFailure).
-const maxMiniStringBytes = Number(process.env.VLD_MAX_MINI_STRING_BUNDLE_BYTES || 83_000);
+// +1 KB (3.4.1): per-issue message functions (applyIssueMessage, a messageFn
+// on each string check meta) and factory-level error params (createTypeIssue).
+// Measured 3.4.0: 81,997 bytes; 3.4.1: 83,036 bytes.
+const maxMiniStringBytes = Number(process.env.VLD_MAX_MINI_STRING_BUNDLE_BYTES || 84_000);
 // Full Zod-compatible instance methods necessarily retain composition and
 // JSON-Schema code. Keep a tight absolute ceiling and also require the probe
 // to remain smaller than the installed latest Zod below.

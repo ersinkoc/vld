@@ -1,4 +1,4 @@
-import { VldBase, ParseResult, VLD_VALIDATOR_TYPES, ValidatorType, ensureVldError } from './base';
+import { VldBase, ParseResult, VLD_VALIDATOR_TYPES, ValidatorType, ensureVldError, applyTypeError, type TypeErrorParam } from './base';
 import { getMessages } from '../locales/runtime';
 import { VldError, createInvalidTypeIssue, getTypeName, type VldIssue } from '../errors-core';
 
@@ -18,9 +18,9 @@ const tooSmall = (minimum: Date) => (): Partial<VldIssue> => ({ code: 'too_small
 const tooBig = (maximum: Date) => (): Partial<VldIssue> => ({ code: 'too_big', origin: 'date', maximum: maximum.getTime(), inclusive: true });
 
 /** Zod: a non-date (or an Invalid Date) is invalid_type, expected date. */
-function dateTypeError(value: unknown, message: string): VldError {
+function dateTypeError(value: unknown, message: string, typeError?: TypeErrorParam): VldError {
   const received = value instanceof Date ? 'Invalid Date' : getTypeName(value);
-  return new VldError([createInvalidTypeIssue('date', received, message)]);
+  return new VldError([applyTypeError(createInvalidTypeIssue('date', received, message), typeError, value)]);
 }
 
 interface DateJSONSchemaHints {
@@ -38,6 +38,8 @@ interface DateValidatorConfig {
   readonly errorMessage: string | undefined;
   readonly validatorType?: ValidatorType;
   readonly jsonSchema: DateJSONSchemaHints | undefined;
+  /** Factory-level error param (`v.date({ error })`): the invalid_type message. */
+  readonly typeError?: TypeErrorParam | undefined;
 }
 
 /**
@@ -56,7 +58,8 @@ export class VldDate extends VldBase<Date, Date> {
     this.config = {
       checks: config?.checks || [],
       errorMessage: config?.errorMessage,
-      jsonSchema: config?.jsonSchema
+      jsonSchema: config?.jsonSchema,
+      typeError: config?.typeError
     };
     this._checks = this.config.checks;
     this._isSimple = this._checks.length === 0;
@@ -67,7 +70,7 @@ export class VldDate extends VldBase<Date, Date> {
    * (e.g. v.coerce.*) so every chain method preserves coercion.
    */
   protected derive(config: Partial<DateValidatorConfig>): this {
-    return new (this.constructor as new (config: Partial<DateValidatorConfig>) => this)(config);
+    return new (this.constructor as new (config: Partial<DateValidatorConfig>) => this)({ typeError: this.config.typeError, ...config });
   }
 
   get jsonSchema(): DateJSONSchemaHints | undefined {
@@ -87,8 +90,8 @@ export class VldDate extends VldBase<Date, Date> {
   /**
    * Create a new date validator
    */
-  static create(): VldDate {
-    return new VldDate();
+  static create(params?: TypeErrorParam): VldDate {
+    return new VldDate(params === undefined ? undefined : { typeError: params });
   }
 
   /**
@@ -101,12 +104,12 @@ export class VldDate extends VldBase<Date, Date> {
       date = value;
     } else {
       // Zod: only Date instances; use v.coerce.date() for string/number input.
-      throw dateTypeError(value, this.config.errorMessage || getMessages().invalidDate);
+      throw dateTypeError(value, this.config.errorMessage || getMessages().invalidDate, this.config.typeError);
     }
 
     // Check if the date is valid
     if (isNaN(date.getTime())) {
-      throw dateTypeError(date, this.config.errorMessage || getMessages().invalidDate);
+      throw dateTypeError(date, this.config.errorMessage || getMessages().invalidDate, this.config.typeError);
     }
 
     return this.parseValidDate(date);
@@ -118,7 +121,7 @@ export class VldDate extends VldBase<Date, Date> {
    */
   parseKnownDate(value: Date): Date {
     if (isNaN(value.getTime())) {
-      throw dateTypeError(value, this.config.errorMessage || getMessages().invalidDate);
+      throw dateTypeError(value, this.config.errorMessage || getMessages().invalidDate, this.config.typeError);
     }
 
     return this.parseValidDate(value);

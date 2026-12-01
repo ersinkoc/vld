@@ -4,13 +4,12 @@
  *
  * Same public API as the legacy VldString.
  */
-import { VldBase, VLD_VALIDATOR_TYPES, type ErrorParam, type ParseResult } from './base';
+import { VldBase, VLD_VALIDATOR_TYPES, type ErrorParam, type ErrorMap, type ParseResult, type IssueMessageFn, resolveErrorMessage, withMessageFn, applyIssueMessage } from './base';
 import { VldError, createInvalidTypeIssue, getTypeName, type VldIssue } from '../errors-core';
 import { regexes as REGEX_SOURCES, isoDateTimeRegex, isoFormatOptions, isValidUrl, type ISODateTimeOptions, type ISOTimeOptions } from './string-formats';
 import { getMessages } from '../locales/runtime';
 import { hasExactLength, hasMaxLength, hasMinLength } from '../utils/string-length';
 import { isValidIPv6Address, isValidCidrV6 } from '../utils/ip-validation';
-import { resolveErrorMessage } from './base';
 
 // --------------------------------------------------------------------------
 // Check hierarchy - each check returns Issue | null directly (no payload
@@ -18,6 +17,8 @@ import { resolveErrorMessage } from './base';
 // --------------------------------------------------------------------------
 
 export abstract class VldStringCheck {
+  /** Message function of the check's error param, called per issue with the input. */
+  messageFn?: IssueMessageFn | undefined;
   abstract readonly kind: string;
   abstract check(value: string): VldIssue | null;
   abstract meta(): Record<string, any>;
@@ -317,7 +318,7 @@ export class VldStringV2 extends VldBase<string, string> {
     const checks = def.checks;
     for (let i = 0; i < checks.length; i++) {
       const issue = checks[i]!.check(result);
-      if (issue !== null) throw new VldError([issue]);
+      if (issue !== null) throw new VldError([applyIssueMessage(issue, checks[i]!.messageFn, result)]);
     }
     return result;
   }
@@ -340,7 +341,7 @@ export class VldStringV2 extends VldBase<string, string> {
   min(length: number, message?: ErrorParam): VldStringV2 {
     return this.withDef({
       type: 'string',
-      checks: [...this.__def.checks, new VldCheckMin(length, resolveErrorMessage(message, getMessages().stringMin(length)))],
+      checks: [...this.__def.checks, withMessageFn(new VldCheckMin(length, resolveErrorMessage(message, getMessages().stringMin(length))), message)],
       jsonSchema: { ...this.__def.jsonSchema, minLength: length },
       errorMessage: resolveErrorMessage(message, getMessages().stringMin(length)),
     });
@@ -348,7 +349,7 @@ export class VldStringV2 extends VldBase<string, string> {
   max(length: number, message?: ErrorParam): VldStringV2 {
     return this.withDef({
       type: 'string',
-      checks: [...this.__def.checks, new VldCheckMax(length, resolveErrorMessage(message, getMessages().stringMax(length)))],
+      checks: [...this.__def.checks, withMessageFn(new VldCheckMax(length, resolveErrorMessage(message, getMessages().stringMax(length))), message)],
       jsonSchema: { ...this.__def.jsonSchema, maxLength: length },
       errorMessage: resolveErrorMessage(message, getMessages().stringMax(length)),
     });
@@ -356,7 +357,7 @@ export class VldStringV2 extends VldBase<string, string> {
   length(length: number, message?: ErrorParam): VldStringV2 {
     return this.withDef({
       type: 'string',
-      checks: [...this.__def.checks, new VldCheckLength(length, resolveErrorMessage(message, getMessages().stringLength(length)))],
+      checks: [...this.__def.checks, withMessageFn(new VldCheckLength(length, resolveErrorMessage(message, getMessages().stringLength(length))), message)],
       jsonSchema: { ...this.__def.jsonSchema, exactLength: length } as any,
       errorMessage: resolveErrorMessage(message, getMessages().stringLength(length)),
     });
@@ -364,7 +365,7 @@ export class VldStringV2 extends VldBase<string, string> {
   email(message?: ErrorParam): VldStringV2 {
     return this.withDef({
       type: 'string',
-      checks: [...this.__def.checks, new VldCheckEmail(resolveErrorMessage(message, getMessages().stringEmail))],
+      checks: [...this.__def.checks, withMessageFn(new VldCheckEmail(resolveErrorMessage(message, getMessages().stringEmail)), message)],
       jsonSchema: { ...this.__def.jsonSchema, format: 'email' },
       errorMessage: resolveErrorMessage(message, getMessages().stringEmail),
     });
@@ -372,7 +373,7 @@ export class VldStringV2 extends VldBase<string, string> {
   url(message?: ErrorParam): VldStringV2 {
     return this.withDef({
       type: 'string',
-      checks: [...this.__def.checks, new VldCheckUrl(resolveErrorMessage(message, getMessages().stringUrl))],
+      checks: [...this.__def.checks, withMessageFn(new VldCheckUrl(resolveErrorMessage(message, getMessages().stringUrl)), message)],
       jsonSchema: { ...this.__def.jsonSchema, format: 'uri' },
       errorMessage: resolveErrorMessage(message, getMessages().stringUrl),
     });
@@ -380,7 +381,7 @@ export class VldStringV2 extends VldBase<string, string> {
   uuid(message?: ErrorParam): VldStringV2 {
     return this.withDef({
       type: 'string',
-      checks: [...this.__def.checks, new VldCheckUuid(resolveErrorMessage(message, getMessages().stringUuid))],
+      checks: [...this.__def.checks, withMessageFn(new VldCheckUuid(resolveErrorMessage(message, getMessages().stringUuid)), message)],
       jsonSchema: { ...this.__def.jsonSchema, format: 'uuid' },
       errorMessage: resolveErrorMessage(message, getMessages().stringUuid),
     });
@@ -388,7 +389,7 @@ export class VldStringV2 extends VldBase<string, string> {
   regex(pattern: RegExp, message?: ErrorParam): VldStringV2 {
     return this.withDef({
       type: 'string',
-      checks: [...this.__def.checks, new VldCheckRegex(pattern, resolveErrorMessage(message, getMessages().stringRegex))],
+      checks: [...this.__def.checks, withMessageFn(new VldCheckRegex(pattern, resolveErrorMessage(message, getMessages().stringRegex)), message)],
       jsonSchema: { ...this.__def.jsonSchema, pattern: pattern.source },
       errorMessage: resolveErrorMessage(message, getMessages().stringRegex),
     });
@@ -407,10 +408,10 @@ export class VldStringV2 extends VldBase<string, string> {
     return this.withDef({ type: 'string', transforms: [...this.__def.transforms, (v) => v.toLowerCase().trim().replace(/[^\w\s-]/g, '').replace(/[\s_-]+/g, '-').replace(/^-+|-+$/g, '')] });
   }
   startsWith(str: string, message?: ErrorParam): VldStringV2 {
-    return this.withDef({ type: 'string', checks: [...this.__def.checks, new VldCheckStartsWith(str, resolveErrorMessage(message, getMessages().stringStartsWith(str)))], errorMessage: resolveErrorMessage(message, getMessages().stringStartsWith(str)) });
+    return this.withDef({ type: 'string', checks: [...this.__def.checks, withMessageFn(new VldCheckStartsWith(str, resolveErrorMessage(message, getMessages().stringStartsWith(str))), message)], errorMessage: resolveErrorMessage(message, getMessages().stringStartsWith(str)) });
   }
   endsWith(str: string, message?: ErrorParam): VldStringV2 {
-    return this.withDef({ type: 'string', checks: [...this.__def.checks, new VldCheckEndsWith(str, resolveErrorMessage(message, getMessages().stringEndsWith(str)))], errorMessage: resolveErrorMessage(message, getMessages().stringEndsWith(str)) });
+    return this.withDef({ type: 'string', checks: [...this.__def.checks, withMessageFn(new VldCheckEndsWith(str, resolveErrorMessage(message, getMessages().stringEndsWith(str))), message)], errorMessage: resolveErrorMessage(message, getMessages().stringEndsWith(str)) });
   }
   includes(str: string, message?: ErrorParam | { position?: number; message?: string }): VldStringV2 {
     // Zod: `{ position }` starts the search at that index.
@@ -418,22 +419,26 @@ export class VldStringV2 extends VldBase<string, string> {
       ? (message as { position: number }).position
       : undefined;
     const msg = resolveErrorMessage(message as ErrorParam, getMessages().stringIncludes(str));
-    return this.withDef({ type: 'string', checks: [...this.__def.checks, new VldCheckIncludes(str, msg, position)], errorMessage: msg });
+    return this.withDef({ type: 'string', checks: [...this.__def.checks, withMessageFn(new VldCheckIncludes(str, msg, position), message)], errorMessage: msg });
   }
-  ip(message?: ErrorParam): VldStringV2 {
-    return this.withDef({ type: 'string', checks: [...this.__def.checks, new VldCheckIp(resolveErrorMessage(message, getMessages().stringIp))], jsonSchema: { ...this.__def.jsonSchema, format: 'ip' }, errorMessage: resolveErrorMessage(message, getMessages().stringIp) });
+  /** IPv4 or IPv6; `{ version: 'v4' | 'v6' }` restricts it to one family (Zod 3's ip()). */
+  ip(message?: ErrorParam | { version?: 'v4' | 'v6'; message?: string; error?: string | ErrorMap }): VldStringV2 {
+    const version = typeof message === 'object' && message !== null ? (message as { version?: unknown }).version : undefined;
+    if (version === 'v4') return this.ipv4(message as ErrorParam);
+    if (version === 'v6') return this.ipv6(message as ErrorParam);
+    return this.withDef({ type: 'string', checks: [...this.__def.checks, withMessageFn(new VldCheckIp(resolveErrorMessage(message, getMessages().stringIp)), message)], jsonSchema: { ...this.__def.jsonSchema, format: 'ip' }, errorMessage: resolveErrorMessage(message, getMessages().stringIp) });
   }
   ipv4(message?: ErrorParam): VldStringV2 {
-    return this.withDef({ type: 'string', checks: [...this.__def.checks, new VldCheckIpv4(resolveErrorMessage(message, getMessages().stringIpv4))], jsonSchema: { ...this.__def.jsonSchema, format: 'ipv4' }, errorMessage: resolveErrorMessage(message, getMessages().stringIpv4) });
+    return this.withDef({ type: 'string', checks: [...this.__def.checks, withMessageFn(new VldCheckIpv4(resolveErrorMessage(message, getMessages().stringIpv4)), message)], jsonSchema: { ...this.__def.jsonSchema, format: 'ipv4' }, errorMessage: resolveErrorMessage(message, getMessages().stringIpv4) });
   }
   ipv6(message?: ErrorParam): VldStringV2 {
-    return this.withDef({ type: 'string', checks: [...this.__def.checks, new VldCheckIpv6(resolveErrorMessage(message, getMessages().stringIpv6))], jsonSchema: { ...this.__def.jsonSchema, format: 'ipv6' }, errorMessage: resolveErrorMessage(message, getMessages().stringIpv6) });
+    return this.withDef({ type: 'string', checks: [...this.__def.checks, withMessageFn(new VldCheckIpv6(resolveErrorMessage(message, getMessages().stringIpv6)), message)], jsonSchema: { ...this.__def.jsonSchema, format: 'ipv6' }, errorMessage: resolveErrorMessage(message, getMessages().stringIpv6) });
   }
   nonempty(message?: ErrorParam): VldStringV2 {
-    return this.withDef({ type: 'string', checks: [...this.__def.checks, new VldCheckMin(1, resolveErrorMessage(message, getMessages().stringEmpty))], jsonSchema: { ...this.__def.jsonSchema, minLength: Math.max(this.__def.jsonSchema?.minLength || 0, 1) }, errorMessage: resolveErrorMessage(message, getMessages().stringEmpty) });
+    return this.withDef({ type: 'string', checks: [...this.__def.checks, withMessageFn(new VldCheckMin(1, resolveErrorMessage(message, getMessages().stringEmpty)), message)], jsonSchema: { ...this.__def.jsonSchema, minLength: Math.max(this.__def.jsonSchema?.minLength || 0, 1) }, errorMessage: resolveErrorMessage(message, getMessages().stringEmpty) });
   }
   private addFormat(pattern: RegExp, formatName: string, message?: ErrorParam): VldStringV2 {
-    return this.withDef({ type: 'string', checks: [...this.__def.checks, new VldCheckRegexFormat(pattern, formatName, resolveErrorMessage(message, `Invalid ${formatName}`))], jsonSchema: { ...this.__def.jsonSchema, format: formatName, pattern: pattern.source } as any, errorMessage: resolveErrorMessage(message, `Invalid ${formatName}`) });
+    return this.withDef({ type: 'string', checks: [...this.__def.checks, withMessageFn(new VldCheckRegexFormat(pattern, formatName, resolveErrorMessage(message, `Invalid ${formatName}`)), message)], jsonSchema: { ...this.__def.jsonSchema, format: formatName, pattern: pattern.source } as any, errorMessage: resolveErrorMessage(message, `Invalid ${formatName}`) });
   }
   uuidv4(message?: ErrorParam): VldStringV2 { return this.addFormat(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i, 'uuid', message); }
   uuidv6(message?: ErrorParam): VldStringV2 { return this.addFormat(/^[0-9a-f]{8}-[0-9a-f]{4}-6[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i, 'uuid', message); }
@@ -448,7 +453,7 @@ export class VldStringV2 extends VldBase<string, string> {
   ulid(message?: ErrorParam): VldStringV2 { return this.addFormat(REGEX_SOURCES.ulid, 'ulid', message); }
   cidrv4(message?: ErrorParam): VldStringV2 { return this.addFormat(REGEX_SOURCES.cidrv4, 'cidrv4', message); }
   cidrv6(message?: ErrorParam): VldStringV2 {
-    return this.withDef({ type: 'string', checks: [...this.__def.checks, new VldCheckCidrV6(resolveErrorMessage(message, 'Invalid cidrv6'))], jsonSchema: { ...this.__def.jsonSchema, format: 'cidrv6' }, errorMessage: resolveErrorMessage(message, 'Invalid cidrv6') });
+    return this.withDef({ type: 'string', checks: [...this.__def.checks, withMessageFn(new VldCheckCidrV6(resolveErrorMessage(message, 'Invalid cidrv6')), message)], jsonSchema: { ...this.__def.jsonSchema, format: 'cidrv6' }, errorMessage: resolveErrorMessage(message, 'Invalid cidrv6') });
   }
   e164(message?: ErrorParam): VldStringV2 { return this.addFormat(REGEX_SOURCES.e164, 'e164', message); }
   xid(message?: ErrorParam): VldStringV2 { return this.addFormat(REGEX_SOURCES.xid, 'xid', message); }
