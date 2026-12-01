@@ -1,4 +1,4 @@
-import { v, Infer } from '../../src';
+import { v, type Infer } from '../../src';
 
 describe('VldCidrv6 (IPv6 CIDR validator)', () => {
   describe('basic validation', () => {

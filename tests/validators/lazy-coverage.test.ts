@@ -56,7 +56,7 @@ describe('VldLazy Coverage Tests', () => {
 
     it('should cache the resolved schema across parse, safeParse, and unwrap', () => {
       const innerSchema = v.string();
-      const getter = jest.fn(() => innerSchema);
+      const getter = vi.fn(() => innerSchema);
       const lazySchema = v.lazy(getter);
 
       expect(lazySchema.parse('first')).toBe('first');

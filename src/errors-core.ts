@@ -242,7 +242,7 @@ export function expandNestedIssues(issues: readonly VldIssue[], prefix: readonly
     } else if ((issue.code === 'invalid_key' || issue.code === 'invalid_element') && Array.isArray(nested)) {
       out.push(...expandNestedIssues(nested as VldIssue[], path));
     } else {
-      out.push(prefix.length === 0 ? issue : { ...issue, path: path as (string | number)[] });
+      out.push(prefix.length === 0 ? issue : { ...issue, path: path });
     }
   }
   return out;

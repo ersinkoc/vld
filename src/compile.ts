@@ -736,6 +736,7 @@ export function compileFn(schema: VldBase<any, any>, options?: { validateOnly?: 
   // pattern is built once per compiled function, never per call.
   const prelude = c.regexTable.map((_, i) => `const __re${i} = __re[${i}];`);
   const body = [...prelude, ...c.hoist].join('\n');
+  // eslint-disable-next-line @typescript-eslint/no-implied-eval -- the JIT compiler builds validators with new Function by design (CSP users use withParser)
   const factory = new Function('value', c.invalid, '__re', body) as (
     value: unknown,
     inv: unknown,
@@ -785,7 +786,7 @@ export function applyCompiled<T extends VldBase<any, any>>(
   const originalParse = (schema as any).parse.bind(schema);
   const originalSafeParse = (schema as any).safeParse.bind(schema);
   const invalidSym = COMPILE_INVALID;
-  const validateCompiled = (validateOnly ?? compiled) as CompiledValidator;
+  const validateCompiled = (validateOnly ?? compiled);
   // When the schema rewrites its output (defaults, stripped object keys), a successful
   // check cannot return the input as-is; the runtime parser must build the result.
   const rewritesOutput = (validateCompiled as any).__vld_rewrites_output === true;
@@ -981,7 +982,7 @@ export function toZod(value: unknown): VldBase<any, any> {
     case 'boolean': return VldBoolean.create();
     case 'bigint': return VldBigInt.create();
     case 'undefined': return VldUndefined.create();
-    case 'array': return VldArray.create(VldUnknown.create() as any);
+    case 'array': return VldArray.create(VldUnknown.create());
     case 'object': return VldObject.create(value as any);
     default: return VldUnknown.create();
   }

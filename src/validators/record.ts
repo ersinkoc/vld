@@ -1,4 +1,4 @@
-import { VldBase, ParseResult, VLD_VALIDATOR_TYPES, failureOf, registerParseFailureMapper } from './base';
+import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES, failureOf, registerParseFailureMapper } from './base';
 import { getMessages } from '../locales/runtime';
 import { isDangerousKey, isProtoKey } from '../utils/security';
 import { VldError, nestIssues, type VldIssue, createInvalidTypeIssue, getTypeName } from '../errors-core';
@@ -152,7 +152,7 @@ export class VldRecord<T, K extends PropertyKey = string> extends VldBase<unknow
       throw new VldError([createInvalidTypeIssue('record', getTypeName(value), this.errorMessage || getMessages().invalidRecord)]);
     }
 
-    return this.parseKnownRecord(value as Record<string, unknown>);
+    return this.parseKnownRecord(value);
   }
 
   /**
@@ -387,14 +387,14 @@ export class VldRecord<T, K extends PropertyKey = string> extends VldBase<unknow
       }
       if (!parsedKey.success) {
         issues.push({
-          code: 'invalid_key', origin: 'record', path: [rawKey as PropertyKey],
+          code: 'invalid_key', origin: 'record', path: [rawKey],
           message: 'Invalid key in record', issues: parsedKey.error.issues,
         });
         continue;
       }
       if (typeof parsedKey.data !== 'string' && typeof parsedKey.data !== 'number' && typeof parsedKey.data !== 'symbol') {
         issues.push({
-          code: 'invalid_key', origin: 'record', path: [rawKey as PropertyKey],
+          code: 'invalid_key', origin: 'record', path: [rawKey],
           message: 'Record key transform must return a property key',
         });
         continue;
@@ -406,7 +406,7 @@ export class VldRecord<T, K extends PropertyKey = string> extends VldBase<unknow
         ? failureOf(this.valueValidator, obj[rawKey as keyof typeof obj], thrown)
         : this.valueValidator.safeParse(obj[rawKey as keyof typeof obj]);
       if (!item.success) {
-        issues.push(...nestIssues(item.error, rawKey as PropertyKey, message => message));
+        issues.push(...nestIssues(item.error, rawKey, message => message));
       }
     }
 
@@ -476,15 +476,15 @@ export class VldRecord<T, K extends PropertyKey = string> extends VldBase<unknow
           if (numericKey.success) parsedKey = numericKey;
         }
         if (!parsedKey.success) {
-          issues.push({ code: 'invalid_key', origin: 'record', path: [rawKey as PropertyKey], message: 'Invalid key in record', issues: parsedKey.error.issues });
+          issues.push({ code: 'invalid_key', origin: 'record', path: [rawKey], message: 'Invalid key in record', issues: parsedKey.error.issues });
           continue;
         }
-        key = parsedKey.data as PropertyKey;
+        key = parsedKey.data;
         if (typeof key === 'string' && isProtoKey(key)) continue;
       }
       const item = await this.valueValidator.safeParseAsync(obj[rawKey]);
       if (item.success) result[key] = item.data;
-      else issues.push(...nestIssues(item.error, rawKey as PropertyKey, message => message));
+      else issues.push(...nestIssues(item.error, rawKey, message => message));
     }
     for (const key of finiteKeys ?? []) {
       if ((typeof key !== 'string' && typeof key !== 'number') || Object.prototype.hasOwnProperty.call(obj, String(key))) continue;
@@ -502,7 +502,7 @@ export class VldRecord<T, K extends PropertyKey = string> extends VldBase<unknow
       issues.push({ code: 'unrecognized_keys', path: [], keys: unrecognized, message: getMessages().unexpectedKeys(unrecognized) });
     }
     if (issues.length > 0) throw new VldError(issues);
-    return result as Record<K, T>;
+    return result;
   }
 
   /**
@@ -548,7 +548,7 @@ class VldLooseRecord<T, K extends PropertyKey = string> extends VldBase<unknown,
     }
 
     const result = {} as Record<K, T>;
-    const obj = value as Record<string, unknown>;
+    const obj = value;
 
     for (const key of Reflect.ownKeys(obj)) {
       if (!Object.prototype.propertyIsEnumerable.call(obj, key)) {

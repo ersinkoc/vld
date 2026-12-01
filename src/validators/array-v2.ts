@@ -113,7 +113,7 @@ export class VldArrayV2<T> extends VldBase<unknown[], T[]> {
     return new VldArrayV2({
       type: 'array',
       itemValidator,
-      checks: Object.freeze([]) as ReadonlyArray<VldArrayCheck>,
+      checks: Object.freeze([]),
       simpleItemMode: getSimpleItemMode(itemValidator),
       hasUnique: false,
     });

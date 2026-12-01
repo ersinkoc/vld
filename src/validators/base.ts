@@ -29,7 +29,6 @@ export type ParseResult<T> =
   | { readonly success: false; readonly error: VldError; readonly data?: undefined };
 
 export type SafeParseSuccess<T> = { readonly success: true; readonly data: T; readonly error?: undefined };
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export type SafeParseError<_T = unknown> = { readonly success: false; readonly error: VldError; readonly data?: undefined };
 export type SafeParseReturnType<_Input, Output> = SafeParseSuccess<Output> | SafeParseError<_Input>;
 
@@ -155,7 +154,7 @@ export function failureOf<T>(schema: VldBase<any, T>, value: unknown, thrown: un
       if (settled.value === value && settled.schema === target) {
         return (settled.resolve
           ? settled.resolve()
-          : { success: false, error: thrown as unknown as VldError }) as ParseResult<T>;
+          : { success: false, error: thrown as VldError }) as ParseResult<T>;
       }
     }
   }
@@ -231,7 +230,7 @@ export interface StandardSchemaV1<Input = unknown, Output = Input> extends Stand
 export interface StandardSchemaV1Props<Input = unknown, Output = Input> extends StandardTypedV1Props<Input, Output> {
   readonly validate: (
     value: unknown,
-    options?: StandardSchemaV1Options | undefined
+    options?: StandardSchemaV1Options
   ) => StandardSchemaV1Result<Output> | Promise<StandardSchemaV1Result<Output>>;
 }
 
@@ -751,7 +750,7 @@ function shallowClone<T>(value: T): T {
   if (value !== null && typeof value === 'object') {
     const prototype = Object.getPrototypeOf(value);
     if (prototype === Object.prototype || prototype === null) {
-      return { ...value } as T;
+      return { ...value };
     }
   }
   return value;
@@ -861,7 +860,7 @@ export abstract class VldBase<TInput, TOutput = TInput> {
         // Standard Schema surface - consumers may read more than `.message`.
         return { issues: result.error.issues };
       },
-      types: undefined as unknown as StandardTypedV1Types<unknown, TOutput>
+      types: undefined
     };
   }
 
@@ -880,6 +879,7 @@ export abstract class VldBase<TInput, TOutput = TInput> {
    */
   abstract safeParse(value: unknown): ParseResult<TOutput>;
 
+  // eslint-disable-next-line @typescript-eslint/require-await -- async so that synchronous throws reach callers as rejections
   async parseAsync(value: unknown): Promise<TOutput> {
     return this.parse(value);
   }
@@ -1131,7 +1131,7 @@ export abstract class VldBase<TInput, TOutput = TInput> {
   }
 
   array(): VldBase<unknown[], TOutput[]> {
-    return VldArray.create(this) as VldBase<unknown[], TOutput[]>;
+    return VldArray.create(this);
   }
 
   or<TNext>(option: VldBase<any, TNext>): VldBase<unknown, TOutput | TNext> {
@@ -1139,7 +1139,7 @@ export abstract class VldBase<TInput, TOutput = TInput> {
   }
 
   and<TNext>(incoming: VldBase<any, TNext>): VldBase<unknown, TOutput & TNext> {
-    return VldIntersection.create(this, incoming) as unknown as VldBase<unknown, TOutput & TNext>;
+    return VldIntersection.create(this, incoming);
   }
 
   overwrite(transformer: (value: TOutput) => TOutput): VldTransform<TInput, TOutput, TOutput> {
@@ -1178,7 +1178,7 @@ export abstract class VldBase<TInput, TOutput = TInput> {
     if (toJSONSchemaImpl === undefined) {
       throw new Error('toJSONSchema is not configured; import the full @oxog/vld entry point first');
     }
-    return toJSONSchemaImpl(this as VldBase<unknown, unknown>, options as never);
+    return toJSONSchemaImpl(this as VldBase<unknown, unknown>, options);
   }
   
   /**
@@ -1325,7 +1325,7 @@ export abstract class VldBase<TInput, TOutput = TInput> {
   meta(data?: Partial<SchemaMetadata>): SchemaMetadata | undefined | VldMeta<TInput, TOutput> {
     if (data === undefined) {
       return (
-        globalRegistry.get(this as unknown as VldBase<unknown, unknown>) ??
+        globalRegistry.get(this) ??
         ((this as any).baseValidator?.meta?.()) ??
         ((this as any).schema?.meta?.()) ??
         ((this as any).inner?.meta?.())
@@ -1356,7 +1356,7 @@ export abstract class VldBase<TInput, TOutput = TInput> {
    * @returns A new validator with the description
    */
   describe(description: string): VldMeta<TInput, TOutput> {
-    return this.meta({ description }) as VldMeta<TInput, TOutput>;
+    return this.meta({ description });
   }
 
   get description(): string | undefined {
@@ -1403,12 +1403,12 @@ export class VldMeta<TInput, TOutput> extends VldBase<TInput, TOutput> {
 
   // Async: the inner schema's parseAsync runs (async refinements / transforms).
   override async parseAsync(value: unknown): Promise<TOutput> {
-    return this.baseValidator.parseAsync(value) as any;
+    return this.baseValidator.parseAsync(value);
   }
 
   // Encode through the wrapper, so a codec inside it runs its encoder.
   override encode(value: any): any {
-    return this.baseValidator.encode(value as any);
+    return this.baseValidator.encode(value);
   }
 
   override safeEncode(value: any): ParseResult<any> {
@@ -1416,7 +1416,7 @@ export class VldMeta<TInput, TOutput> extends VldBase<TInput, TOutput> {
   }
 
   override async encodeAsync(value: any): Promise<any> {
-    return this.baseValidator.encodeAsync(value as any);
+    return this.baseValidator.encodeAsync(value);
   }
 
   override safeEncodeAsync(value: any): Promise<ParseResult<any>> {
@@ -1438,11 +1438,11 @@ export class VldMeta<TInput, TOutput> extends VldBase<TInput, TOutput> {
   override meta(data: Partial<SchemaMetadata>): VldMeta<TInput, TOutput>;
   override meta(data?: Partial<SchemaMetadata>): SchemaMetadata | undefined | VldMeta<TInput, TOutput> {
     if (data === undefined) {
-      return { ...this.metadata, ...globalRegistry.get(this as unknown as VldBase<unknown, unknown>) };
+      return { ...this.metadata, ...globalRegistry.get(this) };
     }
 
     const schema = new VldMeta(this.baseValidator, { ...this.metadata, ...data });
-    globalRegistry.add(schema as unknown as VldBase<unknown, unknown>, schema.getMeta() as SchemaMetadata);
+    globalRegistry.add(schema as unknown as VldBase<unknown, unknown>, schema.getMeta());
     return schema;
   }
 
@@ -1471,7 +1471,7 @@ export class VldReadonly<TInput, TOutput> extends VldBase<TInput, Readonly<TOutp
 
   // Encode through the wrapper, so a codec inside it runs its encoder.
   override encode(value: any): any {
-    return this.baseValidator.encode(value as any);
+    return this.baseValidator.encode(value);
   }
 
   override safeEncode(value: any): ParseResult<any> {
@@ -1479,7 +1479,7 @@ export class VldReadonly<TInput, TOutput> extends VldBase<TInput, Readonly<TOutp
   }
 
   override async encodeAsync(value: any): Promise<any> {
-    return this.baseValidator.encodeAsync(value as any);
+    return this.baseValidator.encodeAsync(value);
   }
 
   override safeEncodeAsync(value: any): Promise<ParseResult<any>> {
@@ -1489,6 +1489,7 @@ export class VldReadonly<TInput, TOutput> extends VldBase<TInput, Readonly<TOutp
   safeParse(value: unknown): ParseResult<Readonly<TOutput>> {
     const result = this.baseValidator.safeParse(value);
     if (result.success) {
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- the cast is the declared public return type
       return { success: true, data: Object.freeze(result.data) as Readonly<TOutput> };
     }
     return { success: false, error: result.error };
@@ -1522,13 +1523,14 @@ export class VldBrand<TInput, TOutput, TBrand extends string> extends VldBase<
   }
 
   // Async: the inner schema's parseAsync runs (async refinements / transforms).
+  // eslint-disable-next-line @typescript-eslint/require-await -- async so that synchronous throws reach callers as rejections
   override async parseAsync(value: unknown): Promise<TOutput & { readonly __brand: TBrand }> {
     return this.baseValidator.parseAsync(value) as any;
   }
 
   // Encode through the wrapper, so a codec inside it runs its encoder.
   override encode(value: any): any {
-    return this.baseValidator.encode(value as any);
+    return this.baseValidator.encode(value);
   }
 
   override safeEncode(value: any): ParseResult<any> {
@@ -1536,7 +1538,7 @@ export class VldBrand<TInput, TOutput, TBrand extends string> extends VldBase<
   }
 
   override async encodeAsync(value: any): Promise<any> {
-    return this.baseValidator.encodeAsync(value as any);
+    return this.baseValidator.encodeAsync(value);
   }
 
   override safeEncodeAsync(value: any): Promise<ParseResult<any>> {
@@ -1826,9 +1828,11 @@ export class VldRefine<TInput, TBase, TOutput extends TBase = TBase> extends Vld
   }
 
   // Common constraint methods
+  // eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents -- kept as written in the published declarations
   min(length: number | Date | bigint | any, message?: ErrorParam): this {
     return this._wrap((this.baseValidator as any).min?.(length, message) ?? this.baseValidator);
   }
+  // eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents -- kept as written in the published declarations
   max(length: number | Date | bigint | any, message?: ErrorParam): this {
     return this._wrap((this.baseValidator as any).max?.(length, message) ?? this.baseValidator);
   }
@@ -2048,12 +2052,12 @@ export class VldDefault<TInput, TOutput> extends VldBase<TInput | undefined, TOu
 
   // Async: the inner schema's parseAsync runs (async refinements / transforms).
   override async parseAsync(value: unknown): Promise<TOutput> {
-    return value === undefined ? resolveValue(this.defaultValue) : this.baseValidator.parseAsync(value) as any;
+    return value === undefined ? resolveValue(this.defaultValue) : this.baseValidator.parseAsync(value);
   }
 
   // Encode through the wrapper, so a codec inside it runs its encoder.
   override encode(value: any): any {
-    return this.baseValidator.encode(value as any);
+    return this.baseValidator.encode(value);
   }
 
   override safeEncode(value: any): ParseResult<any> {
@@ -2061,7 +2065,7 @@ export class VldDefault<TInput, TOutput> extends VldBase<TInput | undefined, TOu
   }
 
   override async encodeAsync(value: any): Promise<any> {
-    return this.baseValidator.encodeAsync(value as any);
+    return this.baseValidator.encodeAsync(value);
   }
 
   override safeEncodeAsync(value: any): Promise<ParseResult<any>> {
@@ -2123,7 +2127,7 @@ export class VldPrefault<TInput, TOutput> extends VldBase<TInput | undefined, TO
 
   // Encode through the wrapper, so a codec inside it runs its encoder.
   override encode(value: any): any {
-    return this.baseValidator.encode(value as any);
+    return this.baseValidator.encode(value);
   }
 
   override safeEncode(value: any): ParseResult<any> {
@@ -2131,7 +2135,7 @@ export class VldPrefault<TInput, TOutput> extends VldBase<TInput | undefined, TO
   }
 
   override async encodeAsync(value: any): Promise<any> {
-    return this.baseValidator.encodeAsync(value as any);
+    return this.baseValidator.encodeAsync(value);
   }
 
   override safeEncodeAsync(value: any): Promise<ParseResult<any>> {
@@ -2140,7 +2144,7 @@ export class VldPrefault<TInput, TOutput> extends VldBase<TInput | undefined, TO
 
   // Async: the inner schema's parseAsync runs (async refinements / transforms).
   override async parseAsync(value: unknown): Promise<TOutput> {
-    return this.baseValidator.parseAsync(value === undefined ? resolveValue(this.defaultValue) : value) as any;
+    return this.baseValidator.parseAsync(value === undefined ? resolveValue(this.defaultValue) : value);
   }
 
   safeParse(value: unknown): ParseResult<TOutput> {
@@ -2228,7 +2232,7 @@ export class VldCatch<TInput, TOutput> extends VldBase<TInput, TOutput> {
 
   // Encode through the wrapper, so a codec inside it runs its encoder.
   override encode(value: any): any {
-    return this.baseValidator.encode(value as any);
+    return this.baseValidator.encode(value);
   }
 
   override safeEncode(value: any): ParseResult<any> {
@@ -2236,7 +2240,7 @@ export class VldCatch<TInput, TOutput> extends VldBase<TInput, TOutput> {
   }
 
   override async encodeAsync(value: any): Promise<any> {
-    return this.baseValidator.encodeAsync(value as any);
+    return this.baseValidator.encodeAsync(value);
   }
 
   override safeEncodeAsync(value: any): Promise<ParseResult<any>> {
@@ -2313,9 +2317,9 @@ function reachesDefault(schema: unknown): boolean {
       node instanceof VldMeta || node instanceof VldReadonly || node instanceof VldBrand
     ) {
       node = (node as any).baseValidator;
-    } else if (node.validatorType === VLD_VALIDATOR_TYPES.UNION && Array.isArray((node as any).validators)) {
+    } else if (node.validatorType === VLD_VALIDATOR_TYPES.UNION && Array.isArray((node).validators)) {
       // Zod's union is optional-in when any option is; VldUnion lives in union.ts (which imports this file).
-      return ((node as any).validators as unknown[]).some(reachesDefault);
+      return ((node).validators as unknown[]).some(reachesDefault);
     } else {
       return false;
     }
@@ -2353,12 +2357,12 @@ export class VldOptional<TInput, TOutput> extends VldBase<TInput | undefined, TO
       const result = await this.baseValidator.safeParseAsync(value);
       return result.success ? result.data : undefined;
     }
-    return this.baseValidator.parseAsync(value) as any;
+    return this.baseValidator.parseAsync(value);
   }
 
   // Encode through the wrapper, so a codec inside it runs its encoder.
   override encode(value: any): any {
-    return value === undefined ? undefined : this.baseValidator.encode(value as any);
+    return value === undefined ? undefined : this.baseValidator.encode(value);
   }
 
   override safeEncode(value: any): ParseResult<any> {
@@ -2366,7 +2370,7 @@ export class VldOptional<TInput, TOutput> extends VldBase<TInput | undefined, TO
   }
 
   override async encodeAsync(value: any): Promise<any> {
-    return value === undefined ? undefined : this.baseValidator.encodeAsync(value as any);
+    return value === undefined ? undefined : this.baseValidator.encodeAsync(value);
   }
 
   override safeEncodeAsync(value: any): Promise<ParseResult<any>> {
@@ -2427,12 +2431,12 @@ export class VldExactOptional<TInput, TOutput> extends VldBase<TInput | undefine
 
   // Async: the inner schema's parseAsync runs (async refinements / transforms).
   override async parseAsync(value: unknown): Promise<TOutput | undefined> {
-    return this.baseValidator.parseAsync(value) as any;
+    return this.baseValidator.parseAsync(value);
   }
 
   // Encode through the wrapper, so a codec inside it runs its encoder.
   override encode(value: any): any {
-    return value === undefined ? undefined : this.baseValidator.encode(value as any);
+    return value === undefined ? undefined : this.baseValidator.encode(value);
   }
 
   override safeEncode(value: any): ParseResult<any> {
@@ -2440,7 +2444,7 @@ export class VldExactOptional<TInput, TOutput> extends VldBase<TInput | undefine
   }
 
   override async encodeAsync(value: any): Promise<any> {
-    return value === undefined ? undefined : this.baseValidator.encodeAsync(value as any);
+    return value === undefined ? undefined : this.baseValidator.encodeAsync(value);
   }
 
   override safeEncodeAsync(value: any): Promise<ParseResult<any>> {
@@ -2488,12 +2492,12 @@ export class VldNullable<TInput, TOutput> extends VldBase<TInput | null, TOutput
 
   // Async: the inner schema's parseAsync runs (async refinements / transforms).
   override async parseAsync(value: unknown): Promise<TOutput | null> {
-    return value === null ? null : this.baseValidator.parseAsync(value) as any;
+    return value === null ? null : this.baseValidator.parseAsync(value);
   }
 
   // Encode through the wrapper, so a codec inside it runs its encoder.
   override encode(value: any): any {
-    return value === null ? null : this.baseValidator.encode(value as any);
+    return value === null ? null : this.baseValidator.encode(value);
   }
 
   override safeEncode(value: any): ParseResult<any> {
@@ -2501,7 +2505,7 @@ export class VldNullable<TInput, TOutput> extends VldBase<TInput | null, TOutput
   }
 
   override async encodeAsync(value: any): Promise<any> {
-    return value === null ? null : this.baseValidator.encodeAsync(value as any);
+    return value === null ? null : this.baseValidator.encodeAsync(value);
   }
 
   override safeEncodeAsync(value: any): Promise<ParseResult<any>> {
@@ -2560,20 +2564,21 @@ export class VldNullish<TInput, TOutput> extends VldBase<TInput | null | undefin
       const result = await this.baseValidator.safeParseAsync(value);
       return result.success ? result.data : undefined;
     }
-    return value === null || value === undefined ? value as any : this.baseValidator.parseAsync(value) as any;
+    return value === null || value === undefined ? value : this.baseValidator.parseAsync(value);
   }
 
   // Encode through the wrapper, so a codec inside it runs its encoder.
   override encode(value: any): any {
-    return value === null || value === undefined ? value : this.baseValidator.encode(value as any);
+    return value === null || value === undefined ? value : this.baseValidator.encode(value);
   }
 
   override safeEncode(value: any): ParseResult<any> {
     return safeEncodeVia(this, value);
   }
 
+  // eslint-disable-next-line @typescript-eslint/require-await -- async so that synchronous throws reach callers as rejections
   override async encodeAsync(value: any): Promise<any> {
-    return value === null || value === undefined ? value : this.baseValidator.encodeAsync(value as any);
+    return value === null || value === undefined ? value : this.baseValidator.encodeAsync(value);
   }
 
   override safeEncodeAsync(value: any): Promise<ParseResult<any>> {
@@ -2591,7 +2596,7 @@ export class VldNullish<TInput, TOutput> extends VldBase<TInput | null | undefin
       return settled.data;
     }
     if (value === null || value === undefined) {
-      return value as null | undefined;
+      return value;
     }
     const simpleValue = parseSimpleWrappedValue<TOutput>(this.simpleMode, value);
     if (simpleValue !== undefined) {
@@ -2605,7 +2610,7 @@ export class VldNullish<TInput, TOutput> extends VldBase<TInput | null | undefin
       return settleUndefined(this.baseValidator.safeParse(value));
     }
     if (value === null || value === undefined) {
-      return { success: true, data: value as null | undefined };
+      return { success: true, data: value };
     }
     const simpleValue = parseSimpleWrappedValue<TOutput>(this.simpleMode, value);
     if (simpleValue !== undefined) {
@@ -2646,7 +2651,7 @@ export class VldPipe<TInput, TIntermediate, TOutput> extends VldBase<TInput, TOu
 
   // Encode runs the pipe backwards: the output schema first, then the input schema.
   override encode(value: any): any {
-    return this.first.encode(this.second.encode(value as any));
+    return this.first.encode(this.second.encode(value));
   }
 
   override safeEncode(value: any): ParseResult<any> {
@@ -2654,7 +2659,7 @@ export class VldPipe<TInput, TIntermediate, TOutput> extends VldBase<TInput, TOu
   }
 
   override async encodeAsync(value: any): Promise<any> {
-    return this.first.encodeAsync(await this.second.encodeAsync(value as any));
+    return this.first.encodeAsync(await this.second.encodeAsync(value));
   }
 
   override safeEncodeAsync(value: any): Promise<ParseResult<any>> {
@@ -2842,9 +2847,11 @@ export class VldSuperRefine<TInput, TOutput> extends VldBase<TInput, TOutput> {
   }
 
   // Common constraint methods
+  // eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents -- kept as written in the published declarations
   min(length: number | Date | bigint | any, message?: ErrorParam): this {
     return this._wrap((this._inner as any).min?.(length, message) ?? this._inner);
   }
+  // eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents -- kept as written in the published declarations
   max(length: number | Date | bigint | any, message?: ErrorParam): this {
     return this._wrap((this._inner as any).max?.(length, message) ?? this._inner);
   }
@@ -3046,7 +3053,7 @@ export class VldPreprocess<TInput, TOutput> extends VldBase<unknown, TOutput> {
 
 forwardWrappedSchemaApi(VldMeta, (self, next) => {
   const schema = new VldMeta(next, self.metadata);
-  globalRegistry.add(schema as unknown as VldBase<unknown, unknown>, schema.getMeta() as SchemaMetadata);
+  globalRegistry.add(schema, schema.getMeta());
   return schema;
 });
 forwardWrappedSchemaApi(VldBrand, (_self, next) => new VldBrand(next));
@@ -3343,13 +3350,13 @@ export class VldArray<T> extends VldBase<unknown[], T[]> {
       throw new Error(getMessages().invalidArray);
     }
     if (this.config.exactLength !== undefined && value.length !== this.config.exactLength) {
-      throw new Error(this.config.lengthMessage!);
+      throw new Error(this.config.lengthMessage);
     }
     if (this.config.minLength !== undefined && value.length < this.config.minLength) {
-      throw new Error(this.config.minMessage!);
+      throw new Error(this.config.minMessage);
     }
     if (this.config.maxLength !== undefined && value.length > this.config.maxLength) {
-      throw new Error(this.config.maxMessage!);
+      throw new Error(this.config.maxMessage);
     }
     if (this.config.unique) {
       this.checkUnique(value);
@@ -3567,6 +3574,7 @@ export function createUnionError(customMessage: string | undefined, optionErrors
     const survivor = nonAborted[0];
     return survivor instanceof VldError
       ? survivor
+      // eslint-disable-next-line @typescript-eslint/no-base-to-string -- input of any type is coerced, as String() does
       : new VldError([{ code: 'custom', path: [], message: survivor instanceof Error ? survivor.message : String(survivor) }]);
   }
   const unionNoMatch = getMessages().unionNoMatch;
@@ -3839,7 +3847,7 @@ export class VldUnion<T extends readonly VldBase<any, any>[]> extends VldBase<
     const optionErrors: unknown[] = [];
     for (const validator of this.validators) {
       const result = await validator.safeParseAsync(value);
-      if (result.success) return result.data as any;
+      if (result.success) return result.data;
       optionErrors.push(result.error);
     }
     throw createUnionError(this.errorMessage, optionErrors);
@@ -3957,7 +3965,7 @@ export function planIntersection(left: IntersectionSide, right: IntersectionSide
   const rejectedRight = right.ok ? [] : right.keys!;
   const both = rejectedLeft.filter(key => rejectedRight.includes(key));
   if (both.length > 0) {
-    throw new VldError([{ code: 'unrecognized_keys', path: [], keys: both, message: getMessages().unexpectedKeys(both) } as VldIssue]);
+    throw new VldError([{ code: 'unrecognized_keys', path: [], keys: both, message: getMessages().unexpectedKeys(both) }]);
   }
   return { left: rejectedLeft, right: rejectedRight };
 }

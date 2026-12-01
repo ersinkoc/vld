@@ -1,5 +1,5 @@
-import { describe, it, expect } from '@jest/globals';
-import { v, Infer } from '../src/index';
+import { describe, it, expect } from 'vitest';
+import { v, type Infer } from '../src/index';
 import { VldRefine } from '../src/validators/base';
 
 describe('New Advanced Features Tests', () => {

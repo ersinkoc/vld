@@ -145,6 +145,7 @@ function pathOf(issue: VldIssue): string {
  * thrown error value; anything else renders as an empty string.
  */
 export function toRetryMessage(
+  // eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents -- kept as written in the published declarations
   failure: VldError | { error: VldError } | unknown,
   options?: RetryMessageOptions
 ): string {

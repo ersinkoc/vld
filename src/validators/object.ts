@@ -1,8 +1,8 @@
-import { VldBase, ParseResult, VldOptional, VldExactOptional, VldDefault, VldCatch, VLD_VALIDATOR_TYPES, failureOf, settleFailure } from './base';
+import { VldBase, type ParseResult, VldOptional, VldExactOptional, VldDefault, VldCatch, VLD_VALIDATOR_TYPES, failureOf, settleFailure } from './base';
 import { getMessages } from '../locales/runtime';
 import { VldEnum } from './enum';
 import { isDangerousKey, isProtoKey } from '../utils/security';
-import { VldError, VldIssue, stringifyForMessage, createInvalidTypeIssue, getTypeName } from '../errors-core';
+import { VldError, type VldIssue, stringifyForMessage, createInvalidTypeIssue, getTypeName } from '../errors-core';
 import { isRecordLike } from './record';
 import { buildObjectParser, createParserState, type ObjectParser, type ObjectParserOp, type ObjectParserState } from './object-jit';
 
@@ -1272,7 +1272,7 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
     if (typeof value !== 'object' || value === null || Array.isArray(value)) {
       throw new Error(this._config.errorMessage || getMessages().invalidObject);
     }
-    return this.encodeObjectSync(value as Record<string, unknown>);
+    return this.encodeObjectSync(value);
   }
 
   override safeEncode(value: T): ParseResult<unknown> {
@@ -1287,7 +1287,7 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
     if (typeof value !== 'object' || value === null || Array.isArray(value)) {
       throw new Error(this._config.errorMessage || getMessages().invalidObject);
     }
-    return this.encodeObjectAsync(value as Record<string, unknown>);
+    return this.encodeObjectAsync(value);
   }
 
   override async safeEncodeAsync(value: T): Promise<ParseResult<unknown>> {
@@ -1538,7 +1538,7 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
   ): VldObject<T & U> {
     const config: ObjectValidatorConfig<any> = {
       ...this._config,
-      shape: { ...this._config.shape, ...other.config.shape } as any,
+      shape: { ...this._config.shape, ...other.config.shape },
       // Like Zod, the merged schema takes the argument's unknown-key policy.
       strict: other.config.strict === true,
       passthrough: other.config.passthrough === true

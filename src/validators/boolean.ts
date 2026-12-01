@@ -1,4 +1,4 @@
-import { VldBase, ParseResult, VLD_VALIDATOR_TYPES, ValidatorType, createTypeIssue, type TypeErrorParam } from './base';
+import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES, type ValidatorType, createTypeIssue, type TypeErrorParam } from './base';
 import { VldError } from '../errors-core';
 
 /**

@@ -119,15 +119,19 @@ export const omit = <T extends Record<string, any>>(schema: VldObject<T>, mask: 
 
 // With a mask, only the masked keys change (Zod's partial/required(schema, mask)).
 export const partial = <T extends Record<string, any>>(schema: VldObject<T>, mask?: ObjectMask): VldObject<any> =>
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- the assertion steers generic inference (removing it breaks or changes the types)
   mask ? schema.extend(schema.pick(...maskKeys(mask, schema) as Array<keyof T>).partial().shape as any) : schema.partial();
 
 export const required = <T extends Record<string, any>>(schema: VldObject<T>, mask?: ObjectMask): VldObject<any> =>
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- the assertion steers generic inference (removing it breaks or changes the types)
   mask ? schema.extend(schema.pick(...maskKeys(mask, schema) as Array<keyof T>).required().shape as any) : schema.required();
 
 export const extend = <T extends Record<string, any>>(schema: VldObject<T>, shape: ObjectShape): VldObject<any> =>
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- the assertion steers generic inference (removing it breaks or changes the types)
   schema.extend(shape as any);
 
 export const safeExtend = <T extends Record<string, any>>(schema: VldObject<T>, shape: ObjectShape): VldObject<any> =>
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- the assertion steers generic inference (removing it breaks or changes the types)
   schema.safeExtend(shape as any);
 
 export const merge = <T extends Record<string, any>, U extends Record<string, any>>(

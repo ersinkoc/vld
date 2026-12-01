@@ -3,7 +3,7 @@
  * Validates that the resolved value matches the inner schema
  */
 
-import { VldBase, type ParseResult, type StandardSchemaV1Props, type StandardSchemaV1Result, type StandardTypedV1Types, VLD_VALIDATOR_TYPES, ensureVldError } from './base';
+import { VldBase, type ParseResult, type StandardSchemaV1Props, type StandardSchemaV1Result, VLD_VALIDATOR_TYPES, ensureVldError } from './base';
 
 type PromiseInner<T> = {
   parse(value: unknown): T;
@@ -38,7 +38,7 @@ export class VldPromise<T> extends VldBase<unknown, Promise<T>> {
         // Full issue objects, matching the base Standard Schema surface.
         return { issues: result.error.issues };
       },
-      types: undefined as unknown as StandardTypedV1Types<unknown, any>
+      types: undefined
     };
   }
 

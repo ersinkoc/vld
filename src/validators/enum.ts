@@ -1,4 +1,4 @@
-import { VldBase, ParseResult, VLD_VALIDATOR_TYPES } from './base';
+import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES } from './base';
 import { getMessages } from '../locales/runtime';
 import { VldError, type VldIssue, stringifyForMessage } from '../errors-core';
 
@@ -70,31 +70,31 @@ export class VldEnum<T extends readonly [EnumValue, ...EnumValue[]]> extends Vld
     const values = this._values;
     switch (values.length) {
       case 1:
-        if (value === values[0]) return value as T[number];
+        if (value === values[0]) return value;
         break;
       case 2:
-        if (value === values[0] || value === values[1]) return value as T[number];
+        if (value === values[0] || value === values[1]) return value;
         break;
       case 3:
-        if (value === values[0] || value === values[1] || value === values[2]) return value as T[number];
+        if (value === values[0] || value === values[1] || value === values[2]) return value;
         break;
       case 4:
         if (value === values[0] || value === values[1] || value === values[2] || value === values[3]) {
-          return value as T[number];
+          return value;
         }
         break;
       case 5:
         if (value === values[0] || value === values[1] || value === values[2] || value === values[3] || value === values[4]) {
-          return value as T[number];
+          return value;
         }
         break;
       case 6:
         if (value === values[0] || value === values[1] || value === values[2] || value === values[3] || value === values[4] || value === values[5]) {
-          return value as T[number];
+          return value;
         }
         break;
       default:
-        if (this._valueSet!.has(value)) return value as T[number];
+        if (this._valueSet!.has(value)) return value;
         break;
     }
 
@@ -116,31 +116,31 @@ export class VldEnum<T extends readonly [EnumValue, ...EnumValue[]]> extends Vld
     const values = this._values;
     switch (values.length) {
       case 1:
-        if (value === values[0]) return { success: true, data: value as T[number] };
+        if (value === values[0]) return { success: true, data: value };
         break;
       case 2:
-        if (value === values[0] || value === values[1]) return { success: true, data: value as T[number] };
+        if (value === values[0] || value === values[1]) return { success: true, data: value };
         break;
       case 3:
-        if (value === values[0] || value === values[1] || value === values[2]) return { success: true, data: value as T[number] };
+        if (value === values[0] || value === values[1] || value === values[2]) return { success: true, data: value };
         break;
       case 4:
         if (value === values[0] || value === values[1] || value === values[2] || value === values[3]) {
-          return { success: true, data: value as T[number] };
+          return { success: true, data: value };
         }
         break;
       case 5:
         if (value === values[0] || value === values[1] || value === values[2] || value === values[3] || value === values[4]) {
-          return { success: true, data: value as T[number] };
+          return { success: true, data: value };
         }
         break;
       case 6:
         if (value === values[0] || value === values[1] || value === values[2] || value === values[3] || value === values[4] || value === values[5]) {
-          return { success: true, data: value as T[number] };
+          return { success: true, data: value };
         }
         break;
       default:
-        if (this._valueSet!.has(value)) return { success: true, data: value as T[number] };
+        if (this._valueSet!.has(value)) return { success: true, data: value };
         break;
     }
 

@@ -1,4 +1,5 @@
-import { describe, it, expect } from '@jest/globals';
+import * as reqIndexModule from '../../src/index';
+import { describe, it, expect } from 'vitest';
 import { VldString } from '../../src/validators/string';
 import { VldNumber } from '../../src/validators/number';
 import { VldObject } from '../../src/validators/object';
@@ -422,7 +423,7 @@ describe('VldBase and Utility Validators', () => {
 
   describe('VldPreprocess', () => {
     it('should transform input before validation', () => {
-      const { v } = require('../../src/index');
+      const { v } = reqIndexModule as any;
       const validator = v.preprocess(
         (input: unknown) => {
           if (typeof input === 'string') {
@@ -438,7 +439,7 @@ describe('VldBase and Utility Validators', () => {
     });
 
     it('should handle preprocessing errors', () => {
-      const { v } = require('../../src/index');
+      const { v } = reqIndexModule as any;
       const validator = v.preprocess(
         (input: unknown) => {
           if (typeof input === 'number') {
@@ -454,7 +455,7 @@ describe('VldBase and Utility Validators', () => {
     });
 
     it('should work with safeParse', () => {
-      const { v } = require('../../src/index');
+      const { v } = reqIndexModule as any;
       const validator = v.preprocess(
         (input: unknown) => {
           if (typeof input === 'string') {
@@ -473,7 +474,7 @@ describe('VldBase and Utility Validators', () => {
     });
 
     it('should handle preprocessing failures', () => {
-      const { v } = require('../../src/index');
+      const { v } = reqIndexModule as any;
       const validator = v.preprocess(
         (input: unknown) => {
           if (typeof input === 'string' && input === 'invalid') {

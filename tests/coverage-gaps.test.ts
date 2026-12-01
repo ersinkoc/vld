@@ -353,7 +353,7 @@ import {
 
 describe('Lazy Locale Coverage', () => {
   test('setLocaleAsync with unsupported locale', async () => {
-    const consoleSpy = jest.spyOn(console, 'warn').mockImplementation();
+    const consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     await setLocaleAsync('unsupported' as any);
     expect(consoleSpy).toHaveBeenCalled();
     consoleSpy.mockRestore();

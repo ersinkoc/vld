@@ -21,7 +21,7 @@
 
 export {
   VldBase,
-  ParseResult,
+  type ParseResult,
   VldRefine,
   VldTransform,
   VldDefault,
@@ -33,7 +33,7 @@ export {
   VldReadonly,
   VldBrand,
   VldPreprocess,
-  SuperRefineContext,
+  type SuperRefineContext,
   VldSuperRefine
 } from './validators/base';
 

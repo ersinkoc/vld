@@ -7,7 +7,7 @@ import { VldError } from '../src/errors-core';
  * Regression tests for audit round 6 (findings F219+). Each block names the finding it protects;
  * expected values were taken from Zod 4.6.5.
  */
-import { describe, it, expect } from '@jest/globals';
+import { describe, it, expect } from 'vitest';
 import { v } from '../src';
 
 describe('F219: omitted trailing tuple items follow the optin/optout ladder', () => {

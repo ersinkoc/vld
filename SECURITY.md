@@ -11,7 +11,7 @@ applied to the `main` branch and shipped in the next release.
 | `1.x` | No — please upgrade |
 
 The `engines` field in `package.json` requires `node >= 18`. CI is exercised on
-Node 20, 22, and 24 (see `.github/workflows/ci.yml`).
+Node 18 through 26 (see `.github/workflows/ci.yml`).
 
 ## Reporting a Vulnerability
 

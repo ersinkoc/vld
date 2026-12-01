@@ -1,4 +1,4 @@
-import { LocaleMessages } from './types';
+import { type LocaleMessages } from './types';
 
 // Nepali locale — translated for the LocaleMessages contract.
 export const ne: LocaleMessages = {

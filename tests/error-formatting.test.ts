@@ -1,5 +1,5 @@
-import { describe, it, expect } from '@jest/globals';
-import { VldError, VldIssue, treeifyError, prettifyError, prettifyErrorColored, prettifyErrorPlain, flattenError, createIssue, getValueType } from '../src/errors';
+import { describe, it, expect } from 'vitest';
+import { VldError, type VldIssue, treeifyError, prettifyError, prettifyErrorColored, prettifyErrorPlain, flattenError, createIssue, getValueType } from '../src/errors';
 
 describe('Error Formatting Tests', () => {
   

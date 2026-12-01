@@ -3,6 +3,7 @@
  * Tests for bugs: BUG-NEW-013, BUG-NEW-017, BUG-NEW-018, BUG-NEW-019, BUG-NEW-020
  */
 
+import * as reqDeepMergeModule from '../src/utils/deep-merge';
 import { v } from '../src';
 import { VldBase, ensureVldError } from '../src/validators/base';
 import { isDangerousKey } from '../src/utils/security';
@@ -14,7 +15,7 @@ describe('Fourth Bug Analysis Fixes', () => {
 
       try {
         validator.parse({ invalid: 'object' });
-        fail('Should have thrown an error');
+        expect.unreachable('Should have thrown an error');
       } catch (error) {
         // Error should contain messages from all validators
         expect(error).toBeInstanceOf(Error);
@@ -256,7 +257,7 @@ describe('Fourth Bug Analysis Fixes', () => {
 
     describe('Deep Merge - Comprehensive Protection', () => {
       test('should use comprehensive dangerous key protection', () => {
-        const { deepMerge } = require('../src/utils/deep-merge');
+        const { deepMerge } = reqDeepMergeModule as any;
 
         const target = { safe: 'value1' };
         const maliciousSource = {

@@ -17,7 +17,7 @@
  *   objects, no error, no output building) and the failure path allocates
  *   nothing either - the payoff over `safeParse().success` in CSP builds.
  */
-import { VldBase } from './validators/base';
+import { type VldBase } from './validators/base';
 import type { LiteralValue } from './validators/literal';
 
 const COMPILE_INVALID = Symbol.for('@oxog/vld/compile-invalid');
@@ -99,7 +99,7 @@ function isWalkable(schema: VldBase<any, any>, seen: Set<object>): boolean {
     case 'VldArray': {
       const cfg = (anySchema.config ?? anySchema._config) as ArrayConfig | undefined;
       if (cfg?.unique) return false;
-      const element = (cfg?.itemValidator ?? cfg?.element) as VldBase<any, any> | undefined;
+      const element = (cfg?.itemValidator ?? cfg?.element);
       if (!element) return false;
       return isWalkable(element, seen);
     }
@@ -210,7 +210,7 @@ export function walkValid(schema: VldBase<any, any>, value: unknown): boolean | 
       const cfg = (anySchema.config ?? anySchema._config) as
         | (ArrayConfig & { minLength?: number; maxLength?: number; exactLength?: number })
         | undefined;
-      const element = (cfg?.itemValidator ?? cfg?.element) as VldBase<any, any> | undefined;
+      const element = (cfg?.itemValidator ?? cfg?.element);
       if (!element) return null;
       if (!Array.isArray(value)) return false;
       if (typeof cfg?.exactLength === 'number') {

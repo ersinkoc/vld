@@ -1,4 +1,4 @@
-import { VldBase, ParseResult, VLD_VALIDATOR_TYPES, ValidatorType, ensureVldError, applyTypeError, type TypeErrorParam } from './base';
+import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES, type ValidatorType, ensureVldError, applyTypeError, type TypeErrorParam } from './base';
 import { getMessages } from '../locales/runtime';
 import { VldError, createInvalidTypeIssue, getTypeName, type VldIssue } from '../errors-core';
 
@@ -170,6 +170,7 @@ export class VldDate extends VldBase<Date, Date> {
 
     // Validate that minDate is valid
     if (isNaN(minDate.getTime())) {
+      // eslint-disable-next-line @typescript-eslint/restrict-template-expressions -- Date and number bounds are formatted with their default toString(), as in 3.x
       throw new Error(`Invalid date provided to min(): ${date}`);
     }
 
@@ -193,6 +194,7 @@ export class VldDate extends VldBase<Date, Date> {
 
     // Validate that maxDate is valid
     if (isNaN(maxDate.getTime())) {
+      // eslint-disable-next-line @typescript-eslint/restrict-template-expressions -- Date and number bounds are formatted with their default toString(), as in 3.x
       throw new Error(`Invalid date provided to max(): ${date}`);
     }
 
@@ -221,9 +223,11 @@ export class VldDate extends VldBase<Date, Date> {
 
     // Validate that both dates are valid
     if (isNaN(minDate.getTime())) {
+      // eslint-disable-next-line @typescript-eslint/restrict-template-expressions -- Date and number bounds are formatted with their default toString(), as in 3.x
       throw new Error(`Invalid min date provided to between(): ${min}`);
     }
     if (isNaN(maxDate.getTime())) {
+      // eslint-disable-next-line @typescript-eslint/restrict-template-expressions -- Date and number bounds are formatted with their default toString(), as in 3.x
       throw new Error(`Invalid max date provided to between(): ${max}`);
     }
 

@@ -1,4 +1,4 @@
-import { LocaleMessages } from './types';
+import { type LocaleMessages } from './types';
 
 // Canadian French (ported 2026-10-27; adapted from fr with Québec usage —
 // « courriel », espaces insécables avant « : » omis pour la cohérence du code)

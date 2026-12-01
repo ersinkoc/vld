@@ -4,6 +4,7 @@
  * Targets the V2 string transform switch (case 2, default) and the rest
  * of the small V2 leaf/composite branches that istanbul tracks.
  */
+import * as reqArrayV2Module from '../src/validators/array-v2';
 import { v, vV2 } from '../src';
 import { VldUnionV2 } from '../src/validators/union-v2';
 import { VldSetV2, VldMapV2 } from '../src/validators/composite-v2';
@@ -164,7 +165,7 @@ describe('array-v2 VldArrayCheck default branches', () => {
     // Direct call to VldArrayCheckMin/Max/Length/Unique.check() with no _msg
     // to exercise the falsy side of `this._msg || \`...\``
     const { VldArrayCheckMin, VldArrayCheckMax, VldArrayCheckLength, VldArrayCheckUnique } =
-      require('../src/validators/array-v2') as typeof import('../src/validators/array-v2');
+      reqArrayV2Module;
 
     const payload: any = { issues: [] as any[], length: 0 };
 

@@ -15,11 +15,11 @@
  */
 
 // Import base class
-import { VldCheck, VldBase, configureToJSONSchema, resolveErrorMessage, type ErrorParam, type TypeErrorParam, type ParseResult, type SchemaMetadata, type SuperRefineContext } from './validators/base';
+import { type VldCheck, VldBase, configureToJSONSchema, resolveErrorMessage, type ErrorParam, type TypeErrorParam, type ParseResult, type SchemaMetadata, type SuperRefineContext } from './validators/base';
 import type { Infer, Input, Output } from './validators';
 import { globalRegistry, registry } from './registry';
 import { rootCoreSurface } from './v4/core/root-surface';
-import { VldError, expandNestedIssues, type VldIssue } from './errors-core';
+import { type VldError, expandNestedIssues, type VldIssue } from './errors-core';
 
 // Import validators
 import { VldString } from './validators/string';
@@ -191,7 +191,7 @@ function addFormattedIssue(root: FormattedError, path: PropertyKey[], message: s
   for (const segment of path) {
     // Zod uses the raw segment as the key: a symbol stays a symbol (hidden
     // from JSON.stringify), numbers become their string index naturally.
-    const key = segment as PropertyKey;
+    const key = segment;
     const next = current[key];
     if (!next || Array.isArray(next)) {
       current[key] = { _errors: [] };
@@ -222,7 +222,7 @@ function createTransform<I = unknown, O = I>(
     },
     parseAsync: async (value: unknown): Promise<Awaited<O>> => {
       const transformed = await Promise.resolve(transformer(value as I, { addIssue: () => undefined, path: [] }));
-      return transformed as Awaited<O>;
+      return transformed;
     }
   }) as VldBase<I, Awaited<O>>;
 }
@@ -230,7 +230,7 @@ function createTransform<I = unknown, O = I>(
 
 /** Zod's z.check(fn): an opaque check object usable inside .check(...). */
 function makeStandaloneCheck<T>(fn: VldCheck<T>): VldCheck<T> {
-  return { _zod: { check: (fn as any)._zod?.check ?? fn } } as VldCheck<T>;
+  return { _zod: { check: (fn as any)._zod?.check ?? fn } };
 }
 
 function createRefinement<T = unknown>(
@@ -497,11 +497,11 @@ export {
 // Re-export error formatting utilities
 export {
   VldError,
-  VldIssue,
-  VldErrorCode,
-  VldErrorTree,
-  VldFlattenedError,
-  VldErrorJSON,
+  type VldIssue,
+  type VldErrorCode,
+  type VldErrorTree,
+  type VldFlattenedError,
+  type VldErrorJSON,
   treeifyError,
   prettifyError,
   prettifyErrorColored,
@@ -574,6 +574,7 @@ type ObjectOutput<T extends Record<string, ShapeSchema>> = {
 function objectFactory<const T extends Record<string, ShapeSchema> = Record<never, never>>(
   shape?: T
 ): VldObject<ObjectOutput<T>> {
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- the cast is the declared public return type
   return VldObject.create((shape || {}) as any) as VldObject<ObjectOutput<T>>;
 }
 
@@ -1217,9 +1218,11 @@ schema: VldBase<TInput, TOutput>
 
   // Zod 4.5 AOT compilation (compile/validate/properties/getDiscriminatedOption/memoizer/toZod)
   compile: <T extends VldBase<any, any>>(schema: T, options?: { JITless?: boolean }) =>
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- the cast is the declared public return type
     compileFn(schema, options) as T,
   // Zod 4.6 parser installation for CSP environments without `new Function`
   withParser: <T extends VldBase<any, any>>(schema: T, parser: (input: unknown) => unknown) =>
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- the cast is the declared public return type
     withParserFn(schema, parser) as T,
   INVALID: COMPILE_INVALID,
   validate: validateFn,
@@ -1443,7 +1446,6 @@ export const vV2 = {
   refineV2: <TInput, TBase>(inner: VldBase<TInput, TBase>, predicate: (value: TBase) => boolean | Promise<boolean>, message?: string) => VldRefineV2.create(inner, predicate, message),
 };
 
-/* eslint-disable @typescript-eslint/no-unused-vars */
 // eslint-disable-next-line @typescript-eslint/no-namespace
 export namespace v {
   export type infer<T extends VldBase<any, any>> = Infer<T>;
@@ -1495,7 +1497,6 @@ export type ZodTypeAny = VldBase<any, any>;
 export type ZodTypeDef = any;
 export type { VldIssue as ZodIssue };
 export type { SafeParseSuccess, SafeParseError, SafeParseReturnType, CustomErrorParams } from './validators/base';
-/* eslint-enable @typescript-eslint/no-unused-vars */
 
 /**
  * Zod-compatible namespace alias.

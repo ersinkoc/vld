@@ -1,0 +1,100 @@
+# Managed by oxog-standard: edit it there and run `oxog-sync`.
+#
+# Publishes to npm with Trusted Publishing (OIDC) and provenance: no npm token
+# is stored anywhere. One-time setup per package on npmjs.com:
+#   Package → Settings → Trusted Publisher → GitHub Actions,
+#   repository <owner>/<repo>, workflow file "publish.yml".
+#
+# Release: bump "version" in package.json and CHANGELOG.md on the default
+# branch, push, then push the matching tag:
+#   git tag v1.2.3 && git push origin v1.2.3
+# A failed run can be retried from the Actions tab on the same tag. A version
+# that is already on npm (published from a maintainer machine) is skipped.
+name: Publish
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require a version tag on the default branch
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          node -e '
+            const { execFileSync } = require("node:child_process");
+            const { version } = require("./package.json");
+            const ref = process.env.GITHUB_REF;
+            if (ref !== "refs/tags/v" + version) {
+              console.error("Run this on the tag v" + version + " (got " + ref + ").");
+              process.exit(1);
+            }
+            execFileSync("git", ["merge-base", "--is-ancestor", "HEAD", "origin/" + process.env.DEFAULT_BRANCH]);
+          '
+
+  ci:
+    needs: release
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  publish:
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write # OIDC for npm Trusted Publishing and provenance
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          # Trusted Publishing needs npm >= 11.5.1, bundled with Node 24
+          node-version: '24.x'
+          registry-url: https://registry.npmjs.org
+      - name: Skip versions that are already on npm
+        id: registry
+        shell: bash
+        run: |
+          # A release published from a maintainer machine before its tag was
+          # pushed is left alone; the run succeeds without publishing.
+          spec="$(node -p 'const p = require("./package.json"); p.name + "@" + p.version')"
+          if npm view "$spec" version >/dev/null 2>&1; then
+            echo "::notice::$spec is already on npm; nothing to publish."
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.registry.outputs.published == 'false'
+        run: npm ci
+      - if: steps.registry.outputs.published == 'false'
+        run: npm run build
+      - name: Pack and publish the built archive
+        if: steps.registry.outputs.published == 'false'
+        shell: bash
+        run: |
+          pack_dir="$(mktemp -d)"
+          npm pack --ignore-scripts --pack-destination "$pack_dir"
+          archive=("$pack_dir"/*.tgz)
+          version="$(node -p 'require("./package.json").version')"
+          tag=latest
+          case "$version" in *-*) tag=next ;; esac
+          npm publish "${archive[0]}" --ignore-scripts --access public --provenance --tag "$tag"

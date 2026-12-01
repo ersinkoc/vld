@@ -1,4 +1,4 @@
-import { describe, it, expect } from '@jest/globals';
+import { describe, it, expect } from 'vitest';
 import { VldCoerceString } from '../../src/coercion/string';
 import { VldCoerceNumber } from '../../src/coercion/number';
 import { VldCoerceBoolean } from '../../src/coercion/boolean';

@@ -1,4 +1,4 @@
-import { LocaleMessages } from './types';
+import { type LocaleMessages } from './types';
 
 export const esMX: LocaleMessages = {
   // String validation messages

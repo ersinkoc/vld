@@ -162,7 +162,7 @@ const mergeValues = (
 /** A schema's Standard Schema property bag. */
 const standardProps = (schema: unknown): object => {
   const target = schema as { '~standard'?: unknown; safeParse?: (value: unknown) => any };
-  if (target?.['~standard'] && typeof target['~standard'] === 'object') return target['~standard'] as object;
+  if (target?.['~standard'] && typeof target['~standard'] === 'object') return target['~standard'];
   if (typeof target?.safeParse !== 'function') throw new TypeError('standardProps expects a VLD schema');
   return {
     validate: (value: unknown) => {
@@ -260,12 +260,12 @@ const isRecursiveSchema = (schema: unknown): boolean => {
     if (Lazy && node instanceof Lazy) {
       // A throwing getter means the target is still being defined; the caller
       // counts that as a cycle, as the `v4/core` helper and Zod do.
-      return [(node as unknown as { unwrap(): unknown }).unwrap()];
+      return [(node).unwrap()];
     }
     const out: unknown[] = [];
     const collect = (value: unknown, depth: number): void => {
       if (!value || typeof value !== 'object' || depth > 2) return;
-      if (value instanceof (Type as unknown as new () => object)) {
+      if (value instanceof (Type)) {
         out.push(value);
         return;
       }
@@ -303,7 +303,7 @@ const isRecursiveSchema = (schema: unknown): boolean => {
     done.add(node);
     return false;
   };
-  return visit(schema as object);
+  return visit(schema);
 };
 
 
@@ -323,10 +323,10 @@ const schemaArg = (args: CoreArgs, index = 0): Any => args[hasClassArg(args) ? i
 const valueArg = <T>(args: CoreArgs, index = 0): T => args[hasClassArg(args) ? index + 1 : index] as T;
 const schemaArrayArg = (args: CoreArgs, index = 0): Any[] => {
   const value = valueArg<unknown>(args, index);
-  return Array.isArray(value) ? (value as Any[]) : (args.slice(index) as Any[]);
+  return Array.isArray(value) ? (value) : (args.slice(index) as Any[]);
 };
 
-const adapterDefault = (...args: CoreArgs) => (schemaArg(args) as Any).default(valueArg(args, 1));
+const adapterDefault = (...args: CoreArgs) => (schemaArg(args)).default(valueArg(args, 1));
 const adapterString = () => (v as unknown as AnyApi)['string']();
 const adapterNumber = () => (v as unknown as AnyApi)['number']();
 const adapterBoolean = () => (v as unknown as AnyApi)['boolean']();
@@ -357,7 +357,7 @@ const adapterSet = (...args: CoreArgs) => (v as unknown as AnyApi)['set'](schema
 const adapterEnum = (...args: CoreArgs) => {
   const values = valueArg<unknown>(args);
   const api = v as unknown as AnyApi;
-  return Array.isArray(values) ? api['enum'](...(values as Any[])) : api['nativeEnum'](values);
+  return Array.isArray(values) ? api['enum'](...(values)) : api['nativeEnum'](values);
 };
 const adapterNativeEnum = (...args: CoreArgs) => (v as unknown as AnyApi)['nativeEnum'](valueArg(args));
 const adapterLiteral = (...args: CoreArgs) => (v as unknown as AnyApi)['literal'](valueArg(args));

@@ -3,6 +3,7 @@
  *
  * Targets remaining branches that istanbul tracks as separate edges.
  */
+import * as reqLeafV2Module from '../src/validators/leaf-v2';
 import { v, vV2, VldError } from '../src';
 import { toZodError } from '../src/zod-error';
 import {
@@ -53,7 +54,7 @@ describe('leaf-v2 final branches', () => {
     // Use a VldRecordV2 with simpleMode='string' (via direct constructor) - then a
     // non-string field value triggers `throw new Error(...)` (plain Error) which
     // falls into the `e instanceof VldError` FALSE branch and gets wrapped.
-    const { VldRecordV2: VldRecordV2Ctor } = require('../src/validators/leaf-v2') as typeof import('../src/validators/leaf-v2');
+    const { VldRecordV2: VldRecordV2Ctor } = reqLeafV2Module;
     const r = new VldRecordV2Ctor(vV2.string()); // triggers simpleMode='string'
     const r2 = r.safeParse({ a: 42 });
     expect(r2.success).toBe(false);

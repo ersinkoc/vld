@@ -1,4 +1,4 @@
-import { LocaleMessages } from './types';
+import { type LocaleMessages } from './types';
 
 // Brazilian Portuguese locale (ptBR namespace export) — translated for the
 // LocaleMessages contract used by VLD. Distinct from the existing pt/pt-BR

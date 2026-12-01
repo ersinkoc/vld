@@ -1,5 +1,5 @@
 import * as zod from 'zod';
-import { VldBase, VldError, v } from '../src';
+import { type VldBase, VldError, v } from '../src';
 
 describe('latest Zod 4.4.3 compatibility', () => {
   test('accepts current array-based factory signatures and keeps VLD rest signatures', () => {

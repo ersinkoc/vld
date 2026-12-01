@@ -2,7 +2,7 @@
  * Regression tests for the audit fix cycle (findings F01-F54).
  * Each block pins one previously-proven defect so it cannot silently return.
  */
-import { describe, it, expect, afterEach } from '@jest/globals';
+import { describe, it, expect, afterEach } from 'vitest';
 import { inspect } from 'node:util';
 import { v, vV2 } from '../src/index';
 import { VldError, treeifyError, flattenError, prettifyError } from '../src/errors';

@@ -4,7 +4,7 @@
  * Targets remaining coverage gaps in V2 files (catch branches, default
  * switch cases, multi-level path formatting in ZodError adapter, etc.)
  */
-import { v, vV2, VldBase, VldError, toZodError, setLocale, getLocale, getMessages, type VldIssue } from '../src';
+import { v, vV2, type VldBase, VldError, toZodError, setLocale, getLocale, getMessages, type VldIssue } from '../src';
 import { VldArrayV2, VldArrayCheckMin, VldArrayCheckMax, VldArrayCheckLength, VldArrayCheckUnique } from '../src/validators/array-v2';
 import { VldBigIntV2, VldBigIntCheckMin } from '../src/validators/bigint-v2';
 import { VldStringV2 } from '../src/validators/string-v2';

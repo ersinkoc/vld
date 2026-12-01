@@ -1,4 +1,4 @@
-import { describe, it, expect } from '@jest/globals';
+import { describe, it, expect } from 'vitest';
 import { VldNumber } from '../../src/validators/number';
 
 describe('VldNumber - Comprehensive Tests', () => {

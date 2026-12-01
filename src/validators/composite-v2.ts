@@ -24,7 +24,7 @@ export class VldTupleV2<T extends readonly VldBase<any, any>[]> extends VldBase<
     this.__def = Object.freeze({
       type: 'tuple',
       validators: Object.freeze([...validators]) as ReadonlyArray<VldBase<any, any>>,
-      validatorTypes: Object.freeze(validators.map(v => v.validatorType)) as ReadonlyArray<string>,
+      validatorTypes: Object.freeze(validators.map(v => v.validatorType)),
     });
   }
 

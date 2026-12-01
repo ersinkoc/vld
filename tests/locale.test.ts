@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from '@jest/globals';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { v, setLocale, setLocaleAsync, registerLocale, getLocale } from '../src/index';
 import {
   getMessages,

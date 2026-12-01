@@ -80,7 +80,7 @@ export interface VldBigIntDef {
 
 const EMPTY_BIGINT_DEF: VldBigIntDef = Object.freeze({
   type: 'bigint',
-  checks: Object.freeze([]) as ReadonlyArray<VldBigIntCheck>,
+  checks: Object.freeze([]),
   isSimple: true,
 });
 

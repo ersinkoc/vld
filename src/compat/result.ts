@@ -114,7 +114,7 @@ export function map<T, U, E>(result: Result<T, E>, fn: (value: T) => U): Result<
   if (isOk(result)) {
     return Ok(fn(result.data));
   }
-  return result as Err<E>;
+  return result;
 }
 
 /**
@@ -124,7 +124,7 @@ export function mapErr<T, E, F>(result: Result<T, E>, fn: (error: E) => F): Resu
   if (isErr(result)) {
     return Err(fn(result.error));
   }
-  return result as Ok<T>;
+  return result;
 }
 
 /**
@@ -137,7 +137,7 @@ export function flatMap<T, U, E>(
   if (isOk(result)) {
     return fn(result.data);
   }
-  return result as Err<E>;
+  return result;
 }
 
 /**

@@ -466,7 +466,7 @@ describe('Pigment', () => {
     const originalStdout = process.stdout;
 
     beforeEach(() => {
-      jest.resetModules();
+      vi.resetModules();
       process.env = { ...originalEnv };
     });
 
@@ -479,21 +479,21 @@ describe('Pigment', () => {
       });
     });
 
-    it('should return false when NO_COLOR is set', () => {
+    it('should return false when NO_COLOR is set', async () => {
       process.env['NO_COLOR'] = '1';
       // Re-import to get fresh supportsColor check
-      const { supportsColor: freshSupportsColor } = require('../src/pigment');
+      const { supportsColor: freshSupportsColor } = await import('../src/pigment');
       expect(freshSupportsColor()).toBe(false);
     });
 
-    it('should return true when FORCE_COLOR is set', () => {
+    it('should return true when FORCE_COLOR is set', async () => {
       delete process.env['NO_COLOR'];
       process.env['FORCE_COLOR'] = '1';
-      const { supportsColor: freshSupportsColor } = require('../src/pigment');
+      const { supportsColor: freshSupportsColor } = await import('../src/pigment');
       expect(freshSupportsColor()).toBe(true);
     });
 
-    it('should return true when stdout is a TTY', () => {
+    it('should return true when stdout is a TTY', async () => {
       delete process.env['NO_COLOR'];
       delete process.env['FORCE_COLOR'];
       Object.defineProperty(process, 'stdout', {
@@ -501,11 +501,11 @@ describe('Pigment', () => {
         writable: true,
         configurable: true
       });
-      const { supportsColor: freshSupportsColor } = require('../src/pigment');
+      const { supportsColor: freshSupportsColor } = await import('../src/pigment');
       expect(freshSupportsColor()).toBe(true);
     });
 
-    it('should return false when stdout is not a TTY and no env vars set', () => {
+    it('should return false when stdout is not a TTY and no env vars set', async () => {
       delete process.env['NO_COLOR'];
       delete process.env['FORCE_COLOR'];
       Object.defineProperty(process, 'stdout', {
@@ -513,11 +513,11 @@ describe('Pigment', () => {
         writable: true,
         configurable: true
       });
-      const { supportsColor: freshSupportsColor } = require('../src/pigment');
+      const { supportsColor: freshSupportsColor } = await import('../src/pigment');
       expect(freshSupportsColor()).toBe(false);
     });
 
-    it('should return false in browser-like environments', () => {
+    it('should return false in browser-like environments', async () => {
       delete process.env['NO_COLOR'];
       delete process.env['FORCE_COLOR'];
       Object.defineProperty(process, 'stdout', {
@@ -528,7 +528,7 @@ describe('Pigment', () => {
       (globalThis as any).window = {};
 
       try {
-        const { supportsColor: freshSupportsColor } = require('../src/pigment');
+        const { supportsColor: freshSupportsColor } = await import('../src/pigment');
         expect(freshSupportsColor()).toBe(false);
       } finally {
         delete (globalThis as any).window;
@@ -559,7 +559,7 @@ describe('Pigment', () => {
     const originalEnv = process.env;
 
     beforeEach(() => {
-      jest.resetModules();
+      vi.resetModules();
       process.env = { ...originalEnv };
     });
 
@@ -567,11 +567,11 @@ describe('Pigment', () => {
       process.env = originalEnv;
     });
 
-    it('should output ANSI codes when FORCE_COLOR is set', () => {
+    it('should output ANSI codes when FORCE_COLOR is set', async () => {
       process.env['FORCE_COLOR'] = '1';
       delete process.env['NO_COLOR'];
 
-      const { pigment: coloredPigment } = require('../src/pigment');
+      const { pigment: coloredPigment } = await import('../src/pigment');
       const result = coloredPigment.red('test');
 
       // Should contain ANSI escape codes
@@ -580,11 +580,11 @@ describe('Pigment', () => {
       expect(result).toContain('test');
     });
 
-    it('should apply combine function with ANSI codes when enabled', () => {
+    it('should apply combine function with ANSI codes when enabled', async () => {
       process.env['FORCE_COLOR'] = '1';
       delete process.env['NO_COLOR'];
 
-      const { pigment: coloredPigment } = require('../src/pigment');
+      const { pigment: coloredPigment } = await import('../src/pigment');
       const combineFn = coloredPigment.combine(coloredPigment.codes.bold, coloredPigment.codes.red);
       const result = combineFn('test');
 
@@ -595,22 +595,22 @@ describe('Pigment', () => {
       expect(result).toContain('test');
     });
 
-    it('should return plain text when NO_COLOR is set', () => {
+    it('should return plain text when NO_COLOR is set', async () => {
       process.env['NO_COLOR'] = '1';
       delete process.env['FORCE_COLOR'];
 
-      const { pigment: plainPigment } = require('../src/pigment');
+      const { pigment: plainPigment } = await import('../src/pigment');
       const result = plainPigment.red('test');
 
       // Should NOT contain ANSI escape codes
       expect(result).toBe('test');
     });
 
-    it('combine should return plain text when colors disabled', () => {
+    it('combine should return plain text when colors disabled', async () => {
       process.env['NO_COLOR'] = '1';
       delete process.env['FORCE_COLOR'];
 
-      const { pigment: plainPigment } = require('../src/pigment');
+      const { pigment: plainPigment } = await import('../src/pigment');
       const combineFn = plainPigment.combine(plainPigment.codes.bold, plainPigment.codes.red);
       const result = combineFn('test');
 

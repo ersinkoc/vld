@@ -5,7 +5,7 @@
 // Export base types and classes
 export {
   VldBase,
-  ParseResult,
+  type ParseResult,
   VldRefine,
   VldTransform,
   VldDefault,
@@ -17,7 +17,7 @@ export {
   VldPipe,
   VldReadonly,
   VldBrand,
-  SuperRefineContext,
+  type SuperRefineContext,
   VldSuperRefine,
   VldPreprocess
 } from './base';
@@ -109,7 +109,7 @@ export {
 } from './string-formats';
 
 // Import base for type inference
-import { VldBase } from './base';
+import { type VldBase } from './base';
 
 // Type inference helper
 export type Infer<T extends VldBase<any, any>> = T extends VldBase<any, infer U> ? U : never;

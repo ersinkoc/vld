@@ -1,4 +1,4 @@
-import { describe, expect, it } from '@jest/globals';
+import { describe, expect, it } from 'vitest';
 import * as v4 from '../src/v4';
 import * as core from '../src/v4/core';
 import * as mini from '../src/v4-mini';

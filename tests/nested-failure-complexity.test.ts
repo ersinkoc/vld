@@ -9,7 +9,7 @@
  * 1000 levels never finished. Each case counts the leaf refinement's calls,
  * which is deterministic: linear means one call per level and run.
  */
-import { describe, it, expect, afterEach } from '@jest/globals';
+import { describe, it, expect, afterEach } from 'vitest';
 import { v, setLocale } from '../src';
 import { VldError } from '../src/errors-core';
 import { failureOf, type VldBase } from '../src/validators/base';

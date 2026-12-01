@@ -2,7 +2,7 @@ import { itemShape, type ItemShape } from './item-shape';
 
 export { itemShape };
 export type { ItemShape };
-import { VldBase, ParseResult, VLD_VALIDATOR_TYPES, isAsyncRequiredError, failureOf, registerParseFailureMapper } from './base';
+import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES, isAsyncRequiredError, failureOf, registerParseFailureMapper } from './base';
 import { VldOptional } from './base';
 import type { VldExactOptional, VldNullish } from './base';
 import type { VldOptionalV2, VldNullishV2 } from './wrapper-v2';

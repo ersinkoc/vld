@@ -1,5 +1,5 @@
 import { VldNumber } from '../validators/number';
-import { ParseResult, VLD_VALIDATOR_TYPES, ensureVldError } from '../validators/base';
+import { type ParseResult, VLD_VALIDATOR_TYPES, ensureVldError } from '../validators/base';
 import { getMessages } from '../locales/runtime';
 import { VldError, createInvalidTypeIssue } from '../errors-core';
 
@@ -26,59 +26,59 @@ export class VldCoerceNumber extends VldNumber {
   // Chain methods are inherited (they keep the subclass via derive());
   // these overrides only narrow the return type.
   override min(value: number, message?: string): VldCoerceNumber {
-    return super.min(value, message) as VldCoerceNumber;
+    return super.min(value, message);
   }
   
   override max(value: number, message?: string): VldCoerceNumber {
-    return super.max(value, message) as VldCoerceNumber;
+    return super.max(value, message);
   }
   
   override int(message?: string): VldCoerceNumber {
-    return super.int(message) as VldCoerceNumber;
+    return super.int(message);
   }
   
   override positive(message?: string): VldCoerceNumber {
-    return super.positive(message) as VldCoerceNumber;
+    return super.positive(message);
   }
   
   override negative(message?: string): VldCoerceNumber {
-    return super.negative(message) as VldCoerceNumber;
+    return super.negative(message);
   }
   
   override nonnegative(message?: string): VldCoerceNumber {
-    return super.nonnegative(message) as VldCoerceNumber;
+    return super.nonnegative(message);
   }
   
   override nonpositive(message?: string): VldCoerceNumber {
-    return super.nonpositive(message) as VldCoerceNumber;
+    return super.nonpositive(message);
   }
   
   override finite(message?: string): VldCoerceNumber {
-    return super.finite(message) as VldCoerceNumber;
+    return super.finite(message);
   }
   
   override safe(message?: string): VldCoerceNumber {
-    return super.safe(message) as VldCoerceNumber;
+    return super.safe(message);
   }
   
   override multipleOf(value: number, message?: string): VldCoerceNumber {
-    return super.multipleOf(value, message) as VldCoerceNumber;
+    return super.multipleOf(value, message);
   }
   
   override step(value: number, message?: string): VldCoerceNumber {
-    return super.step(value, message) as VldCoerceNumber;
+    return super.step(value, message);
   }
   
   override between(min: number, max: number, message?: string): VldCoerceNumber {
-    return super.between(min, max, message) as VldCoerceNumber;
+    return super.between(min, max, message);
   }
   
   override even(message?: string): VldCoerceNumber {
-    return super.even(message) as VldCoerceNumber;
+    return super.even(message);
   }
   
   override odd(message?: string): VldCoerceNumber {
-    return super.odd(message) as VldCoerceNumber;
+    return super.odd(message);
   }
   
   /**

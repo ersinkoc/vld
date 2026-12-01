@@ -1,5 +1,5 @@
 import { VldDate } from '../validators/date';
-import { ParseResult, VLD_VALIDATOR_TYPES, ensureVldError } from '../validators/base';
+import { type ParseResult, VLD_VALIDATOR_TYPES, ensureVldError } from '../validators/base';
 import { getMessages } from '../locales/runtime';
 import { VldError, createInvalidTypeIssue } from '../errors-core';
 

@@ -101,7 +101,7 @@ describe('Event Emitter', () => {
 
     it('should handle errors in listeners gracefully', () => {
       const emitter = createEmitter<{ event: void }>();
-      const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       let called = false;
 
       emitter.on('event', () => {
@@ -219,7 +219,7 @@ describe('Event Emitter', () => {
 
     it('should handle async errors gracefully', async () => {
       const emitter = createEmitter<{ event: void }>();
-      const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       let called = false;
 
       emitter.on('event', async () => {

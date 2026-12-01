@@ -1,4 +1,4 @@
-import { describe, it, expect, jest } from '@jest/globals';
+import { describe, it, expect, vi } from 'vitest';
 import {
   base64ToUint8Array,
   uint8ArrayToBase64,
@@ -142,23 +142,26 @@ describe('Codec Utilities', () => {
     it('should handle missing global process', () => {
       const originalProcess = globalThis.process;
       delete (globalThis as any).process;
-      
-      const isNode = isNodeEnvironment();
+      let isNode: boolean;
+      try {
+        isNode = isNodeEnvironment();
+      } finally {
+        // Restore before anything else runs: the test runner needs `process`
+        (globalThis as any).process = originalProcess;
+      }
       expect(isNode).toBe(false);
-      
-      // Restore
-      (globalThis as any).process = originalProcess;
     });
 
     it('should handle process without versions', () => {
       const originalProcess = globalThis.process;
       (globalThis as any).process = { versions: null };
-      
-      const isNode = isNodeEnvironment();
+      let isNode: boolean;
+      try {
+        isNode = isNodeEnvironment();
+      } finally {
+        (globalThis as any).process = originalProcess;
+      }
       expect(isNode).toBe(false);
-      
-      // Restore
-      (globalThis as any).process = originalProcess;
     });
   });
 
@@ -177,68 +180,98 @@ describe('Codec Utilities', () => {
 
     it('should handle Node.js fallback for atob', () => {
       const originalAtob = global.atob;
+      const originalBuffer = globalThis.Buffer;
+      const originalProcess = globalThis.process;
       delete (global as any).atob;
       
       // Mock Node.js environment
       const mockBuffer = {
-        from: jest.fn().mockReturnValue({
-          toString: jest.fn().mockReturnValue('Hello')
+        from: vi.fn().mockReturnValue({
+          toString: vi.fn().mockReturnValue('Hello')
         })
       };
       (globalThis as any).Buffer = mockBuffer;
       (globalThis as any).process = { versions: { node: '16.0.0' } };
       
-      const result = safeAtob('SGVsbG8=');
+      let result: string;
+      try {
+        result = safeAtob('SGVsbG8=');
+      } finally {
+        // Restore before anything else runs: the test runner needs `process` and `Buffer`
+        (global as any).atob = originalAtob;
+        (globalThis as any).Buffer = originalBuffer;
+        (globalThis as any).process = originalProcess;
+      }
       expect(result).toBe('Hello');
       expect(mockBuffer.from).toHaveBeenCalledWith('SGVsbG8=', 'base64');
-      
-      // Restore
-      (global as any).atob = originalAtob;
-      delete (globalThis as any).Buffer;
     });
 
     it('should handle Node.js fallback for btoa', () => {
       const originalBtoa = global.btoa;
+      const originalBuffer = globalThis.Buffer;
+      const originalProcess = globalThis.process;
       delete (global as any).btoa;
       
       // Mock Node.js environment
       const mockBuffer = {
-        from: jest.fn().mockReturnValue({
-          toString: jest.fn().mockReturnValue('SGVsbG8=')
+        from: vi.fn().mockReturnValue({
+          toString: vi.fn().mockReturnValue('SGVsbG8=')
         })
       };
       (globalThis as any).Buffer = mockBuffer;
       (globalThis as any).process = { versions: { node: '16.0.0' } };
       
-      const result = safeBtoa('Hello');
+      let result: string;
+      try {
+        result = safeBtoa('Hello');
+      } finally {
+        // Restore before anything else runs: the test runner needs `process` and `Buffer`
+        (global as any).btoa = originalBtoa;
+        (globalThis as any).Buffer = originalBuffer;
+        (globalThis as any).process = originalProcess;
+      }
       expect(result).toBe('SGVsbG8=');
       expect(mockBuffer.from).toHaveBeenCalledWith('Hello', 'binary');
-      
-      // Restore
-      (global as any).btoa = originalBtoa;
-      delete (globalThis as any).Buffer;
     });
 
     it('should throw error when no base64 support available', () => {
       const originalAtob = global.atob;
+      const originalProcess = globalThis.process;
       delete (global as any).atob;
       delete (globalThis as any).process;
       
-      expect(() => safeAtob('SGVsbG8=')).toThrow('Base64 decoding not supported');
-      
-      // Restore
-      (global as any).atob = originalAtob;
+      let thrown: unknown;
+      try {
+        safeAtob('SGVsbG8=');
+      } catch (error) {
+        thrown = error;
+      } finally {
+        // Restore before anything else runs: the test runner needs `process`
+        (global as any).atob = originalAtob;
+        (globalThis as any).process = originalProcess;
+      }
+      expect(thrown).toBeInstanceOf(Error);
+      expect((thrown as Error).message).toContain('Base64 decoding not supported');
     });
 
     it('should throw error when no base64 encoding support available', () => {
       const originalBtoa = global.btoa;
+      const originalProcess = globalThis.process;
       delete (global as any).btoa;
       delete (globalThis as any).process;
       
-      expect(() => safeBtoa('Hello')).toThrow('Base64 encoding not supported');
-      
-      // Restore
-      (global as any).btoa = originalBtoa;
+      let thrown: unknown;
+      try {
+        safeBtoa('Hello');
+      } catch (error) {
+        thrown = error;
+      } finally {
+        // Restore before anything else runs: the test runner needs `process`
+        (global as any).btoa = originalBtoa;
+        (globalThis as any).process = originalProcess;
+      }
+      expect(thrown).toBeInstanceOf(Error);
+      expect((thrown as Error).message).toContain('Base64 encoding not supported');
     });
   });
 

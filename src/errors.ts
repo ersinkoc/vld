@@ -3,7 +3,7 @@
 import { type Theme, vldTheme } from './pigment';
 export { VldError } from './errors-core';
 export type { VldErrorCode, VldErrorJSON, VldIssue } from './errors-core';
-import { VldError, getOwnKey, setOwnKey, expandNestedIssues, type VldErrorCode, type VldIssue } from './errors-core';
+import { type VldError, getOwnKey, setOwnKey, expandNestedIssues, type VldErrorCode, type VldIssue } from './errors-core';
 
 // Error tree structure for nested validation
 export interface VldErrorTree {
@@ -61,10 +61,10 @@ export function treeifyError(error: VldError): VldErrorTree {
           }
         }
 
-        if (!getOwnKey<VldErrorTree>(currentNode.items as unknown as object, segment)) {
+        if (!getOwnKey<VldErrorTree>(currentNode.items, segment)) {
           setOwnKey(currentNode.items as unknown as object, segment, { errors: [] });
         }
-        const child = getOwnKey<VldErrorTree>(currentNode.items as unknown as object, segment)!;
+        const child = getOwnKey<VldErrorTree>(currentNode.items, segment)!;
 
         if (isLast) {
           child.errors.push(issue.message);
@@ -197,7 +197,7 @@ export function flattenError(error: VldError): VldFlattenedError {
       // Zod keeps the raw segment as the key: a symbol stays a symbol
       // (invisible to JSON.stringify, exactly like Zod's flatten).
       const fieldName = issue.path[0] as PropertyKey;
-      (getOwnKey<string[]>(fieldErrors, fieldName) ?? setOwnKey<string[]>(fieldErrors, fieldName, []) as string[]).push(issue.message);
+      (getOwnKey<string[]>(fieldErrors, fieldName) ?? setOwnKey<string[]>(fieldErrors, fieldName, [])).push(issue.message);
     }
   }
 

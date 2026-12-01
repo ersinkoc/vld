@@ -1,4 +1,4 @@
-import { LocaleMessages } from './types';
+import { type LocaleMessages } from './types';
 
 // Gujarati locale — translated for the LocaleMessages contract used by the
 // VLD runtime. Field set is locked to the `LocaleMessages` interface so the

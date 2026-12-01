@@ -227,6 +227,7 @@ export class VldDiscriminatedUnion<K extends string, Options extends readonly Vl
   }
 
   /** Async parse: the matched option runs its parseAsync. */
+  // eslint-disable-next-line @typescript-eslint/require-await -- async so that synchronous throws reach callers as rejections
   override async parseAsync(value: unknown): Promise<UnionMemberOutput<Options[number]>> {
     if (typeof value !== 'object' || value === null || Array.isArray(value)) {
       throw this.notObjectError(value);

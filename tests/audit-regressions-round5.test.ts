@@ -2,7 +2,7 @@
  * Regression tests for audit round 5 (findings F202+).
  * Each block pins one previously-proven defect so it cannot silently return.
  */
-import { describe, it, expect, jest } from '@jest/globals';
+import { describe, it, expect, vi } from 'vitest';
 import { v } from '../src/index';
 
 describe('audit regressions round 5: validators/base wrappers', () => {
@@ -160,7 +160,7 @@ describe('audit regressions round 5: validators/base wrappers', () => {
 describe('audit regressions round 5: locales', () => {
   it('F208 lazy locale loaders ignore Object.prototype names', async () => {
     const lazy = await import('../src/locales/lazy');
-    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     try {
       for (const key of ['constructor', 'toString', 'hasOwnProperty', '__proto__']) {
         expect(lazy.isLocaleSupported(key as any)).toBe(false);

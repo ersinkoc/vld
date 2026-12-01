@@ -1,4 +1,4 @@
-import { v, Infer } from '../../src';
+import { v, type Infer } from '../../src';
 
 describe('.safeExtend() method', () => {
   describe('basic functionality', () => {

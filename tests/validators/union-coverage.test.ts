@@ -242,6 +242,7 @@ describe('VldUnion Coverage Tests', () => {
       expect(result.success).toBe(false);
       if (!result.success) {
         expect(result.error.issues[0]).toEqual(expect.objectContaining({ code: 'invalid_union' }));
+        // eslint-disable-next-line @typescript-eslint/no-base-to-string -- any stringification is fine here
         expect(String(result.error.issues[0]!.errors).length).toBeGreaterThan(0);
       }
     });

@@ -1,4 +1,4 @@
-import { VldBase, ParseResult, VLD_VALIDATOR_TYPES, ensureVldError, VldOptional, VldNullable, VldNullish } from './base';
+import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES, ensureVldError, VldOptional, VldNullable, VldNullish } from './base';
 import { getMessages } from '../locales/runtime';
 import { VldError, createInvalidTypeIssue, getTypeName } from '../errors-core';
 import { VldString } from './string';
@@ -88,7 +88,7 @@ function getPatternForValidator(validator: VldBase<any, any>): string {
   // For template literals, we need to identify the validator type
   // and return the matching pattern. Zod emits multi-value sets as capture
   // groups (nested per option for unions) and single-entity types bare.
-  if ((validator instanceof VldLiteral && !validator.values.includes(undefined as never)) || validator instanceof VldEnum) {
+  if ((validator instanceof VldLiteral && !validator.values.includes(undefined)) || validator instanceof VldEnum) {
     return '(' + [...validator.values].map(v => escapeForPattern(String(v))).join('|') + ')';
   }
   if (validator instanceof VldUnion) {

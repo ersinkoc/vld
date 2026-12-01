@@ -1,4 +1,4 @@
-import { v, Infer, VldBase } from '../../src';
+import { v, type Infer, type VldBase } from '../../src';
 
 describe('.apply() method', () => {
   describe('basic functionality', () => {

@@ -1,4 +1,4 @@
-import { LocaleMessages } from './types';
+import { type LocaleMessages } from './types';
 
 // Georgian (ported 2026-10-27)
 export const ka: LocaleMessages = {

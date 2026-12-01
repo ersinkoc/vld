@@ -407,10 +407,10 @@ describe('Logger', () => {
 
   describe('Default handler', () => {
     it('should use console methods for different levels', () => {
-      const debugSpy = jest.spyOn(console, 'debug').mockImplementation();
-      const infoSpy = jest.spyOn(console, 'info').mockImplementation();
-      const warnSpy = jest.spyOn(console, 'warn').mockImplementation();
-      const errorSpy = jest.spyOn(console, 'error').mockImplementation();
+      const debugSpy = vi.spyOn(console, 'debug').mockImplementation(() => {});
+      const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
       const logger = createLogger({ level: 'debug' });
 
@@ -431,7 +431,7 @@ describe('Logger', () => {
     });
 
     it('should include data in console output when provided', () => {
-      const infoSpy = jest.spyOn(console, 'info').mockImplementation();
+      const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
 
       const logger = createLogger({ level: 'info' });
       logger.info('test with data', { key: 'value' });
@@ -445,7 +445,7 @@ describe('Logger', () => {
     });
 
     it('should pass empty string when no data provided', () => {
-      const infoSpy = jest.spyOn(console, 'info').mockImplementation();
+      const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
 
       const logger = createLogger({ level: 'info' });
       logger.info('test without data');
@@ -459,7 +459,7 @@ describe('Logger', () => {
     });
 
     it('should output with colors when colored is true', () => {
-      const infoSpy = jest.spyOn(console, 'info').mockImplementation();
+      const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
 
       const logger = createLogger({ level: 'info', colored: true, timestamps: true });
       logger.info('colored test');
@@ -473,7 +473,7 @@ describe('Logger', () => {
     });
 
     it('should output without colors when colored is false', () => {
-      const infoSpy = jest.spyOn(console, 'info').mockImplementation();
+      const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
 
       const logger = createLogger({ level: 'info', colored: false, timestamps: true });
       logger.info('plain test');
@@ -487,7 +487,7 @@ describe('Logger', () => {
     });
 
     it('should skip timestamp when timestamps is false', () => {
-      const infoSpy = jest.spyOn(console, 'info').mockImplementation();
+      const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
 
       const logger = createLogger({ level: 'info', colored: false, timestamps: false });
       logger.info('no timestamp test');
@@ -501,7 +501,7 @@ describe('Logger', () => {
     });
 
     it('should include timestamp when timestamps is true', () => {
-      const infoSpy = jest.spyOn(console, 'info').mockImplementation();
+      const infoSpy = vi.spyOn(console, 'info').mockImplementation(() => {});
 
       const logger = createLogger({ level: 'info', colored: false, timestamps: true });
       logger.info('timestamp test');
@@ -515,7 +515,7 @@ describe('Logger', () => {
     });
 
     it('should handle debug level with data', () => {
-      const debugSpy = jest.spyOn(console, 'debug').mockImplementation();
+      const debugSpy = vi.spyOn(console, 'debug').mockImplementation(() => {});
 
       const logger = createLogger({ level: 'debug' });
       logger.debug('debug with data', { debug: true });
@@ -526,7 +526,7 @@ describe('Logger', () => {
     });
 
     it('should handle warn level with data', () => {
-      const warnSpy = jest.spyOn(console, 'warn').mockImplementation();
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
       const logger = createLogger({ level: 'warn' });
       logger.warn('warn with data', { warning: 'test' });
@@ -537,7 +537,7 @@ describe('Logger', () => {
     });
 
     it('should handle error level with data', () => {
-      const errorSpy = jest.spyOn(console, 'error').mockImplementation();
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
       const logger = createLogger({ level: 'error' });
       logger.error('error with data', { error: 'critical' });
@@ -548,7 +548,7 @@ describe('Logger', () => {
     });
 
     it('should handle debug level without data', () => {
-      const debugSpy = jest.spyOn(console, 'debug').mockImplementation();
+      const debugSpy = vi.spyOn(console, 'debug').mockImplementation(() => {});
 
       const logger = createLogger({ level: 'debug' });
       logger.debug('debug without data');
@@ -559,7 +559,7 @@ describe('Logger', () => {
     });
 
     it('should handle warn level without data', () => {
-      const warnSpy = jest.spyOn(console, 'warn').mockImplementation();
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
       const logger = createLogger({ level: 'warn' });
       logger.warn('warn without data');
@@ -570,7 +570,7 @@ describe('Logger', () => {
     });
 
     it('should handle error level without data', () => {
-      const errorSpy = jest.spyOn(console, 'error').mockImplementation();
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
       const logger = createLogger({ level: 'error' });
       logger.error('error without data');

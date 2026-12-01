@@ -1,4 +1,4 @@
-import { LocaleMessages } from './types';
+import { type LocaleMessages } from './types';
 
 export const sv: LocaleMessages = {
   // String validation messages

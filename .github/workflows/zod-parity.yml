@@ -43,7 +43,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run build
       - run: npm run verify:zod
-      - run: npm test -- --runInBand --coverage=false tests/zod-latest-compat.test.ts tests/zod-behavior-parity.test.ts
+      - run: npm test -- tests/zod-latest-compat.test.ts tests/zod-behavior-parity.test.ts
 
   canary:
     name: Canary early warning

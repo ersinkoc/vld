@@ -1,4 +1,4 @@
-import { describe, it, expect } from '@jest/globals';
+import { describe, it, expect } from 'vitest';
 import { VldUint8Array } from '../../src/validators/uint8array';
 
 describe('VldUint8Array', () => {

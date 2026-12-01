@@ -825,7 +825,7 @@ describe('VldObject Coverage Tests', () => {
 
       for (const [type, value] of cases) {
         const fallbackValidator = {
-          parse: jest.fn((input: unknown) => input)
+          parse: vi.fn((input: unknown) => input)
         };
 
         expect(schema.parseCheckedField(fallbackValidator, type, value)).toBe(value);
@@ -836,7 +836,7 @@ describe('VldObject Coverage Tests', () => {
     it('should skip file fast-path parsing for incomplete file-like objects', () => {
       const schema = v.object({ value: v.string() }) as any;
       const fallbackValidator = {
-        parse: jest.fn((input: unknown) => input)
+        parse: vi.fn((input: unknown) => input)
       };
       const value = { size: 1 };
 

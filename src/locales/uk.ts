@@ -1,4 +1,4 @@
-import { LocaleMessages } from './types';
+import { type LocaleMessages } from './types';
 
 // Ukrainian (ported 2026-10-27; terminology cross-checked against zod's uk locale)
 export const uk: LocaleMessages = {

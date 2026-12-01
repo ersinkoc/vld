@@ -25,7 +25,7 @@ export function deepMerge<T extends Record<string, any>>(
   source: Partial<T>
 ): T {
   // Create a new object to avoid mutations (only once)
-  const result = { ...target } as T;
+  const result = { ...target };
 
   // Get source keys directly for better performance
   const sourceKeys = Object.keys(source);
@@ -86,7 +86,7 @@ export function deepFreeze<T>(obj: T): Readonly<T> {
 
     // Recursively freeze properties (including Symbol properties)
     Reflect.ownKeys(value).forEach(prop => {
-      freezeRecursive((value as any)[prop]);
+      freezeRecursive((value)[prop]);
     });
   }
 

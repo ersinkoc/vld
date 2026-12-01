@@ -165,7 +165,7 @@ Run:
 npm run build
 npm run verify:zod
 npm run verify:drop-in
-npm test -- --runInBand
+npm test
 
 # Early warning only: install zod@canary without saving, then run
 npm run verify:zod:canary

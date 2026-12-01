@@ -1,4 +1,4 @@
-import { VldBase, ParseResult, VLD_VALIDATOR_TYPES, failureOf, registerParseFailureMapper } from './base';
+import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES, failureOf, registerParseFailureMapper } from './base';
 import { getMessages } from '../locales/runtime';
 import { VldError, type VldIssue, createInvalidTypeIssue, getTypeName } from '../errors-core';
 

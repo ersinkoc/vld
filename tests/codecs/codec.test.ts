@@ -1,4 +1,5 @@
-import { describe, it, expect } from '@jest/globals';
+import * as reqErrorsModule from '../../src/errors';
+import { describe, it, expect } from 'vitest';
 import { v, ZodCodec } from '../../src/index';
 import {
   base64ToUint8Array,
@@ -467,7 +468,7 @@ describe('VldCodec', () => {
     });
 
     it('should handle VldError from decode function', () => {
-      const { VldError, createIssue } = require('../../src/errors');
+      const { VldError, createIssue } = reqErrorsModule as any;
       
       const codec = v.codec(
         v.string(),
@@ -488,7 +489,7 @@ describe('VldCodec', () => {
     });
 
     it('should handle VldError from encode function', () => {
-      const { VldError, createIssue } = require('../../src/errors');
+      const { VldError, createIssue } = reqErrorsModule as any;
       
       const codec = v.codec(
         v.string(),
@@ -541,7 +542,7 @@ describe('VldCodec', () => {
     });
 
     it('should handle async VldError from decode function', async () => {
-      const { VldError, createIssue } = require('../../src/errors');
+      const { VldError, createIssue } = reqErrorsModule as any;
       
       const asyncCodec = v.codec(
         v.string(),
@@ -562,7 +563,7 @@ describe('VldCodec', () => {
     });
 
     it('should handle async VldError from encode function', async () => {
-      const { VldError, createIssue } = require('../../src/errors');
+      const { VldError, createIssue } = reqErrorsModule as any;
       
       const asyncCodec = v.codec(
         v.string(),

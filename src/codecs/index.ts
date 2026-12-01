@@ -186,11 +186,13 @@ export const jsonCodec = <T = any>(schema?: any) => {
  */
 export const stringToURL: VldCodec<string, VldUrl> = VldCodec.create(
   // Any URL the WHATWG parser accepts (localhost, ports, mailto:, ...), like v.url().
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- the assertion steers generic inference (removing it breaks or changes the types)
   urlFormat() as unknown as VldString,
   VldUnknown.create() as any, // URL object
   {
     decode: (urlString: string) => {
       try {
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- the assertion steers generic inference (removing it breaks or changes the types)
         return new URL(urlString) as VldUrl;
       } catch {
         throw new Error('Invalid URL');
@@ -213,6 +215,7 @@ export const stringToHttpURL: VldCodec<string, VldUrl> = VldCodec.create(
         if (!['http:', 'https:'].includes(url.protocol)) {
           throw new Error('Must be HTTP or HTTPS');
         }
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- the assertion steers generic inference (removing it breaks or changes the types)
         return url as VldUrl;
       } catch {
         throw new Error('Invalid HTTP URL');

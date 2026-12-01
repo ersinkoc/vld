@@ -10,15 +10,18 @@
  *   - string-v2 VldStringCheck.check() default message branches
  *   - union-v2 UNDEFINED/VOID/ENUM typeCheckers + custom error
  */
+import * as reqStringV2Module from '../src/validators/string-v2';
+import * as reqDateV2Module from '../src/validators/date-v2';
+import * as reqBigintV2Module from '../src/validators/bigint-v2';
 import { v, vV2 } from '../src';
 import { VldUnionV2 } from '../src/validators/union-v2';
 import { VldSetV2, VldMapV2 } from '../src/validators/composite-v2';
 import { VldDateV2 } from '../src/validators/date-v2';
 import { VldRecordV2 } from '../src/validators/leaf-v2';
 
-const bigintMod = require('../src/validators/bigint-v2') as typeof import('../src/validators/bigint-v2');
-const dateMod = require('../src/validators/date-v2') as typeof import('../src/validators/date-v2');
-const stringMod = require('../src/validators/string-v2') as typeof import('../src/validators/string-v2');
+const bigintMod = reqBigintV2Module;
+const dateMod = reqDateV2Module;
+const stringMod = reqStringV2Module;
 
 // ============================================================================
 // bigint-v2.ts: VldBigIntCheck.check() default message branches (lines 126-131)

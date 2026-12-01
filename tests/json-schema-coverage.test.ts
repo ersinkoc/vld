@@ -876,7 +876,7 @@ describe('fromJSONSchema - JSON Schema -> VLD', () => {
     });
 
     it('processes fromJSONSchema with registry option', () => {
-      const registry = { add: jest.fn() };
+      const registry = { add: vi.fn() };
       fromJSONSchema({ type: 'string', title: 'test' }, { registry: registry as any });
       expect(registry.add).toHaveBeenCalled();
     });

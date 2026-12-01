@@ -14,7 +14,7 @@
  *
  * This test file targets 100% statement, branch, function, line coverage.
  */
-import { v, vV2, VldBase } from '../src';
+import { v, vV2, type VldBase } from '../src';
 import {
   VldStringV2, VldCheckMin, VldCheckMax, VldCheckLength,
   VldCheckEmail, VldCheckUrl, VldCheckUuid, VldCheckRegex, VldCheckRegexFormat,

@@ -1,4 +1,4 @@
-import { LocaleMessages } from './types';
+import { type LocaleMessages } from './types';
 
 // Traditional Chinese (Taiwan) (ported 2026-10-27; converted from zh with
 // Taiwan-standard terminology - 物件/字串/布林/檔案/位元組/函式/支援)

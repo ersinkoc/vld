@@ -4,7 +4,7 @@
  * Each test pairs a VLD schema with its Zod 4.5 equivalent and asserts
  * they produce the same success/failure outcomes for the same inputs.
  */
-import { describe, it, expect } from '@jest/globals';
+import { describe, it, expect } from 'vitest';
 import { z as v, vV2 } from '../src';
 import { z as zod } from 'zod';
 import { toZodError } from '../src';

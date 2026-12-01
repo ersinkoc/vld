@@ -402,7 +402,7 @@ export const _creditCard = (...args: unknown[]) => root.creditCard(valueArg<{ me
 export const standardProps = (schema: unknown): object => {
   const target = schema as { '~standard'?: unknown };
   if (target && typeof target['~standard'] === 'object' && target['~standard'] !== null) {
-    return target['~standard'] as object;
+    return target['~standard'];
   }
   const base = schema as { safeParse?: (value: unknown) => { success: boolean; data?: unknown; error?: Error } };
   if (typeof base?.safeParse !== 'function') {

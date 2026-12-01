@@ -4,6 +4,10 @@
     "declaration": true,
     "declarationMap": false,
     "emitDeclarationOnly": true,
+    // Keep the 3.x declaration output: with "bundler" resolution tsc writes
+    // inferred types as import(".") (a directory import, which NodeNext
+    // consumers cannot resolve) instead of import("../index.js").
+    "moduleResolution": "node",
     "outDir": "./dist",
     "sourceMap": false,
     "inlineSources": false

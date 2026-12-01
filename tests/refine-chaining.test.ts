@@ -1,5 +1,5 @@
-import { describe, it, expect } from '@jest/globals';
-import { v, z } from '../src/index';
+import { describe, it, expect } from 'vitest';
+import { v, type z } from '../src/index';
 
 describe('Method Chaining after .refine(), .superRefine(), and .check()', () => {
   describe('VldString chaining', () => {

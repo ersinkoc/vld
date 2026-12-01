@@ -2,8 +2,8 @@
  * Regression tests for the 3.4.1 patch. Each block names the bug it protects;
  * expected issue fields follow Zod 4.6 (error maps receive the issue + input).
  */
-import { describe, it, expect } from '@jest/globals';
-import { v, vV2, z, VldError, email, custom } from '../src';
+import { describe, it, expect } from 'vitest';
+import { v, vV2, z, type VldError, email, custom } from '../src';
 import * as mini from '../src/mini';
 import { VldNumber } from '../src/validators/number';
 import { resolveErrorMessage, optionalErrorMessage, applyIssueMessage, applyTypeError } from '../src/validators/base';

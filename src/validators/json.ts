@@ -1,5 +1,5 @@
-import { VldBase, ParseResult, VLD_VALIDATOR_TYPES, ensureVldError } from './base';
-import { VldError, createInvalidTypeIssue, getTypeName, type VldIssue } from '../errors-core';
+import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES, ensureVldError } from './base';
+import { VldError, createInvalidTypeIssue, getTypeName } from '../errors-core';
 
 /** Zod's json union options, in order: string, number, boolean, null, array, record. */
 const JSON_OPTION_TYPES = ['string', 'number', 'boolean', 'null', 'array', 'record'] as const;
@@ -60,7 +60,7 @@ export class VldJson<T = unknown> extends VldBase<unknown, T> {
         path: [],
         errors: JSON_OPTION_TYPES.map(expected => [createInvalidTypeIssue(expected, getTypeName(value))]),
         message: 'Invalid input',
-      } as VldIssue]);
+      }]);
     }
 
     if (this.schema) {
@@ -101,7 +101,7 @@ export class VldJson<T = unknown> extends VldBase<unknown, T> {
    * is one, otherwise itself.
    */
   unwrap(): VldBase<unknown, T> {
-    return this.schema ?? (this as unknown as VldBase<unknown, T>);
+    return this.schema ?? (this);
   }
 
   /**

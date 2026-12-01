@@ -1,3 +1,6 @@
+import * as reqErrorsCoreModule from '../../src/errors-core';
+import * as reqNumberModule from '../../src/validators/number';
+import * as reqStringModule from '../../src/validators/string';
 import { v, VldError } from '../../src/index';
 import type { VldIssue } from '../../src/errors-core';
 
@@ -146,7 +149,7 @@ describe('Zod 4 error issue coverage', () => {
     it('parse() throws VldError for min failure', () => {
       try {
         v.string().min(5).parse('hi');
-        fail('Should have thrown');
+        expect.unreachable('Should have thrown');
       } catch (e) {
         expect(e).toBeInstanceOf(VldError);
         expect(thrownIssue(e).code).toBe('too_small');
@@ -157,7 +160,7 @@ describe('Zod 4 error issue coverage', () => {
     it('parse() throws VldError for type mismatch', () => {
       try {
         v.string().parse(42);
-        fail('Should have thrown');
+        expect.unreachable('Should have thrown');
       } catch (e) {
         expect(e).toBeInstanceOf(VldError);
         expect(thrownIssue(e).code).toBe('invalid_type');
@@ -299,7 +302,7 @@ describe('Zod 4 error issue coverage', () => {
     it('parse() throws VldError for Infinity', () => {
       try {
         v.number().parse(Infinity);
-        fail('Should have thrown');
+        expect.unreachable('Should have thrown');
       } catch (e) {
         expect(e).toBeInstanceOf(VldError);
       }
@@ -364,7 +367,7 @@ describe('Zod 4 error issue coverage', () => {
     it('enum parse() throws VldError', () => {
       try {
         v.enum(['a', 'b']).parse('c');
-        fail('Should have thrown');
+        expect.unreachable('Should have thrown');
       } catch (e) {
         expect(e).toBeInstanceOf(VldError);
         expect(thrownIssue(e).code).toBe('invalid_value');
@@ -374,7 +377,7 @@ describe('Zod 4 error issue coverage', () => {
     it('literal parse() throws VldError', () => {
       try {
         v.literal(42).parse(99);
-        fail('Should have thrown');
+        expect.unreachable('Should have thrown');
       } catch (e) {
         expect(e).toBeInstanceOf(VldError);
         expect(thrownIssue(e).code).toBe('invalid_value');
@@ -397,7 +400,7 @@ describe('Zod 4 error issue coverage', () => {
     it('parse() throws VldError', () => {
       try {
         v.boolean().parse('not-bool');
-        fail('Should have thrown');
+        expect.unreachable('Should have thrown');
       } catch (e) {
         expect(e).toBeInstanceOf(VldError);
       }
@@ -406,7 +409,7 @@ describe('Zod 4 error issue coverage', () => {
     it('true() parse throws VldError', () => {
       try {
         v.boolean().true().parse(false);
-        fail('Should have thrown');
+        expect.unreachable('Should have thrown');
       } catch (e) {
         expect(e).toBeInstanceOf(VldError);
       }
@@ -415,7 +418,7 @@ describe('Zod 4 error issue coverage', () => {
     it('false() parse throws VldError', () => {
       try {
         v.boolean().false().parse(true);
-        fail('Should have thrown');
+        expect.unreachable('Should have thrown');
       } catch (e) {
         expect(e).toBeInstanceOf(VldError);
       }
@@ -472,7 +475,7 @@ describe('Zod 4 error issue coverage', () => {
     it('v.email() parse() throws VldError for type mismatch', () => {
       try {
         v.email().parse(42);
-        fail('Should have thrown');
+        expect.unreachable('Should have thrown');
       } catch (e) {
         expect(e).toBeInstanceOf(VldError);
         expect(thrownIssue(e).code).toBe('invalid_type');
@@ -558,7 +561,7 @@ describe('Zod 4 error issue coverage', () => {
 
   describe('_createCheckIssue fallback message coverage', () => {
     it('uses fallback message for min when checkMeta has no message', () => {
-      const { VldString } = require('../../src/validators/string');
+      const { VldString } = reqStringModule as any;
       const schema = new VldString({
         checks: [(v: string) => v.length >= 5],
         checkMetas: [{ kind: 'min', value: 5, message: undefined }]
@@ -573,7 +576,7 @@ describe('Zod 4 error issue coverage', () => {
     });
 
     it('uses fallback message for max when checkMeta has no message', () => {
-      const { VldString } = require('../../src/validators/string');
+      const { VldString } = reqStringModule as any;
       const schema = new VldString({
         checks: [(v: string) => v.length <= 3],
         checkMetas: [{ kind: 'max', value: 3, message: undefined }]
@@ -588,7 +591,7 @@ describe('Zod 4 error issue coverage', () => {
     });
 
     it('uses fallback message for length when checkMeta has no message', () => {
-      const { VldString } = require('../../src/validators/string');
+      const { VldString } = reqStringModule as any;
       const schema = new VldString({
         checks: [(v: string) => v.length === 3],
         checkMetas: [{ kind: 'length', value: 3, message: undefined }]
@@ -601,7 +604,7 @@ describe('Zod 4 error issue coverage', () => {
     });
 
     it('uses fallback message for format when checkMeta has no message', () => {
-      const { VldString } = require('../../src/validators/string');
+      const { VldString } = reqStringModule as any;
       const schema = new VldString({
         checks: [(v: string) => v === 'valid'],
         checkMetas: [{ kind: 'format', format: 'custom_fmt', message: undefined }]
@@ -616,7 +619,7 @@ describe('Zod 4 error issue coverage', () => {
     });
 
     it('uses fallback message for regex when checkMeta has no message', () => {
-      const { VldString } = require('../../src/validators/string');
+      const { VldString } = reqStringModule as any;
       const schema = new VldString({
         checks: [(v: string) => /^\d+$/.test(v)],
         checkMetas: [{ kind: 'regex', pattern: 'digits', message: undefined }]
@@ -631,7 +634,7 @@ describe('Zod 4 error issue coverage', () => {
     });
 
     it('uses fallback for custom kind when no message', () => {
-      const { VldString } = require('../../src/validators/string');
+      const { VldString } = reqStringModule as any;
       const schema = new VldString({
         checks: [(v: string) => v.startsWith('abc')],
         checkMetas: [{ kind: 'other', message: undefined }]
@@ -646,7 +649,7 @@ describe('Zod 4 error issue coverage', () => {
 
   describe('number _createCheckIssue fallback message coverage', () => {
     it('uses fallback for min when checkMeta has no message', () => {
-      const { VldNumber } = require('../../src/validators/number');
+      const { VldNumber } = reqNumberModule as any;
       const schema = new VldNumber({
         checks: [(v: number) => v >= 10],
         checkMetas: [{ kind: 'min', value: 10, inclusive: true, message: undefined }]
@@ -661,7 +664,7 @@ describe('Zod 4 error issue coverage', () => {
     });
 
     it('uses fallback for max when checkMeta has no message', () => {
-      const { VldNumber } = require('../../src/validators/number');
+      const { VldNumber } = reqNumberModule as any;
       const schema = new VldNumber({
         checks: [(v: number) => v <= 100],
         checkMetas: [{ kind: 'max', value: 100, inclusive: true, message: undefined }]
@@ -676,7 +679,7 @@ describe('Zod 4 error issue coverage', () => {
     });
 
     it('uses fallback for gt when checkMeta has no message', () => {
-      const { VldNumber } = require('../../src/validators/number');
+      const { VldNumber } = reqNumberModule as any;
       const schema = new VldNumber({
         checks: [(v: number) => v > 5],
         checkMetas: [{ kind: 'gt', value: 5, inclusive: false, message: undefined }]
@@ -689,7 +692,7 @@ describe('Zod 4 error issue coverage', () => {
     });
 
     it('uses fallback for lt when checkMeta has no message', () => {
-      const { VldNumber } = require('../../src/validators/number');
+      const { VldNumber } = reqNumberModule as any;
       const schema = new VldNumber({
         checks: [(v: number) => v < 5],
         checkMetas: [{ kind: 'lt', value: 5, inclusive: false, message: undefined }]
@@ -702,7 +705,7 @@ describe('Zod 4 error issue coverage', () => {
     });
 
     it('uses fallback for int when checkMeta has no message', () => {
-      const { VldNumber } = require('../../src/validators/number');
+      const { VldNumber } = reqNumberModule as any;
       const schema = new VldNumber({
         checks: [(v: number) => Number.isInteger(v)],
         checkMetas: [{ kind: 'int', message: undefined }]
@@ -717,7 +720,7 @@ describe('Zod 4 error issue coverage', () => {
     });
 
     it('uses fallback for custom kind when no message', () => {
-      const { VldNumber } = require('../../src/validators/number');
+      const { VldNumber } = reqNumberModule as any;
       const schema = new VldNumber({
         checks: [(v: number) => v % 2 === 0],
         checkMetas: [{ kind: 'other', message: undefined }]
@@ -730,7 +733,7 @@ describe('Zod 4 error issue coverage', () => {
     });
 
     it('2-check path without checkMetas uses fallback', () => {
-      const { VldNumber } = require('../../src/validators/number');
+      const { VldNumber } = reqNumberModule as any;
       const schema = new VldNumber({
         checks: [(v: number) => v >= 0, (v: number) => v <= 10]
       });
@@ -742,7 +745,7 @@ describe('Zod 4 error issue coverage', () => {
     });
 
     it('3-check path without checkMetas uses fallback', () => {
-      const { VldNumber } = require('../../src/validators/number');
+      const { VldNumber } = reqNumberModule as any;
       const schema = new VldNumber({
         checks: [(v: number) => v >= 0, (v: number) => v <= 10, (v: number) => v % 2 === 0]
       });
@@ -751,8 +754,8 @@ describe('Zod 4 error issue coverage', () => {
     });
 
     it('safeParse catches thrown VldError from check', () => {
-      const { VldNumber } = require('../../src/validators/number');
-      const customError = new (require('../../src/errors-core').VldError)([{ code: 'custom', path: [], message: 'thrown vld error' }]);
+      const { VldNumber } = reqNumberModule as any;
+      const customError = new ((reqErrorsCoreModule as any).VldError)([{ code: 'custom', path: [], message: 'thrown vld error' }]);
       const schema = new VldNumber({
         checks: [() => { throw customError; }]
       });
@@ -788,7 +791,7 @@ describe('Zod 4 error issue coverage', () => {
     });
 
     it('2-check without checkMetas: second check fails', () => {
-      const { VldNumber } = require('../../src/validators/number');
+      const { VldNumber } = reqNumberModule as any;
       const schema = new VldNumber({
         checks: [(v: number) => v >= 0, (v: number) => v <= 10]
       });
@@ -798,7 +801,7 @@ describe('Zod 4 error issue coverage', () => {
     });
 
     it('3-check without checkMetas: second check fails', () => {
-      const { VldNumber } = require('../../src/validators/number');
+      const { VldNumber } = reqNumberModule as any;
       const schema = new VldNumber({
         checks: [(v: number) => v >= 0, (v: number) => v <= 10, (v: number) => v % 2 === 0]
       });
@@ -810,7 +813,7 @@ describe('Zod 4 error issue coverage', () => {
 
   describe('string _runChecks multi-check fallback coverage', () => {
     it('2-check path without checkMetas uses _fallbackMeta', () => {
-      const { VldString } = require('../../src/validators/string');
+      const { VldString } = reqStringModule as any;
       const schema = new VldString({
         checks: [(v: string) => v.length >= 3, (v: string) => v.length <= 5]
       });
@@ -822,7 +825,7 @@ describe('Zod 4 error issue coverage', () => {
     });
 
     it('3-check path without checkMetas uses _fallbackMeta for second check', () => {
-      const { VldString } = require('../../src/validators/string');
+      const { VldString } = reqStringModule as any;
       const schema = new VldString({
         checks: [(v: string) => v.length >= 3, (v: string) => v.length <= 5, (v: string) => v.startsWith('a')]
       });
@@ -834,7 +837,7 @@ describe('Zod 4 error issue coverage', () => {
     });
 
     it('regex checkMeta without pattern does not set pattern field', () => {
-      const { VldString } = require('../../src/validators/string');
+      const { VldString } = reqStringModule as any;
       const schema = new VldString({
         checks: [(v: string) => /^\d+$/.test(v)],
         checkMetas: [{ kind: 'regex', message: 'bad pattern' }]
@@ -864,7 +867,7 @@ describe('Zod 4 error issue coverage', () => {
     });
 
     it('3-check without checkMetas: second check fails', () => {
-      const { VldString } = require('../../src/validators/string');
+      const { VldString } = reqStringModule as any;
       const schema = new VldString({
         checks: [(v: string) => v.length >= 3, (v: string) => v.length <= 5, (v: string) => v.startsWith('a')]
       });

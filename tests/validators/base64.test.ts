@@ -1,4 +1,4 @@
-import { describe, it, expect } from '@jest/globals';
+import { describe, it, expect } from 'vitest';
 import { VldBase64 } from '../../src/validators/base64';
 
 describe('VldBase64', () => {

@@ -255,8 +255,8 @@ export interface VldStringDef {
 
 const EMPTY_STRING_DEF: VldStringDef = Object.freeze({
   type: 'string',
-  checks: Object.freeze([]) as ReadonlyArray<VldStringCheck>,
-  transforms: Object.freeze([]) as ReadonlyArray<(v: string) => string>,
+  checks: Object.freeze([]),
+  transforms: Object.freeze([]),
   isSimple: true,
 });
 
@@ -438,7 +438,7 @@ export class VldStringV2 extends VldBase<string, string> {
     return this.withDef({ type: 'string', checks: [...this.__def.checks, withMessageFn(new VldCheckMin(1, resolveErrorMessage(message, getMessages().stringEmpty)), message)], jsonSchema: { ...this.__def.jsonSchema, minLength: Math.max(this.__def.jsonSchema?.minLength || 0, 1) }, errorMessage: resolveErrorMessage(message, getMessages().stringEmpty) });
   }
   private addFormat(pattern: RegExp, formatName: string, message?: ErrorParam): VldStringV2 {
-    return this.withDef({ type: 'string', checks: [...this.__def.checks, withMessageFn(new VldCheckRegexFormat(pattern, formatName, resolveErrorMessage(message, `Invalid ${formatName}`)), message)], jsonSchema: { ...this.__def.jsonSchema, format: formatName, pattern: pattern.source } as any, errorMessage: resolveErrorMessage(message, `Invalid ${formatName}`) });
+    return this.withDef({ type: 'string', checks: [...this.__def.checks, withMessageFn(new VldCheckRegexFormat(pattern, formatName, resolveErrorMessage(message, `Invalid ${formatName}`)), message)], jsonSchema: { ...this.__def.jsonSchema, format: formatName, pattern: pattern.source }, errorMessage: resolveErrorMessage(message, `Invalid ${formatName}`) });
   }
   uuidv4(message?: ErrorParam): VldStringV2 { return this.addFormat(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i, 'uuid', message); }
   uuidv6(message?: ErrorParam): VldStringV2 { return this.addFormat(/^[0-9a-f]{8}-[0-9a-f]{4}-6[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i, 'uuid', message); }
@@ -497,6 +497,7 @@ export class VldCoerceStringV2 extends VldStringV2 {
     else if (Array.isArray(value)) coerced = value.join(',');
     else if (value instanceof RegExp) coerced = value.toString();
     else if (value instanceof Error) coerced = value.message || value.toString();
+    // eslint-disable-next-line @typescript-eslint/no-base-to-string -- input of any type is coerced, as String() does
     else coerced = String(value);
 
     if (coerced.length > 1000000) {

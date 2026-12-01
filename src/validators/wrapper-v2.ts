@@ -151,7 +151,7 @@ export class VldRefineV2<TInput, TBase, TOutput extends TBase = TBase> extends V
   }
 
   override parse(value: unknown): TOutput {
-    const baseResult = this.__def.inner.parse(value) as TBase;
+    const baseResult = this.__def.inner.parse(value);
     const passed = this.__def.predicate(baseResult);
     if (passed instanceof Promise) {
       throw new Error('Use parseAsync for async refinements');
@@ -173,7 +173,7 @@ export class VldRefineV2<TInput, TBase, TOutput extends TBase = TBase> extends V
 
   override async parseAsync(value: unknown): Promise<TOutput> {
     const baseResult = await this.__def.inner.parseAsync(value);
-    if (!await this.__def.predicate(baseResult as TBase)) {
+    if (!await this.__def.predicate(baseResult)) {
       throw new VldError([{ code: 'custom', path: [], message: this.__def.message }]);
     }
     return baseResult as TOutput;
@@ -215,7 +215,7 @@ export class VldTransformV2<TInput, TBase, TOutput> extends VldBase<TInput, TOut
   override parse(value: unknown): TOutput {
     const baseResult = this.__def.inner.parse(value);
     try {
-      const out = this.__def.transformer(baseResult as TBase);
+      const out = this.__def.transformer(baseResult);
       if (out instanceof Promise) {
         throw new Error('Use parseAsync for async transforms');
       }
@@ -232,7 +232,7 @@ export class VldTransformV2<TInput, TBase, TOutput> extends VldBase<TInput, TOut
 
   override async parseAsync(value: unknown): Promise<TOutput> {
     const baseResult = await this.__def.inner.parseAsync(value);
-    return this.__def.transformer(baseResult as TBase);
+    return this.__def.transformer(baseResult);
   }
 
   override async safeParseAsync(value: unknown): Promise<ParseResult<TOutput>> {

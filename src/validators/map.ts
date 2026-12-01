@@ -1,4 +1,4 @@
-import { VldBase, ParseResult, VLD_VALIDATOR_TYPES, failureOf, registerParseFailureMapper } from './base';
+import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES, failureOf, registerParseFailureMapper } from './base';
 import { getMessages } from '../locales/runtime';
 import { VldError, type VldIssue, stringifyForMessage, nestIssues, createInvalidTypeIssue, getTypeName } from '../errors-core';
 
@@ -236,8 +236,8 @@ export class VldMap<K, V> extends VldBase<unknown, Map<K, V>> {
         result.set(key as K, val as V);
       }
     } else if (simpleKeyMode !== undefined && simpleValueMode !== undefined) {
-      const keyMode = simpleKeyMode as ConcreteSimpleMapItemMode;
-      const valueMode = simpleValueMode as ConcreteSimpleMapItemMode;
+      const keyMode = simpleKeyMode;
+      const valueMode = simpleValueMode;
 
       for (const [key, val] of value) {
         try {
@@ -254,11 +254,11 @@ export class VldMap<K, V> extends VldBase<unknown, Map<K, V>> {
         try {
           const validKey = simpleKeyMode === undefined
             ? this.keyValidator.parse(key)
-            : this.parseSimpleItem<K>(simpleKeyMode as ConcreteSimpleMapItemMode, this._simpleKeyValue, key);
+            : this.parseSimpleItem<K>(simpleKeyMode, this._simpleKeyValue, key);
           keyParsed = true;
           const validValue = simpleValueMode === undefined
             ? this.valueValidator.parse(val)
-            : this.parseSimpleItem<V>(simpleValueMode as ConcreteSimpleMapItemMode, this._simpleValueValue, val);
+            : this.parseSimpleItem<V>(simpleValueMode, this._simpleValueValue, val);
           result.set(validKey, validValue);
         } catch (error) {
           // Hand over what the key or value schema itself threw, so that entry
@@ -330,7 +330,7 @@ export class VldMap<K, V> extends VldBase<unknown, Map<K, V>> {
   private mapEntryIssues(error: VldError, key: unknown, kind?: 'invalid_element'): VldIssue[] {
     if (typeof key === 'string' || typeof key === 'number' || typeof key === 'symbol') {
       // Property-key-shaped keys prefix the entry's issues (Zod prefixIssues).
-      return nestIssues(error, key as string | number, message => message);
+      return nestIssues(error, key, message => message);
     }
     return [{
       code: kind === 'invalid_element' ? 'invalid_element' : 'invalid_key',

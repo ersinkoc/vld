@@ -281,12 +281,12 @@ export function createEventBus<TEvents extends EventMap>(): Emitter<TEvents> & {
     const scopedEmitter: Emitter<TEvents> & { dispose(): void } = {
       on: (event, handler, options) => {
         const unsubscribe = emitter.on(event, handler, options);
-        track(event, handler as EventHandler<never>, unsubscribe);
+        track(event, handler, unsubscribe);
         return unsubscribe;
       },
       once: (event, handler) => {
         const unsubscribe = emitter.once(event, handler);
-        track(event, handler as EventHandler<never>, unsubscribe);
+        track(event, handler, unsubscribe);
         return unsubscribe;
       },
       off: (event, handler) => {
@@ -296,7 +296,9 @@ export function createEventBus<TEvents extends EventMap>(): Emitter<TEvents> & {
           owned.splice(index, 1);
         }
       },
+      // eslint-disable-next-line @typescript-eslint/unbound-method -- createEmitter's methods are closures that do not use `this`
       emit: emitter.emit,
+      // eslint-disable-next-line @typescript-eslint/unbound-method -- createEmitter's methods are closures that do not use `this`
       emitAsync: emitter.emitAsync,
       removeAllListeners: (event) => {
         for (let i = owned.length - 1; i >= 0; i--) {
@@ -306,7 +308,9 @@ export function createEventBus<TEvents extends EventMap>(): Emitter<TEvents> & {
           }
         }
       },
+      // eslint-disable-next-line @typescript-eslint/unbound-method -- createEmitter's methods are closures that do not use `this`
       listenerCount: emitter.listenerCount,
+      // eslint-disable-next-line @typescript-eslint/unbound-method -- createEmitter's methods are closures that do not use `this`
       eventNames: emitter.eventNames,
       dispose: () => {
         for (const entry of owned) {

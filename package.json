@@ -6,6 +6,84 @@
   "main": "./dist/cjs/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "typesVersions": {
+    "*": {
+      "mini": [
+        "./dist/mini.d.ts"
+      ],
+      "errors": [
+        "./dist/errors.d.ts"
+      ],
+      "validators": [
+        "./dist/validators/index.d.ts"
+      ],
+      "validators/*": [
+        "./dist/validators/*.d.ts"
+      ],
+      "coercion": [
+        "./dist/coercion/index.d.ts"
+      ],
+      "codecs": [
+        "./dist/codecs/index.d.ts"
+      ],
+      "locales": [
+        "./dist/locales/index.d.ts"
+      ],
+      "v3": [
+        "./dist/v3/index.d.ts"
+      ],
+      "v4": [
+        "./dist/v4/index.d.ts"
+      ],
+      "v4-mini": [
+        "./dist/v4-mini/index.d.ts"
+      ],
+      "v4/mini": [
+        "./dist/v4/mini/index.d.ts"
+      ],
+      "v4/core": [
+        "./dist/v4/core/index.d.ts"
+      ],
+      "v4/locales": [
+        "./dist/v4/locales/index.d.ts"
+      ],
+      "v4/locales/types": [],
+      "v4/locales/runtime": [],
+      "v4/locales/*": [
+        "./dist/locales/*.d.ts"
+      ],
+      "compile": [
+        "./dist/compile.d.ts"
+      ],
+      "locales/lazy": [
+        "./dist/locales/lazy.d.ts"
+      ],
+      "locales/types": [],
+      "locales/runtime": [],
+      "locales/backup-en": [],
+      "locales/*": [
+        "./dist/locales/*.d.ts"
+      ],
+      "result": [
+        "./dist/compat/result.d.ts"
+      ],
+      "kernel": [
+        "./dist/kernel.d.ts"
+      ],
+      "registry": [
+        "./dist/registry.d.ts"
+      ],
+      "pigment": [
+        "./dist/pigment.d.ts"
+      ],
+      "cli": [
+        "./dist/cli/index.d.ts"
+      ],
+      "plugins": [
+        "./dist/plugins/index.d.ts"
+      ]
+    }
+  },
   "bin": {
     "vld": "./dist/cli/bin.js"
   },
@@ -285,8 +363,8 @@
     "verify:audit": "node scripts/verify-audit.cjs",
     "verify:types": "node scripts/verify-types.cjs",
     "verify:zod": "node scripts/verify-zod-parity.cjs",
-    "test": "jest --coverage",
-    "test:coverage": "jest --coverage",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "test:types": "npm run typecheck",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
     "test:package": "node scripts/check-package.mjs",
@@ -308,7 +386,7 @@
     "format": "prettier --write \"src/**/*.ts\"",
     "prepack": "npm run build",
     "release": "node scripts/release.cjs",
-    "release:check": "npm run lint && npm run typecheck && npm test -- --runInBand && npm run build && npm run test:package && npm run verify:ascii && npm run verify:docs && npm run verify:exports && npm run verify:bundle && npm run verify:types && npm run verify:package && npm run verify:install && npm run verify:security && npm run verify:drop-in && npm run verify:zod && npm run verify:ecosystem && npm run verify:treeshake && npm run benchmark:guard:built && npm run benchmark:validate && npm run benchmark:startup:guard && npm run benchmark:memory:guard",
+    "release:check": "npm run lint && npm run typecheck && npm run test:coverage && npm run build && npm run test:package && npm run verify:ascii && npm run verify:docs && npm run verify:exports && npm run verify:bundle && npm run verify:types && npm run verify:package && npm run verify:install && npm run verify:security && npm run verify:drop-in && npm run verify:zod && npm run verify:ecosystem && npm run verify:treeshake && npm run benchmark:guard:built && npm run benchmark:validate && npm run benchmark:startup:guard && npm run benchmark:memory:guard",
     "prepublishOnly": "npm run check && npm run build && npm run test:package",
     "verify:zod:canary": "node scripts/verify-zod-parity.cjs --tag canary",
     "verify:treeshake": "node scripts/verify-treeshake.cjs",
@@ -353,34 +431,53 @@
   },
   "homepage": "https://github.com/ersinkoc/vld#readme",
   "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
     "@eslint/js": "^10.0.1",
     "@rollup/plugin-terser": "^1.0.0",
     "@rollup/plugin-typescript": "^12.1.4",
-    "@types/jest": "^30.0.0",
     "@types/node": "^20.19.43",
-    "@typescript-eslint/eslint-plugin": "^8.74.0",
-    "@typescript-eslint/parser": "^8.74.0",
+    "@vitest/coverage-v8": "^4.1.12",
     "benchmark": "^2.1.4",
     "esbuild": "^0.28.2",
     "eslint": "^10.15.0",
     "fast-glob": "^3.3.3",
     "globals": "^17.14.0",
-    "jest": "^30.5.2",
-    "jest-junit": "^17.0.0",
     "prettier": "^3.8.4",
+    "publint": "^0.3.25",
     "rollup": "^4.62.0",
-    "ts-jest": "^29.4.15",
     "tslib": "^2.8.1",
-    "typescript": "^5.3.3",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^4.1.12",
     "zod": "^4.6.7"
   },
   "overrides": {
-    "@babel/core": "^7.29.7",
-    "js-yaml": "^4.3.2",
     "serialize-javascript": "^7.1.4",
-    "browserslist": "^4.29.6",
-    "test-exclude": "^8.0.0",
-    "glob": "^14.0.6",
     "minimatch": "^11.0.9"
+  },
+  "oxog": {
+    "packageCheck": {
+      "attwIgnore": [
+        "missing-export-equals"
+      ],
+      "attwIgnoreReason": "@oxog/vld/v4/mini re-exports the root default export (the v namespace object, which shares member names with the module exports); attw reads that as module.exports === module.exports.default. At runtime require(\"@oxog/vld/v4/mini\").default is that object, exactly as its .d.cts declares.",
+      "patternSamples": {
+        "./validators/*": [
+          "string",
+          "object",
+          "number-v2"
+        ],
+        "./v4/locales/*": [
+          "en",
+          "tr",
+          "pt-BR"
+        ],
+        "./locales/*": [
+          "en",
+          "de",
+          "zh-CN"
+        ]
+      }
+    }
   }
 }

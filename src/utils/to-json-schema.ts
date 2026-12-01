@@ -188,7 +188,7 @@ function normalizeForTarget(
 
   for (const key of ['anyOf', 'allOf', 'oneOf'] as const) {
     if (result[key]) {
-      result[key] = result[key]!.map((item) => normalizeForTarget(item, options));
+      result[key] = result[key].map((item) => normalizeForTarget(item, options));
     }
   }
 
@@ -886,8 +886,8 @@ function buildUnionSchema(schema: any, options: ToJSONSchemaOptions): JSONSchema
   for (const sub of schemas) {
     if (!sub || typeof sub !== 'object' || Array.isArray(sub)) return { anyOf: schemas };
     const keys = Object.keys(sub);
-    if (keys.length !== 1 || keys[0] !== 'type' || Array.isArray((sub as any).type)) return { anyOf: schemas };
-    types.push((sub as any).type as string);
+    if (keys.length !== 1 || keys[0] !== 'type' || Array.isArray((sub).type)) return { anyOf: schemas };
+    types.push((sub).type as string);
   }
   return types.length > 0 ? { type: types } : { anyOf: schemas };
 }

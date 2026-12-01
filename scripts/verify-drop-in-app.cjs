@@ -175,7 +175,7 @@ function runProject(label, projectDir) {
 }
 
 function verifyBuiltCjsJsonSchema() {
-  // The jest suite exercises unminified src/, but published artifacts are
+  // The test suite exercises unminified src/, but published artifacts are
   // minified. json-schema.ts dispatches several composite conversions on
   // `schema.constructor.name` with no validatorType fallback (VldUnion,
   // VldOptional, VldNullable, ...), so terser class-name mangling silently

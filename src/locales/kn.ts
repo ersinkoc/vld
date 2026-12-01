@@ -1,4 +1,4 @@
-import { LocaleMessages } from './types';
+import { type LocaleMessages } from './types';
 
 // Kannada locale — translated for the LocaleMessages contract.
 export const kn: LocaleMessages = {

@@ -12,7 +12,7 @@ npm run test:types         # Type check without emitting files
 
 ### Testing
 ```bash
-npm test                   # Run Jest tests with enforced coverage thresholds
+npm test                   # Run the vitest suite (npm run test:coverage enforces thresholds)
 npm run test -- --watch    # Run tests in watch mode
 npm run test -- tests/validators/string.test.ts  # Run specific test file
 ```
@@ -79,7 +79,7 @@ Three error formats for different use cases:
 - Fallback to English for unsupported locales
 
 ### Testing Strategy
-- Jest with ts-jest for ESM support
+- vitest 4 (v8 coverage, thresholds in vitest.config.ts)
 - 100% statement, branch, function, and line coverage thresholds enforced
 - Test files in `tests/` directory mirror source structure:
   - `tests/validators/` - Individual validator tests

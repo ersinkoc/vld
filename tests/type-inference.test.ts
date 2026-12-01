@@ -4,7 +4,7 @@
  *
  * If this test file compiles, the types are correct.
  */
-import { v, vV2, z, VldBase, type Infer, type Input, type Output } from '../src';
+import { v, vV2, z, type VldBase, type Infer, type Input, type Output } from '../src';
 
 // Helper for union-style validators that don't fit Infer's VldBase<any, any> constraint
 type InferOutput<T> = T extends VldBase<any, infer U> ? U : never;

@@ -234,7 +234,7 @@ export interface VldNumberDef {
 
 const EMPTY_NUMBER_DEF: VldNumberDef = Object.freeze({
   type: 'number',
-  checks: Object.freeze([]) as ReadonlyArray<VldNumberCheck>,
+  checks: Object.freeze([]),
   isSimple: true,
 });
 
@@ -326,7 +326,7 @@ export class VldNumberV2 extends VldBase<number, number> {
 
 const EMPTY_COERCE_NUMBER_DEF: VldNumberDef = Object.freeze({
   type: 'number',
-  checks: Object.freeze([]) as ReadonlyArray<VldNumberCheck>,
+  checks: Object.freeze([]),
   isSimple: true,
 });
 

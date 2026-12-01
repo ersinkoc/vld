@@ -12,7 +12,7 @@ const scannedRoots = [
   'README.md',
   'CLAUDE.md',
   'package.json',
-  'jest.config.js',
+  'vitest.config.ts',
   'rollup.config.mjs',
   'tsconfig.json',
   'tsconfig.build.json',

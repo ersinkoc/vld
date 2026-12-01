@@ -11,13 +11,14 @@
  *   - number-v2 VldCoerceNumberV2 bigint NaN (line 341)
  *   - leaf-v2 VldRecordV2 SYMBOL simple (line 150)
  */
+import * as reqBigintV2Module from '../src/validators/bigint-v2';
 import { v, vV2 } from '../src';
 import { VldUnionV2 } from '../src/validators/union-v2';
 import { VldBigIntV2 } from '../src/validators/bigint-v2';
 import { VldDateV2 } from '../src/validators/date-v2';
 import { VldRecordV2 } from '../src/validators/leaf-v2';
 
-const bigintMod = require('../src/validators/bigint-v2') as typeof import('../src/validators/bigint-v2');
+const bigintMod = reqBigintV2Module;
 
 // ============================================================================
 // union-v2: OBJECT typeChecker (line 52)

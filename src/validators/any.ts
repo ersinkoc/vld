@@ -1,4 +1,4 @@
-import { VldBase, ParseResult, VLD_VALIDATOR_TYPES } from './base';
+import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES } from './base';
 
 /**
  * Validator that accepts any value

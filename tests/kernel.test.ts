@@ -13,7 +13,7 @@ import type { VldPlugin, CodecFactory } from '../src/plugins/types';
 
 describe('VLD Kernel', () => {
   beforeEach(() => {
-    resetVldKernel();
+    void resetVldKernel();
   });
 
   describe('createVldKernel', () => {
@@ -369,7 +369,7 @@ describe('VLD Kernel', () => {
     });
 
     it('should handle uninstall errors in debug mode', async () => {
-      const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       const kernel = createVldKernel({ debug: true });
 
       kernel.use({
@@ -386,7 +386,7 @@ describe('VLD Kernel', () => {
     });
 
     it('should isolate dispose uninstall errors without logging when debug is disabled', async () => {
-      const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       const kernel = createVldKernel({ debug: false });
 
       kernel.use({
@@ -513,7 +513,7 @@ describe('VLD Kernel', () => {
     });
 
     it('should handle hook errors with isolate strategy in debug mode', () => {
-      const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       const kernel = createVldKernel({ errorStrategy: 'isolate', debug: true });
 
       kernel.use({
@@ -532,7 +532,7 @@ describe('VLD Kernel', () => {
     });
 
     it('should isolate onBeforeParse hook errors without logging when debug is disabled', () => {
-      const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       const kernel = createVldKernel({ errorStrategy: 'isolate', debug: false });
 
       kernel.use({
@@ -565,7 +565,7 @@ describe('VLD Kernel', () => {
     });
 
     it('should handle onAfterParse errors with isolate strategy in debug mode', () => {
-      const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       const kernel = createVldKernel({ errorStrategy: 'isolate', debug: true });
 
       kernel.use({
@@ -584,7 +584,7 @@ describe('VLD Kernel', () => {
     });
 
     it('should isolate onAfterParse hook errors without logging when debug is disabled', () => {
-      const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       const kernel = createVldKernel({ errorStrategy: 'isolate', debug: false });
       const parseResult = { success: true as const, data: 'test' };
 
@@ -603,7 +603,7 @@ describe('VLD Kernel', () => {
     });
 
     it('should handle onError hook errors in debug mode', () => {
-      const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       const kernel = createVldKernel({ debug: true });
 
       kernel.use({
@@ -622,7 +622,7 @@ describe('VLD Kernel', () => {
     });
 
     it('should isolate onError hook errors without logging when debug is disabled', () => {
-      const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       const kernel = createVldKernel({ debug: false });
 
       kernel.use({
@@ -640,7 +640,7 @@ describe('VLD Kernel', () => {
     });
 
     it('should handle onSuccess hook errors in debug mode', () => {
-      const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       const kernel = createVldKernel({ debug: true });
 
       kernel.use({
@@ -659,7 +659,7 @@ describe('VLD Kernel', () => {
     });
 
     it('should isolate onSuccess hook errors without logging when debug is disabled', () => {
-      const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       const kernel = createVldKernel({ debug: false });
 
       kernel.use({
@@ -754,7 +754,7 @@ describe('VLD Kernel', () => {
     });
 
     it('should handle async install errors in debug mode', async () => {
-      const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       const kernel = createVldKernel({ debug: true });
 
       const plugin: VldPlugin = {
@@ -772,7 +772,7 @@ describe('VLD Kernel', () => {
     });
 
     it('should isolate async install errors without logging when debug is disabled', async () => {
-      const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       const kernel = createVldKernel({ errorStrategy: 'isolate', debug: false });
 
       const plugin: VldPlugin = {
@@ -804,7 +804,7 @@ describe('VLD Kernel', () => {
     });
 
     it('should handle sync install errors with isolate strategy in debug mode', () => {
-      const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       const kernel = createVldKernel({ errorStrategy: 'isolate', debug: true });
 
       const plugin: VldPlugin = {
@@ -821,7 +821,7 @@ describe('VLD Kernel', () => {
     });
 
     it('should isolate sync install errors without logging when debug is disabled', () => {
-      const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       const kernel = createVldKernel({ errorStrategy: 'isolate', debug: false });
 
       const plugin: VldPlugin = {
@@ -857,7 +857,7 @@ describe('VLD Kernel', () => {
     });
 
     it('should handle async uninstall errors in debug mode', async () => {
-      const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       const kernel = createVldKernel({ debug: true });
 
       const plugin: VldPlugin = {
@@ -876,7 +876,7 @@ describe('VLD Kernel', () => {
     });
 
     it('should isolate async uninstall errors without logging when debug is disabled', async () => {
-      const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       const kernel = createVldKernel({ debug: false });
 
       const plugin: VldPlugin = {
@@ -895,7 +895,7 @@ describe('VLD Kernel', () => {
     });
 
     it('should handle sync uninstall errors in debug mode', () => {
-      const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       const kernel = createVldKernel({ debug: true });
 
       const plugin: VldPlugin = {
@@ -913,7 +913,7 @@ describe('VLD Kernel', () => {
     });
 
     it('should isolate sync uninstall errors without logging when debug is disabled', () => {
-      const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       const kernel = createVldKernel({ debug: false });
 
       const plugin: VldPlugin = {

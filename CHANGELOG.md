@@ -5,6 +5,17 @@ All notable changes to VLD will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `typesVersions` for TypeScript projects with `moduleResolution: "node"` (node10), which ignores `exports`: every public subpath (`@oxog/vld/mini`, `/errors`, `/validators`, `/validators/*`, `/locales/*`, `/v4`, `/v4/mini`, `/compile`, `/cli`, ...) now resolves to its declarations there. The blocked subpaths (`locales/types`, `locales/runtime`, `locales/backup-en` and their `v4/locales/` twins) stay unresolvable.
+
+### Changed
+
+- Declarations: a few type-only imports are written `import { type X }` and the `Locale` union no longer lists `'am'` and `'yo'` twice (the same type). The JavaScript in `dist/` is unchanged.
+- Tooling: adopted oxog-standard (vitest 4 instead of Jest with the same tests and coverage thresholds, ESLint 10 with typescript-eslint type-checked rules, TypeScript 5.9, publint and Are The Types Wrong in `test:package`, managed `ci.yml` and `publish.yml`). The `verify:*` gates and performance guards moved from `ci.yml` to `gates.yml`. `release.yml` (GitHub Release creation on tags) is removed; `publish.yml` publishes tags through npm Trusted Publishing. `examples/codecs.js` is now `examples/codecs.cjs`.
+
 ### Added (2026-10-28 - CSP interpreter walker)
 
 - **`validate-walker.ts` - the interpreter fallback for `v.compile()` in

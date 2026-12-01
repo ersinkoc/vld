@@ -185,7 +185,7 @@ describe('Lazy Locale System', () => {
     });
 
     test('handles unsupported locale gracefully', async () => {
-      const consoleSpy = jest.spyOn(console, 'warn').mockImplementation();
+      const consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
       await setLocaleAsync('xyz' as Locale);
       expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('not available'));
       consoleSpy.mockRestore();
@@ -194,7 +194,7 @@ describe('Lazy Locale System', () => {
     test('warns and falls back when a dynamic locale load fails', async () => {
       const originalHas = Map.prototype.has;
       const originalSet = Map.prototype.set;
-      const consoleSpy = jest.spyOn(console, 'warn').mockImplementation();
+      const consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
       Map.prototype.has = function patchedHas(this: Map<unknown, unknown>, key: unknown): boolean {
         if (key === 'tr') {

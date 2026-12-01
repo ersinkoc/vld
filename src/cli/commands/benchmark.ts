@@ -106,6 +106,7 @@ export const benchmarkCommand: CliCommand = {
       default: false
     }
   ],
+  // eslint-disable-next-line @typescript-eslint/require-await -- async so that synchronous throws reach callers as rejections
   action: async (_args, options) => {
     const iterations = options['iterations'] as number;
     const suite = options['suite'] as string;

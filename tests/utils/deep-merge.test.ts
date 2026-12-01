@@ -1,4 +1,4 @@
-import { describe, it, expect } from '@jest/globals';
+import { describe, it, expect } from 'vitest';
 import { deepMerge, isPlainObject, deepFreeze } from '../../src/utils/deep-merge';
 
 describe('Deep Merge Utilities', () => {
@@ -95,7 +95,7 @@ describe('Deep Merge Utilities', () => {
       
       // Check that prototype wasn't polluted
       expect(({} as any).polluted).toBeUndefined();
-      expect(Object.prototype.hasOwnProperty('polluted')).toBe(false);
+      expect(Object.prototype.hasOwnProperty.call(Object.prototype, 'polluted')).toBe(false);
       expect(result).toEqual({ safe: true }); // Dangerous keys ignored
     });
 
@@ -108,7 +108,7 @@ describe('Deep Merge Utilities', () => {
       const result = deepMerge(target, source);
       
       expect(result).toEqual({ existing: true, own: true });
-      expect(result.hasOwnProperty('inherited')).toBe(false);
+      expect(Object.prototype.hasOwnProperty.call(result, 'inherited')).toBe(false);
     });
 
     it('should keep the redundant own-property guard active', () => {

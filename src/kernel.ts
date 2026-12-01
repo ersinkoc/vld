@@ -5,7 +5,6 @@
  * It manages plugins, validators, transforms, and codecs.
  */
 
-import type { Locale } from './locales';
 import type { VldBase, ParseResult } from './validators/base';
 import type { VldError } from './errors';
 import { createEmitter } from './compat/emitter';
@@ -31,7 +30,7 @@ export function createVldKernel(options: VldKernelOptions = {}): VldKernelInstan
   // ============================================
 
   const context: VldContext = {
-    locale: 'en' as Locale,
+    locale: 'en',
     strict: false,
     debug: options.debug ?? false,
     custom: {},
@@ -132,14 +131,14 @@ export function createVldKernel(options: VldKernelOptions = {}): VldKernelInstan
     // Register plugin transforms
     if (plugin.transforms) {
       for (const [name, factory] of Object.entries(plugin.transforms)) {
-        registerFor(plugin.name, transforms as Map<string, unknown>, name, factory);
+        registerFor(plugin.name, transforms, name, factory);
       }
     }
 
     // Register plugin codecs
     if (plugin.codecs) {
       for (const [name, codec] of Object.entries(plugin.codecs)) {
-        registerFor(plugin.name, codecs as Map<string, unknown>, name, codec);
+        registerFor(plugin.name, codecs, name, codec);
       }
     }
 

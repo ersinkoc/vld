@@ -1,5 +1,5 @@
 import { VldBigInt } from '../validators/bigint';
-import { ParseResult, VLD_VALIDATOR_TYPES, ensureVldError } from '../validators/base';
+import { type ParseResult, VLD_VALIDATOR_TYPES, ensureVldError } from '../validators/base';
 import { getMessages } from '../locales/runtime';
 import { VldError, createInvalidTypeIssue, getTypeName } from '../errors-core';
 
@@ -26,27 +26,27 @@ export class VldCoerceBigInt extends VldBigInt {
   // Chain methods are inherited (they keep the subclass via derive());
   // these overrides only narrow the return type.
   override min(value: bigint, message?: string): VldCoerceBigInt {
-    return super.min(value, message) as VldCoerceBigInt;
+    return super.min(value, message);
   }
   
   override max(value: bigint, message?: string): VldCoerceBigInt {
-    return super.max(value, message) as VldCoerceBigInt;
+    return super.max(value, message);
   }
   
   override positive(message?: string): VldCoerceBigInt {
-    return super.positive(message) as VldCoerceBigInt;
+    return super.positive(message);
   }
   
   override negative(message?: string): VldCoerceBigInt {
-    return super.negative(message) as VldCoerceBigInt;
+    return super.negative(message);
   }
   
   override nonnegative(message?: string): VldCoerceBigInt {
-    return super.nonnegative(message) as VldCoerceBigInt;
+    return super.nonnegative(message);
   }
   
   override nonpositive(message?: string): VldCoerceBigInt {
-    return super.nonpositive(message) as VldCoerceBigInt;
+    return super.nonpositive(message);
   }
   
   /**

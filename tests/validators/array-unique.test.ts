@@ -1,4 +1,4 @@
-import { describe, it, expect } from '@jest/globals';
+import { describe, it, expect } from 'vitest';
 import { VldArray } from '../../src/validators/array';
 import { VldAny } from '../../src/validators/any';
 

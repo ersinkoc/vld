@@ -8,9 +8,9 @@ export type Locale =
   | 'uz' | 'tg' | 'mn' | 'my' | 'km' | 'lo' | 'si' | 'ta' | 'te' | 'ml' | 'kn' | 'gu' | 'pa' | 'or' | 'as'
   | 'ne' | 'mr' | 'sd' | 'dv'
   // African Languages
-  | 'sw' | 'am' | 'ha' | 'yo' | 'ig' | 'zu' | 'xh' | 'af' | 'st' | 'tn' | 'ts' | 've' | 'nr' | 'ss'
+  | 'sw' | 'ha' | 'yo' | 'ig' | 'zu' | 'xh' | 'af' | 'st' | 'tn' | 'ts' | 've' | 'nr' | 'ss'
   // American Languages  
-  | 'pt-BR' | 'es-MX' | 'es-AR' | 'fr-CA' | 'zh-CN' | 'zh-TW' | 'kh' | 'ua' | 'tk' | 'ps' | 'ckb' | 'ota' | 'yo' | 'qu' | 'gn' | 'ay';
+  | 'pt-BR' | 'es-MX' | 'es-AR' | 'fr-CA' | 'zh-CN' | 'zh-TW' | 'kh' | 'ua' | 'tk' | 'ps' | 'ckb' | 'ota' | 'qu' | 'gn' | 'ay';
 
 export interface LocaleMessages {
   // String validation messages

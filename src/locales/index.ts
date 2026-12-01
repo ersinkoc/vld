@@ -1,4 +1,4 @@
-import { Locale, LocaleMessages } from './types';
+import { type Locale, type LocaleMessages } from './types';
 import {
   getLocale,
   getMessages,
@@ -182,6 +182,7 @@ export function ensureBuiltinsRegistered(): void {
  * The eager locale entrypoint already bundles translated locales and English
  * fallbacks, so this mirrors setLocale() while preserving async API parity.
  */
+// eslint-disable-next-line @typescript-eslint/require-await -- async so that synchronous throws reach callers as rejections
 export async function setLocaleAsync(locale: Locale): Promise<void> {
   setLocale(locale);
 }

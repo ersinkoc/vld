@@ -1,4 +1,4 @@
-import { LocaleMessages } from './types';
+import { type LocaleMessages } from './types';
 
 // Croatian (ported 2026-10-27)
 export const hr: LocaleMessages = {

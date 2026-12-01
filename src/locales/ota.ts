@@ -1,4 +1,4 @@
-import { LocaleMessages } from './types';
+import { type LocaleMessages } from './types';
 
 // Ottoman Turkish (Arabic script; terminology cross-checked against zod's ota
 // locale - epostagâh, hengâm etc. - ported 2026-10-27)

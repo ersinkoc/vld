@@ -207,6 +207,7 @@ export function buildObjectParser(ops: readonly ObjectParserOp[]): ObjectParser 
     `${lines.join('')}return out;};`;
 
   try {
+    // eslint-disable-next-line @typescript-eslint/no-implied-eval -- the JIT compiler builds validators with new Function by design (CSP users use withParser)
     return new Function('V', 'G', source)(values, children) as ObjectParser;
   } catch {
     return null;

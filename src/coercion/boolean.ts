@@ -1,5 +1,5 @@
 import { VldBoolean } from '../validators/boolean';
-import { ParseResult, VLD_VALIDATOR_TYPES, ensureVldError } from '../validators/base';
+import { type ParseResult, VLD_VALIDATOR_TYPES, ensureVldError } from '../validators/base';
 
 /**
  * Boolean coercion validator that attempts to convert values to booleans

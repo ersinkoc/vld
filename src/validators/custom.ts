@@ -1,4 +1,4 @@
-import { VldBase, ParseResult, VLD_VALIDATOR_TYPES, ensureVldError, type ErrorParam, resolveErrorMessage } from './base';
+import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES, ensureVldError, type ErrorParam, resolveErrorMessage } from './base';
 import { VldError, type VldIssue } from '../errors-core';
 
 /**
@@ -168,7 +168,7 @@ export class VldInstance<T> extends VldCustom<T> {
             message: message || `Expected instance of ${cls.name || 'provided constructor'}`
           }]);
         }
-        return value as T;
+        return value;
       }
     });
     this._cls = cls;
@@ -201,7 +201,7 @@ export class VldInstance<T> extends VldCustom<T> {
         for (const [key, fieldSchema] of entries) {
           const res = fieldSchema.safeParse((value as Record<string, unknown>)[key]);
           if (!res.success) {
-            const issues: VldIssue[] = (res.error as VldError).issues ?? [];
+            const issues: VldIssue[] = (res.error).issues ?? [];
             throw new VldError(
               issues.length > 0
                 ? issues.map((issue) => ({ ...issue, path: [key, ...issue.path] }))

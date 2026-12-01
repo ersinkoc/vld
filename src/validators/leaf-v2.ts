@@ -4,7 +4,7 @@
  * VldSymbolV2, VldNullishV2, VldFunctionV2.
  */
 import { VldBase, VLD_VALIDATOR_TYPES, type ParseResult } from './base';
-import { VldError, createInvalidTypeIssue, getTypeName, type VldIssue, stringifyForMessage } from '../errors-core';
+import { VldError, createInvalidTypeIssue, getTypeName, stringifyForMessage } from '../errors-core';
 import { isRecordLike } from './record';
 
 // --------------------------------------------------------------------------
@@ -24,7 +24,7 @@ export class VldLiteralV2<T extends string | number | boolean | null | undefined
 
   constructor(value: T) {
     super(VLD_VALIDATOR_TYPES.LITERAL);
-    this.__def = Object.freeze({ type: 'literal', value }) as VldLiteralDef<T>;
+    this.__def = Object.freeze({ type: 'literal', value });
   }
 
   static create<T extends string | number | boolean | null | undefined>(value: T): VldLiteralV2<T> {
@@ -37,7 +37,7 @@ export class VldLiteralV2<T extends string | number | boolean | null | undefined
       throw new VldError([{
         code: 'invalid_value', path: [], values: [expected],
         message: `Invalid input: expected ${stringifyForMessage(expected)}, received ${stringifyForMessage(value)}`
-      } as VldIssue]);
+      }]);
     }
     return expected;
   }
@@ -46,7 +46,7 @@ export class VldLiteralV2<T extends string | number | boolean | null | undefined
     const expected = this.__def.value as T;
     if (sameLiteral(value, expected)) return { success: true, data: expected };
     return { success: false, error: new VldError([{ code: 'invalid_value', path: [], values: [expected],
-      message: `Invalid input: expected ${stringifyForMessage(expected)}, received ${stringifyForMessage(value)}` } as VldIssue]) };
+      message: `Invalid input: expected ${stringifyForMessage(expected)}, received ${stringifyForMessage(value)}` }]) };
   }
 
   get literal(): T { return this.__def.value as T; }
@@ -99,6 +99,7 @@ export class VldEnumV2<T extends readonly (string | number)[]> extends VldBase<T
     super(VLD_VALIDATOR_TYPES.ENUM);
     this.__def = Object.freeze({
       type: 'enum',
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- the cast is the declared public return type
       values: Object.freeze([...values]) as ReadonlyArray<T[number]>,
       valuesSet: new Set(values),
     });
@@ -113,7 +114,7 @@ export class VldEnumV2<T extends readonly (string | number)[]> extends VldBase<T
       throw new VldError([{
         code: 'invalid_value', path: [], values: [...this.__def.values] as unknown[], received: typeof value,
         message: `Invalid enum value. Expected ${[...this.__def.values].join(' | ')}, received ${stringifyForMessage(value)}`
-      } as VldIssue]);
+      }]);
     }
     return value as T[number];
   }
@@ -123,7 +124,7 @@ export class VldEnumV2<T extends readonly (string | number)[]> extends VldBase<T
     return { success: false, error: new VldError([{
       code: 'invalid_value', path: [], values: [...this.__def.values] as unknown[], received: typeof value,
       message: `Invalid enum value. Expected ${[...this.__def.values].join(' | ')}, received ${stringifyForMessage(value)}`
-    } as VldIssue]) };
+    }]) };
   }
 
   get options(): T[number][] { return [...this.__def.values] as T[number][]; }
@@ -152,9 +153,9 @@ export class VldRecordV2<T> extends VldBase<Record<string, T>, Record<string, T>
         : (valueValidator as any).validatorType === VLD_VALIDATOR_TYPES.BOOLEAN ? 'boolean'
         : (valueValidator as any).validatorType === VLD_VALIDATOR_TYPES.BIGINT ? 'bigint'
         : (valueValidator as any).validatorType === VLD_VALIDATOR_TYPES.SYMBOL ? 'symbol'
-        : undefined) as 'string' | 'number' | 'boolean' | 'bigint' | 'symbol' | undefined
+        : undefined)
       : undefined;
-    this.__def = Object.freeze({ type: 'record', valueValidator, simpleValueMode: simpleMode as 'string' | 'number' | 'boolean' | 'bigint' | 'symbol' | undefined });
+    this.__def = Object.freeze({ type: 'record', valueValidator, simpleValueMode: simpleMode });
   }
 
   static create<T>(valueValidator: VldBase<unknown, T>): VldRecordV2<T> {
@@ -166,7 +167,7 @@ export class VldRecordV2<T> extends VldBase<Record<string, T>, Record<string, T>
     if (!isRecordLike(value)) {
       throw new VldError([createInvalidTypeIssue('record', getTypeName(value), undefined)]);
     }
-    return this.parseKnownRecord(value as Record<string, unknown>);
+    return this.parseKnownRecord(value);
   }
 
   parseKnownRecord(value: Record<string, unknown>): Record<string, T> {
@@ -199,7 +200,7 @@ export class VldRecordV2<T> extends VldBase<Record<string, T>, Record<string, T>
       const validator = this.__def.valueValidator;
       for (let i = 0; i < keys.length; i++) {
         const k = keys[i]!;
-        result[k] = validator.parse(value[k]) as T;
+        result[k] = validator.parse(value[k]);
       }
     }
     return result;
@@ -257,10 +258,10 @@ export class VldNeverV2 extends VldBase<never, never> {
   constructor() { super(VLD_VALIDATOR_TYPES.NEVER); this.__def = Object.freeze({ type: 'never' }); }
   static create(): VldNeverV2 { return new VldNeverV2(); }
   override parse(_value: unknown): never {
-    throw new VldError([{ code: 'custom', path: [], message: 'No value can pass never validation' } as VldIssue]);
+    throw new VldError([{ code: 'custom', path: [], message: 'No value can pass never validation' }]);
   }
   override safeParse(_value: unknown): ParseResult<never> {
-    return { success: false, error: new VldError([{ code: 'custom', path: [], message: 'No value can pass never validation' } as VldIssue]) };
+    return { success: false, error: new VldError([{ code: 'custom', path: [], message: 'No value can pass never validation' }]) };
   }
   get isSimple(): boolean { return true; }
 }

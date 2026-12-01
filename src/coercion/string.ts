@@ -1,5 +1,5 @@
 import { VldString } from '../validators/string';
-import { ParseResult, VLD_VALIDATOR_TYPES, ensureVldError } from '../validators/base';
+import { type ParseResult, VLD_VALIDATOR_TYPES, ensureVldError } from '../validators/base';
 import { getMessages } from '../locales/runtime';
 
 /**
@@ -21,71 +21,71 @@ export class VldCoerceString extends VldString {
   // Chain methods are inherited (they keep the subclass via derive());
   // these overrides only narrow the return type.
   override min(length: number, message?: string): VldCoerceString {
-    return super.min(length, message) as VldCoerceString;
+    return super.min(length, message);
   }
   
   override max(length: number, message?: string): VldCoerceString {
-    return super.max(length, message) as VldCoerceString;
+    return super.max(length, message);
   }
   
   override length(length: number, message?: string): VldCoerceString {
-    return super.length(length, message) as VldCoerceString;
+    return super.length(length, message);
   }
   
   override email(message?: string): VldCoerceString {
-    return super.email(message) as VldCoerceString;
+    return super.email(message);
   }
   
   override url(message?: string): VldCoerceString {
-    return super.url(message) as VldCoerceString;
+    return super.url(message);
   }
   
   override uuid(message?: string): VldCoerceString {
-    return super.uuid(message) as VldCoerceString;
+    return super.uuid(message);
   }
   
   override regex(pattern: RegExp, message?: string): VldCoerceString {
-    return super.regex(pattern, message) as VldCoerceString;
+    return super.regex(pattern, message);
   }
   
   override trim(): VldCoerceString {
-    return super.trim() as VldCoerceString;
+    return super.trim();
   }
   
   override toLowerCase(): VldCoerceString {
-    return super.toLowerCase() as VldCoerceString;
+    return super.toLowerCase();
   }
   
   override toUpperCase(): VldCoerceString {
-    return super.toUpperCase() as VldCoerceString;
+    return super.toUpperCase();
   }
   
   override startsWith(str: string, message?: string): VldCoerceString {
-    return super.startsWith(str, message) as VldCoerceString;
+    return super.startsWith(str, message);
   }
   
   override endsWith(str: string, message?: string): VldCoerceString {
-    return super.endsWith(str, message) as VldCoerceString;
+    return super.endsWith(str, message);
   }
   
   override includes(str: string, message?: string): VldCoerceString {
-    return super.includes(str, message) as VldCoerceString;
+    return super.includes(str, message);
   }
   
   override ip(message?: string): VldCoerceString {
-    return super.ip(message) as VldCoerceString;
+    return super.ip(message);
   }
   
   override ipv4(message?: string): VldCoerceString {
-    return super.ipv4(message) as VldCoerceString;
+    return super.ipv4(message);
   }
   
   override ipv6(message?: string): VldCoerceString {
-    return super.ipv6(message) as VldCoerceString;
+    return super.ipv6(message);
   }
   
   override nonempty(message?: string): VldCoerceString {
-    return super.nonempty(message) as VldCoerceString;
+    return super.nonempty(message);
   }
   
   /**
@@ -139,10 +139,12 @@ export class VldCoerceString extends VldString {
         coerced = String(value);
       } else {
         // For plain objects, use the original String() behavior for backwards compatibility
+        // eslint-disable-next-line @typescript-eslint/no-base-to-string -- input of any type is coerced, as String() does
         coerced = String(value);
       }
     } else {
       // Fallback for other types
+      // eslint-disable-next-line @typescript-eslint/no-base-to-string -- input of any type is coerced, as String() does
       coerced = String(value);
     }
 

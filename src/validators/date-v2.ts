@@ -139,7 +139,7 @@ export interface VldDateDef {
 
 const EMPTY_DATE_DEF: VldDateDef = Object.freeze({
   type: 'date',
-  checks: Object.freeze([]) as ReadonlyArray<VldDateCheck>,
+  checks: Object.freeze([]),
   isSimple: true,
 });
 

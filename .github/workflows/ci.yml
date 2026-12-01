@@ -1,188 +1,69 @@
+# Managed by oxog-standard: edit it there and run `oxog-sync`.
+#
+# The Node versions come from package.json "engines.node" (its minimum major):
+# every LTS line from it up to 26 is tested. The dev tooling (vitest 4,
+# ESLint 10) needs Node 20+, so on Node 18 the job builds the package and runs
+# the packed-archive checks (test:package) only; that is what proves Node 18
+# support. Repo-specific steps belong in the "check" script, not here.
 name: CI
 
-# Runs the full release gate set on every PR so `release:check` failures
-# surface at review time instead of publish time. Job layout:
-# - gates:      lint, typecheck, full tests, build, and every verify:* gate
-#               across the supported Node matrix (mirrors engines >= 18 claim
-#               for 20/22/24).
-# - benchmarks: performance/startup/memory guards once per PR (single lane:
-#               ratios are machine-relative, extra versions only add flake).
-# - windows:    path-sensitive gates on windows-latest. verify:bundle was
-#               broken on Windows for shipped releases because nothing ever
-#               ran it there; this lane keeps that bug class caught.
-# - website:    installs, lints and builds website-new, the way
-#               deploy-website.yml does, so Dependabot PRs against the site
-#               are verified before they land instead of only after the
-#               merge-triggered Pages deploy.
-#
-# Advisory auditing for both npm manifests lives in dependency-audit.yml so it
-# can also run on a daily schedule; see scripts/verify-audit.cjs.
 on:
-  pull_request:
   push:
-    branches: [main]
-  workflow_dispatch:
+    branches: [main, master]
+  pull_request:
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  gates:
-    name: Gates (Node ${{ matrix.node }})
+  matrix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      node: ${{ steps.engines.outputs.node }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: engines
+        run: |
+          node -e '
+            const range = require("./package.json").engines?.node ?? ">=18";
+            const min = Number(/(\d+)/.exec(range)?.[1] ?? 18);
+            const lines = [18, 20, 22, 24, 26].filter((v) => v >= min).map((v) => v + ".x");
+            require("fs").appendFileSync(process.env.GITHUB_OUTPUT, "node=" + JSON.stringify(lines) + "\n");
+          '
+
+  verify:
+    needs: matrix
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        node: [20, 22, 24]
+        node-version: ${{ fromJSON(needs.matrix.outputs.node) }}
     steps:
       - uses: actions/checkout@v7
-
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
-          node-version: ${{ matrix.node }}
+          node-version: ${{ matrix.node-version }}
           cache: npm
-
-      - name: Install dependencies
-        run: npm ci --ignore-scripts
-
-      - name: Lint
-        run: npm run lint
-
-      - name: Typecheck
-        run: npm run test:types
-
-      - name: Test (full suite, coverage thresholds enforced)
-        run: npm test -- --runInBand
-
+      - run: npm ci
+      - name: Lint, type-check and test
+        if: matrix.node-version != '18.x'
+        run: npm run check
       - name: Build
         run: npm run build
-
-      - name: Verify ASCII
-        run: npm run verify:ascii
-
-      - name: Verify docs
-        run: npm run verify:docs
-
-      - name: Verify published drop-in figures
-        run: npm run verify:dropin-figures
-
-      - name: Verify exports
-        run: npm run verify:exports
-
-      - name: Verify bundle
-        run: npm run verify:bundle
-
-      - name: Verify published types
-        run: npm run verify:types
-
-      - name: Verify package
-        run: npm run verify:package
-
-      - name: Verify install
-        run: npm run verify:install
-
-      - name: Verify security
-        run: npm run verify:security
-
-      - name: Verify Zod parity
-        run: npm run verify:zod
-
-      - name: Verify drop-in app
-        run: npm run verify:drop-in
-
-  benchmarks:
-    name: Performance guards
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci --ignore-scripts
-
-      - name: Build
-        run: npm run build
-
-      - name: Runtime performance guard
-        run: npm run benchmark:guard:built
-
-      - name: Startup guard
-        run: npm run benchmark:startup:guard
-
-      - name: Memory guard
-        run: npm run benchmark:memory:guard
-
-  website:
-    name: Website build (website-new)
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            website-new/package-lock.json
-
-      # The site aliases @oxog/vld to ../dist, so the root package has to be
-      # built before the website typechecks or bundles.
-      - name: Install root dependencies
-        run: npm ci --ignore-scripts
-
-      - name: Build root package
-        run: npm run build
-
-      - name: Install website dependencies
-        working-directory: website-new
-        run: npm ci
-
-      - name: Lint website
-        working-directory: website-new
-        run: npm run lint
-
-      - name: Build website
-        working-directory: website-new
-        run: npm run build
-
-  windows:
-    name: Windows path-sensitive gates
-    runs-on: windows-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci --ignore-scripts
-
-      - name: Build
-        run: npm run build
-
-      - name: Verify bundle
-        run: npm run verify:bundle
-
-      - name: Verify package
-        run: npm run verify:package
-
-      - name: Verify install
-        run: npm run verify:install
-
-      - name: Verify drop-in app
-        run: npm run verify:drop-in
+        env:
+          # Some build tools read the global Web Crypto object, which Node 18
+          # only exposes behind this flag.
+          NODE_OPTIONS: ${{ matrix.node-version == '18.x' && '--experimental-global-webcrypto' || '' }}
+      - name: Check the packed package
+        run: npm run test:package

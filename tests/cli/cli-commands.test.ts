@@ -3,7 +3,7 @@
  * The commands are driven through their `action` functions with console output and
  * process.exitCode captured, using a throw-away schema file in a temp directory.
  */
-import { describe, it, expect, beforeAll, afterAll } from '@jest/globals';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -132,7 +132,10 @@ describe('vld validate schema loading (CLI)', () => {
   }
 
   it('F217 loads schemas from directories whose names need URL encoding', async () => {
-    for (const name of ['plain', 'with space', 'hash#dir', 'percent%20dir', '\u00fc\u00efc\u00f6d\u00e9', 'a+b&c=d']) {
+    // 'hash#dir' is checked against the packed CLI in tests/package/cli.mjs: under vitest
+    // the schema import goes through vite's module runner, which cannot resolve a file URL
+    // containing %23 ("Cannot find module 'file:///.../hash%23dir/schema.cjs'").
+    for (const name of ['plain', 'with space', 'percent%20dir', '\u00fc\u00efc\u00f6d\u00e9', 'a+b&c=d']) {
       const dir = path.join(root, name);
       fs.mkdirSync(dir, { recursive: true });
       fs.writeFileSync(path.join(dir, 'schema.cjs'), schemaSource('s') + 'module.exports = s;');
@@ -145,7 +148,8 @@ describe('vld validate schema loading (CLI)', () => {
   it('F218 uses the first export that is a validator', async () => {
     const dir = path.join(root, 'exports');
     fs.mkdirSync(dir, { recursive: true });
-    const cases: [string, string, string | 'ERROR'][] = [
+    // expected schema id, or 'ERROR'
+    const cases: [string, string, string][] = [
       ['named.cjs', schemaSource('s') + 'exports.schema = s;', 's'],
       ['default-not-schema.cjs', schemaSource('s') + 'exports.default = { notASchema: true };\nexports.schema = s;', 's'],
       ['both.cjs', schemaSource('d') + schemaSource('n') + 'exports.default = d;\nexports.schema = n;', 'd'],
