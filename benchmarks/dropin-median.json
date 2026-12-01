@@ -1,109 +1,109 @@
 {
   "schema": 1,
-  "measuredAt": "2026-11-25",
+  "measuredAt": "2026-12-01",
   "runs": 5,
   "environment": {
-    "node": "v26.13.0",
-    "platform": "win32 x64",
-    "vld": "3.3.3",
+    "node": "v24.15.0",
+    "platform": "linux x64",
+    "vld": "3.4.0",
     "zod": "4.6.7"
   },
-  "geomean": 3.1813569924540053,
-  "v1Geomean": 3.3110180068682498,
+  "geomean": 3.3102806241116567,
+  "v1Geomean": 3.3418818700190176,
   "wins": 10,
   "scenarioCount": 10,
   "v1Wins": 10,
   "perScenario": {
-    "min": 1.5046189376443417,
-    "max": 6.570127504553734
+    "min": 1.4426537318103585,
+    "max": 6.207733131159969
   },
   "perRun": {
-    "min": 3.02,
-    "max": 3.27,
+    "min": 3.06,
+    "max": 3.35,
     "geomeans": [
-      3.15,
-      3.27,
-      3.14,
-      3.02,
-      3.12
+      3.35,
+      3.23,
+      3.32,
+      3.34,
+      3.06
     ]
   },
   "totals": {
-    "v1Ms": 276.1700000000001,
-    "v2Ms": 314.87,
-    "zodMs": 1032.59,
-    "speedup": 3.2794169022136117
+    "v1Ms": 368.33,
+    "v2Ms": 380.90999999999997,
+    "zodMs": 1412.47,
+    "speedup": 3.708146281273792
   },
   "scenarios": [
     {
       "name": "1. string().min(1).email()",
-      "v1Ms": 35.47,
-      "v2Ms": 34.64,
-      "zodMs": 52.12,
-      "speedup": 1.5046189376443417
+      "v1Ms": 63.78,
+      "v2Ms": 63.91,
+      "zodMs": 92.2,
+      "speedup": 1.4426537318103585
     },
     {
       "name": "2. number().int().positive().min(1)",
-      "v1Ms": 14.18,
-      "v2Ms": 10.98,
-      "zodMs": 72.14,
-      "speedup": 6.570127504553734
+      "v1Ms": 22.5,
+      "v2Ms": 13.19,
+      "zodMs": 81.88,
+      "speedup": 6.207733131159969
     },
     {
       "name": "3. object({ a: string(), b: number() })",
-      "v1Ms": 11.73,
-      "v2Ms": 11.04,
-      "zodMs": 37.41,
-      "speedup": 3.3885869565217392
+      "v1Ms": 14.99,
+      "v2Ms": 17.62,
+      "zodMs": 45.77,
+      "speedup": 2.597616345062429
     },
     {
       "name": "4. tuple([string, number, boolean])",
-      "v1Ms": 20.34,
-      "v2Ms": 34.47,
-      "zodMs": 82.14,
-      "speedup": 2.3829416884247174
+      "v1Ms": 26.04,
+      "v2Ms": 47.39,
+      "zodMs": 104.92,
+      "speedup": 2.2139691918126188
     },
     {
       "name": "5. array(string()).min(1).max(100)",
-      "v1Ms": 21.64,
-      "v2Ms": 26.51,
-      "zodMs": 138.37,
-      "speedup": 5.219539796303281
+      "v1Ms": 28.14,
+      "v2Ms": 32.99,
+      "zodMs": 177.06,
+      "speedup": 5.367080933616247
     },
     {
       "name": "6. union([string, number])",
-      "v1Ms": 14.55,
-      "v2Ms": 15.09,
-      "zodMs": 37.4,
-      "speedup": 2.478462557985421
+      "v1Ms": 17.31,
+      "v2Ms": 17.83,
+      "zodMs": 46.21,
+      "speedup": 2.591699383062255
     },
     {
       "name": "7. discriminatedUnion (cat | dog)",
-      "v1Ms": 25.55,
-      "v2Ms": 18.57,
-      "zodMs": 52.93,
-      "speedup": 2.8502961766289716
+      "v1Ms": 29.32,
+      "v2Ms": 23.75,
+      "zodMs": 68.1,
+      "speedup": 2.8673684210526313
     },
     {
       "name": "8. nested object (3 levels)",
-      "v1Ms": 43.68,
-      "v2Ms": 78.43,
-      "zodMs": 218.92,
-      "speedup": 2.7912788473798287
+      "v1Ms": 61.7,
+      "v2Ms": 63.47,
+      "zodMs": 280.04,
+      "speedup": 4.412163226721286
     },
     {
       "name": "9. record(string())",
-      "v1Ms": 75.06,
-      "v2Ms": 74.67,
-      "zodMs": 308.39,
-      "speedup": 4.130038837551894
+      "v1Ms": 88.22,
+      "v2Ms": 86.23,
+      "zodMs": 469.8,
+      "speedup": 5.448219877072944
     },
     {
       "name": "10. literal(\"active\")",
-      "v1Ms": 13.97,
-      "v2Ms": 10.47,
-      "zodMs": 32.77,
-      "speedup": 3.1298949379178604
+      "v1Ms": 16.33,
+      "v2Ms": 14.53,
+      "zodMs": 46.49,
+      "speedup": 3.199587061252581
     }
   ]
 }
