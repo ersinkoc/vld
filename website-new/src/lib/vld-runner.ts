@@ -1,4 +1,4 @@
-import { v, flattenError, tryCatch, match, Ok, Err } from '@oxog/vld'
+import { v, vV2, z, flattenError, tryCatch, match, Ok, Err } from '@oxog/vld'
 
 export interface ValidationOutput {
   success: boolean
@@ -72,8 +72,8 @@ export function runVldValidation(schemaCode: string, jsonData: string): Validati
     `
 
     // Evaluate user schema with VLD library objects
-    const evalFn = new Function('v', 'flattenError', 'tryCatch', 'match', 'Ok', 'Err', wrappedCode)
-    const schemaInstance = evalFn(v, flattenError, tryCatch, match, Ok, Err)
+    const evalFn = new Function('v', 'vV2', 'z', 'flattenError', 'tryCatch', 'match', 'Ok', 'Err', wrappedCode)
+    const schemaInstance = evalFn(v, vV2, z, flattenError, tryCatch, match, Ok, Err)
 
     if (!schemaInstance || typeof schemaInstance.safeParse !== 'function') {
       return {

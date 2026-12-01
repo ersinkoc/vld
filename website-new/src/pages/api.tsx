@@ -41,10 +41,10 @@ const apiMethods: ApiMethod[] = [
   { name: 'v.tuple()', description: 'Fixed-length array with specific types', category: 'Arrays', signature: 'v.tuple(items): VldTuple', example: `const schema = v.tuple([v.string(), v.number()])` },
   { name: 'v.set()', description: 'Set collection validator', category: 'Arrays', signature: 'v.set(itemValidator): VldSet', example: `const schema = v.set(v.string())` },
   { name: 'v.map()', description: 'Map collection validator', category: 'Arrays', signature: 'v.map(keyValidator, valueValidator): VldMap', example: `const schema = v.map(v.string(), v.number())` },
-  { name: 'v.record()', description: 'Dictionary/record validator', category: 'Objects', signature: 'v.record(valueValidator): VldRecord', methods: ['.partial()', '.loose()'], example: `const schema = v.record(v.string(), v.number())` },
-  { name: 'v.partialRecord()', description: 'Partial record with optional values', category: 'Objects', signature: 'v.partialRecord(valueValidator): VldRecord' },
+  { name: 'v.record()', description: 'Dictionary/record validator', category: 'Objects', signature: 'v.record(keySchema, valueSchema): VldRecord', methods: ['.partial()', '.loose()'], example: `const schema = v.record(v.string(), v.number())` },
+  { name: 'v.partialRecord()', description: 'Record whose keys are all optional (useful with enum keys)', category: 'Objects', signature: 'v.partialRecord(keySchema, valueSchema): VldRecord' },
 
-  // Zod core surface (v3.3.3)
+  // Zod core surface
   {
     name: 'v.core',
     description: 'Zod z.core mirrored on the root namespace: 312 names (classes, _* factories, checks, helpers, compile surface, JSON Schema pass-throughs). A plain object of getters - a bundle that never reads a core name drops it entirely.',
@@ -57,22 +57,22 @@ const apiMethods: ApiMethod[] = [
     description: 'Zod call-shape adapters: every _* factory accepts Zod optional leading class argument, e.g. _array($ZodArray, schema), _record($ZodRecord, key, value) or _check(fn) with the payload-issues contract. Same surface on @oxog/vld/v4/core.',
     category: 'Zod Core',
     signature: 'v.core._array(Class?, schema), v.core._record(Class?, key, value), v.core._check(fn)',
-    example: `const { _array, _check, $ZodArray } = v.core\n_array($ZodArray, v.string())\n_check(({ issues }) => issues.push({ message: 'no' }))`,
+    example: `const { _array, _check, $ZodArray } = v.core\n_array($ZodArray, v.string())\n_check((payload: { issues: unknown[] }) => { payload.issues.push({ message: 'no' }) })`,
   },
 
   // Composition
   { name: 'v.union()', description: 'Union type - matches any of the validators', category: 'Composition', signature: 'v.union(validators): VldUnion', example: `const schema = v.union([v.string(), v.number()])` },
   { name: 'v.intersection()', description: 'Intersection type - must match all validators', category: 'Composition', signature: 'v.intersection(a, b): VldIntersection', example: `const schema = v.intersection(\n  v.object({ name: v.string() }),\n  v.object({ age: v.number() })\n)` },
-  { name: 'v.discriminatedUnion()', description: 'Fast union with discriminator field (O(1) lookup)', category: 'Composition', signature: 'v.discriminatedUnion(key, ...options): VldDiscriminatedUnion', example: `const schema = v.discriminatedUnion("type",\n  v.object({ type: v.literal("a"), a: v.string() }),\n  v.object({ type: v.literal("b"), b: v.number() })\n)` },
+  { name: 'v.discriminatedUnion()', description: 'Union that picks the option by a discriminator field', category: 'Composition', signature: 'v.discriminatedUnion(key, options): VldDiscriminatedUnion', example: `const schema = v.discriminatedUnion("type", [\n  v.object({ type: v.literal("a"), a: v.string() }),\n  v.object({ type: v.literal("b"), b: v.number() }),\n])` },
   { name: 'v.xor()', description: 'XOR validation - exactly one must match', category: 'Composition', signature: 'v.xor(options): VldXor', example: `const schema = v.xor([\n  v.object({ email: v.string() }),\n  v.object({ phone: v.string() })\n])` },
   { name: 'v.literal()', description: 'Validates exact literal value', category: 'Composition', signature: 'v.literal(value): VldLiteral', example: `const schema = v.literal("active")` },
-  { name: 'v.enum()', description: 'Enum with fixed string values', category: 'Composition', signature: 'v.enum(...values): VldEnum', example: `const schema = v.enum("admin", "user", "guest")` },
+  { name: 'v.enum()', description: 'Enum with fixed string values', category: 'Composition', signature: 'v.enum(values): VldEnum', example: `const schema = v.enum(["admin", "user", "guest"])\n// v.enum("admin", "user", "guest") is also accepted` },
 
   // Utility Types
   { name: 'v.optional()', description: 'Makes validator accept undefined', category: 'Modifiers', signature: 'v.optional(validator): VldOptional', example: `const schema = v.optional(v.string())` },
   { name: 'v.nullable()', description: 'Makes validator accept null', category: 'Modifiers', signature: 'v.nullable(validator): VldNullable', example: `const schema = v.nullable(v.string())` },
   { name: 'v.nullish()', description: 'Makes validator accept null or undefined', category: 'Modifiers', signature: 'v.nullish(validator): VldNullish' },
-  { name: 'v.lazy()', description: 'Deferred evaluation for recursive schemas', category: 'Modifiers', signature: 'v.lazy(getter): VldLazy', example: `type Node = { children: Node[] }\nconst nodeSchema: v.VldType<Node> = v.lazy(() =>\n  v.object({ children: v.array(nodeSchema) })\n)` },
+  { name: 'v.lazy()', description: 'Deferred evaluation for recursive schemas', category: 'Modifiers', signature: 'v.lazy(getter): VldLazy', example: `import { v, type VldBase } from "@oxog/vld"\n\ntype Node = { children: Node[] }\nconst nodeSchema: VldBase<unknown, Node> = v.lazy(() =>\n  v.object({ children: v.array(nodeSchema) })\n)` },
   { name: 'v.preprocess()', description: 'Transform input before validation', category: 'Modifiers', signature: 'v.preprocess(fn, schema): VldPreprocess', example: `const schema = v.preprocess(\n  (val) => String(val).trim(),\n  v.string().min(1)\n)` },
 
   // String Formats (29 formats)
@@ -110,14 +110,14 @@ const apiMethods: ApiMethod[] = [
 
   // Advanced
   { name: 'v.json()', description: 'Validates JSON-compatible values (Zod z.json()); strings are not parsed - use codecs.jsonCodec for that', category: 'Advanced', signature: 'v.json(schema?): VldJson', example: `const schema = v.json(v.object({ name: v.string() }))` },
-  { name: 'v.custom()', description: 'Create custom validator', category: 'Advanced', signature: 'v.custom(options): VldCustom', example: `const schema = v.custom({\n  parse: (val) => val instanceof MyClass,\n  message: "Must be MyClass instance"\n})` },
+  { name: 'v.custom()', description: 'Create custom validator', category: 'Advanced', signature: 'v.custom(predicate?, message?): VldCustom', example: `class MyClass {}\nconst schema = v.custom<MyClass>(\n  (val) => val instanceof MyClass,\n  "Must be MyClass instance"\n)` },
   { name: '.check(fn)', description: 'Zod ctx contract: fn receives { value, issues } and fails by pushing raw issues; check schemas validate the value directly', category: 'Advanced', signature: 'schema.check(fn | checkSchema)', example: `v.string().check(({ value, issues }) => {
   if (!value.startsWith("ok")) issues.push({ code: "custom", message: "needs ok" })
 })` },
   { name: 'v.exactOptional(schema)', description: 'Key may be absent, but an explicit undefined is rejected (Zod); parsed directly it delegates to the inner schema', category: 'Advanced', signature: 'v.exactOptional(schema)', example: `v.object({ a: v.string().exactOptional() }).parse({}) // ok; { a: undefined } rejects` },
   { name: 'v.dateLegacy()', description: "Migration path: keeps VLD's pre-parity coercing date behaviour (strings/numbers accepted)", category: 'Advanced', signature: 'v.dateLegacy(): VldDate', example: `v.dateLegacy().parse("2024-01-15") // Date` },
-  { name: 'v.compile(schema)', description: 'AOT-compile a schema; when new Function is blocked (CSP, edge runtimes) the interpreter walker serves .validate() (~12M ops/s on invalid input vs ~0.05M runtime), parse keeps the runtime path - identical verdicts', category: 'Advanced', signature: 'v.compile(schema)', example: `const fast = v.compile(v.object({ id: v.string() }))` },
-  { name: 'v.file()', description: 'File upload validation', category: 'Advanced', signature: 'v.file(): VldFile', example: `const schema = v.file().maxSize(5 * 1024 * 1024).mimeType(["image/png", "image/jpeg"])` },
+  { name: 'v.compile(schema)', description: 'AOT-compile a schema; when new Function is blocked (CSP, edge runtimes) an interpreter serves .validate() instead and parse keeps the runtime path - the verdicts are the same', category: 'Advanced', signature: 'v.compile(schema)', example: `const fast = v.compile(v.object({ id: v.string() }))` },
+  { name: 'v.file()', description: 'File validation with .min(bytes), .max(bytes), .size(min, max) and .mime(types)', category: 'Advanced', signature: 'v.file(): VldFile', example: `const schema = v.file().max(5 * 1024 * 1024).mime(["image/png", "image/jpeg"])` },
   { name: 'v.function()', description: 'Function type validation', category: 'Advanced', signature: 'v.function(): VldFunction' },
   { name: 'v.templateLiteral()', description: 'Template literal validation with Zod-exact patterns (a bare string slot matches empty - use .min(1) to require content)', category: 'Advanced', signature: 'v.templateLiteral(parts): VldTemplateLiteral', example: `const schema = v.templateLiteral(["user_", v.number()])` },
 
@@ -127,13 +127,13 @@ const apiMethods: ApiMethod[] = [
   { name: 'v.hexBytes()', description: 'Hex-encoded bytes validation', category: 'Binary', signature: 'v.hexBytes(): VldHexBytes' },
 
   // Methods
-  { name: '.parse()', description: 'Validates and returns typed data, throws VldError on failure', category: 'Methods', signature: 'schema.parse(value): T', example: `const user = schema.parse(input) // throws if invalid` },
-  { name: '.safeParse()', description: 'Validates and returns result object without throwing', category: 'Methods', signature: 'schema.safeParse(value): { success, data } | { success, error }', example: `const result = schema.safeParse(input)\nif (result.success) {\n  console.log(result.data)\n}` },
-  { name: '.isValid()', description: 'Returns boolean indicating validity', category: 'Methods', signature: 'schema.isValid(value): boolean', example: `if (schema.isValid(input)) { ... }` },
+  { name: '.parse()', description: 'Validates and returns typed data, throws VldError on failure', category: 'Methods', signature: 'schema.parse(value): T', example: `const user = v.object({ name: v.string() }).parse({ name: "Ada" }) // throws if invalid` },
+  { name: '.safeParse()', description: 'Validates and returns result object without throwing', category: 'Methods', signature: 'schema.safeParse(value): { success, data } | { success, error }', example: `const result = v.number().safeParse("42")\nif (result.success) {\n  console.log(result.data)\n} else {\n  console.log(result.error.issues[0].message) // "Invalid input: expected number, received string"\n}` },
+  { name: '.isValid()', description: 'Returns boolean indicating validity', category: 'Methods', signature: 'schema.isValid(value): boolean', example: `const ok: boolean = v.string().email().isValid("a@b.co") // true` },
   { name: '.parseOrDefault()', description: 'Parse with fallback default value', category: 'Methods', signature: 'schema.parseOrDefault(value, defaultValue): T' },
   { name: '.transform()', description: 'Transform validated output', category: 'Methods', signature: 'schema.transform(fn): VldTransform', example: `const schema = v.string().transform(s => s.toUpperCase())` },
   { name: '.refine()', description: 'Add custom validation logic', category: 'Methods', signature: 'schema.refine(predicate, message?): VldRefine', example: `const schema = v.string().refine(\n  s => s.includes("@"),\n  "Must contain @"\n)` },
-  { name: '.superRefine()', description: 'Advanced refinement with context', category: 'Methods', signature: 'schema.superRefine(refinement): VldSuperRefine', example: `const schema = v.object({ ... }).superRefine((data, ctx) => {\n  if (data.a !== data.b) {\n    ctx.addIssue({ code: "custom", message: "Must match" })\n  }\n})` },
+  { name: '.superRefine()', description: 'Advanced refinement with context', category: 'Methods', signature: 'schema.superRefine(refinement): VldSuperRefine', example: `const schema = v.object({ a: v.string(), b: v.string() }).superRefine((data, ctx) => {\n  if (data.a !== data.b) {\n    ctx.addIssue({ code: "custom", message: "Must match" })\n  }\n})` },
   { name: '.apply()', description: 'External function chaining', category: 'Methods', signature: 'schema.apply(fn): VldApply' },
   { name: '.default()', description: 'Provide default for undefined inputs', category: 'Methods', signature: 'schema.default(value): VldDefault', example: `const schema = v.string().default("anonymous")` },
   { name: '.catch()', description: 'Catch errors and return fallback', category: 'Methods', signature: 'schema.catch(fallback): VldCatch', example: `const schema = v.number().catch(0)` },
@@ -142,74 +142,74 @@ const apiMethods: ApiMethod[] = [
   { name: '.nullish()', description: 'Allow null or undefined', category: 'Methods', signature: 'schema.nullish(): VldNullish' },
 
   // Codecs
-  { name: 'codecs.stringToNumber', description: 'Parse string to number (bidirectional)', category: 'Codecs', signature: 'codecs.stringToNumber', example: `codecs.stringToNumber.decode("123") // 123\ncodecs.stringToNumber.encode(123) // "123"` },
-  { name: 'codecs.stringToInt', description: 'Parse string to integer', category: 'Codecs', signature: 'codecs.stringToInt' },
-  { name: 'codecs.stringToBigInt', description: 'Parse string to BigInt', category: 'Codecs', signature: 'codecs.stringToBigInt' },
-  { name: 'codecs.stringToBoolean', description: 'Parse string to boolean', category: 'Codecs', signature: 'codecs.stringToBoolean' },
-  { name: 'codecs.isoDatetimeToDate', description: 'ISO 8601 string to Date', category: 'Codecs', signature: 'codecs.isoDatetimeToDate' },
-  { name: 'codecs.epochSecondsToDate', description: 'Unix seconds to Date', category: 'Codecs', signature: 'codecs.epochSecondsToDate' },
-  { name: 'codecs.epochMillisToDate', description: 'Unix milliseconds to Date', category: 'Codecs', signature: 'codecs.epochMillisToDate' },
-  { name: 'codecs.jsonCodec', description: 'JSON string codec with optional validation', category: 'Codecs', signature: 'codecs.jsonCodec(schema?)' },
-  { name: 'codecs.base64Json', description: 'Base64-encoded JSON codec', category: 'Codecs', signature: 'codecs.base64Json(schema?)' },
-  { name: 'codecs.stringToURL', description: 'String to URL object', category: 'Codecs', signature: 'codecs.stringToURL' },
-  { name: 'codecs.stringToHttpURL', description: 'String to HTTP/HTTPS URL', category: 'Codecs', signature: 'codecs.stringToHttpURL' },
-  { name: 'codecs.uriComponent', description: 'URI component encoding/decoding', category: 'Codecs', signature: 'codecs.uriComponent' },
-  { name: 'codecs.base64ToBytes', description: 'Base64 to Uint8Array', category: 'Codecs', signature: 'codecs.base64ToBytes' },
-  { name: 'codecs.hexToBytes', description: 'Hex string to Uint8Array', category: 'Codecs', signature: 'codecs.hexToBytes' },
-  { name: 'codecs.utf8ToBytes', description: 'UTF-8 string to Uint8Array', category: 'Codecs', signature: 'codecs.utf8ToBytes' },
-  { name: 'codecs.jwtPayload', description: 'JWT payload decoder', category: 'Codecs', signature: 'codecs.jwtPayload(schema?)' },
+  { name: 'stringToNumber', description: 'Parse string to number (bidirectional)', category: 'Codecs', signature: 'import { stringToNumber } from "@oxog/vld"', example: `import { stringToNumber } from "@oxog/vld"\n\nstringToNumber.decode("123") // 123\nstringToNumber.encode(123) // "123"` },
+  { name: 'stringToInt', description: 'Parse string to integer', category: 'Codecs', signature: 'import { stringToInt } from "@oxog/vld"' },
+  { name: 'stringToBigInt', description: 'Parse string to BigInt', category: 'Codecs', signature: 'import { stringToBigInt } from "@oxog/vld"' },
+  { name: 'stringToBoolean', description: 'Parse string to boolean', category: 'Codecs', signature: 'import { stringToBoolean } from "@oxog/vld"' },
+  { name: 'isoDatetimeToDate', description: 'ISO 8601 string to Date', category: 'Codecs', signature: 'import { isoDatetimeToDate } from "@oxog/vld"' },
+  { name: 'epochSecondsToDate', description: 'Unix seconds to Date', category: 'Codecs', signature: 'import { epochSecondsToDate } from "@oxog/vld"' },
+  { name: 'epochMillisToDate', description: 'Unix milliseconds to Date', category: 'Codecs', signature: 'import { epochMillisToDate } from "@oxog/vld"' },
+  { name: 'jsonCodec', description: 'JSON string codec with optional validation', category: 'Codecs', signature: 'import { jsonCodec } from "@oxog/vld" - jsonCodec(schema?)' },
+  { name: 'base64Json', description: 'Base64-encoded JSON codec', category: 'Codecs', signature: 'import { base64Json } from "@oxog/vld" - base64Json(schema?)' },
+  { name: 'stringToURL', description: 'String to URL object', category: 'Codecs', signature: 'import { stringToURL } from "@oxog/vld"' },
+  { name: 'stringToHttpURL', description: 'String to HTTP/HTTPS URL', category: 'Codecs', signature: 'import { stringToHttpURL } from "@oxog/vld"' },
+  { name: 'uriComponent', description: 'URI component encoding/decoding', category: 'Codecs', signature: 'import { uriComponent } from "@oxog/vld"' },
+  { name: 'base64ToBytes', description: 'Base64 to Uint8Array', category: 'Codecs', signature: 'import { base64ToBytes } from "@oxog/vld"' },
+  { name: 'hexToBytes', description: 'Hex string to Uint8Array', category: 'Codecs', signature: 'import { hexToBytes } from "@oxog/vld"' },
+  { name: 'utf8ToBytes', description: 'UTF-8 string to Uint8Array', category: 'Codecs', signature: 'import { utf8ToBytes } from "@oxog/vld"' },
+  { name: 'jwtPayload', description: 'JWT payload decoder', category: 'Codecs', signature: 'import { jwtPayload } from "@oxog/vld" - jwtPayload(schema?)' },
 
   // Error Handling
-  { name: 'prettifyError()', description: 'Convert error to human-readable format', category: 'Errors', signature: 'prettifyError(error): string', example: `if (!result.success) {\n  console.log(prettifyError(result.error))\n}` },
-  { name: 'flattenError()', description: 'Convert error to flat form structure', category: 'Errors', signature: 'flattenError(error): FlattenedError', example: `const { fieldErrors } = flattenError(result.error)` },
+  { name: 'prettifyError()', description: 'Convert error to human-readable format', category: 'Errors', signature: 'prettifyError(error): string', example: `import { v, prettifyError } from "@oxog/vld"\n\nconst result = v.string().min(2).safeParse("J")\nif (!result.success) {\n  console.log(prettifyError(result.error))\n  // ✖ String must be at least 2 characters\n}` },
+  { name: 'flattenError()', description: 'Convert error to flat form structure', category: 'Errors', signature: 'flattenError(error): FlattenedError', example: `import { v, flattenError } from "@oxog/vld"\n\nconst result = v.object({ name: v.string() }).safeParse({})\nif (!result.success) {\n  const { fieldErrors } = flattenError(result.error)\n}` },
   { name: 'treeifyError()', description: 'Convert error to nested tree structure', category: 'Errors', signature: 'treeifyError(error): ErrorTree' },
 
   // i18n
-  { name: 'setLocale()', description: 'Set global validation message locale', category: 'i18n', signature: 'setLocale(locale: string): void', example: `setLocale("tr") // Turkish\nsetLocale("ja") // Japanese` },
+  { name: 'setLocale()', description: 'Set global validation message locale', category: 'i18n', signature: 'setLocale(locale: string): void', example: `import { setLocale } from "@oxog/vld"\n\nsetLocale("tr") // Turkish\nsetLocale("ja") // Japanese` },
   { name: 'getLocale()', description: 'Get current locale', category: 'i18n', signature: 'getLocale(): string' },
   { name: 'getMessages()', description: 'Get all messages for current locale', category: 'i18n', signature: 'getMessages(): Messages' },
 
   // Result Pattern
-  { name: 'Ok()', description: 'Create a successful result', category: 'Result Pattern', signature: 'Ok<T>(value: T): Result<T, never>', example: `const success = Ok(42)` },
-  { name: 'Err()', description: 'Create a failure result', category: 'Result Pattern', signature: 'Err<E>(error: E): Result<never, E>', example: `const failure = Err(new Error("failed"))` },
-  { name: 'tryCatch()', description: 'Wrap throwable operations in a Result', category: 'Result Pattern', signature: 'tryCatch<T>(fn: () => T): Result<T, Error>', example: `const result = tryCatch(() => JSON.parse(data))` },
-  { name: 'match()', description: 'Pattern match on a Result', category: 'Result Pattern', signature: 'match<T, E, R>(result, { ok, err }): R', example: `const value = match(result, {\n  ok: (v) => v * 2,\n  err: (e) => 0\n})` },
-  { name: 'map()', description: 'Transform the success value', category: 'Result Pattern', signature: 'map<T, E, U>(result, fn): Result<U, E>', example: `const doubled = map(Ok(21), x => x * 2)` },
+  { name: 'Ok()', description: 'Create a successful result', category: 'Result Pattern', signature: 'Ok<T>(value: T): Result<T, never>', example: `import { Ok } from "@oxog/vld"\n\nconst success = Ok(42) // { success: true, data: 42 }` },
+  { name: 'Err()', description: 'Create a failure result', category: 'Result Pattern', signature: 'Err<E>(error: E): Result<never, E>', example: `import { Err } from "@oxog/vld"\n\nconst failure = Err(new Error("failed")) // { success: false, error: Error }` },
+  { name: 'tryCatch()', description: 'Wrap throwable operations in a Result', category: 'Result Pattern', signature: 'tryCatch<T>(fn: () => T): Result<T, Error>  (tryCatchAsync for promises)', example: `import { tryCatch } from "@oxog/vld"\n\nconst result = tryCatch(() => JSON.parse('{"a":1}'))` },
+  { name: 'match()', description: 'Pattern match on a Result', category: 'Result Pattern', signature: 'match<T, E, R>(result, { ok, err }): R', example: `import { Ok, match } from "@oxog/vld"\n\nconst value = match(Ok(21), {\n  ok: (n) => n * 2,\n  err: () => 0,\n}) // 42` },
+  { name: 'map()', description: 'Transform the success value', category: 'Result Pattern', signature: 'map<T, E, U>(result, fn): Result<U, E>', example: `import { Ok, map } from "@oxog/vld"\n\nconst doubled = map(Ok(21), (x) => x * 2) // Ok(42)` },
   { name: 'flatMap()', description: 'Chain Result-returning operations', category: 'Result Pattern', signature: 'flatMap<T, E, U>(result, fn): Result<U, E>' },
-  { name: 'unwrapOr()', description: 'Get value with fallback', category: 'Result Pattern', signature: 'unwrapOr<T, E>(result, defaultValue: T): T', example: `const value = unwrapOr(result, "default")` },
-  { name: 'isOk()', description: 'Type guard for success', category: 'Result Pattern', signature: 'isOk<T, E>(result): result is Ok<T>' },
-  { name: 'isErr()', description: 'Type guard for failure', category: 'Result Pattern', signature: 'isErr<T, E>(result): result is Err<E>' },
-  { name: 'all()', description: 'Combine multiple Results', category: 'Result Pattern', signature: 'all<T>(results: Result<T>[]): Result<T[]>', example: `const combined = all([Ok(1), Ok(2), Ok(3)])` },
+  { name: 'unwrapOr()', description: 'Get value with fallback', category: 'Result Pattern', signature: 'unwrapOr<T, E>(result, defaultValue: T): T', example: `import { Err, unwrapOr } from "@oxog/vld"\n\nconst value = unwrapOr(Err(new Error("nope")), "default") // "default"` },
+  { name: 'isOk()', description: 'Type guard for success', category: 'Result Pattern', signature: 'isOk(result): boolean (type guard)' },
+  { name: 'isErr()', description: 'Type guard for failure', category: 'Result Pattern', signature: 'isErr(result): boolean (type guard)' },
+  { name: 'all()', description: 'Combine multiple Results', category: 'Result Pattern', signature: 'all<T>(results: Result<T>[]): Result<T[]>', example: `import { Ok, all } from "@oxog/vld"\n\nconst combined = all([Ok(1), Ok(2), Ok(3)]) // Ok([1, 2, 3])` },
 
   // Plugin System
-  { name: 'definePlugin()', description: 'Define a VLD plugin with validators, transforms, and hooks', category: 'Plugin System', signature: 'definePlugin(config): VldPlugin', example: `const plugin = definePlugin({\n  name: "my-plugin",\n  validators: { phone: () => v.string().regex(/.../) }\n})` },
-  { name: 'usePlugin()', description: 'Register a plugin globally', category: 'Plugin System', signature: 'usePlugin(plugin): void', example: `usePlugin(myPlugin)` },
-  { name: 'createVldKernel()', description: 'Create isolated VLD instance with plugins', category: 'Plugin System', signature: 'createVldKernel(options?): VldKernelInstance', example: `const kernel = createVldKernel({ plugins: [myPlugin] })` },
+  { name: 'definePlugin()', description: 'Define a plugin: named validator factories, transforms, codecs and hooks', category: 'Plugin System', signature: 'definePlugin(config): VldPlugin', example: `import { v, definePlugin } from "@oxog/vld"\n\nconst plugin = definePlugin({\n  name: "my-plugin",\n  version: "1.0.0",\n  validators: { phone: () => v.string().regex(/^\\+?[1-9]\\d{1,14}$/) },\n})` },
+  { name: 'usePlugin()', description: 'Install a plugin into the shared kernel (getVldKernel())', category: 'Plugin System', signature: 'usePlugin(plugin): VldKernelInstance' },
+  { name: 'createVldKernel()', description: 'Create an isolated plugin registry. It does not change how schemas parse; look validators up with kernel.getValidator(name)', category: 'Plugin System', signature: 'createVldKernel(options?): VldKernelInstance', example: `import { v, definePlugin, createVldKernel } from "@oxog/vld"\n\nconst myPlugin = definePlugin({ name: "ids", version: "1.0.0", validators: { id: () => v.string().uuid() } })\nconst kernel = createVldKernel({ plugins: [myPlugin] })\nkernel.getValidator("id")?.isValid("not-a-uuid") // false` },
   { name: 'getVldKernel()', description: 'Get the global kernel instance', category: 'Plugin System', signature: 'getVldKernel(): VldKernelInstance' },
-  { name: 'resetVldKernel()', description: 'Reset the global kernel', category: 'Plugin System', signature: 'resetVldKernel(): void' },
+  { name: 'resetVldKernel()', description: 'Reset the global kernel', category: 'Plugin System', signature: 'resetVldKernel(): Promise<void>' },
 
   // Event Emitter
-  { name: 'createEmitter()', description: 'Create a typed event emitter', category: 'Event Emitter', signature: 'createEmitter<T>(): Emitter<T>', example: `const emitter = createEmitter<VldEvents>()` },
-  { name: 'createEventBus()', description: 'Create a global event bus', category: 'Event Emitter', signature: 'createEventBus<T>(): Emitter<T>' },
-  { name: 'withEmitter()', description: 'Attach emitter to a schema', category: 'Event Emitter', signature: 'withEmitter(schema, emitter): schema' },
-  { name: 'emitter.on()', description: 'Subscribe to an event', category: 'Event Emitter', signature: 'on(event, handler): unsubscribe', example: `emitter.on("parseStart", ({ value }) => log(value))` },
+  { name: 'createEmitter()', description: 'Create a typed event emitter (a utility - schemas do not emit events while parsing)', category: 'Event Emitter', signature: 'createEmitter<T>(): Emitter<T>', example: `import { createEmitter } from "@oxog/vld"\n\nconst emitter = createEmitter<{ saved: { id: string } }>()\nemitter.on("saved", ({ id }) => console.log(id))\nemitter.emit("saved", { id: "42" })` },
+  { name: 'createEventBus()', description: 'Emitter with createScope() for listeners you dispose together', category: 'Event Emitter', signature: 'createEventBus<T>(): Emitter<T> & { createScope() }' },
+  { name: 'withEmitter()', description: 'Class mixin that adds on/once/off/emit to a class', category: 'Event Emitter', signature: 'withEmitter<T>()(BaseClass): typeof BaseClass & Emitter methods' },
+  { name: 'emitter.on()', description: 'Subscribe to an event', category: 'Event Emitter', signature: 'on(event, handler, options?): () => void' },
   { name: 'emitter.once()', description: 'Subscribe to event once', category: 'Event Emitter', signature: 'once(event, handler): unsubscribe' },
   { name: 'emitter.emit()', description: 'Emit an event', category: 'Event Emitter', signature: 'emit(event, payload): void' },
 
   // Logger
-  { name: 'createLogger()', description: 'Create a logger instance', category: 'Logger', signature: 'createLogger(options?): Logger', example: `const logger = createLogger({ level: "debug" })` },
-  { name: 'initLogger()', description: 'Initialize the global logger', category: 'Logger', signature: 'initLogger(options?): void' },
-  { name: 'getLogger()', description: 'Get the global logger', category: 'Logger', signature: 'getLogger(): Logger' },
-  { name: 'setLogLevel()', description: 'Set log level at runtime', category: 'Logger', signature: 'setLogLevel(level): void', example: `setLogLevel("warn")` },
+  { name: 'createLogger()', description: 'Create a logger instance', category: 'Logger', signature: 'createLogger(options?): Logger', example: `import { createLogger } from "@oxog/vld"\n\nconst logger = createLogger({ name: "app", level: "debug" })\nlogger.info("ready")` },
+  { name: 'initLogger()', description: 'Initialize the global logger', category: 'Logger', signature: 'initLogger(options?): Logger' },
+  { name: 'getLogger()', description: 'Get the global logger', category: 'Logger', signature: 'getLogger(): Logger | null' },
+  { name: 'setLogLevel()', description: 'Set log level at runtime', category: 'Logger', signature: 'setLogLevel(level): void', example: `import { setLogLevel } from "@oxog/vld"\n\nsetLogLevel("warn")` },
   { name: 'enableDebug()', description: 'Enable debug logging', category: 'Logger', signature: 'enableDebug(): void' },
-  { name: 'disableLogging()', description: 'Disable all logging', category: 'Logger', signature: 'disableLogging(): void' },
+  { name: 'disableLogging()', description: 'Set the global logger level to "silent"', category: 'Logger', signature: 'disableLogging(): void' },
 
-  // AOT Compile — mirrors Zod 4.5 z.compile(); lazy-compiled since v3.0.9
-  { name: 'v.compile()', description: 'AOT-compile a schema to a flat if/typeof guard. Returns the same schema with _zod.bag.validator set. Pass { JITless: true } to skip the compile step.', category: 'AOT Compile', signature: 'v.compile(schema, options?): T', example: `import { v, compile } from "@oxog/vld"
+  // AOT Compile - mirrors Zod's compile()
+  { name: 'v.compile()', description: 'AOT-compile a schema to a flat if/typeof guard. Returns a compiled copy whose _zod.bag.validator is set; the original schema is unchanged. Pass { JITless: true } to use the interpreter instead of new Function.', category: 'AOT Compile', signature: 'v.compile(schema, options?): T', example: `import { v, compile } from "@oxog/vld"
 
 const schema = v.object({ name: v.string(), age: v.number() })
 const compiled = compile(schema)
-compiled.parse({ name: "ada", age: 30 }) // returns the input on success (Moltar ParseSafe semantic)
+compiled.parse({ name: "ada", age: 30 }) // { name: "ada", age: 30 }
 v.validate(compiled, { name: "ada", age: 30 }) // true` },
   { name: 'v.validate()', description: 'Boolean validator. Reads _zod.bag.validator when present, falls back to safeParse for uncompiled schemas.', category: 'AOT Compile', signature: 'v.validate(schema, value): boolean', example: `import { v, compile } from "@oxog/vld"
 
@@ -231,22 +231,23 @@ schema.parse({ a: "x", b: 1 })  // ok` },
 
 const schema = v.toZod({ a: v.string() }) // wraps in v.object if shape, returns as-is if VldBase
 const str = v.toZod("hello")              // v.string()` },
-  { name: 'ZodCompileError', description: 'Thrown when an AOT-compiled validator fails at compile time (unsupported schema shape, etc).', category: 'AOT Compile', signature: 'class ZodCompileError extends Error' },
+  { name: 'v.ZodCompileError', description: 'Error class for AOT compile failures (available on the v namespace).', category: 'AOT Compile', signature: 'class ZodCompileError extends Error' },
   { name: 'ZodCompileAsyncError', description: 'Async variant of ZodCompileError for validateAsync paths.', category: 'AOT Compile', signature: 'class ZodCompileAsyncError extends Error' },
   { name: 'ZodCompileUnsupportedError', description: 'Thrown when a schema feature cannot be lowered to an AOT compile body (e.g. custom refinements, async transforms).', category: 'AOT Compile', signature: 'class ZodCompileUnsupportedError extends Error' },
 
   // Zod 4.6 parity (v3.0.5+ NEW) — boolean validate, IBAN, instance properties, external parsers
-  { name: 'schema.validate()', description: 'Zod 4.6 boolean validation with no result objects. Short-circuits on the first failed check, lazily AOT-compiles the schema on first call, and narrows via a type predicate. VLD wins every scenario head-to-head, 34.9x observed peak.', category: 'Zod 4.6 (v3.0.5+)', signature: 'schema.validate(data): data is TInput', example: `import { v } from "@oxog/vld"
+  { name: 'schema.validate()', description: 'Zod 4.6 boolean validation with no result objects. Short-circuits on the first failed check, compiles the schema on the first call, and narrows via a type predicate. See the Benchmarks page for measured numbers.', category: 'Zod 4.6 (v3.0.5+)', signature: 'schema.validate(data): data is TInput', example: `import { v } from "@oxog/vld"
 
 const User = v.object({ name: v.string(), age: v.number().int() })
 User.validate({ name: "ada", age: 36 }) // true
-User.validate({ name: "ada", age: -1 }) // false - no error object built
+User.validate({ name: "ada", age: 1.5 }) // false - no error object built
 
 // Type-guard narrowing
 const input: unknown = "hello"
 if (v.string().validate(input)) input.length // narrowed to string` },
-  { name: 'schema.validateAsync()', description: 'Async boolean validation for schemas with async refinements. Resolves to true/false.', category: 'Zod 4.6 (v3.0.5+)', signature: 'schema.validateAsync(data): Promise<boolean>', example: `const unique = v.string().refine(async (s) => await checkDb(s))
-await unique.validateAsync("value") // Promise<boolean>` },
+  { name: 'schema.validateAsync()', description: 'Async boolean validation for schemas with async refinements. Resolves to true/false.', category: 'Zod 4.6 (v3.0.5+)', signature: 'schema.validateAsync(data): Promise<boolean>', example: `const taken = new Set(["admin"])
+const unique = v.string().refine(async (s) => !taken.has(s))
+await unique.validateAsync("value") // true` },
   { name: 'v.iban()', description: 'Zod 4.6 electronic IBAN format: pattern check plus the ISO 7064 MOD 97-10 checksum (no BigInt). Byte-compatible accept/reject set with zod.iban().', category: 'Zod 4.6 (v3.0.5+)', signature: 'v.iban(params?): VldStringFormat', example: `v.iban().validate("GB82WEST12345698765432") // true
 v.iban().validate("GB82WEST12345698765433") // false - bad checksum` },
   { name: 'v.currencyCode()', description: 'Zod 4.6 ISO 4217 three-letter currency-code format.', category: 'Zod 4.6 (v3.0.5+)', signature: 'v.currencyCode(params?): VldStringFormat', example: `v.currencyCode().validate("TRY") // true
@@ -258,18 +259,27 @@ const BucketSchema = v.instanceof(Bucket).properties({
   volume: v.number(),
 })
 BucketSchema.parse(new Bucket("sand", 20)) instanceof Bucket // true` },
-  { name: 'v.withParser(schema, parser)', description: 'Zod 4.6 parser installation for CSP environments: install an externally generated parser as the schema fast path. Return v.INVALID to hand the value to the runtime parser. Returns a clone; the original is untouched.', category: 'Zod 4.6 (v3.0.5+)', signature: 'v.withParser(schema, parser): T', example: `const fast = v.withParser(UserSchema, (input) => {
-  if (isMyBuildTimeValid(input)) return normalize(input)
-  return v.INVALID
-})` },
-  { name: 'toRetryMessage(failure, { input?, limit? })', description: 'LLM structured-output retries: the string to send back to a model - path, named expectation (enum values verbatim), received value recovered from the original input. Containers suppressed, long strings truncated, multipleOf(0.01) phrased as decimal places. Measured design: naming enum values took retry recovery from 0/30 to 30/30.', category: 'LLM Tooling (v3.3.0)', signature: 'toRetryMessage(failure, opts?): string', example: `const result = schema.safeParse(input)
+  { name: 'v.withParser(schema, parser)', description: 'Zod 4.6 parser installation for CSP environments: install an externally generated parser as the schema fast path. Return v.INVALID to hand the value to the runtime parser. Returns a clone; the original is untouched.', category: 'Zod 4.6 (v3.0.5+)', signature: 'v.withParser(schema, parser): T', example: `const UserSchema = v.object({ id: v.string() })
+const fast = v.withParser(UserSchema, (input) =>
+  typeof input === "object" && input !== null && typeof (input as { id?: unknown }).id === "string"
+    ? { id: (input as { id: string }).id }
+    : v.INVALID
+)
+fast.parse({ id: "u1" }) // { id: "u1" }` },
+  { name: 'toRetryMessage(failure, { input?, limit? })', description: 'LLM structured-output retries: the string to send back to a model - path, named expectation (enum values verbatim), and the received value recovered from the original input. Containers are suppressed and long strings truncated.', category: 'LLM Tooling (v3.3.0)', signature: 'toRetryMessage(failure, opts?): string', example: `import { v, toRetryMessage } from "@oxog/vld"
+
+const schema = v.object({ office: v.enum(["HAM", "LYO"]), note: v.string().min(2) })
+const input = { office: "HH", note: "x" }
+const result = schema.safeParse(input)
 if (!result.success) {
   const retry = toRetryMessage(result, { input })
-  // '/office: must be one of "HAM", "LYO", got "HH"'
-  // '/note: String must be at least 2 characters, got "x"'
+  // /office: must be one of "HAM", "LYO", got "HH"
+  // /note: String must be at least 2 characters, got "x"
 }` },
-  { name: 'describeSchema(schema)', description: 'LLM first-attempt prompts: the schema constraints as prose, derived from the schema so description and enforcement cannot drift (measured 0/30 to 23/30 first-attempt validity vs hand-written). Enum vocabularies listed verbatim; un-walkable kinds render as any.', category: 'LLM Tooling (v3.3.0)', signature: 'describeSchema(schema, opts?): string', example: `describeSchema(v.object({ office: v.enum(['HAM','LYO']) }))
-// '/office: one of "HAM", "LYO"'` },
+  { name: 'describeSchema(schema)', description: 'LLM first-attempt prompts: the schema constraints as prose, derived from the schema so description and enforcement cannot drift. Enum vocabularies are listed verbatim; kinds it cannot walk render as any.', category: 'LLM Tooling (v3.3.0)', signature: 'describeSchema(schema, opts?): string', example: `import { v, describeSchema } from "@oxog/vld"
+
+describeSchema(v.object({ office: v.enum(["HAM", "LYO"]) }))
+// /office: one of "HAM", "LYO"` },
   { name: 'v.INVALID', description: 'The sentinel a withParser() parser returns to delegate a value back to the runtime parser.', category: 'Zod 4.6 (v3.0.5+)', signature: 'v.INVALID: symbol' },
   { name: 'fromJSONSchema: 4.6 keywords', description: 'fromJSONSchema now enforces the six Zod 4.6 keywords: minProperties, maxProperties (counted on the raw input like Zod), uniqueItems, contains, minContains and maxContains. minItems/maxItems also bind plain arrays.', category: 'Zod 4.6 (v3.0.5+)', signature: 'v.fromJSONSchema(json)', example: `v.fromJSONSchema({
   type: "array", items: { type: "number" },
@@ -279,7 +289,7 @@ if (!result.success) {
 })` },
 
   // V2 Method-Memoization (v3.0 NEW) — part of the drop-in speedup story
-  { name: 'vV2', description: 'Drop-in factory that always returns V2 method-memoization classes. Identical surface to v; vV2 powers the drop-in geomean over Zod 4.6.7 (3.18x on 3.3.3, 10/10 wins) in benchmarks/dropin-median.cjs.', category: 'V2 (v3.0)', signature: 'vV2: typeof v', example: `import { vV2 } from "@oxog/vld"
+  { name: 'vV2', description: 'Factory with the same method names as v that returns the V2 classes (one shared definition plus check objects). The drop-in benchmark measures vV2: 3.31x geomean vs Zod 4.6.7 on safeParse, 10/10 wins (benchmarks/dropin-median.cjs).', category: 'V2 (v3.0)', signature: 'vV2: typeof v', example: `import { vV2 } from "@oxog/vld"
 
 const schema = vV2.string().min(1).email()
 schema.parse("user@example.com") // part of the drop-in geomean vs Zod 4.6.7` },
@@ -287,31 +297,25 @@ schema.parse("user@example.com") // part of the drop-in geomean vs Zod 4.6.7` },
 
 const s = v.stringV2().min(2).max(100).email()
 s.parse("user@example.com")` },
-  { name: 'v.numberV2()', description: 'V2 number with 16 check classes. Up to 6.22x faster than v.number() on int().positive().min(1) in the head-to-head benchmark.', category: 'V2 (v3.0)', signature: 'v.numberV2(): VldNumberV2', example: `v.numberV2().int().positive().min(1).max(120).parse(25)` },
-  { name: 'v.dateV2() / v.bigintV2() / v.arrayV2() / v.unionV2()', description: 'V2 method-memoization variants for date, bigint, array, union, tuple, set, map, intersection, record, literal, enum, boolean, optional, nullable, nullish, refine, transform. 21 V2 classes total.', category: 'V2 (v3.0)', signature: 'v.*V2()', example: `vV2.tuple([vV2.string(), vV2.number()])
+  { name: 'v.numberV2()', description: 'V2 number with check classes. Same chain surface as v.number().', category: 'V2 (v3.0)', signature: 'v.numberV2(): VldNumberV2', example: `v.numberV2().int().positive().min(1).max(120).parse(25)` },
+  { name: 'v.dateV2() / v.bigintV2() / v.arrayV2() / v.unionV2()', description: 'V2 variants for date, bigint, array, union, tuple, set, map, intersection, record, literal, enum, boolean, optional, nullable, nullish, refine and transform.', category: 'V2 (v3.0)', signature: 'v.*V2()', example: `import { vV2 } from "@oxog/vld"
+
+vV2.tuple([vV2.string(), vV2.number()])
 vV2.literal("active")
 vV2.union([vV2.string(), vV2.number()])` },
-  { name: 'v.coerce.stringV2() / v.coerce.numberV2()', description: 'V2 coercion variants — same surface as v.coerce.*, included in the 3.18x geomean vs Zod 4.6.7.', category: 'V2 (v3.0)', signature: 'v.coerce.stringV2() / v.coerce.numberV2()' },
-  { name: 'v.setV2Mode(true)', description: 'Globally swap v.* factories to V2. No source rewrites needed. Call v.setV2Mode(false) to revert.', category: 'V2 (v3.0)', signature: 'v.setV2Mode(enabled: boolean): void', example: `import { v } from "@oxog/vld"
-
-v.setV2Mode(true)
-// Now v.string() / v.number() / v.object() return V2 classes
-const schema = v.string().email()
-v.setV2Mode(false) // back to V1` },
-  { name: 'v.useV2', description: 'Read-only flag reflecting the current V2 mode. Updated by setV2Mode().', category: 'V2 (v3.0)', signature: 'v.useV2: boolean' },
-  { name: 'v.pipeline()', description: 'Zod 4.5 alias for v.pipe(). Compose two schemas so the first validates, the second transforms.', category: 'V2 (v3.0)', signature: 'v.pipeline(a, b): VldPipe', example: `v.pipeline(v.string(), v.coerce.number()).parse("42") // 42` },
-  { name: 'VLD_CAPTURE_STACK', description: 'Opt-in env flag for capturing V8 stack traces on VldError. Skip by default for invalid-path perf; set to "true" for debug.', category: 'V2 (v3.0)', signature: 'process.env.VLD_CAPTURE_STACK', example: `process.env.VLD_CAPTURE_STACK = "true" // capture stacks in VldError` },
+  { name: 'v.coerce.stringV2() / v.coerce.numberV2()', description: 'V2 coercion variants - same surface as v.coerce.string() / v.coerce.number().', category: 'V2 (v3.0)', signature: 'v.coerce.stringV2() / v.coerce.numberV2()' },
+  { name: 'v.setV2Mode(enabled)', description: 'Sets the v.useV2 flag. In 3.4.0 the flag is not read by the factories - v.string() etc. keep returning V1 classes. Use vV2 for the V2 classes.', category: 'V2 (v3.0)', signature: 'v.setV2Mode(enabled: boolean): void' },
+  { name: 'v.useV2', description: 'Flag set by setV2Mode(); informational only in 3.4.0.', category: 'V2 (v3.0)', signature: 'v.useV2: boolean' },
+  { name: 'v.pipeline()', description: 'Alias for v.pipe(): the output of the first schema is parsed by the second.', category: 'V2 (v3.0)', signature: 'v.pipeline(a, b): VldPipe', example: `v.pipeline(v.string(), v.coerce.number()).parse("42") // 42` },
 
   // True Drop-in Replacement (v3.0 NEW) — `z` is a real alias for `v`
-  { name: 'z (drop-in alias for v)', description: '`import { z } from "@oxog/vld"` is a true drop-in for `import { z } from "zod"`. Same names, same shape, same return types. Use it for instant migration with a single import-line change — no other source rewrites needed.', category: 'Drop-in (v3.0)', signature: 'export const z: typeof v', example: `// BEFORE
-import { z } from 'zod'
-const S = z.object({ name: z.string().min(1) })
-S.parse({ name: 'x' })
+  { name: 'z (drop-in alias for v)', description: '`import { z } from "@oxog/vld"` exposes the Zod factory names and chain methods, so most code migrates by changing the import line. Differences in 3.4.0: default English message text, factory-level error params (z.string({ error })), and error-map functions.', category: 'Drop-in (v3.0)', signature: 'export const z: typeof v', example: `// BEFORE
+//   import { z } from 'zod'
 
-// AFTER — only the import line changes
+// AFTER - only the import line changes
 import { z } from '@oxog/vld'
 const S = z.object({ name: z.string().min(1) })
-S.parse({ name: 'x' })  // 3.18x faster (benchmarks/dropin-vs-zod.cjs)` },
+S.parse({ name: 'x' })  // { name: 'x' }` },
   { name: 'z (namespace)', description: '`z.infer<T>` and `z.input<T>` mirror the Zod namespace for type extraction. Same as `v.infer` / `v.input`.', category: 'Drop-in (v3.0)', signature: 'namespace z { type infer<T> = v.infer<T>; type input<T> = v.input<T> }', example: `import { z } from '@oxog/vld'
 const S = z.object({ name: z.string() })
 type User = z.infer<typeof S>  // { name: string }` },
@@ -325,7 +329,9 @@ if (!r.success) {
   console.log(zodErr.flatten()) // { formErrors: [], fieldErrors: { name: [...] } }
 }` },
   { name: 'toZodSafeResult()', description: 'Convert a safeParse result to a Zod-shaped result in one call. The error is a ZodLikeError instead of a raw VldError.', category: 'ZodError Compat (v3.0)', signature: 'toZodSafeResult<T>(result): { success: true; data: T } | { success: false; error: ZodLikeError }' },
-  { name: 'ZodLikeError', description: 'ZodError-shaped error class. Has .name === "ZodError", .issues array, .format(), and .flatten() methods. instanceof Error, instanceof ZodLikeError.', category: 'ZodError Compat (v3.0)', signature: 'class ZodLikeError extends Error', example: `const r = v.string().min(2).safeParse("J")
+  { name: 'ZodLikeError', description: 'ZodError-shaped error class. Has .name === "ZodError", .issues array, .format(), and .flatten() methods. instanceof Error, instanceof ZodLikeError.', category: 'ZodError Compat (v3.0)', signature: 'class ZodLikeError extends Error', example: `import { v, toZodError, ZodLikeError } from "@oxog/vld"
+
+const r = v.string().min(2).safeParse("J")
 if (!r.success) {
   const z = toZodError(r.error)
   z instanceof ZodLikeError  // true

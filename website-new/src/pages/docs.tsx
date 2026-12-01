@@ -26,14 +26,11 @@ const sidebarSections: SidebarSection[] = [
     ],
   },
   {
-    title: 'V3.0 New',
+    title: 'V2 Classes & Zod Errors',
     icon: Sparkles,
     items: [
-      { title: 'V2 Method-Memoization', slug: 'v2-method-memoization' },
-      { title: 'vV2 Drop-in Factory', slug: 'vv2-factory' },
-      { title: 'setV2Mode Global Toggle', slug: 'setv2mode' },
+      { title: 'vV2 Factory', slug: 'vv2-factory' },
       { title: 'ZodError Compatibility', slug: 'zod-error' },
-      { title: 'Migration from v2.x', slug: 'v3-migration' },
     ],
   },
   {
@@ -110,15 +107,67 @@ interface DocContent {
 }
 
 const docContent: Record<string, DocContent> = {
+  'vv2-factory': {
+    title: 'vV2 Factory',
+    description: 'vV2 is a second factory object with the same method names as v. Its string, number, date, bigint, array, union, tuple, set, map, intersection, record, literal, enum, boolean and wrapper factories return the V2 classes (one shared definition plus check objects per chain), which is what the drop-in benchmark measures.',
+    code: `import { v, vV2 } from "@oxog/vld"
+
+const email = vV2.string().min(1).email()
+email.parse("user@example.com") // "user@example.com"
+
+const age = vV2.number().int().positive()
+age.safeParse(-1).success // false
+
+// Single factories are also available on v
+const name = v.stringV2().min(2).max(100)
+const count = v.numberV2().int().min(0)
+
+// Mix freely: V2 schemas are ordinary schemas
+const user = v.object({ email, age, name, count })
+user.safeParse({ email: "ada@example.com", age: 36, name: "Ada", count: 0 }).success // true`,
+    lang: 'typescript',
+    tips: [
+      'vV2.enum() takes an array (vV2.enum(["a", "b"])); the variadic form is only supported by v.enum()',
+      'v.setV2Mode(true) only sets the v.useV2 flag in 3.4.0 - it does not swap the v.* factories. Import vV2 to get the V2 classes',
+    ],
+  },
+  'zod-error': {
+    title: 'ZodError Compatibility',
+    description: 'Validation errors are reported as ZodError: error.name and constructor.name are "ZodError", error.issues is the Zod issue list, and .format() / .flatten() are available directly. toZodError() and toZodSafeResult() wrap an error or a result in a ZodLikeError for code that wants a separate object.',
+    code: `import { v, toZodError, toZodSafeResult, ZodLikeError } from "@oxog/vld"
+
+const schema = v.object({ name: v.string().min(2) })
+const result = schema.safeParse({ name: "J" })
+
+if (!result.success) {
+  result.error.name             // "ZodError"
+  result.error.issues[0].path   // ["name"]
+  result.error.flatten()        // { formErrors: [], fieldErrors: { name: [...] } }
+  result.error.format()         // { _errors: [], name: { _errors: [...] } }
+
+  const zodErr = toZodError(result.error)
+  zodErr instanceof ZodLikeError // true
+}
+
+// Whole result in one call
+const zodResult = toZodSafeResult(schema.safeParse({ name: "Ada" }))
+if (zodResult.success) {
+  zodResult.data.name // "Ada"
+}`,
+    lang: 'typescript',
+    tips: [
+      'The issue structure (code, path, expected, ...) follows Zod; the default English message text does not always match Zod word for word (see the Introduction)',
+    ],
+  },
   'boolean-validate': {
     title: 'Boolean .validate()',
-    description: 'Zod 4.6 boolean validation: check validity without building result objects or errors. VLD lazily AOT-compiles each schema on its first .validate() call and wins every scenario head-to-head (34.9x observed peak).',
+    description: 'Zod 4.6 boolean validation: check validity without building result objects or errors. VLD compiles each schema on its first .validate() call and reuses the compiled check.',
     code: `import { v } from "@oxog/vld"
 
 const User = v.object({ name: v.string(), age: v.number().int() })
 
-User.validate({ name: "ada", age: 36 }) // true
-User.validate({ name: "ada", age: -1 }) // false
+User.validate({ name: "ada", age: 36 })  // true
+User.validate({ name: "ada", age: 3.5 }) // false - not an integer
 
 // Type-guard narrowing works like Zod:
 const input: unknown = "hello"
@@ -126,20 +175,21 @@ if (v.string().validate(input)) {
   input.length // narrowed to string
 }
 
-// Async refinements
-const unique = v.string().refine(async (s) => await checkDb(s))
-await unique.validateAsync("value") // Promise<boolean>`,
+// Async refinements need validateAsync()
+const isFree = async (name: string) => !["admin", "root"].includes(name)
+const username = v.string().refine(isFree)
+await username.validateAsync("ada") // true`,
     lang: 'typescript',
     tips: [
-      'Short-circuits on the first failed check - no issue accumulation',
-      'The compiled validator is memoized per schema; CSP environments (no new Function) transparently fall back to the interpreter walker for .validate(), then the runtime parser - verdicts never change',
-      'z.promise schemas throw on sync .validate() like Zod - use .validateAsync()',
+      'Stops at the first failed check - no issues are collected',
+      'Where new Function is blocked (strict CSP, some edge runtimes) .validate() falls back to an interpreter, then to the runtime parser; the verdict is the same',
+      'v.promise() schemas throw on sync .validate() - use .validateAsync()',
     ],
   },
   'iban-currency': {
     title: 'IBAN & Currency Codes',
-    description: 'Zod 4.6 string formats: electronic IBAN with the ISO 7064 MOD 97-10 checksum, and ISO 4217 currency codes. Accept/reject sets are byte-compatible with zod.',
-    code: `import { v } from "@oxog/vld"
+    description: 'Zod 4.6 string formats: electronic IBAN (pattern plus the ISO 7064 MOD 97-10 checksum) and ISO 4217 currency codes.',
+    code: `import { v, isValidIBAN } from "@oxog/vld"
 
 // IBAN: pattern + checksum (no BigInt)
 v.iban().validate("GB82WEST12345698765432") // true
@@ -150,14 +200,14 @@ v.iban().validate("TR330006100519786457841326") // true
 v.currencyCode().validate("TRY") // true
 v.currencyCode().validate("try") // false
 
-// Also available as string methods and regexes
-v.string().iban()
+// The checksum and the patterns are exported too
+isValidIBAN("GB82WEST12345698765432") // true
 v.regexes.iban
 v.regexes.currencyCode`,
     lang: 'typescript',
     tips: [
       'Check digits 00, 01 and 99 are rejected by the pattern before the checksum runs',
-      'isValidIBAN() is exported for reuse without a schema',
+      'IBANs must be upper case without spaces, as in Zod',
     ],
   },
   'instance-properties': {
@@ -166,18 +216,26 @@ v.regexes.currencyCode`,
     code: `import { v } from "@oxog/vld"
 
 class Bucket {
-  constructor(public name: string, public volume: number) {}
+  name: string
+  volume: number
+  constructor(name: string, volume: number) {
+    this.name = name
+    this.volume = volume
+  }
 }
 
 const BucketSchema = v.instanceof(Bucket).properties({
-  name: v.string(),
-  volume: v.number(),
+  name: v.string().min(1),
+  volume: v.number().positive(),
 })
 
 const bucket = new Bucket("sand", 20)
-BucketSchema.parse(bucket) instanceof Bucket // true - same instance
-BucketSchema.validate(new Bucket(1, 2)) // false
-// Field errors carry the field name: path: ["name"]`,
+BucketSchema.parse(bucket) === bucket          // true - same instance
+BucketSchema.validate(new Bucket("", 20))      // false - name too short
+BucketSchema.validate({ name: "x", volume: 1 }) // false - not a Bucket
+
+const result = BucketSchema.safeParse(new Bucket("", 20))
+if (!result.success) result.error.issues[0].path // ["name"]`,
     lang: 'typescript',
     tips: [
       'Unlike v.object(), no plain-object copy is built - the class prototype is preserved',
@@ -186,27 +244,32 @@ BucketSchema.validate(new Bucket(1, 2)) // false
   },
   'with-parser': {
     title: 'withParser (CSP-safe)',
-    description: 'Zod 4.6 z.withParser(schema, parser): install an externally generated parser as the schema fast path. For build-time or native compilers in environments where new Function is blocked by CSP.',
+    description: 'Zod 4.6 z.withParser(schema, parser): install an externally generated parser as the schema fast path, for example code emitted by a build-time compiler where new Function is blocked by CSP.',
     code: `import { v } from "@oxog/vld"
 
+const UserSchema = v.object({ id: v.string() })
+
+// A hand-written (or build-time generated) parser.
+// Return v.INVALID to hand the value to the runtime parser.
 const fast = v.withParser(UserSchema, (input) => {
-  if (isMyBuildTimeValid(input)) return normalize(input)
-  return v.INVALID // hand the value to the runtime parser
+  if (typeof input === "object" && input !== null && typeof (input as { id?: unknown }).id === "string") {
+    return { id: (input as { id: string }).id }
+  }
+  return v.INVALID
 })
 
-fast.parse(payload)                 // routed through your parser
-fast.safeParse(badPayload)          // INVALID -> runtime safeParse
-UserSchema.validate(payload)        // original schema untouched`,
+fast.parse({ id: "u1" })               // { id: "u1" } - from your parser
+fast.safeParse({ id: 1 }).success      // false - runtime parser reports the issue
+UserSchema.validate({ id: "u1" })      // true - original schema untouched`,
     lang: 'typescript',
     tips: [
       'Returns a clone; the original schema is unchanged',
-      'The parser must be synchronous and forward-direction, and must build fresh output',
-      'Pairs naturally with a build-time compiler that emits plain JS in a CI step',
+      'The parser must be synchronous and must build fresh output',
     ],
   },
   introduction: {
     title: 'Introduction',
-    description: 'VLD is an ultra-fast, type-safe validation library for TypeScript. It provides Zod-compatible root and subpath APIs with release-gated runtime, startup, memory, package, and drop-in app checks.',
+    description: 'VLD is a TypeScript-first validation library with a Zod 4-compatible API and no runtime dependencies. `import { z } from "@oxog/vld"` gives you the same factory names, chain methods, issue structure and Zod 4 subpath entry points.',
     code: `import { v } from "@oxog/vld"
 
 // Define a schema
@@ -227,20 +290,17 @@ const result = userSchema.safeParse({
 })
 
 if (result.success) {
-  console.log(result.data) // Fully typed User!
+  const user: User = result.data
+  console.log(user.name) // "John Doe"
 } else {
   console.log(result.error.issues)
 }`,
     lang: 'typescript',
     tips: [
-      'VLD v3.3.3 is checked against Zod 4.6.7 (259/259 exports; every behavioral sweep - formats, container semantics, JSON Schema, error formatting - reports zero divergences)',
-      '`import { z } from "@oxog/vld"` is a true drop-in for `import { z } from "zod"` — 3.18x faster vs Zod 4.6.7 (10/10 wins, semantic-checked; zero divergences)',
-      '`v.core` mirrors Zod\'s whole `z.core` surface (312 names: classes, `_*` factories, checks, `toDotPath`, `mergeValues`, compile). It is a plain object of getters, so a bundle that never reads it drops it entirely (root entry stays 96.0 KiB vs Zod 182.8 KiB); `@oxog/vld/v4/core` carries the same surface as a subpath',
-      'Every `v.core._*` factory accepts Zod\'s optional leading class argument, e.g. `_array($ZodArray, schema)` or `_check(fn)` with the payload-issues contract',
-      'Root, mini, v4, v4-mini, v4/core, v4/locales, and compile entry points are covered',
-      'Zod 4.6 APIs ship built-in: .validate(), .validateAsync(), z.iban(), z.currencyCode(), z.instanceof().properties(), z.withParser()',
-      'Full TypeScript inference',
-      '3620 tests with 100% statement, 99% branch, 100% function and line coverage',
+      'The API surface is checked against Zod 4.6.7 by the repository\'s verify:zod script (export names and runtime types) and by differential accept/reject tests',
+      'Known differences from Zod 4.6.7 in 3.4.0: default English message text for many checks (e.g. "String must be at least 2 characters" instead of "Too small: expected string to have >=2 characters", and object fields are prefixed with Invalid field "name"); factory-level error params such as v.string({ error }) are not supported; error-map functions passed as { error: fn } do not receive the issue',
+      '`v.core` mirrors Zod\'s `z.core` surface (312 names). It is an object of getters, so a bundle that never reads it does not pay for it; `@oxog/vld/v4/core` carries the same surface as a subpath',
+      'Zod 4.6 APIs are built in: .validate(), .validateAsync(), z.iban(), z.currencyCode(), z.instanceof().properties(), z.withParser()',
     ],
   },
   installation: {
@@ -259,9 +319,9 @@ pnpm add @oxog/vld
 bun add @oxog/vld`,
     lang: 'bash',
     tips: [
-      'VLD has zero dependencies',
-      'Works with Node.js, Deno, and browsers',
-      'Full ESM and CommonJS support',
+      'No runtime dependencies',
+      'Node.js 18 or newer; also bundles for the browser (this site runs it in the Playground)',
+      'ESM and CommonJS builds with type declarations for both',
     ],
   },
   'quick-start': {
@@ -280,18 +340,24 @@ const schema = v.object({
 // 2. Extract the TypeScript type
 type FormData = v.infer<typeof schema>
 
+const formInput: unknown = {
+  username: "ada",
+  email: "ada@example.com",
+  password: "correct horse",
+}
+
 // 3. Validate with parse (throws on error)
 try {
-  const data = schema.parse(formInput)
-  // data is typed as FormData
+  const data: FormData = schema.parse(formInput)
+  console.log(data.username) // "ada"
 } catch (error) {
   console.error(error)
 }
 
-// 4. Or use safeParse (returns result object)
+// 4. Or use safeParse (returns a result object)
 const result = schema.safeParse(formInput)
 if (result.success) {
-  const data = result.data // typed as FormData
+  const data: FormData = result.data
 } else {
   const errors = result.error.issues
 }`,
@@ -299,49 +365,40 @@ if (result.success) {
   },
   'why-vld': {
     title: 'Why VLD?',
-    description: 'VLD was built to address performance limitations while maintaining an ergonomic API and practical Zod replacement paths.',
-    code: `// VLD advantages over alternatives:
-
-// 0. TRUE DROP-IN for Zod 4.6 (v3.3.3) — only the import line changes
-import { z } from "@oxog/vld"   // <- same as: import { z } from "zod"
-//    3.18x faster vs Zod 4.6.7, 10/10 honest wins, semantic-checked
-//    v.core mirrors the whole z.core surface (312 names), zero cost until read
-//    benchmarks/dropin-vs-zod.cjs
+    description: 'Zod-compatible schemas, measured speed, and a few extras that Zod does not ship.',
+    code: `// 1. Zod-compatible API - change the import line
+import { z } from "@oxog/vld"   // instead of: import { z } from "zod"
 const schema = z.object({ name: z.string().min(2) })
 
-// 1. AOT Compile performance - release-gated against npm-latest Zod (4.6.7)
-import { v, compile } from "@oxog/vld"
-const compiled = compile(schema) // 1.46x parse, 2.36x validate vs z.compile
-const ok = v.validate(compiled, data) // 310M ops/sec on Moltar ParseSafe
+// 2. Speed - measured with the repository's own benchmarks:
+//    drop-in benchmark: 3.31x geomean vs Zod 4.6.7 on safeParse, 10/10 scenarios
+//    (see the Benchmarks page for scenarios, conditions and raw numbers)
+schema.safeParse({ name: "Ada" })
+schema.validate({ name: "Ada" })   // boolean, no result object
 
-// 2. Package health
-// 259/259 Zod exports, bundle, install, package, and type declarations are checked
-
-// 3. Memory Usage - less retained heap than Zod
-
-// 4. Built-in i18n - 32 languages
+// 3. Built-in i18n - 68 locale modules
 import { setLocale } from "@oxog/vld"
 setLocale("tr") // Turkish error messages
 
-// 5. Built-in Codecs - 19 data transformers
-import { codecs } from "@oxog/vld"
-const num = codecs.stringToNumber.decode("123") // 123
+// 4. Built-in codecs
+import { stringToNumber } from "@oxog/vld"
+stringToNumber.decode("123") // 123
 
-// 6. Same package shape as Zod - Easy migration
-import { v } from "@oxog/vld" // Just change the import!`,
+// 5. Extras: Result helpers, LLM retry messages
+import { tryCatch, toRetryMessage } from "@oxog/vld"`,
     lang: 'typescript',
   },
   'drop-in-subpaths': {
     title: 'Drop-in Subpaths',
     description: 'VLD exposes Zod-compatible package entry points so applications can migrate root and Zod 4 subpath imports by changing the package name.',
-    code: `// Before
-import { z } from "zod"
-import * as v4 from "zod/v4"
-import * as mini from "zod/v4-mini"
-import * as core from "zod/v4/core"
-import * as locales from "zod/v4/locales"
+    code: `// Before:
+//   import { z } from "zod"
+//   import * as v4 from "zod/v4"
+//   import * as mini from "zod/v4-mini"
+//   import * as core from "zod/v4/core"
+//   import * as locales from "zod/v4/locales"
 
-// After
+// After:
 import { z } from "@oxog/vld"
 import * as v4 from "@oxog/vld/v4"
 import * as mini from "@oxog/vld/v4-mini"
@@ -353,7 +410,7 @@ const schema = z.object({
 })`,
     lang: 'typescript',
     tips: [
-      'npm run verify:zod compares exports and typeof values against latest stable Zod',
+      'npm run verify:zod compares exports and typeof values against the installed Zod',
       'npm run verify:drop-in compiles and runs the same TypeScript app with both packages',
       'npm run release:check runs both checks before publishing',
     ],
@@ -384,9 +441,9 @@ const trimmed = v.string().trim()
 const lower = v.string().toLowerCase()
 const upper = v.string().toUpperCase()
 
-// IP addresses
-const ipv4 = v.string().ip({ version: "v4" })
-const ipv6 = v.string().ip({ version: "v6" })
+// IP addresses (Zod 4 top-level formats)
+const ipv4 = v.ipv4()
+const ipv6 = v.ipv6()
 
 // Combining validators
 const password = v.string()
@@ -398,7 +455,7 @@ const password = v.string()
     tips: [
       'Use .trim() to remove whitespace before validation',
       'Chain multiple validators for complex requirements',
-      'Custom error messages are supported on all methods',
+      'Check methods accept a custom message string or { message }',
     ],
   },
   number: {
@@ -445,18 +502,23 @@ const price = v.number()
   },
   boolean: {
     title: 'Boolean Validation',
-    description: 'Boolean type with optional coercion.',
+    description: 'Boolean type, Zod-style coercion, and string booleans.',
     code: `import { v } from "@oxog/vld"
 
 // Basic boolean
 const bool = v.boolean()
 
-// With coercion (from strings, numbers)
+// Coercion uses Boolean(input), exactly like Zod:
 const coercedBool = v.coerce.boolean()
+coercedBool.parse(1)       // true
+coercedBool.parse(0)       // false
+coercedBool.parse("")      // false
+coercedBool.parse("false") // true - any non-empty string is truthy
 
-// Coercion rules:
-// "true", "1", 1 -> true
-// "false", "0", 0 -> false
+// For "true"/"false"-style strings use stringbool()
+const flag = v.stringbool()
+flag.parse("false") // false
+flag.parse("yes")   // true
 
 // Usage examples
 const schema = v.object({
@@ -475,8 +537,9 @@ const falseOnly = v.literal(false)`,
     description: 'Date validation with range constraints.',
     code: `import { v } from "@oxog/vld"
 
-// Basic date
-const date = v.date()          // Zod: Date instances only
+// Basic date - Date instances only, like Zod
+const date = v.date()
+date.safeParse("2024-01-15").success // false
 
 // From strings / numbers (Date-constructor coercion)
 const coercedDate = v.coerce.date()
@@ -507,6 +570,7 @@ const big = v.bigint()
 
 // With coercion
 const coercedBigInt = v.coerce.bigint()
+coercedBigInt.parse("123") // 123n
 
 // Range constraints
 const positive = v.bigint().positive()
@@ -620,7 +684,7 @@ const scores = v.record(v.string(), v.number())
 
 // Record with enum keys
 const roles = v.record(
-  v.enum("admin", "user", "guest"),
+  v.enum(["admin", "user", "guest"]),
   v.boolean()
 )
 
@@ -639,25 +703,26 @@ const userMap = v.record(
     description: 'Fixed-length arrays with specific types at each position.',
     code: `import { v } from "@oxog/vld"
 
-// Basic tuple (variadic syntax)
-const point = v.tuple(v.number(), v.number())
+// Basic tuple (Zod array form; the variadic form also works)
+const point = v.tuple([v.number(), v.number()])
 
 // Mixed types
-const userTuple = v.tuple(
+const userTuple = v.tuple([
   v.string(), // name
   v.number(), // age
-  v.boolean() // isActive
-)
+  v.boolean(), // isActive
+])
 
 // With rest elements
-const args = v.tuple(v.string()).rest(v.number())
+const args = v.tuple([v.string()]).rest(v.number())
+args.parse(["sum", 1, 2, 3]) // ["sum", 1, 2, 3]
 
 // RGB color
-const rgb = v.tuple(
+const rgb = v.tuple([
   v.number().int().min(0).max(255),
   v.number().int().min(0).max(255),
-  v.number().int().min(0).max(255)
-)
+  v.number().int().min(0).max(255),
+])
 
 // Usage
 const coordinates: [number, number] = point.parse([10, 20])`,
@@ -668,8 +733,8 @@ const coordinates: [number, number] = point.parse([10, 20])`,
     description: 'Enum types for a fixed set of values.',
     code: `import { v } from "@oxog/vld"
 
-// String enum (variadic syntax)
-const Role = v.enum("admin", "user", "guest")
+// String enum (Zod array form; v.enum("a", "b") is also accepted)
+const Role = v.enum(["admin", "user", "guest"])
 type Role = v.infer<typeof Role> // "admin" | "user" | "guest"
 
 // Get enum values
@@ -686,7 +751,7 @@ const statusSchema = v.nativeEnum(Status)
 // Usage with objects
 const userSchema = v.object({
   name: v.string(),
-  role: v.enum("admin", "user", "guest"),
+  role: v.enum(["admin", "user", "guest"]),
   status: v.nativeEnum(Status),
 })`,
     lang: 'typescript',
@@ -715,52 +780,64 @@ const shape = v.discriminatedUnion("type", [
   v.object({ type: v.literal("rectangle"), width: v.number(), height: v.number() }),
 ])
 
-// Intersection
+// Intersection (two schemas, as in Zod)
 const hasName = v.object({ name: v.string() })
 const hasAge = v.object({ age: v.number() })
-const person = v.intersection([hasName, hasAge])`,
+const person = v.intersection(hasName, hasAge)
+person.parse({ name: "Ada", age: 36 }) // { name: "Ada", age: 36 }`,
     lang: 'typescript',
   },
   codecs: {
     title: 'Codecs',
-    description: 'Bidirectional data transformation with encode/decode support.',
-    code: `import { codecs } from "@oxog/vld"
+    description: 'Bidirectional data transformation with decode/encode. The built-in codecs are exported from the package root and from @oxog/vld/codecs.',
+    code: `import {
+  v,
+  stringToNumber,
+  stringToBigInt,
+  stringToBoolean,
+  isoDatetimeToDate,
+  jsonCodec,
+  base64ToBytes,
+  jwtPayload,
+} from "@oxog/vld"
 
 // String to Number
-const numCodec = codecs.stringToNumber
-numCodec.decode("123")    // 123
-numCodec.encode(123)      // "123"
+stringToNumber.decode("123")    // 123
+stringToNumber.encode(123)      // "123"
 
 // String to BigInt
-const bigIntCodec = codecs.stringToBigInt
-bigIntCodec.decode("9007199254740993")  // 9007199254740993n
+stringToBigInt.decode("9007199254740993")  // 9007199254740993n
 
 // String to Boolean
-const boolCodec = codecs.stringToBoolean
-boolCodec.decode("true")  // true
-boolCodec.decode("1")     // true
+stringToBoolean.decode("true")  // true
+stringToBoolean.decode("1")     // true
 
 // ISO DateTime to Date
-const dateCodec = codecs.isoDatetimeToDate
-dateCodec.decode("2024-01-15T10:30:00Z")  // Date object
+isoDatetimeToDate.decode("2024-01-15T10:30:00Z")  // Date object
 
-// JSON string parsing
-const jsonCodec = codecs.jsonCodec
-jsonCodec.decode('{"name":"John"}')  // { name: "John" }
+// JSON string parsing, validated against a schema
+const userJson = jsonCodec(v.object({ name: v.string() }))
+userJson.decode('{"name":"John"}')  // { name: "John" }
 
-// Base64 encoding
-const base64Codec = codecs.stringToBase64
-base64Codec.encode("Hello")  // "SGVsbG8="
-base64Codec.decode("SGVsbG8=")  // "Hello"
+// Base64 <-> bytes
+const bytes = base64ToBytes.decode("SGVsbG8=")  // Uint8Array [72, 101, 108, 108, 111]
+base64ToBytes.encode(bytes)                     // "SGVsbG8="
 
-// JWT payload extraction
-const jwtCodec = codecs.jwtPayload
-const payload = jwtCodec.decode(token)  // JWT payload object`,
+// JWT payload extraction (no signature check)
+const token = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.sig"
+jwtPayload().decode(token)  // { sub: "123" }
+
+// Custom codec
+const csv = v.codec(v.string(), v.array(v.string()), {
+  decode: (s) => s.split(","),
+  encode: (list) => list.join(","),
+})
+csv.decode("a,b") // ["a", "b"]`,
     lang: 'typescript',
     tips: [
-      'Codecs are bidirectional - encode and decode',
-      '19 built-in codecs available',
-      'Create custom codecs with VldCodec.create()',
+      'Codecs are bidirectional - decode and encode',
+      'jsonCodec(), base64Json() and jwtPayload() are factories that take an optional schema',
+      'Create custom codecs with v.codec(inputSchema, outputSchema, { decode, encode })',
     ],
   },
   transformations: {
@@ -785,7 +862,8 @@ const trimAndLower = v.string()
 const withDefault = v.string().default("anonymous")
 
 // Catch (provide fallback on error)
-const safeParse = v.number().catch(0)
+const safeNumber = v.number().catch(0)
+safeNumber.parse("oops") // 0
 
 // Preprocess (transform before validation)
 const preprocessed = v.preprocess(
@@ -807,7 +885,7 @@ const userInput = v.object({
     code: `import { v } from "@oxog/vld"
 
 // Basic refinement
-const positiveString = v.string().refine(
+const nonEmpty = v.string().refine(
   (s) => s.length > 0,
   "String must not be empty"
 )
@@ -833,40 +911,41 @@ const form = v.object({
   }
 })
 
-// Async refinement
+// Async refinement (use parseAsync / safeParseAsync)
+const takenNames = new Set(["admin", "root"])
+const checkUsernameExists = async (name: string) => takenNames.has(name)
+
 const uniqueUsername = v.string().refine(
-  async (username) => {
-    const exists = await checkUsernameExists(username)
-    return !exists
-  },
+  async (username) => !(await checkUsernameExists(username)),
   "Username already taken"
-)`,
+)
+await uniqueUsername.safeParseAsync("admin") // { success: false, ... }`,
     lang: 'typescript',
   },
   coercion: {
     title: 'Type Coercion',
-    description: 'Automatically convert input values to the expected type.',
+    description: 'Convert input values with the JavaScript constructors before validating, like z.coerce.',
     code: `import { v } from "@oxog/vld"
 
-// Coerce to string
+// Coerce to string - String(input)
 const str = v.coerce.string()
 str.parse(123)       // "123"
 str.parse(true)      // "true"
 
-// Coerce to number
+// Coerce to number - Number(input)
 const num = v.coerce.number()
 num.parse("123")     // 123
 num.parse("12.5")    // 12.5
 num.parse(true)      // 1
 
-// Coerce to boolean
+// Coerce to boolean - Boolean(input)
 const bool = v.coerce.boolean()
 bool.parse("true")   // true
-bool.parse("false")  // false
+bool.parse("false")  // true  (non-empty string)
 bool.parse(1)        // true
 bool.parse(0)        // false
 
-// Coerce to date
+// Coerce to date - new Date(input)
 const date = v.coerce.date()
 date.parse("2024-01-15")  // Date
 date.parse(1705276800000) // Date from timestamp
@@ -874,13 +953,14 @@ date.parse(1705276800000) // Date from timestamp
 // Usage in schemas
 const apiInput = v.object({
   id: v.coerce.number().int().positive(),
-  active: v.coerce.boolean(),
+  active: v.stringbool(),            // "true"/"false", "1"/"0", "yes"/"no", ...
   createdAt: v.coerce.date(),
 })`,
     lang: 'typescript',
     tips: [
       'Coercion is useful for API inputs (query params, form data)',
       'Coercion happens before validation',
+      'v.coerce.boolean() turns every non-empty string into true; use v.stringbool() for "false"/"0" strings',
     ],
   },
   errors: {
@@ -906,13 +986,16 @@ if (!result.success) {
 
   // 2. Prettified (human-readable)
   console.log(prettifyError(result.error))
-  // ✗ name: String must be at least 2 characters
-  // ✗ email: Invalid email
-  // ✗ age: Number must be positive
+  // ✖ Invalid field "name": String must be at least 2 characters
+  //   → at name
+  // ✖ Invalid field "email": Invalid email address
+  //   → at email
+  // ✖ Invalid field "age": Number must be positive
+  //   → at age
 
   // 3. Flattened (for forms)
   console.log(flattenError(result.error))
-  // { fieldErrors: { name: [...], email: [...] } }
+  // { formErrors: [], fieldErrors: { name: [...], email: [...], age: [...] } }
 
   // 4. Tree structure (for nested objects)
   console.log(treeifyError(result.error))
@@ -926,186 +1009,169 @@ if (!result.success) {
   },
   'result-pattern': {
     title: 'Result Pattern',
-    description: 'Functional error handling with Ok/Err. Inspired by Rust.',
-    code: `import { Ok, Err, match, tryCatch, map, flatMap, unwrapOr } from "@oxog/vld"
+    description: 'Functional error handling with Ok/Err results: { success: true, data } or { success: false, error }.',
+    code: `import { Ok, Err, match, tryCatch, map, flatMap, unwrapOr, all, isOk } from "@oxog/vld"
+import type { Result } from "@oxog/vld"
 
 // Create results explicitly
 const success = Ok(42)
 const failure = Err(new Error("Something went wrong"))
 
 // tryCatch - Wrap operations that might throw
-const result = tryCatch(() => JSON.parse(jsonString))
+const jsonString = '{"name":"Ada","id":7}'
+const result: Result<{ name?: string; id?: number }, Error> =
+  tryCatch(() => JSON.parse(jsonString))
 
-// match - Handle both cases elegantly
-const value = match(result, {
-  ok: (data) => data.name,
-  err: (error) => "default"
+// match - Handle both cases
+const name = match(result, {
+  ok: (data) => data.name ?? "Anonymous",
+  err: () => "default",
 })
 
 // map - Transform success values
-const doubled = map(Ok(21), x => x * 2) // Ok(42)
+const doubled = map(Ok(21), (x) => x * 2) // Ok(42)
 
-// flatMap - Chain operations
-const parsed = flatMap(
-  tryCatch(() => JSON.parse(input)),
-  data => data.id ? Ok(data.id) : Err("No ID")
+// flatMap - Chain operations that return a Result
+const id = flatMap(result, (data) =>
+  data.id !== undefined ? Ok(data.id) : Err(new Error("No ID"))
 )
 
 // unwrapOr - Get value with fallback
-const name = unwrapOr(result, "Anonymous")
+const value = unwrapOr(id, -1) // 7
 
 // all - Combine multiple results
 const results = all([Ok(1), Ok(2), Ok(3)])
 // Ok([1, 2, 3]) if all succeed
 
-// isOk / isErr - Type guards
+// isOk - Type guard
 if (isOk(result)) {
-  console.log(result.value)
+  console.log(result.data)
 }`,
     lang: 'typescript',
     tips: [
-      'Use match() for exhaustive handling',
-      'tryCatch() is great for JSON.parse, fetch, etc.',
+      'Use match() to handle both branches',
+      'tryCatch() is handy around JSON.parse; tryCatchAsync() wraps promises',
       'Chain operations with map() and flatMap()',
     ],
   },
   'plugin-system': {
     title: 'Plugin System',
-    description: 'Extend VLD with custom validators, transforms, and hooks.',
-    code: `import { definePlugin, usePlugin, createVldKernel } from "@oxog/vld"
+    description: 'A kernel that registers named validator factories, transforms and codecs from plugins. It is a registry: schema.parse() does not consult the kernel or run plugin hooks.',
+    code: `import { v, definePlugin, createVldKernel } from "@oxog/vld"
 
 // Define a plugin
 const myPlugin = definePlugin({
   name: "my-validation-plugin",
   version: "1.0.0",
 
-  // Add custom validators
+  // Named validator factories
   validators: {
     phone: () => v.string().regex(/^\\+?[1-9]\\d{1,14}$/),
     username: () => v.string().min(3).max(20).regex(/^[a-z0-9_]+$/),
   },
 
-  // Add custom transforms
+  // Named transforms
   transforms: {
-    slugify: () => (s: string) => s.toLowerCase().replace(/\\s+/g, "-"),
-  },
-
-  // Lifecycle hooks
-  hooks: {
-    onInit: (ctx) => console.log("Plugin initialized"),
-    onValidate: (ctx) => console.log("Validating:", ctx.value),
+    slugify: () => (s: unknown) => String(s).toLowerCase().replace(/\\s+/g, "-"),
   },
 })
 
-// Register the plugin globally
-usePlugin(myPlugin)
-
-// Or create an isolated kernel
+// Create an isolated kernel with the plugin installed
 const kernel = createVldKernel({ plugins: [myPlugin] })
 
-// Access custom validators
-const phoneSchema = kernel.validators.phone()
-const result = phoneSchema.safeParse("+1234567890")`,
+// Look up registered validators
+const phoneSchema = kernel.getValidator("phone")
+phoneSchema?.safeParse("+1234567890").success // true
+
+kernel.hasPlugin("my-validation-plugin") // true`,
     lang: 'typescript',
     tips: [
-      'Plugins are isolated and don\'t affect other instances',
-      'Use definePlugin() for type-safe plugin creation',
-      'createVldKernel() creates isolated instances',
+      'createVldKernel() returns an isolated instance; usePlugin() installs into the shared kernel from getVldKernel()',
+      'Plugin hooks (onBeforeParse, onAfterParse, ...) run only when you call kernel.executeBeforeParse() / executeAfterParse() yourself',
     ],
   },
   'event-emitter': {
     title: 'Event Emitter',
-    description: 'Track validation lifecycle events for logging and debugging.',
-    code: `import { createEmitter, withEmitter } from "@oxog/vld"
-import type { VldEvents } from "@oxog/vld"
+    description: 'A small typed event emitter. VLD schemas do not emit events while parsing; the emitter is a utility you wire up yourself, and VldEvents describes payload shapes you can reuse.',
+    code: `import { v, createEmitter } from "@oxog/vld"
 
-// Create an emitter for VLD events
-const emitter = createEmitter<VldEvents>()
+type AppEvents = {
+  "user:validated": { id: string }
+  "user:rejected": { issues: number }
+}
 
-// Listen to validation events
-emitter.on("parseStart", ({ schema, value }) => {
-  console.log("Starting validation:", value)
-})
+const emitter = createEmitter<AppEvents>()
 
-emitter.on("parseSuccess", ({ result }) => {
-  console.log("Validation succeeded:", result)
-})
-
-emitter.on("parseError", ({ error }) => {
-  console.error("Validation failed:", error.issues)
+// Listen (returns an unsubscribe function)
+const unsubscribe = emitter.on("user:rejected", ({ issues }) => {
+  console.warn(\`rejected with \${issues} issue(s)\`)
 })
 
 // One-time listener
-emitter.once("parseStart", () => {
-  console.log("First validation started!")
+emitter.once("user:validated", ({ id }) => {
+  console.log("first valid user:", id)
 })
 
-// Remove listener
-const unsubscribe = emitter.on("parseError", handler)
-unsubscribe() // Remove the listener
+// Emit from your own validation code
+const User = v.object({ id: v.string() })
+const result = User.safeParse({ id: 1 })
+if (result.success) {
+  emitter.emit("user:validated", { id: result.data.id })
+} else {
+  emitter.emit("user:rejected", { issues: result.error.issues.length })
+}
 
-// withEmitter - Create schema with attached emitter
-const schema = withEmitter(
-  v.object({ name: v.string() }),
-  emitter
-)`,
+unsubscribe() // Remove the listener`,
     lang: 'typescript',
     tips: [
       'Use once() for one-time event handlers',
-      'Unsubscribe to prevent memory leaks',
-      'Events: parseStart, parseSuccess, parseError',
+      'Call the returned function to unsubscribe',
+      'createEventBus() adds createScope() for listeners you dispose together',
     ],
   },
   'logger': {
     title: 'Logger',
-    description: 'Built-in logger for debugging and tracing validation.',
+    description: 'A standalone leveled logger. Validators do not log on their own; use it in your own code.',
     code: `import {
   createLogger,
   initLogger,
   getLogger,
   setLogLevel,
   enableDebug,
-  disableLogging
+  disableLogging,
 } from "@oxog/vld"
 
 // Create a custom logger
 const logger = createLogger({
-  level: "debug", // "debug" | "info" | "warn" | "error"
-  prefix: "[VLD]",
+  name: "app",
+  level: "debug", // "debug" | "info" | "warn" | "error" | "silent"
   handler: (entry) => {
     console.log(\`[\${entry.level}] \${entry.message}\`, entry.data)
-  }
+  },
 })
 
-// Initialize global logger
-initLogger({ level: "info" })
-
-// Get the global logger instance
-const globalLogger = getLogger()
-
-// Use logger methods
 logger.debug("Validation started", { schema: "user" })
 logger.info("Processing data", { count: 100 })
 logger.warn("Deprecated feature used")
-logger.error("Validation failed", { errors: issues })
+logger.error("Validation failed", { issues: 3 })
 
-// Change log level at runtime
-setLogLevel("warn") // Only warn and error logged
+// Global logger
+initLogger({ level: "info" })
+getLogger()?.info("hello")
 
-// Quick debug mode toggle
-enableDebug()    // Set level to "debug"
-disableLogging() // Disable all logging`,
+setLogLevel("warn") // global logger: only warn and error
+enableDebug()       // global logger: level "debug"
+disableLogging()    // global logger: level "silent"`,
     lang: 'typescript',
     tips: [
-      'Use debug level for development',
-      'Custom handlers for logging services',
-      'disableLogging() for production',
+      'Custom handlers receive { level, message, data, timestamp, name }',
+      'logger.child("name") creates a named child logger',
     ],
   },
   localization: {
     title: 'Localization',
-    description: 'VLD ships 68 locale catalogs - every locale code zod 4.6.7 covers, plus extras.',
-    code: `import { v, setLocale, getLocale } from "@oxog/vld"
+    description: 'VLD ships 68 locale modules - every locale code Zod 4.6.7 has, plus extras such as af, es-MX and sw.',
+    code: `import { v, setLocale, getLocale, getSupportedLocales } from "@oxog/vld"
 
 // Set global locale
 setLocale("tr") // Turkish
@@ -1113,38 +1179,26 @@ setLocale("de") // German
 setLocale("ja") // Japanese
 
 // Get current locale
-const currentLocale = getLocale() // "tr"
+const currentLocale = getLocale() // "ja"
 
-// Supported locales
-const locales = [
-  "en",    // English (default)
-  "tr",    // Turkish
-  "de",    // German
-  "fr",    // French
-  "es",    // Spanish
-  "pt",    // Portuguese
-  "it",    // Italian
-  "ru",    // Russian
-  "ja",    // Japanese
-  "ko",    // Korean
-  "zh",    // Chinese
-  "ar",    // Arabic
-  // ... and many more!
-]
+// Supported locale codes
+getSupportedLocales() // ["en", "tr", "es", "fr", "de", ...]
 
 // Example with Turkish locale
 setLocale("tr")
 const result = v.string().email().safeParse("invalid")
-// Error: Geçersiz e-posta adresi`,
+if (!result.success) {
+  result.error.issues[0].message // "Geçersiz e-posta adresi"
+}`,
     lang: 'typescript',
     tips: [
       'setLocale() affects all subsequent validations',
-      'Fallback to English if locale not found',
+      'setLocaleAsync() loads a locale lazily from @oxog/vld/locales/lazy',
     ],
   },
   'custom-messages': {
     title: 'Custom Error Messages',
-    description: 'Override default error messages with your own.',
+    description: 'Override default error messages per check.',
     code: `import { v } from "@oxog/vld"
 
 // Inline custom messages
@@ -1152,17 +1206,15 @@ const username = v.string()
   .min(3, "Username must be at least 3 characters")
   .max(20, "Username cannot exceed 20 characters")
 
-// Object format for more control
+// Object format
 const email = v.string().email({
   message: "Please enter a valid email address",
 })
 
-// Dynamic messages
-const age = v.number()
-  .min(18, ({ minimum }) => \`You must be at least \${minimum} years old\`)
-  .max(100, ({ maximum }) => \`Age cannot exceed \${maximum}\`)
+// Zod 4 "error" key
+const age = v.number().min(18, { error: "You must be at least 18 years old" })
 
-// Complex validation messages
+// Refinement messages
 const password = v.string()
   .min(8, "Password must be at least 8 characters")
   .refine(
@@ -1170,14 +1222,16 @@ const password = v.string()
     "Password must contain at least one uppercase letter"
   )
 
-// Schema-level custom messages
+// Messages on nested checks
 const form = v.object({
-  name: v.string({ required_error: "Name is required" }),
-  email: v.string({ required_error: "Email is required" }).email({
-    message: "Invalid email format",
-  }),
+  name: v.string().min(1, "Name is required"),
+  email: v.string().email({ message: "Invalid email format" }),
 })`,
     lang: 'typescript',
+    tips: [
+      'Factory-level params such as v.string({ error: "..." }) are not supported in 3.4.0 - put the message on a check',
+      'A function passed as the message does not receive the issue in 3.4.0; use a string',
+    ],
   },
 }
 

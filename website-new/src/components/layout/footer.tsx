@@ -11,7 +11,7 @@ const footerLinks: Record<string, FooterLink[]> = {
     { name: 'Playground', href: '/playground' },
   ],
   Resources: [
-    { name: "What's new in v3.3.3", href: 'https://github.com/ersinkoc/vld/releases/tag/v3.3.3', external: true },
+    { name: "What's new in v3.4.0", href: 'https://github.com/ersinkoc/vld/releases/tag/v3.4.0', external: true },
     { name: 'Benchmarks', href: '/benchmark' },
     { name: 'Changelog', href: 'https://github.com/ersinkoc/vld/releases', external: true },
     { name: 'Contributing', href: 'https://github.com/ersinkoc/vld/blob/main/CONTRIBUTING.md', external: true },
@@ -45,12 +45,12 @@ export function Footer() {
               </div>
             </Link>
             <p className="text-sm text-muted-foreground mb-6 max-w-xs leading-relaxed">
-              Ultra-fast, type-safe validation for TypeScript.
-              v3.3.3 is a true drop-in for Zod 4.6.7 — 3.18x faster (10/10 honest wins) with zero dependencies.
+              Type-safe validation for TypeScript with a Zod 4-compatible API and zero dependencies.
+              3.31x faster safeParse than Zod 4.6.7 in the drop-in benchmark (10/10 scenarios).
             </p>
             <div className="mb-6 inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-vld-primary/10 border border-vld-primary/20 text-xs font-medium text-vld-primary">
               <Sparkles className="w-3 h-3" />
-              v3.3.3 — full v.core parity
+              v3.4.0
             </div>
             <div className="flex items-center gap-3">
               <a

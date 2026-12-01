@@ -6,38 +6,38 @@ import { CodeBlock, CommandLine } from '@/components/ui/code-block'
 const features = [
   {
     icon: Zap,
-    title: '3.18x Faster Drop-in',
-    description: '`import { z } from "@oxog/vld"` is a true drop-in for Zod 4.6.7 - every differential sweep reports zero divergences. 3.18x geomean (10/10 honest wins, semantic-checked); the `.validate()` head-to-head is a five-run per-scenario median with a 34.9x observed peak.',
+    title: '3.31x Faster safeParse',
+    description: 'In the repository\'s drop-in benchmark (the same 10 schemas built with VLD and Zod 4.6.7, accept/reject checked first) VLD wins 10/10 scenarios with a 3.31x geomean - median of 5 runs, Node 24, Linux. Conditions and raw numbers are on the Benchmarks page.',
     color: 'from-amber-500 to-orange-500',
   },
   {
     icon: Layers,
-    title: 'V2 Method-Memoization',
-    description: 'Opt into the V2 path via `vV2`, `v.setV2Mode(true)`, or `v.*V2()`. Same surface, 1.6-10x less memory per instance.',
+    title: 'Zod-compatible API',
+    description: '`import { z } from "@oxog/vld"` gives the Zod 4 factory names, chain methods, issue structure and subpaths (v4, v4-mini, v4/core, v4/locales). Default English message text differs from Zod - see the Introduction.',
     color: 'from-cyan-500 to-blue-500',
   },
   {
     icon: Sparkles,
-    title: 'Zod 4.6 Built-in',
-    description: '`.validate()` boolean checks (lazily AOT-compiled, wins every scenario), `z.iban()`, `z.instanceof().properties()`, and `z.withParser()` ship out of the box.',
+    title: 'Zod 4.6 APIs Built In',
+    description: '`.validate()` boolean checks (compiled on first call), `z.iban()`, `z.currencyCode()`, `z.instanceof().properties()`, and `z.withParser()`.',
     color: 'from-violet-500 to-purple-500',
   },
   {
     icon: AlertCircle,
-    title: 'ZodError Compatible',
-    description: '`toZodError()` returns a ZodError-shaped error with `.format()` and `.flatten()` for downstream tooling.',
+    title: 'ZodError-shaped Errors',
+    description: 'Errors are named ZodError and carry .issues, .format() and .flatten(); `toZodError()` wraps them for code that wants a separate object.',
     color: 'from-rose-500 to-pink-500',
   },
   {
     icon: Shield,
     title: 'CSP-Safe Validation',
-    description: 'new Function blocked (edge runtimes, MV3, strict CSP)? .validate() falls back to an interpreter walker calling the runtime parser own check closures - rejection allocates nothing (12M ops/s vs 0.05M).',
+    description: 'Where new Function is blocked (strict CSP, MV3 extensions, some edge runtimes) .validate() falls back to an interpreter that calls the runtime parser\'s own checks, then to the runtime parser - same verdicts.',
     color: 'from-emerald-500 to-teal-500',
   },
   {
     icon: Sparkles,
     title: 'LLM Retry Tooling',
-    description: 'toRetryMessage() names enum vocabularies verbatim for model retry loops (measured 0/30 to 30/30 recovery); describeSchema() derives prompt constraints from the schema.',
+    description: 'toRetryMessage() turns a failed parse into a compact retry string that names enum values verbatim; describeSchema() derives prompt constraints from the schema.',
     color: 'from-fuchsia-500 to-purple-500',
   },
   {
@@ -49,114 +49,105 @@ const features = [
   {
     icon: Package,
     title: 'Zero Dependencies',
-    description: 'No runtime dependencies, verified package exports, installability, and type declarations.',
+    description: 'No runtime dependencies; ESM and CommonJS builds with type declarations for both.',
     color: 'from-blue-500 to-cyan-500',
   },
   {
     icon: Languages,
-    title: '68 Languages',
-    description: 'Every zod locale code plus extras - Ukrainian to Yoruba, all lazy-loadable.',
+    title: '68 Locale Modules',
+    description: 'Every Zod locale code plus extras such as af, es-MX and sw - Ukrainian to Yoruba, loadable lazily.',
     color: 'from-purple-500 to-pink-500',
   },
   {
     icon: Cpu,
-    title: 'esbuild-Ready Tree-Shaking',
-    description: 'Root import tree-shakes to 72.2 KB under esbuild (74.6 KB with rollup, which keeps a `v.core` getter object) - guarded on every release.',
+    title: 'Tree-Shakable',
+    description: '`sideEffects: false` and per-feature subpath exports; the release check bundles probe apps with esbuild and rollup to keep the root import small.',
     color: 'from-rose-500 to-red-500',
   },
   {
     icon: Code,
-    title: 'Real App Verified',
-    description: 'TypeScript fixture + real npm consumers (@hookform/resolvers zodResolver) verified in CI.',
+    title: 'Ecosystem Checked',
+    description: 'The release check runs a TypeScript fixture app against both libraries and @hookform/resolvers\' zodResolver against VLD schemas.',
     color: 'from-indigo-500 to-violet-500',
   },
 ]
 
-const quickExample = `// v3.3.3 — true drop-in for Zod 4.6.7 (zero divergences)
-//   import { z } from "@oxog/vld"   // literally the same as import { z } from "zod"
-//   benchmarks/dropin-median.cjs — 10/10 wins, 3.18x geomean vs Zod 4.6.7
-
-import { z } from "@oxog/vld"
-import { toZodError } from "@oxog/vld"
+const quickExample = `import { z, toZodError } from "@oxog/vld"
 
 const userSchema = z.object({
   name:  z.string().min(2).max(100),
   email: z.string().email(),
   age:   z.number().int().positive().optional(),
-  role:  z.enum("admin", "user", "guest"),
+  role:  z.enum(["admin", "user", "guest"]),
   tags:  z.array(z.string()).min(1),
 })
 
-// Infer TypeScript type from schema
-type User = typeof userSchema extends { _output: infer O } ? O : never
+// Infer the TypeScript type from the schema
+type User = z.infer<typeof userSchema>
 
-// ZodError-shaped errors (v3.0)
+const data: unknown = { name: "Ada", email: "ada@example.com", role: "admin", tags: [] }
+
 const result = userSchema.safeParse(data)
 if (!result.success) {
-  const zodErr = toZodError(result.error)
-  console.log(zodErr.format())    // { name: { _errors: ['...'] } }
-  console.log(zodErr.flatten())  // { formErrors: [], fieldErrors: {...} }
+  console.log(result.error.flatten().fieldErrors)
+  // { tags: ['Invalid field "tags": Array must have at least 1 items'] }
+  const zodErr = toZodError(result.error) // ZodError-shaped copy
 } else {
-  console.log(result.data) // Fully typed!
+  const user: User = result.data // fully typed
 }`
 
-const zodComparison = `// Zod 4.6
-import { z } from "zod"
+const zodComparison = `// Zod 4.6:
+//   import { z } from "zod"
+
+// VLD: only the import line changes
+import { z } from "@oxog/vld"
+
 const schema = z.object({
   name: z.string().min(2),
   email: z.string().email(),
 })
 
-// VLD v3.3.3 — true drop-in: only the import line changes
-//   3.18x faster vs Zod 4.6.7 (10/10 wins, semantic-checked)
-//   + Zod 4.6.7 semantics: z.json(), bigint int64/uint64, exactOptional,
-//     .check() ctx contract, CSP-safe v.compile() (runtime fallback)
-import { z } from "@oxog/vld"   // <- THAT'S IT
-const schema = z.object({        // <- same code, 3.18x faster
-  name: z.string().min(2),
-  email: z.string().email(),
-})
+schema.safeParse({ name: "Ada", email: "ada@example.com" }).success // true
 
-// Or opt into V2 method-memoization explicitly:
-import { vV2 as z } from "@oxog/vld"
-const schema = z.object({ name: z.string().min(2) })`
+// Optionally use the V2 classes measured in the drop-in benchmark:
+//   import { vV2 as z } from "@oxog/vld"`
 
-const resultPatternExample = `import { Ok, Err, match, tryCatch } from "@oxog/vld"
+const resultPatternExample = `import { v, match, tryCatch, definePlugin, createVldKernel } from "@oxog/vld"
 
-// Result Pattern - Functional error handling
-// (unchanged from v3.0 — same surface)
-const result = tryCatch(() => JSON.parse(data))
-const value = match(result, {
+// Result Pattern - functional error handling
+const result = tryCatch(() => JSON.parse('{"name":"Ada"}'))
+const name = match(result, {
   ok: (data) => data.name,
-  err: (e) => "default"
-})
+  err: () => "default",
+}) // "Ada"
 
-// Plugin System - Extend VLD
+// Plugin registry - named validator factories
 const myPlugin = definePlugin({
   name: "my-plugin",
+  version: "1.0.0",
   validators: {
-    phone: () => v.string().regex(/^\\+?[1-9]\\d{1,14}$/)
-  }
-})`
+    phone: () => v.string().regex(/^\\+?[1-9]\\d{1,14}$/),
+  },
+})
+const kernel = createVldKernel({ plugins: [myPlugin] })
+kernel.getValidator("phone")?.isValid("+1234567890") // true`
 
 const stats = [
-  { value: '3.18x', label: 'Drop-in Faster', sublabel: '10/10 vs Zod 4.6.7' },
-  { value: '10/10', label: 'Honest Wins', sublabel: 'semantic-checked' },
-  { value: '0', label: 'Dependencies', sublabel: 'zero bloat' },
-  { value: '3620', label: 'Tests Passing', sublabel: '130 test suites' },
+  { value: '3.31x', label: 'Drop-in safeParse', sublabel: 'geomean vs Zod 4.6.7' },
+  { value: '10/10', label: 'Scenarios Won', sublabel: 'same schema, same input' },
+  { value: '0', label: 'Dependencies', sublabel: 'runtime' },
+  { value: '68', label: 'Locale Modules', sublabel: 'every Zod locale code' },
 ]
 
 const comparisons = [
-  { feature: 'Drop-in Replacement', vld: '3.18x faster vs Zod 4.6.7 (10/10)', zod: 'baseline', winner: 'vld' },
-  { feature: 'True z Alias', vld: 'import { z } from "@oxog/vld"', zod: 'native', winner: 'tie' },
-  { feature: 'V2 Method-Memoization', vld: 'opt-in via vV2 / setV2Mode', zod: 'baseline', winner: 'vld' },
-  { feature: '.validate() (Zod 4.6 API)', vld: 'faster in every scenario, 34.9x observed peak', zod: 'baseline', winner: 'vld' },
+  { feature: 'safeParse speed (drop-in benchmark)', vld: '3.31x geomean, 10/10', zod: 'baseline', winner: 'vld' },
+  { feature: 'z Alias', vld: 'import { z } from "@oxog/vld"', zod: 'native', winner: 'tie' },
+  { feature: '.validate() (Zod 4.6 API)', vld: 'faster in 6/6 scenarios', zod: 'baseline', winner: 'vld' },
   { feature: 'Zod 4.6 API surface', vld: 'validate / iban / properties / withParser', zod: 'native', winner: 'tie' },
-  { feature: 'V2 Memory Footprint', vld: '1.6-10x smaller', zod: 'baseline', winner: 'vld' },
-  { feature: 'Zod 4.6 Parity', vld: '259/259 exports + 1400-case behavior sweep', zod: 'reference', winner: 'vld' },
-  { feature: 'ZodError Adapter', vld: 'toZodError() + .format() + .flatten()', zod: 'native', winner: 'tie' },
-  { feature: 'Built-in i18n', vld: '68 langs (every zod locale)', zod: '63 locales', winner: 'vld' },
-  { feature: 'Built-in Codecs', vld: '19 codecs', zod: 'None', winner: 'vld' },
+  { feature: 'Default error message text', vld: 'own English wording', zod: 'native', winner: 'zod' },
+  { feature: 'ZodError shape', vld: '.issues / .format() / .flatten()', zod: 'native', winner: 'tie' },
+  { feature: 'Built-in i18n', vld: '68 locale modules', zod: '63 locales', winner: 'tie' },
+  { feature: 'Ready-made codecs', vld: 'stringToNumber, jsonCodec, ...', zod: 'z.codec() only', winner: 'vld' },
 ]
 
 export function HomePage() {
@@ -176,17 +167,17 @@ export function HomePage() {
               <div className="animate-fade-in">
                 <div className="tag mb-6">
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>v3.3.3 — true Zod 4.6.7 drop-in with zero behavioral divergences, 3.18x faster median (10/10 honest head-to-head), full <code>v.core</code> (312 names, zero bundle cost until read), 68 languages, CSP-safe validation, LLM retry tooling</span>
+                  <span>v3.4.0 - Zod 4-compatible API, 3.31x faster safeParse in the drop-in benchmark (10/10 scenarios vs Zod 4.6.7), 68 locale modules, CSP-safe validation, LLM retry tooling</span>
                 </div>
               </div>
 
               <h1 className="animate-fade-in stagger-1 font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight mb-6 text-balance">
-                Ultra-Fast Validation for{' '}
+                Fast, Zod-compatible Validation for{' '}
                 <span className="gradient-text">TypeScript</span>
               </h1>
 
               <p className="animate-fade-in stagger-2 text-lg text-muted-foreground mb-8 leading-relaxed">
-                A lightning-fast, type-safe validation library with zero dependencies. V3.3.3 is a <strong>true drop-in replacement for Zod 4.6.7</strong> (every differential sweep reports zero divergences, and the CSP ladder resolves AOT compile {'->'} interpreter walker {'->'} runtime parser automatically when <code className="font-mono text-vld-primary">new Function</code> is blocked) — just change <code className="font-mono text-vld-primary">import {'{ z }'}</code> from <code className="font-mono">"zod"</code> to <code className="font-mono text-vld-primary">"@oxog/vld"</code> and you&apos;re done.                 <strong>3.18x faster</strong> geometric mean vs Zod 4.6.7 (10/10 scenarios, 1M safeParse ops × 21 runs, semantic-checked), and the Zod 4.6 <strong>.validate()</strong> boolean API wins every scenario head-to-head — a per-scenario median of five full runs (2026-11-19) with an observed <strong>34.9x</strong> peak. <code className="font-mono text-vld-primary">toZodError()</code> returns ZodError-shaped errors with <code className="font-mono">.format()</code> and <code className="font-mono">.flatten()</code>.
+                A type-safe validation library with zero dependencies and a <strong>Zod 4-compatible API</strong>: change <code className="font-mono text-vld-primary">import {'{ z }'}</code> from <code className="font-mono">"zod"</code> to <code className="font-mono text-vld-primary">"@oxog/vld"</code> and most code runs unchanged (default error message text differs). In the repository&apos;s drop-in benchmark VLD is <strong>3.31x faster</strong> geometric mean vs Zod 4.6.7 on safeParse (10/10 scenarios, median of 5 runs, Node 24 on Linux), and the Zod 4.6 <strong>.validate()</strong> boolean API is faster in every measured scenario.
               </p>
 
               <div className="animate-fade-in stagger-3 flex flex-wrap items-center gap-4 mb-10">

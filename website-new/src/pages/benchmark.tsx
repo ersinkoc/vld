@@ -1,67 +1,69 @@
-import { Zap, Clock, HardDrive, Cpu, TrendingUp, TrendingDown, BarChart3, Activity, CheckCircle2, AlertCircle, Code2, Terminal, FileCode, FileText, Layers } from 'lucide-react'
+import { Zap, HardDrive, Cpu, TrendingUp, TrendingDown, Activity, CheckCircle2, Code2, Terminal, FileCode, FileText, Layers } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 // ============================================================================
-// v2.4.0 AOT compile guard — VLD vs Zod 4.5.4 (kept for context alongside v3.0 drop-in)
+// Where these numbers come from
 // ============================================================================
-// Source: benchmarks/moltar-deep.cjs (200,000 iters × 21 runs, median)
-// Node.js v24.13.0, Windows 11, single-isolate.
-// Compiled parse/validate reads `_zod.bag.validator` on the schema; the
-// `parse` body returns the input on success and delegates to the original
-// safeParse on failure (Zod-equivalent Moltar ParseSafe semantic).
-// Note: this is the v2.4.0 release-gate harness. The current headline
-// benchmark is benchmarks/dropin-vs-zod.cjs (10/10 wins, 3.18x geomean vs
-// Zod 4.6.7, per-scenario median of five full runs re-measured 2026-11-25; the
-// .validate() suite beside it is a five-run per-scenario median on 2026-11-19
-// with a 34.9x observed peak).
+// Every table on this page was produced by the scripts in the repository's
+// /benchmarks directory against VLD 3.4.0 and Zod 4.6.7 on 2026-12-01:
+// Node.js v24.15.0, Linux x64 (16-core desktop, other processes running).
+// Absolute times depend on the machine; compare the ratios, and re-run the
+// scripts on your own hardware before relying on them.
+
+// ============================================================================
+// Compiled validators - benchmarks/moltar-deep.cjs (ITER=200000 RUNS=21)
+// ============================================================================
+// ops/sec, median of 21 runs of 200,000 iterations each.
+// "parse" = compile(schema).parse(input), "validate" = the compiled boolean
+// check, for both libraries (Zod's compile() from the zod package).
 const compileScenarios = [
   {
     name: 'moltarParseSafe',
     description: 'Moltar ParseSafe object (7 keys, nested 3-key object)',
-    vldParse: 283_848_992,
-    zodParse: 181_323_663,
-    vldValidate: 140_726_147,
-    zodValidate: 197_083_169,
+    vldParse: 37_134_632,
+    zodParse: 97_787_700,
+    vldValidate: 77_867_490,
+    zodValidate: 92_716_343,
   },
   {
     name: 'wideObject',
-    description: '20-key flat object',
-    vldParse: 16_062_967,
-    zodParse: 13_080_274,
-    vldValidate: 16_517_186,
-    zodValidate: 16_215_077,
+    description: '20-key flat object of numbers',
+    vldParse: 5_883_935,
+    zodParse: 7_965_651,
+    vldValidate: 9_163_832,
+    zodValidate: 8_766_323,
   },
   {
     name: 'arrayOfObjects',
     description: 'Array of 100 x 3-key objects',
-    vldParse: 4_052_537,
-    zodParse: 2_047_804,
-    vldValidate: 4_034_894,
-    zodValidate: 3_830_288,
+    vldParse: 783_326,
+    zodParse: 1_551_915,
+    vldValidate: 3_155_495,
+    zodValidate: 3_038_710,
   },
   {
     name: 'tuple',
     description: '5-item tuple of mixed types',
-    vldParse: 52_873_685,
-    zodParse: 55_447_741,
-    vldValidate: 77_101_002,
-    zodValidate: 53_873_505,
+    vldParse: 67_155_942,
+    zodParse: 36_899_743,
+    vldValidate: 61_632_864,
+    zodValidate: 32_347_751,
   },
   {
     name: 'union',
     description: 'Union of string, number, boolean',
-    vldParse: 83_934_867,
-    zodParse: 98_058_443,
-    vldValidate: 97_789_947,
-    zodValidate: 55_645_206,
+    vldParse: 44_650_811,
+    zodParse: 73_339_511,
+    vldValidate: 58_990_890,
+    zodValidate: 53_866_859,
   },
   {
     name: 'nested',
-    description: '3-level nested object (3 + 3 + 3 keys)',
-    vldParse: 42_634_833,
-    zodParse: 57_188_608,
-    vldValidate: 58_685_446,
-    zodValidate: 52_353_280,
+    description: '3 nested wrapper objects around a 3-key object',
+    vldParse: 18_772_722,
+    zodParse: 46_116_899,
+    vldValidate: 48_491_808,
+    zodValidate: 43_886_424,
   },
 ]
 
@@ -73,175 +75,28 @@ function geoMean(arr: number[]): number {
 
 const parseGeoRatio = geoMean(compileScenarios.map((s) => s.vldParse / s.zodParse))
 const validateGeoRatio = geoMean(compileScenarios.map((s) => s.vldValidate / s.zodValidate))
-const parseWins = compileScenarios.filter((s) => s.vldParse > s.zodParse).length
-const validateWins = compileScenarios.filter((s) => s.vldValidate > s.zodValidate).length
 
 // ============================================================================
-// v2.1.0 release-gate runtime/startup/memory snapshot (kept for context)
-// Note: v2.1.0 numbers are reference snapshots. The current headline
-// benchmark is benchmarks/dropin-vs-zod.cjs (10/10 wins, 3.18x geomean vs
-// Zod 4.6.7, per-scenario median of five full runs re-measured 2026-11-25; the
-// .validate() suite beside it is a five-run per-scenario median on 2026-11-19
-// with a 34.9x observed peak).
+// Drop-in head-to-head - benchmarks/dropin-median.cjs
 // ============================================================================
-const runtimeStartupBenchmarks = [
-  {
-    name: 'Runtime Guard Average',
-    description: 'Focused validation throughput guard',
-    vldOps: 11_670_000,
-    zodOps: 1_000_000,
-    winner: 'vld',
-    ratio: 11.67,
-  },
-  {
-    name: 'Import Startup',
-    description: 'Cold library import timing',
-    vldOps: 1_320_000,
-    zodOps: 1_000_000,
-    winner: 'vld',
-    ratio: 1.32,
-  },
-  {
-    name: 'Total Startup',
-    description: 'Import, schema creation, and first validation',
-    vldOps: 1_550_000,
-    zodOps: 1_000_000,
-    winner: 'vld',
-    ratio: 1.55,
-  },
-  {
-    name: 'Warm Parse Startup',
-    description: 'Repeated parse after startup warm-up',
-    vldOps: 2_900_000,
-    zodOps: 1_000_000,
-    winner: 'vld',
-    ratio: 2.90,
-  },
-  {
-    name: 'Memory Aggregate Speed',
-    description: 'Aggregate memory guard throughput',
-    vldOps: 3_130_000,
-    zodOps: 1_000_000,
-    winner: 'vld',
-    ratio: 3.13,
-  },
-]
-
-const memoryBenchmarks = [
-  {
-    name: 'Retained Heap',
-    vldHeap: '1.00x',
-    zodHeap: '4.76x',
-    vldMemPerOp: 'baseline',
-    zodMemPerOp: '4.76x',
-    ratio: 4.76,
-    winner: 'vld',
-  },
-  {
-    name: 'Aggregate Speed',
-    vldHeap: '3.13x',
-    zodHeap: '1.00x',
-    vldMemPerOp: 'faster',
-    zodMemPerOp: 'baseline',
-    ratio: 3.13,
-    winner: 'vld',
-  },
-  {
-    name: 'Package Install',
-    vldHeap: '295 KiB',
-    zodHeap: 'external',
-    vldMemPerOp: '299 files',
-    zodMemPerOp: 'reference',
-    ratio: 1,
-    winner: 'vld',
-  },
-]
-
-// ============================================================================
-// v3.0 V2 method-memoization — VLD vV2 vs Zod 4.5.4
-// ============================================================================
-// Source: benchmarks/performance.cjs (1,000,000 iters, pre-built schemas)
-// Node.js v24.13.0, Windows 11, single-isolate.
-// V2 = vV2.* — single-def + check classes, matching Zod 4.5 method-memoization
-const v2MethodMemoization = [
-  {
-    name: 'string().min(1).email()',
-    description: 'Email chain (string V2 with min + email checks)',
-    vldV2Ms: 25,
-    zodMs: 51,
-    speedup: '2.0x',
-  },
-  {
-    name: 'number().int().positive().min(1)',
-    description: 'Number chain (number V2 with 4 numeric checks)',
-    vldV2Ms: 7,
-    zodMs: 74,
-    speedup: '10.3x',
-  },
-  {
-    name: 'object({a:string, b:number})',
-    description: 'Small 2-key object with V2 children',
-    vldV2Ms: 19,
-    zodMs: 43,
-    speedup: '2.3x',
-  },
-  {
-    name: 'array(string()).min(1).max(100)',
-    description: 'Bounded array of V2 strings',
-    vldV2Ms: 32,
-    zodMs: 168,
-    speedup: '5.2x',
-  },
-]
-
-// Memory per instance (N=100k, 3-pass GC)
-const v2MemoryFootprint = [
-  { name: 'string().email()', vldV2Bytes: 400, vldV1Bytes: 704, zodBytes: 4210 },
-  { name: 'Realistic API 10 fields', vldV2Bytes: 4980, vldV1Bytes: 7354, zodBytes: 50000 },
-]
-
-const features = [
-  { icon: Layers, title: 'V2 Method-Memoization', description: 'vV2.* ships the Zod 4.5 method-memoization pattern — part of the drop-in geomean vs Zod 4.6.7 (10/10 honest wins, semantic-checked)', color: 'text-amber-500', bg: 'bg-amber-500/10' },
-  { icon: Zap, title: '34.9x peak .validate()', description: 'The Zod 4.6 boolean .validate() API is covered by a dedicated head-to-head: VLD wins every scenario, 29.7x median on arrays (31.6x peak), 27.8x on config objects (34.9x peak) and 27.2x on wide objects across five runs', color: 'text-yellow-500', bg: 'bg-yellow-500/10' },
-  { icon: Cpu, title: '3.18x Drop-in safeParse', description: 'Honest head-to-head geomean vs Zod 4.6.7 on 10 scenarios — the same import-line swap, 1M safeParse ops x 21 runs, semantic-checked', color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
-  { icon: HardDrive, title: '259/259 Zod Parity', description: 'Root, mini, v4, v4-mini, v4/core, v4/locales, compile, and nested exports verified against Zod 4.6.7 - every behavioral differential sweep battery reports zero divergences', color: 'text-blue-500', bg: 'bg-blue-500/10' },
-  { icon: Clock, title: 'Zero Dependencies', description: 'No runtime dependencies. V2 single-def + check classes; AOT compile emits a flat `if/typeof` chain that V8 inlines to a single guard', color: 'text-purple-500', bg: 'bg-purple-500/10' },
-]
-
-const bundleComparison = [
-  { library: 'VLD NEVER (esbuild)', size: '72.2 KiB', raw: 'tree-shaken', percentage: 39 },
-  { library: 'VLD realistic schema (esbuild)', size: '130.5 KiB', raw: 'tree-shaken', percentage: 71 },
-  { library: 'Zod 4.6.7 root', size: '182.8 KiB', raw: 'tree-shaken', percentage: 100 },
-]
-
-const memoryOverall = [
-  { library: 'VLD', heap: '1.00x', percentage: 28 },
-  { library: 'Zod 4.6', heap: '3.37x', percentage: 100 },
-]
-
-// ============================================================================
-// v3.3.3 Drop-in Head-to-Head — VLD vV2 vs Zod 4.6.7 (HONEST, semantic-checked)
-// ============================================================================
-// Re-measured 2026-11-25: VLD 3.3.3 vs Zod 4.6.7 (npm latest), Node 26.13.0 / win32 x64.
-// The numbers below are the PER-SCENARIO MEDIAN of five full suite runs: single
-// runs are noisy (the five geomeans spanned 3.02x-3.27x), so the median is the
-// conservative figure. VLD won 10/10 scenarios in every one of the five runs.
-// Source: benchmarks/dropin-median.cjs (five runs of benchmarks/dropin-vs-zod.cjs)
-// Methodology: SAME logical schema built in BOTH libraries using public API,
-// 1M safeParse ops, 21 runs median, 10k warmup. Every input is verified
-// to produce identical accept/reject in both libraries before timing.
-// This is the "I just changed `import { z }` to `import { v }`" benchmark.
+// Measured 2026-12-01: VLD 3.4.0 vs Zod 4.6.7, Node v24.15.0 / linux x64.
+// The numbers below are the PER-SCENARIO MEDIAN of five full suite runs of
+// benchmarks/dropin-vs-zod.cjs; the five geomeans spanned 3.06x-3.35x.
+// Methodology: the SAME logical schema built in BOTH libraries using the public
+// API, 1M safeParse ops, 21 runs median, 10k warmup. Every input is checked to
+// produce the same accept/reject in both libraries before timing.
+// The rows are rewritten by benchmarks/sync-dropin-figures.cjs - do not hand-edit.
 const dropinScenarios = [
-  { name: '1. string().min(1).email()',            vV2Ms: 34.64, v1Ms: 35.47, zodMs: 52.12 },
-  { name: '2. number().int().positive().min(1)',   vV2Ms:  10.98, v1Ms: 14.18, zodMs: 72.14 },
-  { name: '3. object({ a: string, b: number })',   vV2Ms: 11.04, v1Ms:  11.73, zodMs: 37.41 },
-  { name: '4. tuple([string, number, boolean])',   vV2Ms: 34.47, v1Ms: 20.34, zodMs: 82.14 },
-  { name: '5. array(string()).min(1).max(100)',    vV2Ms: 26.51, v1Ms: 21.64, zodMs: 138.37 },
-  { name: '6. union([string, number])',            vV2Ms: 15.09, v1Ms: 14.55, zodMs: 37.40 },
-  { name: '7. discriminatedUnion (cat | dog)',     vV2Ms: 18.57, v1Ms: 25.55, zodMs: 52.93 },
-  { name: '8. nested object (3 levels)',           vV2Ms: 78.43, v1Ms: 43.68, zodMs: 218.92 },
-  { name: '9. record(string())',                   vV2Ms: 74.67, v1Ms: 75.06, zodMs: 308.39 },
-  { name: '10. literal("active")',                 vV2Ms: 10.47, v1Ms: 13.97, zodMs: 32.77 },
+  { name: '1. string().min(1).email()',            vV2Ms: 63.91, v1Ms: 63.78, zodMs: 92.20 },
+  { name: '2. number().int().positive().min(1)',   vV2Ms:  13.19, v1Ms: 22.50, zodMs: 81.88 },
+  { name: '3. object({ a: string, b: number })',   vV2Ms: 17.62, v1Ms:  14.99, zodMs: 45.77 },
+  { name: '4. tuple([string, number, boolean])',   vV2Ms: 47.39, v1Ms: 26.04, zodMs: 104.92 },
+  { name: '5. array(string()).min(1).max(100)',    vV2Ms: 32.99, v1Ms: 28.14, zodMs: 177.06 },
+  { name: '6. union([string, number])',            vV2Ms: 17.83, v1Ms: 17.31, zodMs: 46.21 },
+  { name: '7. discriminatedUnion (cat | dog)',     vV2Ms: 23.75, v1Ms: 29.32, zodMs: 68.10 },
+  { name: '8. nested object (3 levels)',           vV2Ms: 63.47, v1Ms: 61.70, zodMs: 280.04 },
+  { name: '9. record(string())',                   vV2Ms: 86.23, v1Ms: 88.22, zodMs: 469.80 },
+  { name: '10. literal("active")',                 vV2Ms: 14.53, v1Ms: 16.33, zodMs: 46.49 },
 ]
 
 // Compute the geometric mean speedup over Zod
@@ -255,19 +110,43 @@ const dropinV2Wins = dropinScenarios.filter((s) => s.vV2Ms < s.zodMs).length
 const dropinV1Wins = dropinScenarios.filter((s) => s.v1Ms < s.zodMs).length
 
 // ============================================================================
-// v3.3.1 Zod 4.6 `.validate()` head-to-head — boolean validation, no result objects
+// Zod 4.6 `.validate()` head-to-head - benchmarks/validate-vs-zod.cjs
 // ============================================================================
-// Source: benchmarks/validate-vs-zod.cjs
-// Same call on both libraries: schema.validate(input). 500k ops, median of 15
-// runs, 10k warmup, per-scenario median of five full runs re-measured 2026-11-19
-// (Node 26.13.0 / win32 x64). Both libraries must agree on accept/reject before timing.
+// Same call on both libraries: schema.validate(input). Each script run takes
+// the median of 15 runs of 500k ops after a 10k warmup; the values below are
+// the per-scenario median of five script runs on 2026-12-01 (Node v24.15.0,
+// linux x64). Both libraries must agree on accept/reject before timing.
 const validateScenarios = [
-  { name: 'string().min(3).max(64).regex()',      zodMs: 27.54,  vldMs: 8.72,  speedup: '3.2x' },
-  { name: 'wide object (12 string fields)',       zodMs: 333.47, vldMs: 12.27, speedup: '27.2x' },
-  { name: 'nested object (3 levels)',             zodMs: 216.62, vldMs: 37.79, speedup: '5.7x' },
-  { name: 'array of 50 objects',                  zodMs: 2173.18, vldMs: 73.05, speedup: '29.7x' },
-  { name: 'config object (defaults/optionals)',   zodMs: 87.14,  vldMs: 3.14,  speedup: '27.8x' },
-  { name: 'z.iban() checksum (Zod 4.6 format)',   zodMs: 83.20,  vldMs: 58.82, speedup: '1.4x' },
+  { name: 'string().min(3).max(64).regex()',      zodMs: 47.27,   vldMs: 17.66 },
+  { name: 'wide object (12 string fields)',       zodMs: 310.72,  vldMs: 13.12 },
+  { name: 'nested object (3 levels)',             zodMs: 233.86,  vldMs: 31.78 },
+  { name: 'array of 50 objects',                  zodMs: 2201.22, vldMs: 77.87 },
+  { name: 'config object (defaults/optionals)',   zodMs: 107.28,  vldMs: 3.45 },
+  { name: 'z.iban() checksum (Zod 4.6 format)',   zodMs: 91.98,   vldMs: 63.32 },
+]
+
+const validateGeoRatio2 = geoMean(validateScenarios.map((s) => s.zodMs / s.vldMs))
+const validateWins = validateScenarios.filter((s) => s.vldMs < s.zodMs).length
+
+// ============================================================================
+// Bundle size - esbuild 0.28.2, bundle + minify, ESM, platform browser
+// ============================================================================
+// Measured 2026-12-01 on VLD 3.4.0 and Zod 4.6.7. The named-import probe is
+//   import { object, string, number } from "<pkg>"
+//   export const s = object({ a: string().email(), b: number().int() })
+// and the namespace probe is the same schema through `import { z } from "<pkg>"`.
+const bundleComparison = [
+  { library: 'VLD - named imports', size: '140.7 KiB', raw: '33.6 KiB gzip', percentage: 19 },
+  { library: 'Zod 4.6.7 - named imports', size: '87.8 KiB', raw: '25.6 KiB gzip', percentage: 12 },
+  { library: 'VLD - import { z }', size: '747.4 KiB', raw: '133.6 KiB gzip', percentage: 100 },
+  { library: 'Zod 4.6.7 - import { z }', size: '443.3 KiB', raw: '91.2 KiB gzip', percentage: 59 },
+]
+
+const features = [
+  { icon: Cpu, title: 'Drop-in safeParse', description: 'The same 10 schemas built with vV2 and with Zod 4.6.7, 1M safeParse calls each, accept/reject checked before timing. VLD won all 10 scenarios in each of the five runs.', color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
+  { icon: Zap, title: '.validate()', description: 'The Zod 4.6 boolean API on both libraries. VLD compiles the schema on the first call; it was faster in all 6 scenarios, from 1.5x (IBAN checksum) to 31x (config object).', color: 'text-yellow-500', bg: 'bg-yellow-500/10' },
+  { icon: Layers, title: 'Compiled validators', description: 'compile() on both libraries. Zod 4.6.7\'s compiled parse is faster than VLD\'s on 5 of 6 shapes; the compiled boolean checks are close, with VLD ahead on 5 of 6.', color: 'text-amber-500', bg: 'bg-amber-500/10' },
+  { icon: HardDrive, title: 'Bundle size', description: 'VLD bundles larger than Zod 4.6.7 with esbuild: 140.7 KiB vs 87.8 KiB minified for a small named-import schema, and 747.4 KiB vs 443.3 KiB through import { z }.', color: 'text-blue-500', bg: 'bg-blue-500/10' },
 ]
 
 // ============================================================================
@@ -277,37 +156,31 @@ const benchmarkScripts = [
   {
     name: 'dropin-median.cjs (five-run median)',
     path: 'benchmarks/dropin-median.cjs',
-    description: 'Runs the drop-in suite five times, prints the per-scenario median plus the geometric mean over those medians, writes benchmarks/dropin-median.json, and applies those figures to README, docs and this page - so the numbers here are never hand-edited.',
+    description: 'Runs the drop-in suite five times, prints the per-scenario median plus the geometric mean over those medians and writes benchmarks/dropin-median.json; npm run benchmark:dropin-median then applies the figures to README, docs and this page.',
     command: 'npm run benchmark:dropin-median',
   },
   {
-    name: 'dropin-vs-zod.cjs (v3.0 HONEST head-to-head)',
+    name: 'dropin-vs-zod.cjs (one run)',
     path: 'benchmarks/dropin-vs-zod.cjs',
-    description: '10 scenarios where the SAME logical schema is built in BOTH VLD vV2 and Zod 4.6. 1M safeParse ops x 21 runs median. Every input is semantic-checked to ensure identical accept/reject before timing. NO fake wins.',
+    description: '10 scenarios where the same logical schema is built with VLD (V1 and vV2) and Zod. 1M safeParse ops x 21 runs median; every input is checked for identical accept/reject before timing.',
     command: 'node benchmarks/dropin-vs-zod.cjs',
   },
   {
-    name: 'performance.cjs (v3.0 V2)',
-    path: 'benchmarks/performance.cjs',
-    description: 'vV2 vs Zod 4.6 on 4 schema shapes (email, number chain, small object, bounded array). 1M safeParse ops.',
-    command: 'node benchmarks/performance.cjs',
+    name: 'validate-vs-zod.cjs',
+    path: 'benchmarks/validate-vs-zod.cjs',
+    description: '.validate() and safeParse() on 6 schema shapes, 500k ops x 15 runs median. Exits non-zero if VLD .validate() is slower than Zod on any scenario.',
+    command: 'node benchmarks/validate-vs-zod.cjs',
   },
   {
     name: 'moltar-deep.cjs',
     path: 'benchmarks/moltar-deep.cjs',
-    description: '6-scenario compiled VLD vs compiled Zod guard. 100k iters x 11 runs median.',
+    description: 'Uncompiled parse, compiled parse and compiled validate for VLD and Zod on 6 schema shapes. Defaults to 100k iters x 11 runs; ITER/RUNS override.',
     command: 'ITER=200000 RUNS=21 node benchmarks/moltar-deep.cjs',
-  },
-  {
-    name: 'moltar-parse-safe.cjs',
-    path: 'benchmarks/moltar-parse-safe.cjs',
-    description: 'Single Moltar ParseSafe scenario, VLD vs Zod, lower noise.',
-    command: 'node benchmarks/moltar-parse-safe.cjs',
   },
   {
     name: 'compile-smoke.cjs',
     path: 'benchmarks/compile-smoke.cjs',
-    description: '28-case semantic equivalence suite (parse/safeParse/validate, error paths, properties).',
+    description: 'Semantic equivalence checks for compiled schemas (parse/safeParse/validate, error paths, properties).',
     command: 'node benchmarks/compile-smoke.cjs',
   },
 ]
@@ -341,6 +214,22 @@ function OpsBar({ vld, zod }: { vld: number; zod: number }) {
   )
 }
 
+function RatioBadge({ ratio }: { ratio: number }) {
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium',
+        ratio >= 1
+          ? 'bg-vld-success/10 text-vld-success'
+          : 'bg-zinc-500/10 text-zinc-500'
+      )}
+    >
+      {ratio >= 1 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
+      {ratio.toFixed(2)}x
+    </span>
+  )
+}
+
 export function BenchmarkPage() {
   return (
     <div className="min-h-screen">
@@ -350,35 +239,35 @@ export function BenchmarkPage() {
           <div className="text-center mb-16">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-vld-primary/10 border border-vld-primary/20 text-sm font-medium text-vld-primary mb-4">
               <Activity className="w-4 h-4" />
-              <span>Real Benchmark Results</span>
+              <span>Measured with the repository&apos;s scripts</span>
             </div>
             <h1 className="font-display text-4xl lg:text-5xl font-bold mb-4">Performance Benchmarks</h1>
             <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-              v3.3.3 honest head-to-head against Zod 4.6. <strong>10 scenarios, same logical schema, same input, semantic-checked</strong> — <strong>3.18x geometric mean</strong> speedup vs Zod 4.6.7 with <strong>10/10 wins</strong>. A dedicated <strong>.validate()</strong> boolean head-to-head follows below: a per-scenario median of five full runs (2026-11-19) with an observed <strong>34.9x</strong> peak, where VLD wins every scenario.
+              VLD 3.4.0 against Zod 4.6.7, measured on 2026-12-01 with Node.js v24.15.0 on Linux x64. In the drop-in safeParse benchmark VLD has a <strong>3.31x geometric mean</strong> speedup with <strong>10/10 wins</strong>; the Zod 4.6 <strong>.validate()</strong> API is faster in all 6 scenarios. Zod is faster for <strong>compiled parse</strong> and produces <strong>smaller bundles</strong> - both are shown below.
             </p>
           </div>
 
-          {/* AOT compile headline stats */}
+          {/* Headline stats */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-12">
             <div className="p-6 rounded-xl bg-gradient-to-br from-vld-primary/20 to-vld-secondary/20 border border-vld-primary/20">
-              <div className="text-4xl font-bold gradient-text mb-1">{parseGeoRatio.toFixed(2)}x</div>
-              <div className="text-sm text-muted-foreground">Compile Parse geomean</div>
-              <div className="text-xs text-vld-success mt-1">{parseWins}/{compileScenarios.length} scenarios won</div>
+              <div className="text-4xl font-bold gradient-text mb-1">{dropinGeoV2.toFixed(2)}x</div>
+              <div className="text-sm text-muted-foreground">Drop-in safeParse geomean</div>
+              <div className="text-xs text-vld-success mt-1">{dropinV2Wins}/{dropinScenarios.length} scenarios won</div>
             </div>
             <div className="p-6 rounded-xl bg-card border border-border">
-              <div className="text-4xl font-bold text-vld-success mb-1">{validateGeoRatio.toFixed(2)}x</div>
-              <div className="text-sm text-muted-foreground">Compile Validate geomean</div>
-              <div className="text-xs text-vld-success mt-1">{validateWins}/{compileScenarios.length} scenarios won</div>
+              <div className="text-4xl font-bold text-vld-success mb-1">{validateGeoRatio2.toFixed(1)}x</div>
+              <div className="text-sm text-muted-foreground">.validate() geomean</div>
+              <div className="text-xs text-vld-success mt-1">{validateWins}/{validateScenarios.length} scenarios won</div>
             </div>
             <div className="p-6 rounded-xl bg-card border border-border">
-              <div className="text-4xl font-bold text-vld-accent mb-1">259</div>
-              <div className="text-sm text-muted-foreground">Zod 4.6 Exports</div>
-              <div className="text-xs text-vld-success mt-1">100% parity</div>
+              <div className="text-4xl font-bold text-vld-accent mb-1">{parseGeoRatio.toFixed(2)}x</div>
+              <div className="text-sm text-muted-foreground">Compiled parse geomean</div>
+              <div className="text-xs text-muted-foreground mt-1">below 1 = Zod is faster</div>
             </div>
             <div className="p-6 rounded-xl bg-card border border-border">
-              <div className="text-4xl font-bold text-vld-warning mb-1">200k</div>
-              <div className="text-sm text-muted-foreground">Iterations × 21 runs</div>
-              <div className="text-xs text-muted-foreground mt-1">median, Node v24.13.0</div>
+              <div className="text-4xl font-bold text-vld-warning mb-1">Node 24</div>
+              <div className="text-sm text-muted-foreground">v24.15.0, Linux x64</div>
+              <div className="text-xs text-muted-foreground mt-1">VLD 3.4.0 vs Zod 4.6.7</div>
             </div>
           </div>
 
@@ -395,80 +284,20 @@ export function BenchmarkPage() {
             ))}
           </div>
 
-          {/* V2 method-memoization — v3.0 NEW (the new headline) */}
-          <div className="rounded-xl border-2 border-vld-primary/30 mb-12 relative">
-            <div className="absolute -top-3 left-6 px-3 py-0.5 bg-vld-primary text-primary-foreground text-xs font-bold rounded-full z-10">
-              v3.0 NEW
-            </div>
-            <div className="bg-gradient-to-r from-vld-primary/10 to-cyan-500/10 px-6 py-4 border-b border-vld-primary/20 rounded-t-xl flex items-center justify-between">
-              <div>
-                <h2 className="font-display text-xl font-semibold flex items-center gap-2">
-                  <Layers className="w-5 h-5 text-vld-primary" />
-                  V2 Method-Memoization - vV2 vs Zod 4.6
-                </h2>
-                <p className="text-sm text-muted-foreground">vV2 ships the Zod 4.5 method-memoization pattern, contributing to the drop-in geomean vs Zod 4.6.7</p>
-              </div>
-              <div className="hidden sm:flex items-center gap-4 text-xs">
-                <div className="flex items-center gap-1.5">
-                  <div className="w-3 h-3 rounded bg-vld-primary" />
-                  <span>vV2</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <div className="w-3 h-3 rounded bg-zinc-400 dark:bg-zinc-500" />
-                  <span>Zod 4.6</span>
-                </div>
-              </div>
-            </div>
-            <div className="overflow-x-auto rounded-b-xl">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-border bg-muted/30">
-                    <th className="text-left px-6 py-4 font-medium">Schema</th>
-                    <th className="text-left px-6 py-4 font-medium">Description</th>
-                    <th className="text-right px-4 py-4 font-medium text-vld-primary">vV2</th>
-                    <th className="text-right px-4 py-4 font-medium">Zod 4.6</th>
-                    <th className="text-right px-4 py-4 font-medium">Speedup</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {v2MethodMemoization.map((s, i) => (
-                    <tr
-                      key={s.name}
-                      className={cn(
-                        'border-b border-border last:border-0 hover:bg-muted/50 transition-colors',
-                        i % 2 === 0 ? 'bg-transparent' : 'bg-muted/20'
-                      )}
-                    >
-                      <td className="px-6 py-4 font-mono text-sm">{s.name}</td>
-                      <td className="px-6 py-4 text-sm text-muted-foreground">{s.description}</td>
-                      <td className="text-right px-4 py-4 font-mono text-vld-primary text-sm font-semibold">{s.vldV2Ms}ms</td>
-                      <td className="text-right px-4 py-4 font-mono text-muted-foreground text-sm">{s.zodMs}ms</td>
-                      <td className="text-right px-4 py-4">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-vld-primary/15 text-vld-primary text-sm font-bold">
-                          <TrendingUp className="w-3.5 h-3.5" />
-                          {s.speedup}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* v3.0 Drop-in Head-to-Head — HONEST, semantic-checked */}
+          {/* Drop-in Head-to-Head */}
           <div className="rounded-xl border-2 border-vld-primary/40 mb-12 relative shadow-lg">
             <div className="absolute -top-3 left-6 px-3 py-0.5 bg-vld-primary text-primary-foreground text-xs font-bold rounded-full z-10">
-              HONEST HEAD-TO-HEAD
+              HEAD-TO-HEAD
             </div>
             <div className="bg-gradient-to-r from-vld-primary/15 to-emerald-500/10 px-6 py-5 border-b border-vld-primary/20 rounded-t-xl">
               <h2 className="font-display text-2xl font-semibold flex items-center gap-2 mb-2">
                 <CheckCircle2 className="w-6 h-6 text-vld-primary" />
-                Same schema, same input - VLD vV2 vs Zod 4.6
+                Same schema, same input - VLD vs Zod 4.6.7 (safeParse)
               </h2>
               <p className="text-sm text-muted-foreground">
-                10 scenarios where the <strong>SAME logical schema</strong> is built in both libraries using their public API.
-                Every input is semantic-checked to produce identical accept/reject before timing. <strong>No fake wins.</strong> The realistic &quot;just change <code className="font-mono text-vld-primary">import {'{ z }'}</code> to <code className="font-mono text-vld-primary">import {'{ v }'}</code>&quot; benchmark.
+                10 scenarios where the same logical schema is built in both libraries using their public API.
+                Every input is checked to produce the same accept/reject in both libraries before timing.
+                Times are for 1M <code className="font-mono">safeParse</code> calls (median of 21 runs), and each row is the median of five full suite runs; the five run geomeans spanned 3.06x-3.35x.
               </p>
             </div>
 
@@ -490,9 +319,9 @@ export function BenchmarkPage() {
                 <div className="text-xs text-muted-foreground mt-1">median of 21 runs</div>
               </div>
               <div className="text-center">
-                <div className="text-5xl font-bold text-vld-success mb-1">10/10</div>
-                <div className="text-sm text-muted-foreground">Semantic equivalence</div>
-                <div className="text-xs text-muted-foreground mt-1">verified per input</div>
+                <div className="text-5xl font-bold text-vld-success mb-1">5</div>
+                <div className="text-sm text-muted-foreground">full suite runs</div>
+                <div className="text-xs text-muted-foreground mt-1">per-scenario median</div>
               </div>
             </div>
 
@@ -504,7 +333,7 @@ export function BenchmarkPage() {
                     <th className="text-left px-6 py-3 font-medium">Scenario</th>
                     <th className="text-right px-4 py-3 font-medium text-vld-primary">vV2 (V2)</th>
                     <th className="text-right px-4 py-3 font-medium">v.* (V1)</th>
-                    <th className="text-right px-4 py-3 font-medium">Zod 4.6</th>
+                    <th className="text-right px-4 py-3 font-medium">Zod 4.6.7</th>
                     <th className="text-right px-4 py-3 font-medium">V2 vs Zod</th>
                   </tr>
                 </thead>
@@ -558,72 +387,27 @@ if (!u.success) console.log(u.error.format())`}
               </div>
               <div className="p-6">
                 <div className="text-xs font-mono text-vld-primary mb-2 flex items-center gap-2">
-                  <FileCode className="w-4 h-4" /> vld.ts — drop-in replacement
+                  <FileCode className="w-4 h-4" /> vld.ts - only the import changes
                 </div>
                 <pre className="text-xs font-mono bg-zinc-900 text-zinc-100 p-4 rounded-lg overflow-x-auto leading-relaxed">
-{`import { v } from '@oxog/vld'  // or: import { v as z } from '@oxog/vld'
+{`import { z } from '@oxog/vld'  // or: import { vV2 as z } from '@oxog/vld'
 
-const UserSchema = v.object({
-  name: v.string().min(1),
-  age:  v.number().int().positive(),
-  role: v.enum(['admin', 'user']),
-  tags: v.array(v.string()).min(1).max(100)
+const UserSchema = z.object({
+  name: z.string().min(1),
+  age:  z.number().int().positive(),
+  role: z.enum(['admin', 'user']),
+  tags: z.array(z.string()).min(1).max(100)
 })
 
 const u = UserSchema.safeParse(input)
-if (!u.success) console.log(u.error.format())  // Zod-compatible`}
+if (!u.success) console.log(u.error.format())  // same shape, VLD message text`}
                 </pre>
               </div>
             </div>
 
             <div className="bg-vld-primary/5 border-t border-vld-primary/20 px-6 py-3 text-sm text-muted-foreground rounded-b-xl">
               <CheckCircle2 className="w-4 h-4 inline mr-1.5 text-vld-success" />
-              <strong>Run it yourself:</strong> <code className="font-mono text-vld-primary">npm run benchmark:dropin-median</code> — full output, both libraries installed, semantic check per scenario.
-            </div>
-          </div>
-
-          {/* V2 memory footprint */}
-          <div className="rounded-xl border-2 border-vld-primary/30 overflow-hidden mb-12">
-            <div className="bg-gradient-to-r from-vld-primary/10 to-cyan-500/10 px-6 py-4 border-b border-vld-primary/20">
-              <h2 className="font-display text-xl font-semibold flex items-center gap-2">
-                <HardDrive className="w-5 h-5 text-vld-primary" />
-                V2 Memory Footprint — per instance (N=100k, 3-pass GC)
-              </h2>
-              <p className="text-sm text-muted-foreground">V2 single-def layout is 30-40% smaller than V1, 1.6-10x smaller than Zod 4.6</p>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-border bg-muted/30">
-                    <th className="text-left px-6 py-4 font-medium">Schema</th>
-                    <th className="text-right px-4 py-4 font-medium text-vld-primary">vV2</th>
-                    <th className="text-right px-4 py-4 font-medium">v.* (V1)</th>
-                    <th className="text-right px-4 py-4 font-medium">Zod 4.5.4</th>
-                    <th className="text-right px-4 py-4 font-medium">V2 vs Zod</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {v2MemoryFootprint.map((s, i) => (
-                    <tr
-                      key={s.name}
-                      className={cn(
-                        'border-b border-border last:border-0 hover:bg-muted/50 transition-colors',
-                        i % 2 === 0 ? 'bg-transparent' : 'bg-muted/20'
-                      )}
-                    >
-                      <td className="px-6 py-4 font-mono text-sm">{s.name}</td>
-                      <td className="text-right px-4 py-4 font-mono text-vld-primary text-sm font-semibold">{s.vldV2Bytes} B</td>
-                      <td className="text-right px-4 py-4 font-mono text-muted-foreground text-sm">{s.vldV1Bytes} B</td>
-                      <td className="text-right px-4 py-4 font-mono text-muted-foreground text-sm">{s.zodBytes.toLocaleString()} B</td>
-                      <td className="text-right px-4 py-4">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-vld-primary/15 text-vld-primary text-sm font-bold">
-                          {(s.zodBytes / s.vldV2Bytes).toFixed(1)}x smaller
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <strong>Run it yourself:</strong> <code className="font-mono text-vld-primary">npm run benchmark:dropin-median</code> - builds, runs the suite five times and prints the per-scenario medians.
             </div>
           </div>
 
@@ -633,10 +417,10 @@ if (!u.success) console.log(u.error.format())  // Zod-compatible`}
               <div>
                 <h2 className="font-display text-xl font-semibold flex items-center gap-2">
                   <Zap className="w-5 h-5 text-vld-primary" />
-                  `.validate()` — VLD vs Zod 4.6 (boolean, no result objects)
+                  `.validate()` - VLD vs Zod 4.6.7 (boolean, no result objects)
                 </h2>
                 <p className="text-sm text-muted-foreground">
-                  The same <code className="font-mono">schema.validate(input)</code> call on both libraries. 500k ops × 15 runs median, per-scenario median of five full runs on 2026-11-19 — <code className="font-mono">benchmarks/validate-vs-zod.cjs</code> is a release gate that fails if VLD loses any scenario.
+                  The same <code className="font-mono">schema.validate(input)</code> call on both libraries. 500k ops x 15 runs median per script run; each row is the median of five script runs on 2026-12-01. <code className="font-mono">benchmarks/validate-vs-zod.cjs</code> fails if VLD is slower on any scenario.
                 </p>
               </div>
               <div className="hidden sm:flex items-center gap-4 text-xs">
@@ -646,7 +430,7 @@ if (!u.success) console.log(u.error.format())  // Zod-compatible`}
                 </div>
                 <div className="flex items-center gap-1.5">
                   <div className="w-3 h-3 rounded bg-zinc-400 dark:bg-zinc-500" />
-                  <span>Zod 4.6</span>
+                  <span>Zod 4.6.7</span>
                 </div>
               </div>
             </div>
@@ -674,7 +458,7 @@ if (!u.success) console.log(u.error.format())  // Zod-compatible`}
                       <td className="text-right px-4 py-4 font-mono text-vld-primary text-sm font-semibold">{s2.vldMs.toFixed(2)} ms</td>
                       <td className="text-right px-4 py-4">
                         <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-vld-success/10 text-vld-success">
-                          {s2.speedup} faster
+                          {(s2.zodMs / s2.vldMs).toFixed(1)}x faster
                         </span>
                       </td>
                     </tr>
@@ -684,22 +468,25 @@ if (!u.success) console.log(u.error.format())  // Zod-compatible`}
             </div>
             <div className="px-6 py-4 border-t border-border bg-muted/20">
               <p className="text-sm text-muted-foreground">
-                VLD lazily AOT-compiles each schema on its first <code className="font-mono">.validate()</code> call and memoizes the
-                compiled validator, so hot loops run on flat machine-code-like checks. The guard exits non-zero if any
-                scenario dips below Zod — it passed on every scenario for this release.
+                VLD compiles each schema on its first <code className="font-mono">.validate()</code> call and reuses the
+                compiled check. The large ratios on object-heavy shapes come from that compiled path; the IBAN scenario is
+                dominated by the checksum and is close.
               </p>
             </div>
           </div>
 
-          {/* AOT compile scenario table — the headline table */}
+          {/* Compiled validators */}
           <div className="rounded-xl border border-border overflow-hidden mb-12">
             <div className="bg-muted/50 px-6 py-4 border-b border-border flex items-center justify-between">
               <div>
                 <h2 className="font-display text-xl font-semibold flex items-center gap-2">
                   <Zap className="w-5 h-5 text-vld-primary" />
-                  AOT Compile - VLD vs Zod 4.6 (ops/sec)
+                  Compiled validators - VLD vs Zod 4.6.7 (ops/sec)
                 </h2>
-                <p className="text-sm text-muted-foreground">v.compile().parse() and v.validate() / z.validate(), 6 schema shapes</p>
+                <p className="text-sm text-muted-foreground">
+                  compile(schema).parse() and the compiled boolean check on both libraries, 6 schema shapes, 200,000 iterations x 21 runs median.
+                  Without compile(), VLD&apos;s plain parse was faster than Zod&apos;s plain parse on all 6 shapes in the same run.
+                </p>
               </div>
               <div className="hidden sm:flex items-center gap-4 text-xs">
                 <div className="flex items-center gap-1.5">
@@ -708,7 +495,7 @@ if (!u.success) console.log(u.error.format())  // Zod-compatible`}
                 </div>
                 <div className="flex items-center gap-1.5">
                   <div className="w-3 h-3 rounded bg-zinc-400 dark:bg-zinc-500" />
-                  <span>Zod 4.5.4</span>
+                  <span>Zod 4.6.7</span>
                 </div>
               </div>
             </div>
@@ -727,80 +514,84 @@ if (!u.success) console.log(u.error.format())  // Zod-compatible`}
                   </tr>
                 </thead>
                 <tbody>
-                  {compileScenarios.map((s, i) => {
-                    const parseRatio = s.vldParse / s.zodParse
-                    const validateRatio = s.vldValidate / s.zodValidate
-                    return (
-                      <tr
-                        key={s.name}
-                        className={cn(
-                          'border-b border-border last:border-0 hover:bg-muted/50 transition-colors',
-                          i % 2 === 0 ? 'bg-transparent' : 'bg-muted/20'
-                        )}
-                      >
-                        <td className="px-6 py-4">
-                          <div className="font-medium font-mono text-sm">{s.name}</div>
-                          <div className="text-xs text-muted-foreground">{s.description}</div>
-                        </td>
-                        <td className="px-2 py-4">
-                          <div className="flex justify-center gap-3">
-                            <OpsBar vld={s.vldParse} zod={s.zodParse} />
-                            <OpsBar vld={s.vldValidate} zod={s.zodValidate} />
-                          </div>
-                        </td>
-                        <td className="text-right px-4 py-4 font-mono text-vld-primary text-sm font-semibold">{formatOps(s.vldParse)}</td>
-                        <td className="text-right px-4 py-4 font-mono text-muted-foreground text-sm">{formatOps(s.zodParse)}</td>
-                        <td className="text-right px-4 py-4">
-                          <span
-                            className={cn(
-                              'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium',
-                              parseRatio >= 1
-                                ? 'bg-vld-success/10 text-vld-success'
-                                : 'bg-zinc-500/10 text-zinc-500'
-                            )}
-                          >
-                            {parseRatio >= 1 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-                            {parseRatio.toFixed(2)}x
-                          </span>
-                        </td>
-                        <td className="text-right px-4 py-4 font-mono text-vld-primary text-sm font-semibold">{formatOps(s.vldValidate)}</td>
-                        <td className="text-right px-4 py-4 font-mono text-muted-foreground text-sm">{formatOps(s.zodValidate)}</td>
-                        <td className="text-right px-4 py-4">
-                          <span
-                            className={cn(
-                              'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium',
-                              validateRatio >= 1
-                                ? 'bg-vld-success/10 text-vld-success'
-                                : 'bg-zinc-500/10 text-zinc-500'
-                            )}
-                          >
-                            {validateRatio >= 1 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-                            {validateRatio.toFixed(2)}x
-                          </span>
-                        </td>
-                      </tr>
-                    )
-                  })}
+                  {compileScenarios.map((s, i) => (
+                    <tr
+                      key={s.name}
+                      className={cn(
+                        'border-b border-border last:border-0 hover:bg-muted/50 transition-colors',
+                        i % 2 === 0 ? 'bg-transparent' : 'bg-muted/20'
+                      )}
+                    >
+                      <td className="px-6 py-4">
+                        <div className="font-medium font-mono text-sm">{s.name}</div>
+                        <div className="text-xs text-muted-foreground">{s.description}</div>
+                      </td>
+                      <td className="px-2 py-4">
+                        <div className="flex justify-center gap-3">
+                          <OpsBar vld={s.vldParse} zod={s.zodParse} />
+                          <OpsBar vld={s.vldValidate} zod={s.zodValidate} />
+                        </div>
+                      </td>
+                      <td className="text-right px-4 py-4 font-mono text-vld-primary text-sm font-semibold">{formatOps(s.vldParse)}</td>
+                      <td className="text-right px-4 py-4 font-mono text-muted-foreground text-sm">{formatOps(s.zodParse)}</td>
+                      <td className="text-right px-4 py-4">
+                        <RatioBadge ratio={s.vldParse / s.zodParse} />
+                      </td>
+                      <td className="text-right px-4 py-4 font-mono text-vld-primary text-sm font-semibold">{formatOps(s.vldValidate)}</td>
+                      <td className="text-right px-4 py-4 font-mono text-muted-foreground text-sm">{formatOps(s.zodValidate)}</td>
+                      <td className="text-right px-4 py-4">
+                        <RatioBadge ratio={s.vldValidate / s.zodValidate} />
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
                 <tfoot>
                   <tr className="border-t-2 border-vld-primary/30 bg-vld-primary/5">
-                    <td colSpan={4} className="px-6 py-4 font-semibold text-sm">Geometric mean</td>
+                    <td colSpan={4} className="px-6 py-4 font-semibold text-sm">Geometric mean (VLD / Zod)</td>
                     <td className="text-right px-4 py-4">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-vld-primary/15 text-vld-primary text-sm font-bold">
-                        <TrendingUp className="w-3.5 h-3.5" />
-                        {parseGeoRatio.toFixed(2)}x
-                      </span>
+                      <RatioBadge ratio={parseGeoRatio} />
                     </td>
                     <td colSpan={2} className="px-4 py-4"></td>
                     <td className="text-right px-4 py-4">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-vld-primary/15 text-vld-primary text-sm font-bold">
-                        <TrendingUp className="w-3.5 h-3.5" />
-                        {validateGeoRatio.toFixed(2)}x
-                      </span>
+                      <RatioBadge ratio={validateGeoRatio} />
                     </td>
                   </tr>
                 </tfoot>
               </table>
+            </div>
+          </div>
+
+          {/* Bundle Size */}
+          <div className="rounded-xl border border-border overflow-hidden mb-12">
+            <div className="bg-muted/50 px-6 py-4 border-b border-border">
+              <h3 className="font-semibold flex items-center gap-2">
+                <HardDrive className="w-4 h-4 text-vld-primary" />
+                Bundle Size (esbuild, bundled + minified)
+              </h3>
+            </div>
+            <div className="p-6 space-y-4">
+              {bundleComparison.map((lib) => (
+                <div key={lib.library}>
+                  <div className="flex justify-between text-sm mb-2">
+                    <span className="font-medium">{lib.library}</span>
+                    <span className="text-muted-foreground">{lib.size} <span className="text-xs">({lib.raw})</span></span>
+                  </div>
+                  <div className="h-3 bg-muted rounded-full overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all"
+                      style={{
+                        width: `${lib.percentage}%`,
+                        backgroundColor: lib.library.startsWith('VLD') ? 'var(--color-vld-primary)' : '#a1a1aa'
+                      }}
+                    />
+                  </div>
+                </div>
+              ))}
+              <p className="text-xs text-muted-foreground mt-4">
+                Measured 2026-12-01 with esbuild 0.28.2 (ESM, platform browser) on a schema of <code className="font-mono">object({'{'} a: string().email(), b: number().int() {'}'})</code>.
+                Named imports tree-shake; <code className="font-mono">import {'{ z }'}</code> pulls in most of either library.
+                The repository guards its own sizes with <code className="font-mono">npm run verify:treeshake</code>.
+              </p>
             </div>
           </div>
 
@@ -811,7 +602,7 @@ if (!u.success) console.log(u.error.format())  // Zod-compatible`}
                 <Code2 className="w-5 h-5 text-vld-primary" />
                 Reproducible Benchmark Scripts
               </h2>
-              <p className="text-sm text-muted-foreground">All scripts live under <code className="font-mono">/benchmarks</code> and accept <code className="font-mono">ITER</code> + <code className="font-mono">RUNS</code> env overrides</p>
+              <p className="text-sm text-muted-foreground">All scripts live under <code className="font-mono">/benchmarks</code> and need a fresh <code className="font-mono">npm run build</code></p>
             </div>
             <div className="divide-y divide-border">
               {benchmarkScripts.map((s) => (
@@ -842,215 +633,22 @@ if (!u.success) console.log(u.error.format())  // Zod-compatible`}
                 <FileText className="w-5 h-5 text-vld-primary" />
                 How v.compile() works
               </h2>
-              <p className="text-sm text-muted-foreground">Walk-the-schema, emit flat guards, return true / COMPILE_INVALID</p>
+              <p className="text-sm text-muted-foreground">Walk the schema, emit flat guards, return true / COMPILE_INVALID</p>
             </div>
             <div className="p-6 space-y-4 text-sm text-muted-foreground">
               <p>
-                <code className="text-vld-primary font-mono">v.compile(schema)</code> recursively walks the schema and emits a single JavaScript
-                function via <code className="font-mono">new Function(...)</code>. The body is a flat <code className="font-mono">if (typeof x !== "...") return INVALID</code> chain — V8 inlines
-                it as a single zero-allocation guard, the same shape Zod's AOT compiler uses.
+                <code className="text-vld-primary font-mono">v.compile(schema)</code> walks the schema and emits a single JavaScript
+                function via <code className="font-mono">new Function(...)</code>. The body is a flat <code className="font-mono">if (typeof x !== "...") return INVALID</code> chain.
               </p>
               <p>
                 The compiled validator returns <code className="font-mono">true</code> on success or a <code className="font-mono">COMPILE_INVALID</code> sentinel on failure. <code className="text-vld-primary font-mono">v.validate()</code> returns
-                the boolean directly; <code className="text-vld-primary font-mono">v.compile(s).parse(input)</code> returns the input on success and delegates to <code className="font-mono">safeParse</code> on failure
-                (Zod-compiled <em>Moltar ParseSafe</em> semantic). The uncompiled <code className="font-mono">.parse()</code> path continues to strip unknown keys.
+                the boolean directly; <code className="text-vld-primary font-mono">v.compile(s).parse(input)</code> builds the output and delegates to <code className="font-mono">safeParse</code> on failure,
+                so errors are the same as the uncompiled schema&apos;s. <code className="font-mono">compile()</code> returns a compiled copy and leaves the original schema unchanged.
               </p>
               <p>
-                The hot-path internals: <code className="font-mono">validateOnly</code> mode (V8 inlines the slim body best), <code className="font-mono">skipOutAssign</code> for object/tuple/array (skip intermediate
-                <code className="font-mono">outParam = input</code> writes), and <code className="font-mono">kindOf()</code> cross-module constructor-name dispatch (Vld* <code className="font-mono">instanceof</code> is unreliable across
-                module boundaries). <code className="font-mono">try</code>/<code className="font-mono">catch</code> + <code className="font-mono">throw</code> is intentionally rejected — V8 does not apply the zero-cost exception optimization inside{' '}
-                <code className="font-mono">new Function()</code> bodies, which made union parsing 100x slower in our measurements.
+                Schemas that cannot be lowered (transforms, strict/passthrough/catchall objects, ...) are refused rather than mis-compiled, and
+                where <code className="font-mono">new Function</code> is blocked the boolean check falls back to an interpreter.
               </p>
-            </div>
-          </div>
-
-          {/* v2.1.0 runtime/startup/memory snapshot — kept for context alongside v3.0 drop-in */}
-          <div className="rounded-xl border border-border overflow-hidden mb-12">
-            <div className="bg-muted/50 px-6 py-4 border-b border-border flex items-center justify-between">
-              <div>
-                <h2 className="font-display text-xl font-semibold flex items-center gap-2">
-                  <BarChart3 className="w-5 h-5 text-vld-primary" />
-                  Runtime / Startup Guards (v2.1.0 snapshot, kept for context)
-                </h2>
-                <p className="text-sm text-muted-foreground">Higher is better - normalized Zod baseline</p>
-              </div>
-              <div className="hidden sm:flex items-center gap-4 text-xs">
-                <div className="flex items-center gap-1.5">
-                  <div className="w-3 h-3 rounded bg-vld-primary" />
-                  <span>VLD</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <div className="w-3 h-3 rounded bg-zinc-400 dark:bg-zinc-500" />
-                  <span>Zod 4.4.3</span>
-                </div>
-              </div>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-border bg-muted/30">
-                    <th className="text-left px-6 py-4 font-medium">Test Case</th>
-                    <th className="text-right px-6 py-4 font-medium text-vld-primary">VLD</th>
-                    <th className="text-right px-6 py-4 font-medium">Zod 4.4.3</th>
-                    <th className="text-right px-6 py-4 font-medium">Result</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {runtimeStartupBenchmarks.map((bench, i) => (
-                    <tr
-                      key={bench.name}
-                      className={cn(
-                        'border-b border-border last:border-0 hover:bg-muted/50 transition-colors',
-                        i % 2 === 0 ? 'bg-transparent' : 'bg-muted/20'
-                      )}
-                    >
-                      <td className="px-6 py-4">
-                        <div className="font-medium">{bench.name}</div>
-                        <div className="text-sm text-muted-foreground">{bench.description}</div>
-                      </td>
-                      <td className="text-right px-6 py-4 font-mono text-vld-primary font-semibold">
-                        {formatOps(bench.vldOps)}
-                      </td>
-                      <td className="text-right px-6 py-4 font-mono text-muted-foreground">
-                        {formatOps(bench.zodOps)}
-                      </td>
-                      <td className="text-right px-6 py-4">
-                        {bench.winner === 'vld' ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-vld-success/10 text-vld-success text-sm font-medium">
-                            <TrendingUp className="w-3 h-3" />
-                            {bench.ratio}x
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-zinc-500/10 text-zinc-500 text-sm font-medium">
-                            <TrendingDown className="w-3 h-3" />
-                            {bench.ratio}x
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Memory Benchmark Table */}
-          <div className="rounded-xl border border-border overflow-hidden mb-12">
-            <div className="bg-muted/50 px-6 py-4 border-b border-border">
-              <h2 className="font-display text-xl font-semibold flex items-center gap-2">
-                <Cpu className="w-5 h-5 text-vld-primary" />
-                Memory Usage Results
-              </h2>
-              <p className="text-sm text-muted-foreground">Lower is better - measured with --expose-gc</p>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-border bg-muted/30">
-                    <th className="text-left px-6 py-4 font-medium">Test Case</th>
-                    <th className="text-right px-6 py-4 font-medium text-vld-primary">VLD Heap</th>
-                    <th className="text-right px-6 py-4 font-medium">Zod Heap</th>
-                    <th className="text-right px-6 py-4 font-medium text-vld-primary">VLD/Op</th>
-                    <th className="text-right px-6 py-4 font-medium">Zod/Op</th>
-                    <th className="text-right px-6 py-4 font-medium">Winner</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {memoryBenchmarks.map((bench, i) => (
-                    <tr
-                      key={bench.name}
-                      className={cn(
-                        'border-b border-border last:border-0 hover:bg-muted/50 transition-colors',
-                        i % 2 === 0 ? 'bg-transparent' : 'bg-muted/20'
-                      )}
-                    >
-                      <td className="px-6 py-4 font-medium">{bench.name}</td>
-                      <td className="text-right px-6 py-4 font-mono text-vld-primary">{bench.vldHeap}</td>
-                      <td className="text-right px-6 py-4 font-mono text-muted-foreground">{bench.zodHeap}</td>
-                      <td className="text-right px-6 py-4 font-mono text-vld-primary text-sm">{bench.vldMemPerOp}</td>
-                      <td className="text-right px-6 py-4 font-mono text-muted-foreground text-sm">{bench.zodMemPerOp}</td>
-                      <td className="text-right px-6 py-4">
-                        {bench.winner === 'vld' ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-vld-success/10 text-vld-success text-xs font-medium">
-                            <CheckCircle2 className="w-3 h-3" />
-                            VLD {bench.ratio}x
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-zinc-500/10 text-zinc-500 text-xs font-medium">
-                            <AlertCircle className="w-3 h-3" />
-                            Zod {bench.ratio}x
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Bundle Size & Memory Comparison */}
-          <div className="grid lg:grid-cols-2 gap-8 mb-12">
-            <div className="rounded-xl border border-border overflow-hidden">
-              <div className="bg-muted/50 px-6 py-4 border-b border-border">
-                <h3 className="font-semibold flex items-center gap-2">
-                  <HardDrive className="w-4 h-4 text-vld-primary" />
-                  Bundle Size (tree-shaken, minified)
-                </h3>
-              </div>
-              <div className="p-6 space-y-4">
-                {bundleComparison.map((lib) => (
-                  <div key={lib.library}>
-                    <div className="flex justify-between text-sm mb-2">
-                      <span className="font-medium">{lib.library}</span>
-                      <span className="text-muted-foreground">{lib.size} <span className="text-xs">({lib.raw})</span></span>
-                    </div>
-                    <div className="h-3 bg-muted rounded-full overflow-hidden">
-                      <div
-                        className="h-full rounded-full transition-all"
-                        style={{
-                          width: `${lib.percentage}%`,
-                          backgroundColor: lib.library.startsWith('VLD') ? 'var(--color-vld-primary)' : '#a1a1aa'
-                        }}
-                      />
-                    </div>
-                  </div>
-                ))}
-                <p className="text-xs text-muted-foreground mt-4">
-                  * VLD rows re-measured 2026-11-18 on 3.3.1 by <code className="font-mono">verify:treeshake</code> (esbuild probes); Zod row by the release bundle gate. Before the 3.2.0 pin fixes every vld root import measured ~464 KB under esbuild. Package sizes are gate-checked too.
-                </p>
-              </div>
-            </div>
-
-            <div className="rounded-xl border border-border overflow-hidden">
-              <div className="bg-muted/50 px-6 py-4 border-b border-border">
-                <h3 className="font-semibold flex items-center gap-2">
-                  <Cpu className="w-4 h-4 text-vld-primary" />
-                  Total Memory Usage
-                </h3>
-              </div>
-              <div className="p-6 space-y-4">
-                {memoryOverall.map((lib) => (
-                  <div key={lib.library}>
-                    <div className="flex justify-between text-sm mb-2">
-                      <span className="font-medium">{lib.library}</span>
-                      <span className="text-muted-foreground">{lib.heap}</span>
-                    </div>
-                    <div className="h-3 bg-muted rounded-full overflow-hidden">
-                      <div
-                        className="h-full rounded-full transition-all"
-                        style={{
-                          width: `${lib.percentage}%`,
-                          backgroundColor: lib.library === 'VLD' ? 'var(--color-vld-primary)' : '#a1a1aa'
-                        }}
-                      />
-                    </div>
-                  </div>
-                ))}
-                <p className="text-xs text-muted-foreground mt-4">
-                  VLD schema-creation retained heap is <strong className="text-vld-success">3.37x lower</strong> than Zod 4.6 (release-gated, median of 5 fresh-process samples); total retained heap across parse scenarios is 1.44x lower
-                </p>
-              </div>
             </div>
           </div>
 
@@ -1064,28 +662,28 @@ if (!u.success) console.log(u.error.format())  // Zod-compatible`}
               <div>
                 <p className="font-medium text-foreground mb-1">Environment</p>
                 <ul className="space-y-1">
-                  <li>• Node.js 26.13.0 (current suites), v24.13.0 (historical v2.x tables), v20 LTS (legacy guard)</li>
-                  <li>• Windows 11 / macOS / Linux</li>
-                  <li>• Zod 4.6.7 (all release guards)</li>
+                  <li>• Node.js v24.15.0, Linux x64, 16 cores (shared desktop, other processes running)</li>
+                  <li>• VLD 3.4.0 (built from the release commit), Zod 4.6.7</li>
+                  <li>• Measured 2026-12-01, one benchmark process at a time</li>
                 </ul>
               </div>
               <div>
                 <p className="font-medium text-foreground mb-1">Configuration</p>
                 <ul className="space-y-1">
-                  <li>• 200,000 iterations × 21 runs, median</li>
-                  <li>• 40,000-iteration warmup before sampling</li>
-                  <li>• <code className="font-mono">process.hrtime.bigint()</code> for ns-precision timing</li>
-                  <li>• Zod parity, drop-in app, and package guards on the same release</li>
+                  <li>• Drop-in: 1M ops x 21 runs median, 10k warmup, median of 5 suite runs</li>
+                  <li>• .validate(): 500k ops x 15 runs median, 10k warmup, median of 5 script runs</li>
+                  <li>• Compiled: 200k iterations x 21 runs median, 40k warmup, one run</li>
+                  <li>• <code className="font-mono">process.hrtime.bigint()</code> timing</li>
                 </ul>
               </div>
             </div>
             <div className="mt-4 space-y-2">
               <p className="text-sm text-muted-foreground">Run these benchmarks yourself:</p>
               <div className="p-3 rounded-lg bg-background/50 font-mono text-sm space-y-1">
+                <div><span className="text-muted-foreground">$</span> npm run build</div>
+                <div><span className="text-muted-foreground">$</span> node benchmarks/dropin-median.cjs</div>
+                <div><span className="text-muted-foreground">$</span> node benchmarks/validate-vs-zod.cjs</div>
                 <div><span className="text-muted-foreground">$</span> ITER=200000 RUNS=21 node benchmarks/moltar-deep.cjs</div>
-                <div><span className="text-muted-foreground">$</span> node benchmarks/compile-smoke.cjs</div>
-                <div><span className="text-muted-foreground">$</span> npm run benchmark</div>
-                <div><span className="text-muted-foreground">$</span> npm run release:check</div>
               </div>
             </div>
           </div>
@@ -1093,11 +691,10 @@ if (!u.success) console.log(u.error.format())  // Zod-compatible`}
           {/* Disclaimer */}
           <div className="mt-8 p-4 rounded-lg border border-border bg-muted/30">
             <p className="text-sm text-muted-foreground">
-              <strong className="text-foreground">Note:</strong> Benchmark results may vary based on hardware, Node.js version, and system load.
-              All guards are measured against Zod 4.6.7 (npm <code className="font-mono">latest</code> at audit time). The drop-in
-              five-run median head-to-head is in <code className="font-mono">benchmarks/dropin-median.cjs</code> (10/10 wins, 3.18x geomean vs Zod 4.6.7) and the
-              boolean .validate() head-to-head in <code className="font-mono">benchmarks/validate-vs-zod.cjs</code> (wins every scenario).
-              The release gate compares against the installed latest stable Zod and must pass before publishing.
+              <strong className="text-foreground">Note:</strong> Results vary with hardware, Node.js version and system load; the ratios between
+              libraries are more stable than the absolute times. The drop-in figures (3.31x geomean vs Zod 4.6.7, 10/10 wins) come from
+              <code className="font-mono"> benchmarks/dropin-median.cjs</code> and are written to README, docs and this page by
+              <code className="font-mono"> benchmarks/sync-dropin-figures.cjs</code>.
             </p>
           </div>
         </div>

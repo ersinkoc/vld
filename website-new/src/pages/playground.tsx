@@ -13,7 +13,7 @@ const userSchema = v.object({
   email: v.string().email(),
   password: v.string().min(8).max(100),
   age: v.number().int().min(18).max(120).optional(),
-  role: v.enum("admin", "user", "guest"),
+  role: v.enum(["admin", "user", "guest"]),
   acceptTerms: v.boolean(),
 })
 
@@ -68,7 +68,7 @@ const productSchema = v.object({
   name: v.string().min(1).max(200),
   description: v.string().max(5000).optional(),
   price: v.number().positive(),
-  currency: v.enum("USD", "EUR", "GBP", "TRY"),
+  currency: v.enum(["USD", "EUR", "GBP", "TRY"]),
   stock: v.number().int().min(0),
   categories: v.array(v.string()).min(1),
   images: v.array(v.string().url()).max(10),
@@ -143,7 +143,7 @@ const contactFormSchema = v.object({
   lastName: v.string().min(1).max(50),
   email: v.string().email(),
   phone: v.string().regex(/^\\+?[1-9]\\d{1,14}$/).optional(),
-  subject: v.enum("general", "support", "sales", "partnership"),
+  subject: v.enum(["general", "support", "sales", "partnership"]),
   message: v.string().min(10).max(2000),
   newsletter: v.boolean().default(false),
 })
@@ -160,24 +160,18 @@ type ContactForm = v.infer<typeof contactFormSchema>`,
 }`
   },
   {
-    name: 'vV2 Method-Memoization (v3.0)',
-    code: `import { vV2, toZodError } from "@oxog/vld"
+    name: 'vV2 Factory',
+    code: `import { v, vV2 } from "@oxog/vld"
 
-// vV2 ships the Zod 4.5 method-memoization pattern (matched by VLD V2).
-// Part of the 3.18x drop-in geomean vs Zod 4.6.7 (benchmarks/dropin-median.cjs, 10/10 wins).
+// vV2 returns the V2 classes measured in the drop-in benchmark
+// (3.31x geomean vs Zod 4.6.7 in benchmarks/dropin-median.cjs, 10/10 wins).
 const userSchema = vV2.object({
   email: vV2.string().email(),
   age: vV2.number().int().positive(),
-  role: vV2.enum("admin", "user", "guest"),
+  role: vV2.enum(["admin", "user", "guest"]),
 })
 
-const result = userSchema.safeParse(input)
-if (!result.success) {
-  // toZodError converts to ZodError-shaped error
-  const zodErr = toZodError(result.error)
-  console.log(zodErr.flatten())
-  console.log(zodErr.format())
-}`,
+type User = v.infer<typeof userSchema>`,
     data: `{
   "email": "ada@lovelace.dev",
   "age": 36,

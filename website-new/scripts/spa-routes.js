@@ -43,7 +43,7 @@ const ROUTES = [
     path: 'benchmark',
     title: 'VLD Benchmarks',
     description:
-      'Performance benchmarks for VLD against Zod, including the 34.9x peak .validate() result.',
+      'Measured VLD vs Zod 4.6.7 benchmarks: drop-in safeParse, .validate() and compiled validators, with conditions.',
   },
 ];
 

@@ -73,7 +73,7 @@ function handleSubmit(formData: unknown) {
 const createUserRequest = v.object({
   name: v.string().min(1),
   email: v.string().email(),
-  role: v.enum("admin", "user", "guest").default("user"),
+  role: v.enum(["admin", "user", "guest"]).default("user"),
   metadata: v.record(v.string(), v.unknown()).optional(),
 })
 
@@ -81,19 +81,22 @@ const createUserRequest = v.object({
 const listUsersQuery = v.object({
   page: v.coerce.number().int().positive().default(1),
   limit: v.coerce.number().int().min(1).max(100).default(20),
-  sort: v.enum("name", "email", "createdAt").optional(),
-  order: v.enum("asc", "desc").default("asc"),
+  sort: v.enum(["name", "email", "createdAt"]).optional(),
+  order: v.enum(["asc", "desc"]).default("asc"),
   search: v.string().optional(),
 })
+
+listUsersQuery.parse({ page: "2" })
+// { page: 2, limit: 20, order: "asc" }
 
 // API Response schema
 const userResponse = v.object({
   id: v.string().uuid(),
   name: v.string(),
   email: v.string().email(),
-  role: v.enum("admin", "user", "guest"),
-  createdAt: v.string().datetime(),
-  updatedAt: v.string().datetime(),
+  role: v.enum(["admin", "user", "guest"]),
+  createdAt: v.iso.datetime(),
+  updatedAt: v.iso.datetime(),
 })
 
 const paginatedResponse = v.object({
@@ -106,24 +109,16 @@ const paginatedResponse = v.object({
   }),
 })
 
-// Express middleware example
-function validateBody<T>(schema: v.VldType<T>) {
-  return (req: Request, res: Response, next: NextFunction) => {
-    const result = schema.safeParse(req.body)
-    if (!result.success) {
-      return res.status(400).json({ errors: result.error.issues })
-    }
-    req.body = result.data
-    next()
-  }
+// Framework-agnostic body validation helper
+function validateBody<T>(schema: v.ZodType<T, any, unknown>, body: unknown) {
+  const result = schema.safeParse(body)
+  return result.success
+    ? { status: 200, body: result.data }
+    : { status: 400, body: { errors: result.error.issues } }
 }
 
-// Usage
-app.post("/users", validateBody(createUserRequest), async (req, res) => {
-  // req.body is typed and validated
-  const user = await createUser(req.body)
-  res.json(user)
-})`
+validateBody(createUserRequest, { name: "Ada", email: "ada@example.com" })
+// { status: 200, body: { name: "Ada", email: "ada@example.com", role: "user" } }`
   },
   {
     id: 'ecommerce',
@@ -138,7 +133,7 @@ const productSchema = v.object({
   name: v.string().min(1).max(200),
   description: v.string().max(5000).optional(),
   price: v.number().positive(),
-  currency: v.enum("USD", "EUR", "GBP", "TRY"),
+  currency: v.enum(["USD", "EUR", "GBP", "TRY"]),
   stock: v.number().int().nonnegative(),
   categories: v.array(v.string()).min(1),
   images: v.array(v.string().url()).max(10),
@@ -202,66 +197,56 @@ type Order = v.infer<typeof orderSchema>`
   {
     id: 'dropin-zod',
     title: 'Zod → VLD Drop-in',
-    description: 'True drop-in: same API, same semantics, 3.18x faster vs Zod 4.6.7',
+    description: 'Change the import line; 3.31x faster safeParse vs Zod 4.6.7 in the drop-in benchmark',
     icon: Repeat,
-    code: `// Zod 4.6.7 and VLD 3.3.3 share the exact same public API.
-// You can switch with a single import line change.
-// See: examples/zod-vs-vld-dropin.js for the verified equivalent.
+    code: `// BEFORE (Zod)
+//   import { z } from "zod"
 
-// BEFORE (Zod)
-import { z } from 'zod'
+// AFTER (VLD) - change the import line
+import { z } from "@oxog/vld"
+// or opt into the V2 classes used by the drop-in benchmark:
+//   import { vV2 as z } from "@oxog/vld"
 
 const UserSchema = z.object({
   name: z.string().min(1),
   age:  z.number().int().positive(),
-  role: z.enum(['admin', 'user']),
-  tags: z.array(z.string()).min(1).max(100)
+  role: z.enum(["admin", "user"]),
+  tags: z.array(z.string()).min(1).max(100),
 })
 
-// AFTER (VLD — two flavors, both are drop-in)
-import { v } from '@oxog/vld'                  // v.* V1 — works today, default
-// or
-import { v as z } from '@oxog/vld'            // alias to z — literally no other change
-// or
-import { vV2 } from '@oxog/vld'               // opt-in V2 method-memoization (3.18x)
+type User = z.infer<typeof UserSchema>
 
-const UserSchema = v.object({                  // ← same code, same shape
-  name: v.string().min(1),
-  age:  v.number().int().positive(),
-  role: v.enum(['admin', 'user']),
-  tags: v.array(v.string()).min(1).max(100)
-})
-
-// SAME method names, SAME return shape:
-const u = UserSchema.safeParse(input)
+const u = UserSchema.safeParse({ name: "", age: 36, role: "admin", tags: ["x"] })
 if (!u.success) {
-  // VldError exposes a Zod-compatible .format() and .flatten()
-  console.log(u.error.format())
-  console.log(u.error.flatten())
-  // Or convert to a true ZodError-shape:
-  // import { toZodError } from '@oxog/vld'
-  // const zodErr = toZodError(u.error)
+  // Errors are ZodError-shaped: .issues, .format() and .flatten()
+  console.log(u.error.issues[0].path) // ["name"]
+  console.log(u.error.flatten().fieldErrors.name)
 }
 
-// Verified: 10/10 scenarios accept/reject the same inputs in both
-// benchmarks/dropin-vs-zod.cjs — same logical schema, same input,
-// 1M safeParse ops, 21 runs median, semantic-checked first.
-// Result: 3.18x geometric mean speedup over Zod 4.6.7 (10/10 wins;
-// single runs spanned 3.02x-3.27x).`
+// Differences from Zod 4.6.7 to check before switching:
+// - default English message text differs for many checks
+//   (e.g. "String must be at least 1 characters", object fields prefixed
+//   with: Invalid field "name": ...)
+// - z.string({ error: "..." }) factory params are not supported
+// - error-map functions ({ error: (iss) => ... }) do not receive the issue
+//
+// Speed: benchmarks/dropin-vs-zod.cjs builds the same 10 schemas in both
+// libraries and checks they accept/reject the same inputs before timing
+// 1M safeParse calls; see the Benchmarks page for the measured figures.`
   },
   {
     id: 'auth-jwt',
     title: 'Authentication',
     description: 'JWT & session validation',
     icon: Lock,
-    code: `import { v, codecs } from "@oxog/vld"
+    code: `import { v, jwtPayload } from "@oxog/vld"
 
 // JWT payload schema
 const jwtPayloadSchema = v.object({
   sub: v.string(), // Subject (user ID)
   email: v.string().email(),
   name: v.string(),
-  roles: v.array(v.enum("admin", "user", "moderator")),
+  roles: v.array(v.enum(["admin", "user", "moderator"])),
   permissions: v.array(v.string()).optional(),
   iat: v.number().int(), // Issued at
   exp: v.number().int(), // Expiration
@@ -271,31 +256,25 @@ const jwtPayloadSchema = v.object({
 
 type JwtPayload = v.infer<typeof jwtPayloadSchema>
 
-// Validate and decode JWT
-function validateToken(token: string): JwtPayload | null {
-  try {
-    // Decode JWT payload using built-in codec
-    const decoded = codecs.jwtPayload.decode(token)
+// Decode the payload segment and validate it.
+// NOTE: this does not verify the signature - do that with your JWT library first.
+const tokenPayload = jwtPayload(jwtPayloadSchema)
 
-    // Validate payload structure
-    const result = jwtPayloadSchema.safeParse(decoded)
+function readToken(token: string): JwtPayload | null {
+  const result = v.safeDecode(tokenPayload, token)
 
-    if (!result.success) {
-      console.error("Invalid token payload:", result.error)
-      return null
-    }
-
-    // Check expiration
-    if (result.data.exp < Date.now() / 1000) {
-      console.error("Token expired")
-      return null
-    }
-
-    return result.data
-  } catch (error) {
-    console.error("Token decode error:", error)
+  if (!result.success) {
+    console.error("Invalid token payload:", result.error.issues)
     return null
   }
+
+  // Check expiration
+  if (result.data.exp < Date.now() / 1000) {
+    console.error("Token expired")
+    return null
+  }
+
+  return result.data
 }
 
 // Login request schema
@@ -309,7 +288,7 @@ const loginSchema = v.object({
 const oauthCallbackSchema = v.object({
   code: v.string(),
   state: v.string(),
-  provider: v.enum("google", "github", "microsoft"),
+  provider: v.enum(["google", "github", "microsoft"]),
 })
 
 // Session schema for server-side storage
@@ -317,7 +296,7 @@ const sessionSchema = v.object({
   id: v.string().uuid(),
   userId: v.string().uuid(),
   userAgent: v.string(),
-  ipAddress: v.string().ip(),
+  ipAddress: v.union([v.ipv4(), v.ipv6()]),
   createdAt: v.date(),
   expiresAt: v.date(),
   data: v.record(v.string(), v.unknown()).optional(),
@@ -330,8 +309,8 @@ const sessionSchema = v.object({
     icon: Zap,
     code: `import { v } from "@oxog/vld"
 
-// Event system with discriminated unions
-// O(1) lookup performance - much faster than regular unions
+// Event system with discriminated unions: the "type" field picks the
+// option, and TypeScript narrows on it
 
 const eventSchema = v.discriminatedUnion("type", [
   // User events
@@ -415,23 +394,31 @@ function handleWebhook(payload: unknown) {
     title: 'Codecs',
     description: 'Bidirectional data transformation',
     icon: Repeat,
-    code: `import { v, codecs } from "@oxog/vld"
+    code: `import {
+  v,
+  stringToNumber,
+  isoDatetimeToDate,
+  epochSecondsToDate,
+  jsonCodec,
+  base64Json,
+  stringToHttpURL,
+  base64ToBytes,
+  hexToBytes,
+  jwtPayload,
+} from "@oxog/vld"
 
 // String to Number codec
-const stringToNumber = codecs.stringToNumber
 console.log(stringToNumber.decode("123"))    // 123
 console.log(stringToNumber.encode(123))      // "123"
 
 // Date codecs
-const isoToDate = codecs.isoDatetimeToDate
-const date = isoToDate.decode("2024-01-15T10:30:00Z")
+const date = isoDatetimeToDate.decode("2024-01-15T10:30:00Z")
 console.log(date instanceof Date)            // true
 
-const epochToDate = codecs.epochSecondsToDate
-const date2 = epochToDate.decode(1705315800)
+const date2 = epochSecondsToDate.decode(1705315800) // 2024-01-15T10:50:00.000Z
 
 // JSON codec with schema validation
-const userJsonCodec = codecs.jsonCodec(v.object({
+const userJsonCodec = jsonCodec(v.object({
   name: v.string(),
   age: v.number(),
 }))
@@ -441,28 +428,25 @@ const user = userJsonCodec.decode(jsonString)  // { name: "John", age: 30 }
 const back = userJsonCodec.encode(user)        // '{"name":"John","age":30}'
 
 // Base64 JSON (useful for cookies/tokens)
-const base64JsonCodec = codecs.base64Json(v.object({
+const base64JsonCodec = base64Json(v.object({
   userId: v.string(),
   permissions: v.array(v.string()),
 }))
+const cookie = base64JsonCodec.encode({ userId: "u1", permissions: ["read"] })
 
 // URL codec
-const urlCodec = codecs.stringToHttpURL
-const url = urlCodec.decode("https://api.example.com/users")
+const url = stringToHttpURL.decode("https://api.example.com/users")
 console.log(url.hostname)  // "api.example.com"
 
 // Binary data codecs
-const base64Codec = codecs.base64ToBytes
-const bytes = base64Codec.decode("SGVsbG8gV29ybGQ=")  // Uint8Array
-const base64 = base64Codec.encode(bytes)               // "SGVsbG8gV29ybGQ="
+const bytes = base64ToBytes.decode("SGVsbG8gV29ybGQ=")  // Uint8Array
+const base64 = base64ToBytes.encode(bytes)              // "SGVsbG8gV29ybGQ="
 
-const hexCodec = codecs.hexToBytes
-const hexBytes = hexCodec.decode("48656c6c6f")         // Uint8Array
+const hexBytes = hexToBytes.decode("48656c6c6f")        // Uint8Array
 
-// JWT payload extraction
-const jwtCodec = codecs.jwtPayload
+// JWT payload extraction (decodes only - does not verify the signature)
 const token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"
-const payload = jwtCodec.decode(token)
+const payload = jwtPayload().decode(token)
 // { sub: "1234567890", name: "John Doe", iat: 1516239022 }`
   },
   {
@@ -470,7 +454,7 @@ const payload = jwtCodec.decode(token)
     title: 'Recursive Schemas',
     description: 'Tree structures & self-reference',
     icon: Database,
-    code: `import { v } from "@oxog/vld"
+    code: `import { v, type VldBase } from "@oxog/vld"
 
 // Category tree (self-referencing)
 interface Category {
@@ -479,7 +463,7 @@ interface Category {
   children: Category[]
 }
 
-const categorySchema: v.VldType<Category> = v.lazy(() =>
+const categorySchema: VldBase<unknown, Category> = v.lazy(() =>
   v.object({
     id: v.string().uuid(),
     name: v.string().min(1),
@@ -495,7 +479,7 @@ interface FileNode {
   children?: FileNode[]
 }
 
-const fileNodeSchema: v.VldType<FileNode> = v.lazy(() =>
+const fileNodeSchema: VldBase<unknown, FileNode> = v.lazy(() =>
   v.discriminatedUnion("type", [
     v.object({
       type: v.literal("file"),
@@ -519,7 +503,7 @@ interface Comment {
   replies: Comment[]
 }
 
-const commentSchema: v.VldType<Comment> = v.lazy(() =>
+const commentSchema: VldBase<unknown, Comment> = v.lazy(() =>
   v.object({
     id: v.string().uuid(),
     author: v.string(),
@@ -537,7 +521,7 @@ interface JsonSchema {
   required?: string[]
 }
 
-const jsonSchemaSchema: v.VldType<JsonSchema> = v.lazy(() =>
+const jsonSchemaSchema: VldBase<unknown, JsonSchema> = v.lazy(() =>
   v.object({
     type: v.string(),
     properties: v.record(v.string(), jsonSchemaSchema).optional(),
@@ -549,7 +533,7 @@ const jsonSchemaSchema: v.VldType<JsonSchema> = v.lazy(() =>
   {
     id: 'llm-retry',
     title: "LLM Structured-Output Retries",
-    description: 'toRetryMessage + describeSchema - measured design (0/30 to 30/30 recovery when enum vocabularies are named)',
+    description: 'toRetryMessage + describeSchema for model retry loops',
     icon: Sparkles,
     code: `import { v, toRetryMessage, describeSchema } from "@oxog/vld"
 
@@ -559,25 +543,33 @@ const invoiceSchema = v.object({
   note: v.string().min(2),
 })
 
-// 1) Put the derived constraints in the first-attempt prompt
-const promptConstraints = describeSchema(invoiceSchema)
-const completions = await model.generate(prompt + promptConstraints)
+// Your model client (any SDK): returns the raw text of the completion
+type Model = { generate(prompt: string): Promise<string> }
 
-// 2) On failure, send back the retry string - enum values named verbatim
-const input = JSON.parse(completions[0].text)
-const result = invoiceSchema.safeParse(input)
-if (!result.success) {
+async function extractInvoice(model: Model, prompt: string) {
+  // 1) Put the derived constraints in the first-attempt prompt
+  const constraints = describeSchema(invoiceSchema)
+  // /office: one of "HAM", "LYO"
+  // /amount: number, rounded to 2 decimal places
+  // /note: string, at least 2 characters
+
+  const input: unknown = JSON.parse(await model.generate(prompt + "\\n" + constraints))
+  const result = invoiceSchema.safeParse(input)
+  if (result.success) return result.data
+
+  // 2) On failure, send back the retry string - enum values named verbatim
   const retry = toRetryMessage(result, { input })
   // /office: must be one of "HAM", "LYO", got "HH"
   // /amount: Number must be a multiple of 0.01, got 10.333
   // /note: String must be at least 2 characters, got "x"
-  await model.generate(prompt + promptConstraints + retry)
+  const second: unknown = JSON.parse(await model.generate(prompt + "\\n" + constraints + "\\n" + retry))
+  return invoiceSchema.parse(second)
 }`
   },
   {
     id: 'i18n',
     title: 'Internationalization',
-    description: '68 languages - every zod locale code covered',
+    description: '68 locale modules - every Zod locale code covered',
     icon: Globe,
     code: `import { v, setLocale, getLocale, prettifyError } from "@oxog/vld"
 
@@ -599,9 +591,12 @@ const result = schema.safeParse({
 if (!result.success) {
   console.log(prettifyError(result.error))
   // Output in Turkish:
-  // ✗ isim: Metin en az 2 karakter olmalıdır
-  // ✗ email: Geçersiz e-posta adresi
-  // ✗ yas: Sayı pozitif olmalıdır
+  // ✖ "isim" alanı geçersiz: Metin en az 2 karakter olmalı
+  //   → at isim
+  // ✖ "email" alanı geçersiz: Geçersiz e-posta adresi
+  //   → at email
+  // ✖ "yas" alanı geçersiz: Sayı pozitif olmalı
+  //   → at yas
 }
 
 // Switch to Japanese
@@ -613,7 +608,7 @@ if (!result2.success) {
   // Output: 無効なメールアドレス
 }
 
-// Supported locales (68 — every zod locale code zod ships, plus extras):
+// Some of the supported locale codes (68 locale modules in total):
 const locales = [
   "en",    // English (default)
   "tr",    // Turkish - Türkçe
@@ -656,13 +651,13 @@ console.log(getLocale()) // "ja"`
 
 // Basic file validation
 const imageSchema = v.file()
-  .maxSize(5 * 1024 * 1024) // 5MB
-  .mimeType(["image/jpeg", "image/png", "image/gif", "image/webp"])
+  .max(5 * 1024 * 1024) // 5MB
+  .mime(["image/jpeg", "image/png", "image/gif", "image/webp"])
 
 // Document upload
 const documentSchema = v.file()
-  .maxSize(10 * 1024 * 1024) // 10MB
-  .mimeType([
+  .max(10 * 1024 * 1024) // 10MB
+  .mime([
     "application/pdf",
     "application/msword",
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -671,14 +666,14 @@ const documentSchema = v.file()
 
 // Avatar upload with size constraints
 const avatarSchema = v.file()
-  .maxSize(2 * 1024 * 1024) // 2MB
-  .mimeType(["image/jpeg", "image/png"])
+  .max(2 * 1024 * 1024) // 2MB
+  .mime(["image/jpeg", "image/png"])
 
 // Multiple file upload
 const gallerySchema = v.array(
   v.file()
-    .maxSize(10 * 1024 * 1024)
-    .mimeType(["image/jpeg", "image/png", "image/webp"])
+    .max(10 * 1024 * 1024)
+    .mime(["image/jpeg", "image/png", "image/webp"])
 ).min(1).max(10)
 
 // Form with file and text fields
@@ -715,10 +710,16 @@ const contactSchema = v.object({
   message: v.string().min(10),
 }).and(
   v.xor([
-    v.object({ email: v.string().email(), phone: v.undefined() }),
-    v.object({ email: v.undefined(), phone: v.string() }),
+    v.object({ email: v.string().email() }),
+    v.object({ phone: v.string() }),
   ])
 )
+
+const message = "Hello there!"
+contactSchema.safeParse({ name: "Ada", message, email: "ada@example.com" }).success // true
+contactSchema.safeParse({ name: "Ada", message, phone: "+1234567890" }).success     // true
+contactSchema.safeParse({ name: "Ada", message, email: "ada@example.com", phone: "+1234567890" }).success // false - both match
+contactSchema.safeParse({ name: "Ada", message }).success // false - neither matches
 
 // Payment: exactly one payment method
 const paymentSchema = v.xor([
@@ -730,95 +731,51 @@ const paymentSchema = v.xor([
   }),
   v.object({
     method: v.literal("bank"),
-    iban: v.string(),
+    iban: v.iban(),
     bankCode: v.string(),
   }),
   v.object({
     method: v.literal("crypto"),
     walletAddress: v.string(),
-    currency: v.enum("BTC", "ETH", "USDT"),
+    currency: v.enum(["BTC", "ETH", "USDT"]),
   }),
-])
-
-// Identifier: exactly one type of ID
-const identifierSchema = v.xor([
-  v.object({
-    type: v.literal("email"),
-    email: v.string().email()
-  }),
-  v.object({
-    type: v.literal("phone"),
-    phone: v.string()
-  }),
-  v.object({
-    type: v.literal("username"),
-    username: v.string().min(3)
-  }),
-])
-
-// Usage
-const result1 = identifierSchema.safeParse({
-  type: "email",
-  email: "user@example.com"
-})
-// success: true
-
-const result2 = identifierSchema.safeParse({
-  type: "email",
-  email: "user@example.com",
-  phone: "1234567890" // Error: more than one match
-})
-// success: false`
+])`
   },
   {
     id: 'v3-features',
-    title: 'v3.0 — V2 + ZodError (new)',
-    description: 'V2 method-memoization, vV2 drop-in, toZodError',
+    title: 'V2 classes + ZodError',
+    description: 'vV2 factory, ZodError-shaped errors',
     icon: Sparkles,
-    code: `// VLD v3.0 ships V2 method-memoization + ZodError compat
-import { v, vV2, toZodError, ZodLikeError } from "@oxog/vld"
+    code: `import { v, vV2, toZodError, ZodLikeError, setLocale } from "@oxog/vld"
 
-// 1. vV2 — drop-in factory (part of the drop-in geomean vs Zod 4.6.7)
-const v2 = vV2.string().min(1).email()
-v2.parse("user@example.com")
+// 1. vV2 - factory that returns the V2 classes (used by the drop-in benchmark)
+const email = vV2.string().min(1).email()
+email.parse("user@example.com")
 
-// 2. v.setV2Mode(true) — global toggle (no source rewrites)
-v.setV2Mode(true)
-const existing = v.string().email() // now V2
-v.setV2Mode(false)
+// 2. Single V2 factories on v
+const age = v.numberV2().int().min(18)
 
-// 3. z = v — keep the z.* style
-import { v as z } from "@oxog/vld"
-// or: import { vV2 as z } from "@oxog/vld";
-
-// 4. toZodError — ZodError-shaped errors (v3.0 new)
+// 3. ZodError-shaped errors
 const result = v.object({
   email: v.string().email(),
-  age: v.number().int().min(18)
+  age: v.number().int().min(18),
 }).safeParse({ email: "bad", age: 12 })
 
 if (!result.success) {
-  const zodErr = toZodError(result.error)
-  // zodErr is a ZodLikeError with .format() and .flatten()
-  zodErr instanceof ZodLikeError  // true
-  zodErr.name === "ZodError"     // true
-  zodErr.flatten()
+  result.error.flatten()
   // { formErrors: [], fieldErrors: { email: [...], age: [...] } }
-  zodErr.format()
-  // Nested error tree
+
+  const zodErr = toZodError(result.error)
+  zodErr instanceof ZodLikeError  // true
+  zodErr.name === "ZodError"      // true
 }
 
-// 5. V2 + i18n (68 locales)
-import { setLocale } from "@oxog/vld"
+// 4. V2 + i18n
 setLocale("tr")
-try { vV2.string().min(5).email().parse("xx") }
-catch (e) { console.log(e.message) } // "Metin en az 5 karakter olmalı"
-
-// 6. Performance headline
-//   string().min(1).email()    : V2 22ms vs Zod 50ms  (2.3x faster)
-//   number().int().positive()  : V2  6ms vs Zod 39ms  (6.5x faster)
-//   Realistic API 10 fields    : V2 243ms vs Zod 767ms (3.2x faster)
-//   string().email() per instance: 400 B vs Zod 4210 B (~10x smaller)`
+const short = vV2.string().min(5).email().safeParse("xx")
+if (!short.success) {
+  console.log(short.error.issues[0].message) // "Metin en az 5 karakter olmalı"
+}`
   },
 ]
 
@@ -903,11 +860,11 @@ export function ExamplesPage() {
                   {example.id === 'user-registration' && 'Complete user registration form with password confirmation, custom refinements, and error flattening for form display.'}
                   {example.id === 'api-validation' && 'REST API validation patterns including request body, query parameters with coercion, and response schemas.'}
                   {example.id === 'ecommerce' && 'E-commerce schemas for products, shopping carts, and orders with discriminated union payment methods.'}
-                  {example.id === 'auth-jwt' && 'JWT token validation and decoding using built-in codecs, plus session and OAuth schemas.'}
-                  {example.id === 'discriminated-union' && 'Type-safe event handling with discriminated unions providing O(1) lookup performance.'}
-                  {example.id === 'codecs' && 'Bidirectional data transformation with 19 built-in codecs for strings, dates, URLs, binary data, and JWT.'}
+                  {example.id === 'auth-jwt' && 'Decoding and validating a JWT payload with the jwtPayload codec (signature verification is left to your JWT library), plus session and OAuth schemas.'}
+                  {example.id === 'discriminated-union' && 'Type-safe event handling with discriminated unions: the discriminator picks the option and narrows the type.'}
+                  {example.id === 'codecs' && 'Bidirectional data transformation with the built-in codecs for strings, dates, URLs, binary data, and JWT payloads.'}
                   {example.id === 'recursive' && 'Self-referencing schemas using v.lazy() for tree structures, file systems, and comment threads.'}
-                  {example.id === 'i18n' && 'Multi-language error messages with 68 supported locales — every zod locale code including Turkish, Japanese, Arabic, Ukrainian, Georgian, Tamil, and more.'}
+                  {example.id === 'i18n' && 'Multi-language error messages from 68 locale modules - every Zod locale code, including Turkish, Japanese, Arabic, Ukrainian, Georgian, Tamil, and more.'}
                   {example.id === 'file-upload' && 'File upload validation with size limits, MIME type checking, and integration with FormData.'}
                   {example.id === 'xor-validation' && 'XOR validation ensuring exactly one option matches - useful for exclusive choices like payment methods.'}
                 </p>
