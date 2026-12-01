@@ -465,7 +465,7 @@ npm run benchmark:startup
 npm run release:check
 ```
 
-This runs linting, TypeScript checks, the full Jest suite (3620 tests), build, ASCII/docs/export/bundle/type/package/install/security verification, Zod parity checks against the installed npm-latest Zod (4.6.7), real app drop-in verification, and runtime/startup/memory performance guards.
+This runs linting, TypeScript checks, the full test suite, build, ASCII/docs/export/bundle/type/package/install/security verification, Zod parity checks against the installed npm-latest Zod (4.6.7), real app drop-in verification, and runtime/startup/memory performance guards.
 
 ## Performance Tips Summary (v3.0)
 
