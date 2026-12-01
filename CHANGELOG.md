@@ -14,58 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Declarations: a few type-only imports are written `import { type X }` and the `Locale` union no longer lists `'am'` and `'yo'` twice (the same type). The JavaScript in `dist/` is unchanged.
-- Tooling: adopted oxog-standard (vitest 4 instead of Jest with the same tests and coverage thresholds, ESLint 10 with typescript-eslint type-checked rules, TypeScript 5.9, publint and Are The Types Wrong in `test:package`, managed `ci.yml` and `publish.yml`). The `verify:*` gates and performance guards moved from `ci.yml` to `gates.yml`. `release.yml` (GitHub Release creation on tags) is removed; `publish.yml` publishes tags through npm Trusted Publishing. `examples/codecs.js` is now `examples/codecs.cjs`.
-
-### Added (2026-10-28 - CSP interpreter walker)
-
-- **`validate-walker.ts` - the interpreter fallback for `v.compile()` in
-  CSP environments** (edge runtimes, MV3 extensions, strict CSP where
-  `new Function` throws). A structural pass (`isWalkable`) decides whether
-  the schema graph can be interpreted; if so, `walkValid` answers
-  validate-only verdicts by calling the runtime parser's own check
-  closures (plain functions or `{ fn }` records), so verdicts cannot
-  diverge from `safeParse`. Wiring: the `.validate()` ladder now resolves
-  AOT -> walker -> runtime parser; `compile()`'s EvalError degrade path
-  installs the walker in `_zod.bag`; `compile({ JITless: true })` uses it
-  instead of a bare runtime clone. Parse output semantics are unchanged
-  (the walker cannot prove output identity, so parse/safeParse keep the
-  runtime path).
-- **Measured** (5-field object schema): invalid input **~12M ops/s via
-  the walker vs ~0.05M via runtime safeParse** (the walker allocates
-  nothing on rejection - no issues, no error object); valid input ~3M vs
-  ~5M (the runtime parser wins the happy path because it builds the
-  output anyway; the walker is for boolean validation under CSP). 50
-  dedicated tests: a safeParse equivalence battery over 24 schema shapes,
-  null-safety for 11 un-walkable graph kinds, and CSP simulation by
-  monkey-patching `globalThis.Function`.
-
-### Added (2026-10-28 - LLM error tooling)
-
-- **toRetryMessage(failure, { input?, limit? })**: a validation failure
-  as the compact string to send back to a model in a retry loop -
-  where: what was expected, got what arrived. Enum vocabularies named
-  verbatim, object-field wrappers stripped, container values suppressed,
-  long strings truncated, multipleOf(0.01) phrased as rounded to 2
-  decimal places. Design follows ata-validator measured retry-message
-  experiment: 0/30 to 30/30 recovery when internal vocabularies are
-  named. Received values are recovered by walking each issue path into
-  the caller-supplied original input - vld issues stay allocation-free.
-- **describeSchema(schema)**: the constraints as prose for the prompt
-  that asks for the first attempt, derived from the schema so the two
-  cannot drift (ata measurement: 0/30 to 23/30 first-attempt validity
-  vs a careful hand-written description). Un-walkable kinds render as
-  any rather than guessed at.
-- Both exported from the package root; 41 dedicated tests across three
-  files.
-
-### Fixed
-
-- hoist-root-exports build step: the syntax gate used new Function, which
-  cannot parse the ESM dist entry (import statements) - the gate falsely
-  rejected valid output and stopped the build chain mid-way. Now checks
-  via node --check on a temporary .mjs, and the cut-point scanner skips
-  regex literals so a brace inside a pattern can no longer desync the
-  depth counter into a mid-expression splice.
+- Tooling: adopted oxog-standard (vitest 4 instead of Jest with the same tests and coverage thresholds, ESLint 10 with typescript-eslint type-checked rules, TypeScript 5.9, publint and Are The Types Wrong in `test:package`, managed `ci.yml` and `publish.yml`). The `verify:*` gates and performance guards moved from `ci.yml` to `gates.yml`. `publish.yml` publishes `vX.Y.Z` tags to npm through npm Trusted Publishing; the GitHub Release for a tag is created by `github-release.yml` (the former `release.yml`, which never published to npm). The build stays on rollup + terser (`oxog.buildToolReason`). The 3.3.0 detail sections that sat above the release headings are now under [3.3.0]. `examples/codecs.js` is now `examples/codecs.cjs`.
 
 ## [3.4.1] - 2026-12-01
 
@@ -314,6 +263,57 @@ CSP-safe validation and LLM retry tooling on top of the 3.2.0 drop-in
 hardening: an interpreter fallback for  where 
 is blocked, and measured-design error/schema tooling for structured-output
 retry loops.
+
+### Added (2026-10-28 - CSP interpreter walker)
+
+- **`validate-walker.ts` - the interpreter fallback for `v.compile()` in
+  CSP environments** (edge runtimes, MV3 extensions, strict CSP where
+  `new Function` throws). A structural pass (`isWalkable`) decides whether
+  the schema graph can be interpreted; if so, `walkValid` answers
+  validate-only verdicts by calling the runtime parser's own check
+  closures (plain functions or `{ fn }` records), so verdicts cannot
+  diverge from `safeParse`. Wiring: the `.validate()` ladder now resolves
+  AOT -> walker -> runtime parser; `compile()`'s EvalError degrade path
+  installs the walker in `_zod.bag`; `compile({ JITless: true })` uses it
+  instead of a bare runtime clone. Parse output semantics are unchanged
+  (the walker cannot prove output identity, so parse/safeParse keep the
+  runtime path).
+- **Measured** (5-field object schema): invalid input **~12M ops/s via
+  the walker vs ~0.05M via runtime safeParse** (the walker allocates
+  nothing on rejection - no issues, no error object); valid input ~3M vs
+  ~5M (the runtime parser wins the happy path because it builds the
+  output anyway; the walker is for boolean validation under CSP). 50
+  dedicated tests: a safeParse equivalence battery over 24 schema shapes,
+  null-safety for 11 un-walkable graph kinds, and CSP simulation by
+  monkey-patching `globalThis.Function`.
+
+### Added (2026-10-28 - LLM error tooling)
+
+- **toRetryMessage(failure, { input?, limit? })**: a validation failure
+  as the compact string to send back to a model in a retry loop -
+  where: what was expected, got what arrived. Enum vocabularies named
+  verbatim, object-field wrappers stripped, container values suppressed,
+  long strings truncated, multipleOf(0.01) phrased as rounded to 2
+  decimal places. Design follows ata-validator measured retry-message
+  experiment: 0/30 to 30/30 recovery when internal vocabularies are
+  named. Received values are recovered by walking each issue path into
+  the caller-supplied original input - vld issues stay allocation-free.
+- **describeSchema(schema)**: the constraints as prose for the prompt
+  that asks for the first attempt, derived from the schema so the two
+  cannot drift (ata measurement: 0/30 to 23/30 first-attempt validity
+  vs a careful hand-written description). Un-walkable kinds render as
+  any rather than guessed at.
+- Both exported from the package root; 41 dedicated tests across three
+  files.
+
+### Fixed
+
+- hoist-root-exports build step: the syntax gate used new Function, which
+  cannot parse the ESM dist entry (import statements) - the gate falsely
+  rejected valid output and stopped the build chain mid-way. Now checks
+  via node --check on a temporary .mjs, and the cut-point scanner skips
+  regex literals so a brace inside a pattern can no longer desync the
+  depth counter into a mid-expression splice.
 
 ## [3.2.0] - 2026-10-27
 

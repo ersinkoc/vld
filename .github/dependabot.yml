@@ -68,7 +68,7 @@ updates:
           - minor
           - patch
 
-  # Actions used by ci.yml, publish.yml, gates.yml, deploy-website.yml and zod-parity.yml.
+  # Actions used by ci.yml, publish.yml, gates.yml, github-release.yml, deploy-website.yml and zod-parity.yml.
   - package-ecosystem: github-actions
     directory: "/"
     schedule:

@@ -17,7 +17,7 @@
 //   { "attwIgnore": ["false-cjs"] }  attw rules to ignore (explain why in a comment)
 //   { "patternSamples": { "./languages/*": ["javascript", "python"] } }
 //                                    values to check a subpath pattern with (required per pattern)
-//   { "typeOnly": ["./types"] }      entries that are empty at runtime (declarations only)
+//   { "typeOnly": ["./types"] }      entries with no runtime exports (declarations or side effects only)
 // An entry whose exports target has no CommonJS file (no "require" condition and
 // no .cjs default) is treated as ESM-only automatically.
 import { execFileSync } from 'node:child_process';
@@ -53,7 +53,8 @@ function hasCjs(target) {
 const exportsMap = manifest.exports ?? { '.': manifest.main ?? './index.js' };
 const typeOnly = new Set(options.typeOnly ?? []);
 const entries = Object.entries(exportsMap)
-  .filter(([key]) => key !== './package.json')
+  // "./package.json" is metadata; a null target blocks a subpath on purpose
+  .filter(([key, target]) => key !== './package.json' && target !== null)
   .flatMap(([key, target]) => {
     if (!key.includes('*')) return [[key, target]];
     const samples = options.patternSamples?.[key];
