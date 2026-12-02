@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation
+
+- Every README example is now type-checked and run by
+  `tests/readme/readme-examples.test.ts`, with a drift guard that fails when a
+  README block changes without the test. Fixed the examples that did not
+  compile: `v.uint8array()` is `v.uint8Array()`, `v.nullish()` takes the
+  schema it wraps (`v.nullish(v.string())`), and the recursive `v.lazy()`
+  example annotates its own type (`v.ZodType<Tree>`) instead of
+  `ReturnType<typeof v.lazy>`, which does not type-check. The
+  `toRetryMessage()` and error-formatting examples now print their results
+  instead of leaving unused locals.
+
 ## [3.6.0] - 2026-12-02
 
 ### Changed

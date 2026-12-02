@@ -82,14 +82,14 @@ v.boolean()         // Boolean validation
 v.bigint()          // BigInt validation
 v.date()            // Date validation
 v.symbol()          // Symbol validation
-v.uint8array()      // Uint8Array validation
+v.uint8Array()      // Uint8Array validation
 v.literal('active') // Literal value
 v.enum('admin', 'user', 'guest') // Enum values
 v.any()             // Any type
 v.unknown()         // Unknown type
 v.null()            // Null
 v.undefined()       // Undefined
-v.nullish()         // Null or undefined
+v.nullish(v.string()) // String, null or undefined
 v.void()            // Void
 v.never()           // Never
 ```
@@ -181,7 +181,9 @@ v.intersection(schemaA, schemaB);
 v.xor(schemaA, schemaB);
 
 // Recursive / Lazy Schemas
-const treeSchema: ReturnType<typeof v.lazy> = v.lazy(() =>
+type Tree = { id: string; children?: Tree[] | undefined };
+
+const treeSchema: v.ZodType<Tree> = v.lazy(() =>
   v.object({
     id: v.string(),
     children: v.array(treeSchema).optional(),
@@ -316,6 +318,7 @@ const result = schema.safeParse(input);
 if (!result.success) {
   // One line per issue: where it failed, what was expected, what arrived.
   const retry = toRetryMessage(result, { input });
+  console.log(retry);
   // /office: must be one of "HAM", "LYO", got "HH"
   // /amount: Number must be a multiple of 0.01, got 10.333
   // /note: String must be at least 2 characters, got "x"
@@ -351,12 +354,13 @@ if (!result.success) {
 
   // Flattened field errors for forms
   const { fieldErrors, formErrors } = flattenError(error);
+  console.log(fieldErrors, formErrors);
 
   // Human-readable CLI / console output
-  const pretty = prettifyError(error);
+  console.log(prettifyError(error));
 
   // Nested tree structure for UI inspection
-  const tree = treeifyError(error);
+  console.log(treeifyError(error));
 }
 ```
 
