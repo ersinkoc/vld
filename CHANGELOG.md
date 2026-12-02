@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.6.0] - 2026-12-02
+
 ### Changed
 
 - **Every failing check is reported, as in Zod 4.** A value that fails several
