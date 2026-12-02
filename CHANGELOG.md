@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`path: [1]`, Zod's issue) instead of the first one at the array's path,
   and lower size bounds run after the elements, as `v.array()` does. Its
   `length()` issues use `minimum` / `maximum` with `exact: true`.
+- `verify:package` budgets: tarball 630,000 -> 640,000 bytes and `dist/cjs/mini.cjs` 21,000 -> 22,000 bytes, for the per-check issue reporting and the mini factories' error params.
 - `verify:bundle` mini-string budget 84,000 -> 86,000 bytes for the
   locale-at-parse message rendering, the schema-level error params and the
   every-failing-check loops (about 85,250 bytes measured).

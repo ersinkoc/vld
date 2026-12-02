@@ -40,7 +40,8 @@ const errors = [];
 // 3.4.0 ships CommonJS declarations (dist/cjs/**/*.d.cts, one per .d.ts) so
 // `require` consumers get CJS types: 499 -> ~595 KiB packed, +169 files,
 // ~+950 KiB unpacked. Consumer bundles are unaffected (types only).
-const MAX_TARBALL_BYTES = Number(process.env.VLD_MAX_TARBALL_BYTES || 630_000);
+// 640: every failing check reported + mini params/deepPartial (3.6.0), ~+2.5 KiB packed.
+const MAX_TARBALL_BYTES = Number(process.env.VLD_MAX_TARBALL_BYTES || 640_000);
 // Current full compatibility declarations still keep VLD well below half of
 // Zod 4.4.3's unpacked package size (~4.56 MB). Retain a narrow local ceiling.
 // The root `v.core` surface (312 Zod core names as getters) adds ~27 KiB
@@ -60,7 +61,8 @@ const FILE_SIZE_BUDGETS = {
   'dist/index.js': Number(process.env.VLD_MAX_ESM_INDEX_BYTES || 84_000),
   'dist/cjs/index.cjs': Number(process.env.VLD_MAX_CJS_INDEX_BYTES || 92_000),
   'dist/mini.js': Number(process.env.VLD_MAX_ESM_MINI_BYTES || 11_500),
-  'dist/cjs/mini.cjs': Number(process.env.VLD_MAX_CJS_MINI_BYTES || 21_000),
+  // 21.5 KiB: Zod-style params on the mini factories (3.6.0).
+  'dist/cjs/mini.cjs': Number(process.env.VLD_MAX_CJS_MINI_BYTES || 22_000),
   // The core surface publishes one declared getter per Zod core name, plus the
   // declared return type of each `_*` call-shape adapter.
   'dist/index.d.ts': Number(process.env.VLD_MAX_INDEX_TYPES_BYTES || 124_000),
