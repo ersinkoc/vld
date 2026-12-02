@@ -20,3 +20,7 @@ examples/
 **/fixtures/
 test-fixtures/
 .temp_files/
+
+# Managed by oxog-standard: copied verbatim, never reformatted
+eslint.base.mjs
+scripts/check-package.mjs
