@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.5.0] - 2026-12-02
+
 ### Added
 
 - `typesVersions` for TypeScript projects with `moduleResolution: "node"` (node10), which ignores `exports`: every public subpath (`@oxog/vld/mini`, `/errors`, `/validators`, `/validators/*`, `/locales/*`, `/v4`, `/v4/mini`, `/compile`, `/cli`, ...) now resolves to its declarations there. The blocked subpaths (`locales/types`, `locales/runtime`, `locales/backup-en` and their `v4/locales/` twins) stay unresolvable.
