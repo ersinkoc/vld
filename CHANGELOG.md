@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.5.1] - 2026-12-02
+
 ### Fixed
 
 - **Zod-style error params on array, set, map, date, bigint and file
