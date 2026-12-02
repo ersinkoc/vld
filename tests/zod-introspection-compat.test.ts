@@ -50,9 +50,9 @@ describe('schema _zod introspection (Zod v4 core compatibility)', () => {
       [v.string().catch('x'), 'catch'],
       [v.string().readonly(), 'readonly'],
       [v.string().prefault('x'), 'prefault'],
-      [v.string().transform(s => s), 'transform'],
+      [v.string().transform((s) => s), 'transform'],
       [v.string().refine(() => true), 'refinement'],
-      [v.pipe(v.string(), v.string().email()), 'pipe']
+      [v.pipe(v.string(), v.string().email()), 'pipe'],
     ];
     for (const [schema, expected] of cases) {
       expect(schema._zod.def.type).toBe(expected);
@@ -107,7 +107,6 @@ describe('schema _zod introspection (Zod v4 core compatibility)', () => {
     expect(typeof objectSchema._zod.bag).toBe('object');
   });
 
-
   it('carries innerType for wrapper schemas across both validator generations', () => {
     const optional = v.string().optional();
     expect(optional._zod.def.innerType).toBeDefined();
@@ -130,13 +129,10 @@ describe('schema _zod introspection (Zod v4 core compatibility)', () => {
 
     const discriminated = v.discriminatedUnion('kind', [
       v.object({ kind: v.literal('a') }),
-      v.object({ kind: v.literal('b') })
+      v.object({ kind: v.literal('b') }),
     ]);
     expect(discriminated._zod.def.discriminator).toBeDefined();
   });
-
-
-
 
   it('keeps the tuple.ts re-export of itemShape live', () => {
     expect(typeof itemShapeViaTuple).toBe('function');
@@ -157,7 +153,6 @@ describe('schema _zod introspection (Zod v4 core compatibility)', () => {
     expect(v.array(v.string()).length(2).safeParse(['a', 'b', 'c']).success).toBe(false);
   });
 
-
   it('covers default and custom exact-length/min messages on both bound sides', () => {
     expect(v.array(v.string()).length(2).safeParse(['a']).success).toBe(false);
     expect(v.array(v.string()).length(2, 'exactly').safeParse(['a', 'b', 'c']).success).toBe(false);
@@ -172,9 +167,11 @@ describe('schema _zod introspection (Zod v4 core compatibility)', () => {
   });
 
   it('covers the V2 fallback paths of the compat shim', () => {
-                const tuple = VldTupleV2.create ? VldTupleV2.create(VldStringV2.create()) : (null as any);
+    const tuple = VldTupleV2.create ? VldTupleV2.create(VldStringV2.create()) : (null as any);
     expect(tuple._zod.def.items).toBeDefined();
-    const optional = VldOptionalV2.create ? VldOptionalV2.create(VldStringV2.create()) : new VldOptionalV2(VldStringV2.create());
+    const optional = VldOptionalV2.create
+      ? VldOptionalV2.create(VldStringV2.create())
+      : new VldOptionalV2(VldStringV2.create());
     expect(optional._zod.def.innerType).toBeDefined();
   });
 
@@ -221,7 +218,14 @@ describe('VldError Zod parity', () => {
 
   it('serializes BigInt issue values as strings in the message', () => {
     const error = new VldError([
-      { code: 'too_small', path: [], message: 'm', minimum: 10n, maximum: 20n, values: [1n] } as any
+      {
+        code: 'too_small',
+        path: [],
+        message: 'm',
+        minimum: 10n,
+        maximum: 20n,
+        values: [1n],
+      } as any,
     ]);
     const parsed = JSON.parse(error.message);
     expect(parsed[0].minimum).toBe('10');
@@ -245,13 +249,21 @@ describe('VldError Zod parity', () => {
 
   it('serializes BigInt through toJSON as before', () => {
     const big = new VldError([
-      { code: 'too_small', path: [], message: 'm', minimum: 10n, maximum: 20n, exact: 3n, values: [1n] } as any
+      {
+        code: 'too_small',
+        path: [],
+        message: 'm',
+        minimum: 10n,
+        maximum: 20n,
+        exact: 3n,
+        values: [1n],
+      } as any,
     ]);
     expect(JSON.parse(JSON.stringify(big)).issues[0]).toMatchObject({
       minimum: '10',
       maximum: '20',
       exact: '3',
-      values: ['1']
+      values: ['1'],
     });
   });
 });

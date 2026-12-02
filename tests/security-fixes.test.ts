@@ -8,7 +8,6 @@ import { safeAtob } from '../src/utils/codec-utils';
 import { VldCoerceString } from '../src/coercion/string';
 
 describe('Security Fixes Validation', () => {
-
   describe('BUG-001: Union Validator Type Safety', () => {
     it('should prevent constructor name spoofing attacks', () => {
       const stringValidator = v.string();
@@ -18,10 +17,10 @@ describe('Security Fixes Validation', () => {
       const maliciousValidator = {
         ...stringValidator,
         constructor: {
-          name: 'VldNumber'
+          name: 'VldNumber',
         },
         parse: () => 'malicious_string',
-        safeParse: () => ({ success: true, data: 'malicious_string' })
+        safeParse: () => ({ success: true, data: 'malicious_string' }),
       } as any;
 
       const unionValidator = VldUnion.create(stringValidator, numberValidator, maliciousValidator);
@@ -57,10 +56,10 @@ describe('Security Fixes Validation', () => {
         btoa('__proto__.polluted=true'),
         btoa('constructor.prototype.polluted=true'),
         btoa('["__proto__"]["polluted"]=true'),
-        btoa('eval("Object.prototype.polluted=true")')
+        btoa('eval("Object.prototype.polluted=true")'),
       ];
 
-      maliciousInputs.forEach(maliciousInput => {
+      maliciousInputs.forEach((maliciousInput) => {
         expect(() => safeAtob(maliciousInput)).toThrow();
       });
     });
@@ -73,13 +72,13 @@ describe('Security Fixes Validation', () => {
     it('should validate legitimate base64 input', () => {
       const legitimateInputs = [
         'SGVsbG8gV29ybGQ=', // "Hello World"
-        'dGVzdA==',         // "test"
-        'YWJj',             // "abc"
-        '',                 // empty string should be allowed
-        'ZQ=='              // "e"
+        'dGVzdA==', // "test"
+        'YWJj', // "abc"
+        '', // empty string should be allowed
+        'ZQ==', // "e"
       ];
 
-      legitimateInputs.forEach(input => {
+      legitimateInputs.forEach((input) => {
         if (input) {
           expect(() => {
             const result = safeAtob(input);
@@ -99,10 +98,10 @@ describe('Security Fixes Validation', () => {
         '!!!invalid!!!',
         'not-base64@#$%',
         'invalid base64 chars!@#',
-        '\x00\x01\x02' // control characters
+        '\x00\x01\x02', // control characters
       ];
 
-      invalidInputs.forEach(input => {
+      invalidInputs.forEach((input) => {
         expect(() => safeAtob(input)).toThrow();
       });
     });
@@ -116,10 +115,10 @@ describe('Security Fixes Validation', () => {
         '::1',
         'fe80::1ff:fe23:4567:890a',
         '2001:db8::',
-        '::ffff:192.0.2.1'
+        '::ffff:192.0.2.1',
       ];
 
-      validIPv6.forEach(ip => {
+      validIPv6.forEach((ip) => {
         const validator = v.string().ipv6();
         expect(() => validator.parse(ip)).not.toThrow();
       });
@@ -131,10 +130,10 @@ describe('Security Fixes Validation', () => {
         '2001:db8:::1', // too many colons
         '2001:db8:85a3:0:0:8a2e:370:7334:1234', // too long
         'g01::', // invalid hex characters
-        '2001:db8::g01' // invalid hex characters
+        '2001:db8::g01', // invalid hex characters
       ];
 
-      invalidInputs.forEach(input => {
+      invalidInputs.forEach((input) => {
         const validator = v.string().ipv6();
         expect(() => validator.parse(input)).toThrow();
       });
@@ -178,7 +177,9 @@ describe('Security Fixes Validation', () => {
       // Test with custom toString
       const customObject = {
         secret: 'hidden',
-        toString() { return this.secret; }
+        toString() {
+          return this.secret;
+        },
       };
 
       // For security, this should still work but we need to be careful
@@ -212,10 +213,7 @@ describe('Security Fixes Validation', () => {
       const schema = {
         name: v.string().nonempty(),
         email: v.string().email(),
-        data: VldUnion.create(
-          v.string(),
-          v.number()
-        )
+        data: VldUnion.create(v.string(), v.number()),
       };
 
       // Should validate valid nested data
@@ -243,7 +241,7 @@ describe('Security Fixes Validation', () => {
 
       const startTime = Date.now();
 
-      testEmails.forEach(email => {
+      testEmails.forEach((email) => {
         validator.parse(email);
       });
 

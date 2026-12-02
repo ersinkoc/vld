@@ -31,12 +31,16 @@ describe('union-v2 OBJECT typeChecker + remaining branches', () => {
     expect(u.safeParse({ x: 1 }).success).toBe(true);
     expect(u.safeParse('hi').success).toBe(true);
     expect(u.safeParse([1, 2]).success).toBe(false); // array, not object
-    expect(u.safeParse(null).success).toBe(false);    // null, not object
+    expect(u.safeParse(null).success).toBe(false); // null, not object
   });
 
   it('VldUnionV2 catch non-Error fallback (line 117)', () => {
     // Validator that throws a non-Error (a string) -> line 117 fallback
-    const throwing = { parse: () => { throw 'string-not-error'; } } as any;
+    const throwing = {
+      parse: () => {
+        throw 'string-not-error';
+      },
+    } as any;
     const u = VldUnionV2.create(throwing);
     const r = u.safeParse('x');
     expect(r.success).toBe(false);
@@ -84,7 +88,9 @@ describe('date-v2 safeParse catch (line 201)', () => {
   it('VldDateV2.safeParse catches plain Error (line 201 false branch)', () => {
     // Replace parse to throw a non-VldError
     const d = VldDateV2.create();
-    (d as any).parse = () => { throw new TypeError('plain'); };
+    (d as any).parse = () => {
+      throw new TypeError('plain');
+    };
     const r = d.safeParse(new Date('2024-01-01'));
     expect(r.success).toBe(false);
   });
@@ -132,7 +138,9 @@ describe('string-v2 default param + safeParse catch + Error coercion', () => {
     const { VldStringV2 } = await import('../src/validators/string-v2');
     const s = new VldStringV2();
     // Replace parse to throw a non-VldError
-    (s as any).parse = () => { throw new TypeError('plain'); };
+    (s as any).parse = () => {
+      throw new TypeError('plain');
+    };
     const r = s.safeParse('x');
     expect(r.success).toBe(false);
   });

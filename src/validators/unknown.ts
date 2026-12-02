@@ -22,14 +22,14 @@ export class VldUnknown extends VldBase<unknown, unknown> {
   get isSimple(): boolean {
     return true;
   }
-  
+
   /**
    * Parse unknown value (always succeeds)
    */
   parse(value: unknown): unknown {
     return value;
   }
-  
+
   /**
    * Safely parse unknown value (always succeeds)
    */

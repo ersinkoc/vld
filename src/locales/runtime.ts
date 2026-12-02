@@ -89,9 +89,13 @@ type LocalizedMessages = {
 export const localized: LocalizedMessages = Object.fromEntries(
   Object.keys(en).map((key) => {
     const k = key as keyof LocaleMessages;
-    return [k, typeof en[k] === 'function'
-      ? (...args: unknown[]) => new LocalizedMessage((m) => (m[k] as (...a: unknown[]) => string)(...args))
-      : new LocalizedMessage((m) => m[k] as string)];
+    return [
+      k,
+      typeof en[k] === 'function'
+        ? (...args: unknown[]) =>
+            new LocalizedMessage((m) => (m[k] as (...a: unknown[]) => string)(...args))
+        : new LocalizedMessage((m) => m[k] as string),
+    ];
   })
 ) as unknown as LocalizedMessages;
 

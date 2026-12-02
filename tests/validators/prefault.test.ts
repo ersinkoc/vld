@@ -61,7 +61,7 @@ describe('.prefault()', () => {
     it('should work with object schemas', () => {
       const schema = v.object({
         name: v.string().min(2).default('a').prefault(),
-        age: v.number().min(18).default(10).prefault()
+        age: v.number().min(18).default(10).prefault(),
       });
 
       // Both defaults fail validation
@@ -69,7 +69,7 @@ describe('.prefault()', () => {
 
       const validSchema = v.object({
         name: v.string().min(2).default('John').prefault(),
-        age: v.number().min(18).default(25).prefault()
+        age: v.number().min(18).default(25).prefault(),
       });
 
       expect(validSchema.parse({})).toEqual({ name: 'John', age: 25 });
@@ -92,7 +92,7 @@ describe('.prefault()', () => {
 
       // Can still be optional
       expect(schema.parse(undefined)).toBe(undefined);
-      expect(() => schema.parse(null)).toThrow();  // optional only allows undefined, not null
+      expect(() => schema.parse(null)).toThrow(); // optional only allows undefined, not null
     });
 
     it('should work with nullable', () => {
@@ -103,7 +103,8 @@ describe('.prefault()', () => {
     });
 
     it('should work with refine', () => {
-      const schema = v.string()
+      const schema = v
+        .string()
         .default('hello')
         .prefault()
         .refine((val) => val.startsWith('h'), 'Must start with h');
@@ -113,7 +114,8 @@ describe('.prefault()', () => {
     });
 
     it('should work with transform', () => {
-      const schema = v.string()
+      const schema = v
+        .string()
         .default('hello')
         .prefault()
         .transform((val) => val.toUpperCase());
@@ -153,30 +155,36 @@ describe('.prefault()', () => {
   describe('complex scenarios', () => {
     it('should work with nested objects', () => {
       const schema = v.object({
-        user: v.object({
-          name: v.string().min(2),
-          email: v.string().email()
-        }).default({
-          name: 'x', // Too short
-          email: 'invalid' // Invalid email
-        }).prefault()
+        user: v
+          .object({
+            name: v.string().min(2),
+            email: v.string().email(),
+          })
+          .default({
+            name: 'x', // Too short
+            email: 'invalid', // Invalid email
+          })
+          .prefault(),
       });
 
       // Default object fails validation
       expect(() => schema.parse({})).toThrow();
 
       const validSchema = v.object({
-        user: v.object({
-          name: v.string().min(2),
-          email: v.string().email()
-        }).default({
-          name: 'John Doe',
-          email: 'john@example.com'
-        }).prefault()
+        user: v
+          .object({
+            name: v.string().min(2),
+            email: v.string().email(),
+          })
+          .default({
+            name: 'John Doe',
+            email: 'john@example.com',
+          })
+          .prefault(),
       });
 
       expect(validSchema.parse({})).toEqual({
-        user: { name: 'John Doe', email: 'john@example.com' }
+        user: { name: 'John Doe', email: 'john@example.com' },
       });
     });
 
@@ -191,7 +199,8 @@ describe('.prefault()', () => {
     });
 
     it('should work with enums', () => {
-      const schema = v.enum('red', 'green', 'blue')
+      const schema = v
+        .enum('red', 'green', 'blue')
         .default('yellow' as any)
         .prefault();
 
@@ -219,12 +228,17 @@ describe('.prefault()', () => {
   describe('edge cases', () => {
     it('should work with complex default values', () => {
       const schema = v.object({
-        items: v.array(v.object({
-          id: v.number(),
-          name: v.string().min(2)
-        })).default([
-          { id: 1, name: 'a' } // name too short
-        ]).prefault()
+        items: v
+          .array(
+            v.object({
+              id: v.number(),
+              name: v.string().min(2),
+            })
+          )
+          .default([
+            { id: 1, name: 'a' }, // name too short
+          ])
+          .prefault(),
       });
 
       expect(() => schema.parse({})).toThrow();
@@ -249,7 +263,7 @@ describe('.prefault()', () => {
       const configSchema = v.object({
         port: v.number().min(1024).max(65535).default(8080).prefault(),
         host: v.string().min(1).default('').prefault(),
-        debug: v.boolean().default(false).prefault()
+        debug: v.boolean().default(false).prefault(),
       });
 
       // Empty host fails min(1) validation
@@ -258,25 +272,28 @@ describe('.prefault()', () => {
       const validConfigSchema = v.object({
         port: v.number().min(1024).max(65535).default(3000).prefault(),
         host: v.string().min(1).default('localhost').prefault(),
-        debug: v.boolean().default(false).prefault()
+        debug: v.boolean().default(false).prefault(),
       });
 
       expect(validConfigSchema.parse({})).toEqual({
         port: 3000,
         host: 'localhost',
-        debug: false
+        debug: false,
       });
     });
 
     it('should ensure API response defaults are valid', () => {
       const responseSchema = v.object({
-        status: v.enum('success', 'error', 'pending')
+        status: v
+          .enum('success', 'error', 'pending')
           .default('unknown' as any)
           .prefault(),
-        data: v.object({
-          id: v.number(),
-          name: v.string()
-        }).optional()
+        data: v
+          .object({
+            id: v.number(),
+            name: v.string(),
+          })
+          .optional(),
       });
 
       // 'unknown' is not in the enum

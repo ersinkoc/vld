@@ -34,7 +34,7 @@ export {
   VldBrand,
   VldPreprocess,
   type SuperRefineContext,
-  VldSuperRefine
+  VldSuperRefine,
 } from './validators/base';
 
 // ============================================
@@ -117,7 +117,14 @@ import { VldLazy } from './validators/lazy';
 import { VldDiscriminatedUnion } from './validators/discriminated-union';
 import { VldXor } from './validators/xor';
 import { VldJson } from './validators/json';
-import { VldOptional, VldNullable, VldNullish, VldPreprocess, VldBase as VldBaseClass, schemaParams } from './validators/base';
+import {
+  VldOptional,
+  VldNullable,
+  VldNullish,
+  VldPreprocess,
+  VldBase as VldBaseClass,
+  schemaParams,
+} from './validators/base';
 
 // --- Primitive Validators ---
 
@@ -131,7 +138,11 @@ export const number = (params?: TypeErrorParam) => VldNumber.create(params);
 export const int = (params?: TypeErrorParam) => VldNumber.create(schemaParams(params)).int(params);
 
 /** Create an int32 validator (-2147483648 to 2147483647) */
-export const int32 = (params?: TypeErrorParam) => VldNumber.create(schemaParams(params)).int(params).min(-2147483648, params).max(2147483647, params);
+export const int32 = (params?: TypeErrorParam) =>
+  VldNumber.create(schemaParams(params))
+    .int(params)
+    .min(-2147483648, params)
+    .max(2147483647, params);
 
 /** Create a boolean validator */
 export const boolean = (params?: TypeErrorParam) => VldBoolean.create(params);
@@ -146,25 +157,35 @@ export const bigint = (params?: TypeErrorParam) => VldBigInt.create(params);
 export const symbol = () => VldSymbol.create();
 
 /** Create a string-to-boolean validator */
-export const stringbool = (options?: { truthy?: readonly string[]; falsy?: readonly string[]; caseSensitive?: boolean }) =>
-  VldStringBool.create(options);
+export const stringbool = (options?: {
+  truthy?: readonly string[];
+  falsy?: readonly string[];
+  caseSensitive?: boolean;
+}) => VldStringBool.create(options);
 
 // --- Complex Validators ---
 
 /** Create an array validator */
-export const array = <T>(item: VldBase<unknown, T>, params?: TypeErrorParam) => VldArray.create(item, schemaParams(params));
+export const array = <T>(item: VldBase<unknown, T>, params?: TypeErrorParam) =>
+  VldArray.create(item, schemaParams(params));
 
 /** Create an object validator */
-export const object = <T extends Record<string, any>>(shape: { [K in keyof T]: VldBase<unknown, T[K]> }, params?: TypeErrorParam) =>
-  VldObject.create(shape, schemaParams(params));
+export const object = <T extends Record<string, any>>(
+  shape: { [K in keyof T]: VldBase<unknown, T[K]> },
+  params?: TypeErrorParam
+) => VldObject.create(shape, schemaParams(params));
 
 /** Create a strict object validator (no extra keys allowed) */
-export const strictObject = <T extends Record<string, any>>(shape: { [K in keyof T]: VldBase<unknown, T[K]> }, params?: TypeErrorParam) =>
-  VldObject.create(shape, schemaParams(params)).strict();
+export const strictObject = <T extends Record<string, any>>(
+  shape: { [K in keyof T]: VldBase<unknown, T[K]> },
+  params?: TypeErrorParam
+) => VldObject.create(shape, schemaParams(params)).strict();
 
 /** Create a loose object validator (extra keys passed through) */
-export const looseObject = <T extends Record<string, any>>(shape: { [K in keyof T]: VldBase<unknown, T[K]> }, params?: TypeErrorParam) =>
-  VldObject.create(shape, schemaParams(params)).passthrough();
+export const looseObject = <T extends Record<string, any>>(
+  shape: { [K in keyof T]: VldBase<unknown, T[K]> },
+  params?: TypeErrorParam
+) => VldObject.create(shape, schemaParams(params)).passthrough();
 
 /** Create a tuple validator */
 export const tuple = <T extends readonly VldBase<any, any>[]>(...args: T | [T, ...unknown[]]) => {
@@ -177,13 +198,26 @@ export const tuple = <T extends readonly VldBase<any, any>[]>(...args: T | [T, .
 };
 
 /** Create a record validator */
-export const record = <T>(first: VldBase<unknown, any>, value?: VldBase<unknown, T>, params?: TypeErrorParam) =>
+export const record = <T>(
+  first: VldBase<unknown, any>,
+  value?: VldBase<unknown, T>,
+  params?: TypeErrorParam
+) =>
   // Zod: record(key, value, params); a single schema is the value schema.
-  (value === undefined ? VldRecord.create(first as VldBase<unknown, T>) : VldRecord.create(value, first as VldBase<unknown, string>, schemaParams(params)));
+  value === undefined
+    ? VldRecord.create(first as VldBase<unknown, T>)
+    : VldRecord.create(value, first as VldBase<unknown, string>, schemaParams(params));
 
 /** Create a partial record validator */
-export const partialRecord = <T>(first: VldBase<unknown, any>, value?: VldBase<unknown, T>, params?: TypeErrorParam) =>
-  (value === undefined ? VldRecord.create(first as VldBase<unknown, T>) : VldRecord.create(value, first as VldBase<unknown, string>, schemaParams(params))).partial();
+export const partialRecord = <T>(
+  first: VldBase<unknown, any>,
+  value?: VldBase<unknown, T>,
+  params?: TypeErrorParam
+) =>
+  (value === undefined
+    ? VldRecord.create(first as VldBase<unknown, T>)
+    : VldRecord.create(value, first as VldBase<unknown, string>, schemaParams(params))
+  ).partial();
 
 /** Create a loose record validator */
 export const looseRecord = <T>(value: VldBase<unknown, T>) => VldRecord.create(value).loose();
@@ -192,16 +226,17 @@ export const looseRecord = <T>(value: VldBase<unknown, T>) => VldRecord.create(v
 export const set = <T>(item: VldBase<unknown, T>) => VldSet.create(item);
 
 /** Create a map validator */
-export const map = <K, V>(key: VldBase<unknown, K>, value: VldBase<unknown, V>) => VldMap.create(key, value);
+export const map = <K, V>(key: VldBase<unknown, K>, value: VldBase<unknown, V>) =>
+  VldMap.create(key, value);
 
 // --- Union & Intersection ---
 
 /** Create a union validator (value must match one of the validators) */
 export const union = <T extends readonly VldBase<any, any>[]>(...args: unknown[]) =>
   // Zod: union(options, params); the variadic form has no params.
-  (Array.isArray(args[0])
+  Array.isArray(args[0])
     ? VldUnion.create(...(args[0] as unknown as T)).withSchemaError(schemaParams(args[1]))
-    : VldUnion.create(...(args as unknown as T)));
+    : VldUnion.create(...(args as unknown as T));
 
 /** Create an intersection validator (value must match both validators) */
 export const intersection = <A, B>(first: VldBase<unknown, A>, second: VldBase<unknown, B>) =>
@@ -211,7 +246,11 @@ export const intersection = <A, B>(first: VldBase<unknown, A>, second: VldBase<u
 export const discriminatedUnion = <K extends string, T extends readonly VldBase<any, any>[]>(
   discriminator: K,
   ...args: unknown[]
-) => VldDiscriminatedUnion.create(discriminator, (Array.isArray(args[0]) ? args[0] : args) as unknown as T);
+) =>
+  VldDiscriminatedUnion.create(
+    discriminator,
+    (Array.isArray(args[0]) ? args[0] : args) as unknown as T
+  );
 
 /** Create an XOR validator (value must match exactly one of the validators) */
 export const xor = <T extends readonly VldBase<any, any>[]>(...args: unknown[]) =>
@@ -220,15 +259,19 @@ export const xor = <T extends readonly VldBase<any, any>[]>(...args: unknown[]) 
 // --- Literal & Enum ---
 
 /** Create a literal validator */
-export const literal = <T extends string | number | boolean | null | undefined>(value: T | readonly T[], params?: TypeErrorParam) =>
-  VldLiteral.create(value, schemaParams(params));
+export const literal = <T extends string | number | boolean | null | undefined>(
+  value: T | readonly T[],
+  params?: TypeErrorParam
+) => VldLiteral.create(value, schemaParams(params));
 
 /** Create an enum validator */
-export const enumValidator = <T extends readonly [string, ...string[]]>(...args: T | [T, unknown?]) =>
+export const enumValidator = <T extends readonly [string, ...string[]]>(
+  ...args: T | [T, unknown?]
+) =>
   // Zod: enum(values, params); the variadic form has no params.
-  (Array.isArray(args[0])
+  Array.isArray(args[0])
     ? VldEnum.create(args[0] as unknown as T, schemaParams(args[1]))
-    : VldEnum.create(args as unknown as T));
+    : VldEnum.create(args as unknown as T);
 
 // --- Special Validators ---
 

@@ -1,8 +1,35 @@
-import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES, type ValidatorType, type ErrorParam, type ErrorMap, type IssueMessageFn, type TypeErrorParam, resolveErrorMessage, messageFnOf, applyIssueMessage, createTypeIssue, abortOf, markAborted } from './base';
+import {
+  VldBase,
+  type ParseResult,
+  VLD_VALIDATOR_TYPES,
+  type ValidatorType,
+  type ErrorParam,
+  type ErrorMap,
+  type IssueMessageFn,
+  type TypeErrorParam,
+  resolveErrorMessage,
+  messageFnOf,
+  applyIssueMessage,
+  createTypeIssue,
+  abortOf,
+  markAborted,
+} from './base';
 import { localized, messageText, type Message } from '../locales/runtime';
-import { codePointLength, hasExactLength, hasMaxLength, hasMinLength } from '../utils/string-length';
+import {
+  codePointLength,
+  hasExactLength,
+  hasMaxLength,
+  hasMinLength,
+} from '../utils/string-length';
 import { isValidIPv6Address, isValidCidrV6 } from '../utils/ip-validation';
-import { regexes as FORMAT_REGEXES, isoDateTimeRegex, isoFormatOptions, isValidJwtToken, type ISODateTimeOptions, type ISOTimeOptions } from './regexes';
+import {
+  regexes as FORMAT_REGEXES,
+  isoDateTimeRegex,
+  isoFormatOptions,
+  isValidJwtToken,
+  type ISODateTimeOptions,
+  type ISOTimeOptions,
+} from './regexes';
 import { VldError, type VldIssue } from '../errors-core';
 
 /**
@@ -22,7 +49,7 @@ const REGEX_PATTERNS = {
   // Shared with the top-level format validators (Zod 4.6 sources): uuid
   // accepts v1-v8 plus the nil/max UUIDs.
   uuid: FORMAT_REGEXES.uuid(),
-  url: /^https?:\/\/(www\.)?[-a-zA-Z0-9@:%._+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_+.~#?&//=]*)$/,  // Fixed unnecessary escapes
+  url: /^https?:\/\/(www\.)?[-a-zA-Z0-9@:%._+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_+.~#?&//=]*)$/, // Fixed unnecessary escapes
   ipv4: FORMAT_REGEXES.ipv4,
   // Simplified IPv6 regex to prevent ReDoS - splits into multiple checks for performance
   ipv6Basic: /^[0-9a-fA-F:]+$/,
@@ -31,7 +58,8 @@ const REGEX_PATTERNS = {
   uuidv7: /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
   // Zod 4.6 emoji source: requires at least one pictographic/indicator/keycap
   // character, so component-only strings are rejected.
-  emoji: /^(?=[\s\S]*[\p{Extended_Pictographic}\p{Regional_Indicator}\u20E3])[\p{Extended_Pictographic}\p{Emoji_Component}]+$/u,
+  emoji:
+    /^(?=[\s\S]*[\p{Extended_Pictographic}\p{Regional_Indicator}\u20E3])[\p{Extended_Pictographic}\p{Emoji_Component}]+$/u,
   base64: /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/,
   // Zod 4.6 base64url source: charset + mod-4 length (RFC 4648 unpadded).
   base64url: /^(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2,3})?$/,
@@ -48,7 +76,9 @@ const REGEX_PATTERNS = {
   isoDate: FORMAT_REGEXES.date,
   isoTime: /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?$/,
   // Calendar-valid date, seconds required, UTC "Z" required.
-  isoDateTime: new RegExp(`^${FORMAT_REGEXES.date.source.slice(1, -1)}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$`),
+  isoDateTime: new RegExp(
+    `^${FORMAT_REGEXES.date.source.slice(1, -1)}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?Z$`
+  ),
   isoDuration: FORMAT_REGEXES.duration,
 };
 
@@ -59,7 +89,10 @@ const REGEX_PATTERNS = {
  * checks, with their exact source and flags so compiled validators agree
  * with the runtime parser.
  */
-export const COMPILABLE_FORMATS: Record<'email' | 'url' | 'uuid', { source: string; flags: string }> = {
+export const COMPILABLE_FORMATS: Record<
+  'email' | 'url' | 'uuid',
+  { source: string; flags: string }
+> = {
   email: { source: FAST_EMAIL_REGEX.source, flags: FAST_EMAIL_REGEX.flags },
   url: { source: REGEX_PATTERNS.url.source, flags: REGEX_PATTERNS.url.flags },
   uuid: { source: REGEX_PATTERNS.uuid.source, flags: REGEX_PATTERNS.uuid.flags },
@@ -83,7 +116,10 @@ interface StringJSONSchemaHints {
   format?: string;
   pattern?: string;
   /** startsWith/endsWith/includes constraints, for JSON Schema output. */
-  affixes?: ReadonlyArray<{ readonly kind: 'startsWith' | 'endsWith' | 'includes'; readonly value: string }>;
+  affixes?: ReadonlyArray<{
+    readonly kind: 'startsWith' | 'endsWith' | 'includes';
+    readonly value: string;
+  }>;
 }
 
 /**
@@ -143,7 +179,7 @@ export class VldString extends VldBase<string, string> {
       errorMessage: config?.errorMessage,
       jsonSchema: config?.jsonSchema,
       checkMetas: config?.checkMetas,
-      typeError: config?.typeError
+      typeError: config?.typeError,
     };
     this._checks = this.config.checks;
     this._transforms = this.config.transforms;
@@ -156,7 +192,10 @@ export class VldString extends VldBase<string, string> {
    * (e.g. v.coerce.*) so every chain method preserves coercion.
    */
   protected derive(config: Partial<StringValidatorConfig>): this {
-    return new (this.constructor as new (config: Partial<StringValidatorConfig>) => this)({ typeError: this.config.typeError, ...config });
+    return new (this.constructor as new (config: Partial<StringValidatorConfig>) => this)({
+      typeError: this.config.typeError,
+      ...config,
+    });
   }
 
   /**
@@ -199,7 +238,9 @@ export class VldString extends VldBase<string, string> {
           origin: 'string',
           minimum: meta.value!,
           inclusive: true,
-          message: messageText(meta.message || `Too small: expected string to have >=${meta.value} characters`),
+          message: messageText(
+            meta.message || `Too small: expected string to have >=${meta.value} characters`
+          ),
         };
       case 'max':
         return {
@@ -208,7 +249,9 @@ export class VldString extends VldBase<string, string> {
           origin: 'string',
           maximum: meta.value!,
           inclusive: true,
-          message: messageText(meta.message || `Too big: expected string to have <=${meta.value} characters`),
+          message: messageText(
+            meta.message || `Too big: expected string to have <=${meta.value} characters`
+          ),
         };
       case 'length':
         if (value !== undefined && codePointLength(value) < meta.value!) {
@@ -219,7 +262,9 @@ export class VldString extends VldBase<string, string> {
             minimum: meta.value!,
             inclusive: true,
             exact: meta.value!,
-            message: messageText(meta.message || `Too small: expected string to have exactly ${meta.value} characters`),
+            message: messageText(
+              meta.message || `Too small: expected string to have exactly ${meta.value} characters`
+            ),
           };
         }
         return {
@@ -229,7 +274,9 @@ export class VldString extends VldBase<string, string> {
           maximum: meta.value!,
           inclusive: true,
           exact: meta.value!,
-          message: messageText(meta.message || `Too big: expected string to have exactly ${meta.value} characters`),
+          message: messageText(
+            meta.message || `Too big: expected string to have exactly ${meta.value} characters`
+          ),
         };
       case 'format': {
         const issue: VldIssue = {
@@ -284,7 +331,6 @@ export class VldString extends VldBase<string, string> {
     return issues;
   }
 
-
   private _fallbackMeta(): StringCheckMeta {
     return { kind: 'other', message: this.config.errorMessage };
   }
@@ -299,7 +345,7 @@ export class VldString extends VldBase<string, string> {
     // unreachable today; an empty start list is all a first meta needs.
     return this.config.checkMetas ?? [];
   }
-  
+
   /**
    * Parse and validate a string value without allocating intermediate result objects.
    */
@@ -352,7 +398,7 @@ export class VldString extends VldBase<string, string> {
     }
     return result;
   }
-  
+
   /**
    * Safely parse and validate a string value
    */
@@ -360,7 +406,7 @@ export class VldString extends VldBase<string, string> {
     if (typeof value !== 'string') {
       return {
         success: false,
-        error: new VldError([createTypeIssue('string', value, this.config.typeError)])
+        error: new VldError([createTypeIssue('string', value, this.config.typeError)]),
       };
     }
 
@@ -378,7 +424,7 @@ export class VldString extends VldBase<string, string> {
       return { success: false, error: createStringError((error as Error).message) };
     }
   }
-  
+
   /**
    * Create a new validator with minimum length constraint
    */
@@ -388,10 +434,19 @@ export class VldString extends VldBase<string, string> {
       transforms: this.config.transforms,
       errorMessage: resolveErrorMessage(message, localized.stringMin(length)),
       jsonSchema: { ...this.config.jsonSchema, minLength: length },
-      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), abort: abortOf(message), kind: 'min', value: length, message: resolveErrorMessage(message, localized.stringMin(length)) }]
+      checkMetas: [
+        ...this._metasForExistingChecks(),
+        {
+          messageFn: messageFnOf(message),
+          abort: abortOf(message),
+          kind: 'min',
+          value: length,
+          message: resolveErrorMessage(message, localized.stringMin(length)),
+        },
+      ],
     });
   }
-  
+
   /**
    * Create a new validator with maximum length constraint
    */
@@ -401,10 +456,19 @@ export class VldString extends VldBase<string, string> {
       transforms: this.config.transforms,
       errorMessage: resolveErrorMessage(message, localized.stringMax(length)),
       jsonSchema: { ...this.config.jsonSchema, maxLength: length },
-      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), abort: abortOf(message), kind: 'max', value: length, message: resolveErrorMessage(message, localized.stringMax(length)) }]
+      checkMetas: [
+        ...this._metasForExistingChecks(),
+        {
+          messageFn: messageFnOf(message),
+          abort: abortOf(message),
+          kind: 'max',
+          value: length,
+          message: resolveErrorMessage(message, localized.stringMax(length)),
+        },
+      ],
     });
   }
-  
+
   /**
    * Create a new validator with exact length constraint
    */
@@ -414,10 +478,19 @@ export class VldString extends VldBase<string, string> {
       transforms: this.config.transforms,
       errorMessage: resolveErrorMessage(message, localized.stringLength(length)),
       jsonSchema: { ...this.config.jsonSchema, exactLength: length },
-      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), abort: abortOf(message), kind: 'length', value: length, message: resolveErrorMessage(message, localized.stringLength(length)) }]
+      checkMetas: [
+        ...this._metasForExistingChecks(),
+        {
+          messageFn: messageFnOf(message),
+          abort: abortOf(message),
+          kind: 'length',
+          value: length,
+          message: resolveErrorMessage(message, localized.stringLength(length)),
+        },
+      ],
     });
   }
-  
+
   /**
    * Create a new validator that checks for valid email format
    */
@@ -426,20 +499,37 @@ export class VldString extends VldBase<string, string> {
       checks: [...this.config.checks, (v: string) => REGEX_PATTERNS.email.test(v)],
       transforms: this.config.transforms,
       errorMessage: resolveErrorMessage(message, localized.stringEmail),
-      jsonSchema: { ...this.config.jsonSchema, format: 'email', pattern: "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$" },
-      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), abort: abortOf(message), kind: 'format', format: 'email', message: resolveErrorMessage(message, localized.stringEmail) }]
+      jsonSchema: {
+        ...this.config.jsonSchema,
+        format: 'email',
+        pattern:
+          "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+      },
+      checkMetas: [
+        ...this._metasForExistingChecks(),
+        {
+          messageFn: messageFnOf(message),
+          abort: abortOf(message),
+          kind: 'format',
+          format: 'email',
+          message: resolveErrorMessage(message, localized.stringEmail),
+        },
+      ],
     });
   }
-  
+
   /**
    * Create a new validator that checks for valid URL format
    */
   url(params?: ErrorParam | { hostname?: RegExp; protocol?: RegExp; message?: string }): VldString {
     // Zod accepts every WHATWG-parseable scheme, with optional hostname and
     // protocol constraints.
-    const options = params !== null && typeof params === 'object' && ('hostname' in params || 'protocol' in params)
-      ? params
-      : undefined;
+    const options =
+      params !== null &&
+      typeof params === 'object' &&
+      ('hostname' in params || 'protocol' in params)
+        ? params
+        : undefined;
     const message = options?.message ?? (params as ErrorParam);
     const check = (value: string): boolean => {
       let parsed: URL | undefined;
@@ -448,19 +538,30 @@ export class VldString extends VldBase<string, string> {
       } catch {
         return false;
       }
-      return parsed !== undefined
-        && (!options?.hostname || options.hostname.test(parsed.hostname))
-        && (!options?.protocol || options.protocol.test(parsed.protocol.slice(0, -1)));
+      return (
+        parsed !== undefined &&
+        (!options?.hostname || options.hostname.test(parsed.hostname)) &&
+        (!options?.protocol || options.protocol.test(parsed.protocol.slice(0, -1)))
+      );
     };
     return this.derive({
       checks: [...this.config.checks, check],
       transforms: this.config.transforms,
       errorMessage: resolveErrorMessage(message, localized.stringUrl),
       jsonSchema: { ...this.config.jsonSchema, format: 'uri' },
-      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), abort: abortOf(message), kind: 'format', format: 'url', message: resolveErrorMessage(message, localized.stringUrl) }]
+      checkMetas: [
+        ...this._metasForExistingChecks(),
+        {
+          messageFn: messageFnOf(message),
+          abort: abortOf(message),
+          kind: 'format',
+          format: 'url',
+          message: resolveErrorMessage(message, localized.stringUrl),
+        },
+      ],
     });
   }
-  
+
   /**
    * Create a new validator that checks for valid UUID format
    */
@@ -469,8 +570,21 @@ export class VldString extends VldBase<string, string> {
       checks: [...this.config.checks, (v: string) => REGEX_PATTERNS.uuid.test(v)],
       transforms: this.config.transforms,
       errorMessage: resolveErrorMessage(message, localized.stringUuid),
-      jsonSchema: { ...this.config.jsonSchema, format: 'uuid', pattern: REGEX_PATTERNS.uuid.source },
-      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), abort: abortOf(message), kind: 'format', format: 'uuid', message: resolveErrorMessage(message, localized.stringUuid) }]
+      jsonSchema: {
+        ...this.config.jsonSchema,
+        format: 'uuid',
+        pattern: REGEX_PATTERNS.uuid.source,
+      },
+      checkMetas: [
+        ...this._metasForExistingChecks(),
+        {
+          messageFn: messageFnOf(message),
+          abort: abortOf(message),
+          kind: 'format',
+          format: 'uuid',
+          message: resolveErrorMessage(message, localized.stringUuid),
+        },
+      ],
     });
   }
 
@@ -480,20 +594,44 @@ export class VldString extends VldBase<string, string> {
       transforms: this.config.transforms,
       errorMessage: resolveErrorMessage(message, `Invalid ${formatName}`),
       jsonSchema: { ...this.config.jsonSchema, format: formatName, pattern: pattern.source },
-      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), abort: abortOf(message), kind: 'format', format: formatName, pattern: pattern.source, flags: pattern.flags, message: resolveErrorMessage(message, `Invalid ${formatName}`) }]
+      checkMetas: [
+        ...this._metasForExistingChecks(),
+        {
+          messageFn: messageFnOf(message),
+          abort: abortOf(message),
+          kind: 'format',
+          format: formatName,
+          pattern: pattern.source,
+          flags: pattern.flags,
+          message: resolveErrorMessage(message, `Invalid ${formatName}`),
+        },
+      ],
     });
   }
 
-  uuidv4(message?: ErrorParam): VldString { return this.format(REGEX_PATTERNS.uuidv4, 'uuid', message); }
-  uuidv6(message?: ErrorParam): VldString { return this.format(REGEX_PATTERNS.uuidv6, 'uuid', message); }
-  uuidv7(message?: ErrorParam): VldString { return this.format(REGEX_PATTERNS.uuidv7, 'uuid', message); }
-  emoji(message?: ErrorParam): VldString { return this.format(REGEX_PATTERNS.emoji, 'emoji', message); }
-  base64(message?: ErrorParam): VldString { return this.format(REGEX_PATTERNS.base64, 'base64', message); }
-  base64url(message?: ErrorParam): VldString { return this.format(REGEX_PATTERNS.base64url, 'base64url', message); }
+  uuidv4(message?: ErrorParam): VldString {
+    return this.format(REGEX_PATTERNS.uuidv4, 'uuid', message);
+  }
+  uuidv6(message?: ErrorParam): VldString {
+    return this.format(REGEX_PATTERNS.uuidv6, 'uuid', message);
+  }
+  uuidv7(message?: ErrorParam): VldString {
+    return this.format(REGEX_PATTERNS.uuidv7, 'uuid', message);
+  }
+  emoji(message?: ErrorParam): VldString {
+    return this.format(REGEX_PATTERNS.emoji, 'emoji', message);
+  }
+  base64(message?: ErrorParam): VldString {
+    return this.format(REGEX_PATTERNS.base64, 'base64', message);
+  }
+  base64url(message?: ErrorParam): VldString {
+    return this.format(REGEX_PATTERNS.base64url, 'base64url', message);
+  }
   jwt(params?: ErrorParam | { alg?: string; message?: string }): VldString {
     // Zod: the header is decoded and validated (alg honoured); JSON Schema
     // carries the jwt format without a pattern.
-    const options = params !== null && typeof params === 'object' && 'alg' in params ? params : undefined;
+    const options =
+      params !== null && typeof params === 'object' && 'alg' in params ? params : undefined;
     const message = options?.message ?? (params as ErrorParam);
     const alg = options?.alg ?? null;
     return this.derive({
@@ -501,38 +639,93 @@ export class VldString extends VldBase<string, string> {
       transforms: this.config.transforms,
       errorMessage: resolveErrorMessage(message, `Invalid jwt`),
       jsonSchema: { ...this.config.jsonSchema, format: 'jwt' },
-      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), abort: abortOf(message), kind: 'format', format: 'jwt', message: resolveErrorMessage(message, `Invalid jwt`) }]
+      checkMetas: [
+        ...this._metasForExistingChecks(),
+        {
+          messageFn: messageFnOf(message),
+          abort: abortOf(message),
+          kind: 'format',
+          format: 'jwt',
+          message: resolveErrorMessage(message, `Invalid jwt`),
+        },
+      ],
     });
   }
-  nanoid(message?: ErrorParam): VldString { return this.format(REGEX_PATTERNS.nanoid, 'nanoid', message); }
-  cuid(message?: ErrorParam): VldString { return this.format(REGEX_PATTERNS.cuid, 'cuid', message); }
-  cuid2(message?: ErrorParam): VldString { return this.format(REGEX_PATTERNS.cuid2, 'cuid2', message); }
-  ulid(message?: ErrorParam): VldString { return this.format(REGEX_PATTERNS.ulid, 'ulid', message); }
-  cidrv4(message?: ErrorParam): VldString { return this.format(REGEX_PATTERNS.cidrv4, 'cidrv4', message); }
+  nanoid(message?: ErrorParam): VldString {
+    return this.format(REGEX_PATTERNS.nanoid, 'nanoid', message);
+  }
+  cuid(message?: ErrorParam): VldString {
+    return this.format(REGEX_PATTERNS.cuid, 'cuid', message);
+  }
+  cuid2(message?: ErrorParam): VldString {
+    return this.format(REGEX_PATTERNS.cuid2, 'cuid2', message);
+  }
+  ulid(message?: ErrorParam): VldString {
+    return this.format(REGEX_PATTERNS.ulid, 'ulid', message);
+  }
+  cidrv4(message?: ErrorParam): VldString {
+    return this.format(REGEX_PATTERNS.cidrv4, 'cidrv4', message);
+  }
   cidrv6(message?: ErrorParam): VldString {
     return this.derive({
       checks: [...this.config.checks, isValidCidrV6],
       transforms: this.config.transforms,
       errorMessage: resolveErrorMessage(message, 'Invalid cidrv6'),
-      jsonSchema: { ...this.config.jsonSchema, format: 'cidrv6', pattern: '^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:))/(12[0-8]|1[01][0-9]|[1-9]?[0-9])$' },
-      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), abort: abortOf(message), kind: 'format', format: 'cidrv6', message: resolveErrorMessage(message, 'Invalid cidrv6') }]
+      jsonSchema: {
+        ...this.config.jsonSchema,
+        format: 'cidrv6',
+        pattern:
+          '^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:))/(12[0-8]|1[01][0-9]|[1-9]?[0-9])$',
+      },
+      checkMetas: [
+        ...this._metasForExistingChecks(),
+        {
+          messageFn: messageFnOf(message),
+          abort: abortOf(message),
+          kind: 'format',
+          format: 'cidrv6',
+          message: resolveErrorMessage(message, 'Invalid cidrv6'),
+        },
+      ],
     });
   }
-  e164(message?: ErrorParam): VldString { return this.format(REGEX_PATTERNS.e164, 'e164', message); }
-  xid(message?: ErrorParam): VldString { return this.format(REGEX_PATTERNS.xid, 'xid', message); }
-  guid(message?: ErrorParam): VldString { return this.format(REGEX_PATTERNS.guid, 'guid', message); }
-  ksuid(message?: ErrorParam): VldString { return this.format(REGEX_PATTERNS.ksuid, 'ksuid', message); }
-  date(message?: ErrorParam): VldString { return this.format(REGEX_PATTERNS.isoDate, 'date', message); }
+  e164(message?: ErrorParam): VldString {
+    return this.format(REGEX_PATTERNS.e164, 'e164', message);
+  }
+  xid(message?: ErrorParam): VldString {
+    return this.format(REGEX_PATTERNS.xid, 'xid', message);
+  }
+  guid(message?: ErrorParam): VldString {
+    return this.format(REGEX_PATTERNS.guid, 'guid', message);
+  }
+  ksuid(message?: ErrorParam): VldString {
+    return this.format(REGEX_PATTERNS.ksuid, 'ksuid', message);
+  }
+  date(message?: ErrorParam): VldString {
+    return this.format(REGEX_PATTERNS.isoDate, 'date', message);
+  }
   time(params?: ErrorParam | (ISOTimeOptions & { message?: string })): VldString {
     const options = isoFormatOptions<ISOTimeOptions>(params);
-    const pattern = options?.precision !== undefined ? FORMAT_REGEXES.time(options) : REGEX_PATTERNS.isoTime;
+    const pattern =
+      options?.precision !== undefined ? FORMAT_REGEXES.time(options) : REGEX_PATTERNS.isoTime;
     // Zod's JSON Schema carries the pattern but no format keyword for time.
     return this.derive({
       checks: [...this.config.checks, (value: string) => pattern.test(value)],
       transforms: this.config.transforms,
       errorMessage: resolveErrorMessage(params as ErrorParam, `Invalid time`),
       jsonSchema: { ...this.config.jsonSchema, pattern: pattern.source },
-      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(params as ErrorParam), abort: abortOf(params as ErrorParam), kind: 'format', format: 'time', pattern: pattern.source, flags: pattern.flags, message: resolveErrorMessage(params as ErrorParam, `Invalid time`) }]
+      checkMetas: [
+        ...this._metasForExistingChecks(),
+        {
+          messageFn: messageFnOf(params as ErrorParam),
+          abort: abortOf(params as ErrorParam),
+          kind: 'format',
+          format: 'time',
+          pattern: pattern.source,
+          flags: pattern.flags,
+          message: resolveErrorMessage(params as ErrorParam, `Invalid time`),
+        },
+      ],
     });
   }
   datetime(params?: ErrorParam | (ISODateTimeOptions & { message?: string })): VldString {
@@ -540,26 +733,41 @@ export class VldString extends VldBase<string, string> {
     const pattern = options ? isoDateTimeRegex(options) : isoDateTimeRegex({});
     return this.format(pattern, 'datetime', params as ErrorParam);
   }
-  duration(message?: ErrorParam): VldString { return this.format(REGEX_PATTERNS.isoDuration, 'duration', message); }
-  
+  duration(message?: ErrorParam): VldString {
+    return this.format(REGEX_PATTERNS.isoDuration, 'duration', message);
+  }
+
   /**
    * Create a new validator with regex pattern matching
    */
   regex(pattern: RegExp, message?: ErrorParam): VldString {
     return this.derive({
-      checks: [...this.config.checks, (v: string) => {
-        // A /g or /y pattern keeps lastIndex between calls; reset it so the
-        // same input always gets the same answer.
-        pattern.lastIndex = 0;
-        return pattern.test(v);
-      }],
+      checks: [
+        ...this.config.checks,
+        (v: string) => {
+          // A /g or /y pattern keeps lastIndex between calls; reset it so the
+          // same input always gets the same answer.
+          pattern.lastIndex = 0;
+          return pattern.test(v);
+        },
+      ],
       transforms: this.config.transforms,
       errorMessage: resolveErrorMessage(message, localized.stringRegex),
       jsonSchema: { ...this.config.jsonSchema, pattern: pattern.source },
-      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), abort: abortOf(message), kind: 'regex', pattern: pattern.source, flags: pattern.flags, message: resolveErrorMessage(message, localized.stringRegex) }]
+      checkMetas: [
+        ...this._metasForExistingChecks(),
+        {
+          messageFn: messageFnOf(message),
+          abort: abortOf(message),
+          kind: 'regex',
+          pattern: pattern.source,
+          flags: pattern.flags,
+          message: resolveErrorMessage(message, localized.stringRegex),
+        },
+      ],
     });
   }
-  
+
   /**
    * Create a new validator that trims whitespace
    */
@@ -569,10 +777,10 @@ export class VldString extends VldBase<string, string> {
       transforms: [...this.config.transforms, (v: string) => v.trim()],
       errorMessage: this.config.errorMessage,
       jsonSchema: this.config.jsonSchema,
-      checkMetas: this.config.checkMetas
+      checkMetas: this.config.checkMetas,
     });
   }
-  
+
   /**
    * Create a new validator that converts to lowercase
    */
@@ -582,7 +790,7 @@ export class VldString extends VldBase<string, string> {
       transforms: [...this.config.transforms, (v: string) => v.toLowerCase()],
       errorMessage: this.config.errorMessage,
       jsonSchema: this.config.jsonSchema,
-      checkMetas: this.config.checkMetas
+      checkMetas: this.config.checkMetas,
     });
   }
 
@@ -593,10 +801,19 @@ export class VldString extends VldBase<string, string> {
       transforms: this.config.transforms,
       errorMessage: this.config.errorMessage,
       jsonSchema: this.config.jsonSchema,
-      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), abort: abortOf(message), kind: 'format', format: 'lowercase', message: resolveErrorMessage(message, 'Invalid lowercase') }]
+      checkMetas: [
+        ...this._metasForExistingChecks(),
+        {
+          messageFn: messageFnOf(message),
+          abort: abortOf(message),
+          kind: 'format',
+          format: 'lowercase',
+          message: resolveErrorMessage(message, 'Invalid lowercase'),
+        },
+      ],
     });
   }
-  
+
   /**
    * Create a new validator that converts to uppercase
    */
@@ -606,7 +823,7 @@ export class VldString extends VldBase<string, string> {
       transforms: [...this.config.transforms, (v: string) => v.toUpperCase()],
       errorMessage: this.config.errorMessage,
       jsonSchema: this.config.jsonSchema,
-      checkMetas: this.config.checkMetas
+      checkMetas: this.config.checkMetas,
     });
   }
 
@@ -617,7 +834,16 @@ export class VldString extends VldBase<string, string> {
       transforms: this.config.transforms,
       errorMessage: this.config.errorMessage,
       jsonSchema: this.config.jsonSchema,
-      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), abort: abortOf(message), kind: 'format', format: 'uppercase', message: resolveErrorMessage(message, 'Invalid uppercase') }]
+      checkMetas: [
+        ...this._metasForExistingChecks(),
+        {
+          messageFn: messageFnOf(message),
+          abort: abortOf(message),
+          kind: 'format',
+          format: 'uppercase',
+          message: resolveErrorMessage(message, 'Invalid uppercase'),
+        },
+      ],
     });
   }
 
@@ -627,25 +853,29 @@ export class VldString extends VldBase<string, string> {
       transforms: [...this.config.transforms, (value: string) => value.normalize(form)],
       errorMessage: this.config.errorMessage,
       jsonSchema: this.config.jsonSchema,
-      checkMetas: this.config.checkMetas
+      checkMetas: this.config.checkMetas,
     });
   }
 
   slugify(): VldString {
     return this.derive({
       checks: this.config.checks,
-      transforms: [...this.config.transforms, (value: string) => value
-        .toLowerCase()
-        .trim()
-        .replace(/[^\w\s-]/g, '')
-        .replace(/[\s_-]+/g, '-')
-        .replace(/^-+|-+$/g, '')],
+      transforms: [
+        ...this.config.transforms,
+        (value: string) =>
+          value
+            .toLowerCase()
+            .trim()
+            .replace(/[^\w\s-]/g, '')
+            .replace(/[\s_-]+/g, '-')
+            .replace(/^-+|-+$/g, ''),
+      ],
       errorMessage: this.config.errorMessage,
       jsonSchema: this.config.jsonSchema,
-      checkMetas: this.config.checkMetas
+      checkMetas: this.config.checkMetas,
     });
   }
-  
+
   /**
    * Create a new validator that checks if string starts with a substring
    */
@@ -654,12 +884,24 @@ export class VldString extends VldBase<string, string> {
       checks: [...this.config.checks, (v: string) => v.startsWith(str)],
       transforms: this.config.transforms,
       errorMessage: resolveErrorMessage(message, localized.stringStartsWith(str)),
-      jsonSchema: { ...this.config.jsonSchema, affixes: [...(this.config.jsonSchema?.affixes ?? []), { kind: 'startsWith', value: str }] },
+      jsonSchema: {
+        ...this.config.jsonSchema,
+        affixes: [...(this.config.jsonSchema?.affixes ?? []), { kind: 'startsWith', value: str }],
+      },
       // Zod: affix failures report invalid_format with the affix as format.
-      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), abort: abortOf(message), kind: 'format', format: 'starts_with', message: resolveErrorMessage(message, localized.stringStartsWith(str)) }]
+      checkMetas: [
+        ...this._metasForExistingChecks(),
+        {
+          messageFn: messageFnOf(message),
+          abort: abortOf(message),
+          kind: 'format',
+          format: 'starts_with',
+          message: resolveErrorMessage(message, localized.stringStartsWith(str)),
+        },
+      ],
     });
   }
-  
+
   /**
    * Create a new validator that checks if string ends with a substring
    */
@@ -668,49 +910,93 @@ export class VldString extends VldBase<string, string> {
       checks: [...this.config.checks, (v: string) => v.endsWith(str)],
       transforms: this.config.transforms,
       errorMessage: resolveErrorMessage(message, localized.stringEndsWith(str)),
-      jsonSchema: { ...this.config.jsonSchema, affixes: [...(this.config.jsonSchema?.affixes ?? []), { kind: 'endsWith', value: str }] },
-      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), abort: abortOf(message), kind: 'format', format: 'ends_with', message: resolveErrorMessage(message, localized.stringEndsWith(str)) }]
+      jsonSchema: {
+        ...this.config.jsonSchema,
+        affixes: [...(this.config.jsonSchema?.affixes ?? []), { kind: 'endsWith', value: str }],
+      },
+      checkMetas: [
+        ...this._metasForExistingChecks(),
+        {
+          messageFn: messageFnOf(message),
+          abort: abortOf(message),
+          kind: 'format',
+          format: 'ends_with',
+          message: resolveErrorMessage(message, localized.stringEndsWith(str)),
+        },
+      ],
     });
   }
-  
+
   /**
    * Create a new validator that checks if string includes a substring
    */
   includes(str: string, message?: ErrorParam | { position?: number; message?: string }): VldString {
     // Zod: `{ position }` starts the search at that index.
-    const position = typeof message === 'object' && message !== null && typeof (message as { position?: unknown }).position === 'number'
-      ? (message as { position: number }).position
-      : undefined;
+    const position =
+      typeof message === 'object' &&
+      message !== null &&
+      typeof (message as { position?: unknown }).position === 'number'
+        ? (message as { position: number }).position
+        : undefined;
     return this.derive({
       checks: [...this.config.checks, (v: string) => v.includes(str, position)],
       transforms: this.config.transforms,
       errorMessage: resolveErrorMessage(message as ErrorParam, localized.stringIncludes(str)),
-      jsonSchema: { ...this.config.jsonSchema, affixes: [...(this.config.jsonSchema?.affixes ?? []), { kind: 'includes', value: str }] },
-      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), abort: abortOf(message), kind: 'format', format: 'includes', message: resolveErrorMessage(message as ErrorParam, localized.stringIncludes(str)) }]
+      jsonSchema: {
+        ...this.config.jsonSchema,
+        affixes: [...(this.config.jsonSchema?.affixes ?? []), { kind: 'includes', value: str }],
+      },
+      checkMetas: [
+        ...this._metasForExistingChecks(),
+        {
+          messageFn: messageFnOf(message),
+          abort: abortOf(message),
+          kind: 'format',
+          format: 'includes',
+          message: resolveErrorMessage(message as ErrorParam, localized.stringIncludes(str)),
+        },
+      ],
     });
   }
-  
+
   /**
    * Create a new validator that checks for valid IP address (v4 or v6).
    * `{ version: 'v4' | 'v6' }` restricts it to one family (Zod 3's ip()).
    */
-  ip(message?: ErrorParam | { version?: 'v4' | 'v6'; message?: string; error?: string | ErrorMap }): VldString {
-    const version = typeof message === 'object' && message !== null ? (message as { version?: unknown }).version : undefined;
+  ip(
+    message?: ErrorParam | { version?: 'v4' | 'v6'; message?: string; error?: string | ErrorMap }
+  ): VldString {
+    const version =
+      typeof message === 'object' && message !== null
+        ? (message as { version?: unknown }).version
+        : undefined;
     if (version === 'v4') return this.ipv4(message as ErrorParam);
     if (version === 'v6') return this.ipv6(message as ErrorParam);
     return this.derive({
-      checks: [...this.config.checks, (v: string) => {
-        // Prevent ReDoS: Check length before regex
-        if (v.length > 100) return false;
-        return REGEX_PATTERNS.ipv4.test(v) || isValidIPv6Address(v);
-      }],
+      checks: [
+        ...this.config.checks,
+        (v: string) => {
+          // Prevent ReDoS: Check length before regex
+          if (v.length > 100) return false;
+          return REGEX_PATTERNS.ipv4.test(v) || isValidIPv6Address(v);
+        },
+      ],
       transforms: this.config.transforms,
       errorMessage: resolveErrorMessage(message, localized.stringIp),
       jsonSchema: { ...this.config.jsonSchema, format: 'ip' },
-      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), abort: abortOf(message), kind: 'format', format: 'ip', message: resolveErrorMessage(message, localized.stringIp) }]
+      checkMetas: [
+        ...this._metasForExistingChecks(),
+        {
+          messageFn: messageFnOf(message),
+          abort: abortOf(message),
+          kind: 'format',
+          format: 'ip',
+          message: resolveErrorMessage(message, localized.stringIp),
+        },
+      ],
     });
   }
-  
+
   /**
    * Create a new validator that checks for valid IPv4 address
    */
@@ -719,27 +1005,57 @@ export class VldString extends VldBase<string, string> {
       checks: [...this.config.checks, (v: string) => REGEX_PATTERNS.ipv4.test(v)],
       transforms: this.config.transforms,
       errorMessage: resolveErrorMessage(message, localized.stringIpv4),
-      jsonSchema: { ...this.config.jsonSchema, format: 'ipv4', pattern: REGEX_PATTERNS.ipv4.source },
-      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), abort: abortOf(message), kind: 'format', format: 'ipv4', message: resolveErrorMessage(message, localized.stringIpv4) }]
+      jsonSchema: {
+        ...this.config.jsonSchema,
+        format: 'ipv4',
+        pattern: REGEX_PATTERNS.ipv4.source,
+      },
+      checkMetas: [
+        ...this._metasForExistingChecks(),
+        {
+          messageFn: messageFnOf(message),
+          abort: abortOf(message),
+          kind: 'format',
+          format: 'ipv4',
+          message: resolveErrorMessage(message, localized.stringIpv4),
+        },
+      ],
     });
   }
-  
+
   /**
    * Create a new validator that checks for valid IPv6 address
    */
   ipv6(message?: ErrorParam): VldString {
     return this.derive({
-      checks: [...this.config.checks, (v: string) => {
-        // Use safe IPv6 validation to prevent ReDoS attacks
-        return isValidIPv6Address(v);
-      }],
+      checks: [
+        ...this.config.checks,
+        (v: string) => {
+          // Use safe IPv6 validation to prevent ReDoS attacks
+          return isValidIPv6Address(v);
+        },
+      ],
       transforms: this.config.transforms,
       errorMessage: resolveErrorMessage(message, localized.stringIpv6),
-      jsonSchema: { ...this.config.jsonSchema, format: 'ipv6', pattern: '^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:))$' },
-      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), abort: abortOf(message), kind: 'format', format: 'ipv6', message: resolveErrorMessage(message, localized.stringIpv6) }]
+      jsonSchema: {
+        ...this.config.jsonSchema,
+        format: 'ipv6',
+        pattern:
+          '^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:))$',
+      },
+      checkMetas: [
+        ...this._metasForExistingChecks(),
+        {
+          messageFn: messageFnOf(message),
+          abort: abortOf(message),
+          kind: 'format',
+          format: 'ipv6',
+          message: resolveErrorMessage(message, localized.stringIpv6),
+        },
+      ],
     });
   }
-  
+
   /**
    * Create a new validator that ensures string is not empty
    */
@@ -748,8 +1064,20 @@ export class VldString extends VldBase<string, string> {
       checks: [...this.config.checks, (v: string) => v.length > 0],
       transforms: this.config.transforms,
       errorMessage: resolveErrorMessage(message, localized.stringEmpty),
-      jsonSchema: { ...this.config.jsonSchema, minLength: Math.max(this.config.jsonSchema?.minLength || 0, 1) },
-      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), abort: abortOf(message), kind: 'min', value: 1, message: resolveErrorMessage(message, localized.stringEmpty) }]
+      jsonSchema: {
+        ...this.config.jsonSchema,
+        minLength: Math.max(this.config.jsonSchema?.minLength || 0, 1),
+      },
+      checkMetas: [
+        ...this._metasForExistingChecks(),
+        {
+          messageFn: messageFnOf(message),
+          abort: abortOf(message),
+          kind: 'min',
+          value: 1,
+          message: resolveErrorMessage(message, localized.stringEmpty),
+        },
+      ],
     });
   }
 }

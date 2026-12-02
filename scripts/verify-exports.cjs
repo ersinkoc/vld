@@ -114,7 +114,10 @@ function checkExportEntry(exportName, entry) {
         continue;
       }
       for (const [field, target] of Object.entries(fields)) {
-        checkTarget(`${exportName} ${field} (${candidate})`, materializeWildcard(target, candidate));
+        checkTarget(
+          `${exportName} ${field} (${candidate})`,
+          materializeWildcard(target, candidate)
+        );
       }
       addSmokeSpecifier(materializedExportName, fields);
     }

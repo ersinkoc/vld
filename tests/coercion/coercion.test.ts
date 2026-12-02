@@ -124,7 +124,7 @@ describe('Coercion Validators - Comprehensive Tests', () => {
   describe('VldCoerceBoolean', () => {
     it('should coerce string values with JavaScript Boolean semantics', () => {
       const validator = VldCoerceBoolean.create();
-      
+
       expect(validator.parse('true')).toBe(true);
       expect(validator.parse('TRUE')).toBe(true);
       expect(validator.parse('1')).toBe(true);
@@ -189,12 +189,12 @@ describe('Coercion Validators - Comprehensive Tests', () => {
   describe('VldCoerceDate', () => {
     it('should coerce strings to dates', () => {
       const validator = VldCoerceDate.create();
-      
+
       const dateStr = '2023-06-15';
       const result = validator.parse(dateStr);
       expect(result).toBeInstanceOf(Date);
       expect(result.toISOString()).toContain('2023-06-15');
-      
+
       const isoStr = '2023-06-15T10:30:00Z';
       const isoResult = validator.parse(isoStr);
       expect(isoResult).toBeInstanceOf(Date);
@@ -232,7 +232,7 @@ describe('Coercion Validators - Comprehensive Tests', () => {
       const validator = VldCoerceDate.create().min(new Date('2023-01-01'));
       const validDate = '2023-06-15';
       const invalidDate = '2022-06-15';
-      
+
       expect(validator.parse(validDate)).toBeInstanceOf(Date);
       expect(() => validator.parse(invalidDate)).toThrow();
     });
@@ -325,27 +325,24 @@ describe('Coercion Validators - Comprehensive Tests', () => {
     it('should preserve error messages from base validators', () => {
       const stringValidator = VldCoerceString.create().email('Must be valid email');
       expect(() => stringValidator.parse(123)).toThrow('Must be valid email');
-      
+
       const numberValidator = VldCoerceNumber.create().min(10, 'Must be at least 10');
       expect(() => numberValidator.parse('5')).toThrow('Must be at least 10');
     });
 
     it('should handle complex coercion chains', () => {
-      const validator = VldCoerceString.create()
-        .trim()
-        .toLowerCase()
-        .email();
-      
+      const validator = VldCoerceString.create().trim().toLowerCase().email();
+
       expect(validator.parse('  TEST@EXAMPLE.COM  ')).toBe('test@example.com');
     });
 
     it('should handle nested coercion in objects', () => {
       const shape = {
         age: VldCoerceNumber.create(),
-        active: VldCoerceBoolean.create()
+        active: VldCoerceBoolean.create(),
       };
       const validator = VldObject.create(shape);
-      
+
       const result = validator.parse({ age: '25', active: 'true' });
       expect(result).toEqual({ age: 25, active: true });
     });

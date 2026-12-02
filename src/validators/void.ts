@@ -20,7 +20,7 @@ export class VldVoid extends VldBase<void, void> {
   get isSimple(): boolean {
     return true;
   }
-  
+
   /**
    * Parse void value (must be undefined)
    */
@@ -30,7 +30,7 @@ export class VldVoid extends VldBase<void, void> {
     }
     return undefined;
   }
-  
+
   /**
    * Safely parse void value
    */
@@ -38,9 +38,11 @@ export class VldVoid extends VldBase<void, void> {
     if (value === undefined) {
       return { success: true, data: undefined };
     }
-    return { 
-      success: false, 
-      error: new VldError([createInvalidTypeIssue('void', getTypeName(value), getMessages().expectedUndefined)])
+    return {
+      success: false,
+      error: new VldError([
+        createInvalidTypeIssue('void', getTypeName(value), getMessages().expectedUndefined),
+      ]),
     };
   }
 }

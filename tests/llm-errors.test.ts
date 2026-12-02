@@ -25,7 +25,11 @@ describe('toRetryMessage', () => {
   it('accepts a VldError directly and a thrown value', () => {
     const schema = v.enum(['A', 'B']);
     let thrown: VldError | undefined;
-    try { schema.parse('C'); } catch (error) { thrown = error as VldError; }
+    try {
+      schema.parse('C');
+    } catch (error) {
+      thrown = error as VldError;
+    }
     expect(thrown).toBeInstanceOf(VldError);
     expect(toRetryMessage(thrown)).toContain('one of "A", "B"');
     expect(toRetryMessage(new Error('unrelated'))).toBe('');
@@ -131,9 +135,7 @@ describe('describeSchema', () => {
   });
 
   it('marks optional and default fields', () => {
-    const text = describeSchema(
-      v.object({ a: v.string().optional(), b: v.number().default(42) })
-    );
+    const text = describeSchema(v.object({ a: v.string().optional(), b: v.number().default(42) }));
     expect(text).toContain('/a: string');
     expect(text).toContain('/b: number (optional)');
   });
@@ -144,13 +146,17 @@ describe('describeSchema', () => {
   });
 
   it('renders un-walkable kinds as any rather than guessing', () => {
-    const text = describeSchema(v.object({ r: v.record(v.string()), p: v.string().transform((s) => s) }));
+    const text = describeSchema(
+      v.object({ r: v.record(v.string()), p: v.string().transform((s) => s) })
+    );
     expect(text).toContain('/r: any');
     expect(text).toContain('/p: any');
   });
 
   it('summarizes unions by count with the first shape shown', () => {
-    const text = describeSchema(v.union([v.object({ a: v.string() }), v.object({ b: v.number() })]));
+    const text = describeSchema(
+      v.union([v.object({ a: v.string() }), v.object({ b: v.number() })])
+    );
     expect(text).toContain('one of 2 shapes');
     expect(text).toContain('/a: string');
   });

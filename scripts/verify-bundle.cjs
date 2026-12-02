@@ -25,7 +25,7 @@ const forbiddenLocalePatterns = [
   /translatedLocaleCodes/,
   /fallbackLocaleCodes/,
   /Unsupported locale/,
-  /locales\//
+  /locales\//,
 ];
 
 function formatBytes(bytes) {
@@ -47,8 +47,7 @@ async function bundleProbe(name, importPath, maxBytes, checkForbiddenLocales = t
     .join('/');
   fs.writeFileSync(
     entryPath,
-    `import { string } from '${specifier}';\n` +
-      `export const schema = string().min(2);\n`
+    `import { string } from '${specifier}';\n` + `export const schema = string().min(2);\n`
   );
 
   const bundle = await rollup({

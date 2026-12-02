@@ -42,16 +42,20 @@ export const kn: LocaleMessages = {
   arrayEmpty: 'ಶ್ರೇಣಿ ಖಾಲಿಯಾಗಿರಬಾರದು',
   arrayItem: (index: number, error: string) => `ಶ್ರೇಣಿ ಅಂಶ ${index}: ${error}`,
   objectField: (field: string, error: string) => `ಕ್ಷೇತ್ರ "${field}": ${error}`,
-  unionNoMatch: (errors: string[]) => `ಯಾವುದೇ ಒಕ್ಕೂಟ ಆಯ್ಕೆ ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ: ${errors.join('; ')}`,
+  unionNoMatch: (errors: string[]) =>
+    `ಯಾವುದೇ ಒಕ್ಕೂಟ ಆಯ್ಕೆ ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ: ${errors.join('; ')}`,
   intersectionError: (error: string) => `ಛೇದನ ದೋಷ: ${error}`,
-  literalExpected: (expected: string, received: string) => `ನಿರೀಕ್ಷಿತ ${expected}, ಸ್ವೀಕರಿಸಿದ ${received}`,
-  enumExpected: (values: unknown[], received: string) => `ನಿರೀಕ್ಷಿತ enum ಮೌಲ್ಯ ${values.join(', ')}, ಸ್ವೀಕರಿಸಿದ ${received}`,
+  literalExpected: (expected: string, received: string) =>
+    `ನಿರೀಕ್ಷಿತ ${expected}, ಸ್ವೀಕರಿಸಿದ ${received}`,
+  enumExpected: (values: unknown[], received: string) =>
+    `ನಿರೀಕ್ಷಿತ enum ಮೌಲ್ಯ ${values.join(', ')}, ಸ್ವೀಕರಿಸಿದ ${received}`,
   expectedUndefined: 'undefined ನಿರೀಕ್ಷಿತ',
   neverType: 'ಯಾವಾಗಲೂ ಹೊಂದಿಕೆಯಾಗುವುದಿಲ್ಲ',
   invalidBigint: 'ಅಮಾನ್ಯ bigint',
   invalidSymbol: 'ಅಮಾನ್ಯ ಚಿಹ್ನೆ',
   invalidTuple: 'ಅಮಾನ್ಯ tuple',
-  tupleLength: (expected: number, received: number) => `ನಿರೀಕ್ಷಿತ ${expected} ಅಂಶಗಳು, ಸ್ವೀಕರಿಸಿದ ${received}`,
+  tupleLength: (expected: number, received: number) =>
+    `ನಿರೀಕ್ಷಿತ ${expected} ಅಂಶಗಳು, ಸ್ವೀಕರಿಸಿದ ${received}`,
   invalidRecord: 'ಅಮಾನ್ಯ ದಾಖಲೆ',
   invalidSet: 'ಅಮಾನ್ಯ ಸೆಟ್',
   invalidMap: 'ಅಮಾನ್ಯ ನಕ್ಷೆ',
@@ -69,8 +73,10 @@ export const kn: LocaleMessages = {
   uint8ArrayMaxLength: (max: number) => `Uint8Array ಗರಿಷ್ಠ ${max} ಉದ್ದವಿರಬೇಕು`,
   uint8ArrayExactLength: (length: number) => `Uint8Array ನಿಖರವಾಗಿ ${length} ಉದ್ದವಿರಬೇಕು`,
   expectedString: 'ಸ್ಟ್ರಿಂಗ್ ನಿರೀಕ್ಷಿತ',
-  stringExpected: (received: string, expected: string) => `ನಿರೀಕ್ಷಿತ ${expected}, ಸ್ವೀಕರಿಸಿದ ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `ಸ್ಟ್ರಿಂಗ್-ಬೂಲಿಯನ್ ಮೌಲ್ಯ ${validValues} ನಲ್ಲಿರಬೇಕು, ಸ್ವೀಕರಿಸಿದ ${received}`,
+  stringExpected: (received: string, expected: string) =>
+    `ನಿರೀಕ್ಷಿತ ${expected}, ಸ್ವೀಕರಿಸಿದ ${received}`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `ಸ್ಟ್ರಿಂಗ್-ಬೂಲಿಯನ್ ಮೌಲ್ಯ ${validValues} ನಲ್ಲಿರಬೇಕು, ಸ್ವೀಕರಿಸಿದ ${received}`,
   invalidJson: 'ಅಮಾನ್ಯ JSON',
   stringPatternInvalid: 'ಸ್ಟ್ರಿಂಗ್ ಮಾದರಿ ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ',
   invalidFile: 'ಅಮಾನ್ಯ ಫೈಲ್',
@@ -81,5 +87,5 @@ export const kn: LocaleMessages = {
   invalidFunction: 'ಅಮಾನ್ಯ ಕಾರ್ಯ',
   stringCidrv4: 'ಅಮಾನ್ಯ IPv4 CIDR',
   stringCidrv6: 'ಅಮಾನ್ಯ IPv6 CIDR',
-  safeExtendOverlap: (keys: string[]) => `safeExtend overlap: ${keys.join(', ')}`
+  safeExtendOverlap: (keys: string[]) => `safeExtend overlap: ${keys.join(', ')}`,
 };

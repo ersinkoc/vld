@@ -63,7 +63,10 @@ describe('VldPipe', () => {
   describe('with refinements', () => {
     it('should work with refine after pipe', () => {
       const toLength = v.string().transform((s: string) => s.length);
-      const schema = v.string().pipe(toLength).refine((n: unknown) => typeof n === 'number' && n > 0);
+      const schema = v
+        .string()
+        .pipe(toLength)
+        .refine((n: unknown) => typeof n === 'number' && n > 0);
 
       const result = schema.safeParse('hello');
       expect(result.success).toBe(true);
@@ -74,7 +77,10 @@ describe('VldPipe', () => {
 
     it('should fail refinement', () => {
       const toLength = v.string().transform((s: string) => s.length);
-      const schema = v.string().pipe(toLength).refine((n: unknown) => typeof n === 'number' && n <= 5);
+      const schema = v
+        .string()
+        .pipe(toLength)
+        .refine((n: unknown) => typeof n === 'number' && n <= 5);
 
       const result = schema.safeParse('hello world');
       expect(result.success).toBe(false);
@@ -118,12 +124,12 @@ describe('VldPipe', () => {
     it('should pipe object through transformation', () => {
       const userSchema = v.object({
         name: v.string(),
-        age: v.number()
+        age: v.number(),
       });
 
       const toFormatted = userSchema.transform((user: { name: string; age: number }) => ({
         displayName: user.name.toUpperCase(),
-        isAdult: user.age >= 18
+        isAdult: user.age >= 18,
       }));
 
       const schema = userSchema.pipe(toFormatted);

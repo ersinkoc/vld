@@ -9,8 +9,7 @@ const path = require('path');
 // keep using execFileSync directly.
 function execFileCompat(command, args, options) {
   const needsShell =
-    process.platform === 'win32' &&
-    (/\.(cmd|bat)$/i.test(command) || !path.isAbsolute(command));
+    process.platform === 'win32' && (/\.(cmd|bat)$/i.test(command) || !path.isAbsolute(command));
   if (needsShell) {
     const commandLine = [command, ...args]
       .map((part) => (/\s/.test(part) ? `"${part}"` : part))
@@ -54,7 +53,9 @@ function readLatestZodVersion() {
     }).trim();
   } catch (error) {
     const stderr = error.stderr ? error.stderr.toString().trim() : '';
-    errors.push(`Unable to read zod@${zodDistTag} version from npm registry${stderr ? `: ${stderr}` : ''}`);
+    errors.push(
+      `Unable to read zod@${zodDistTag} version from npm registry${stderr ? `: ${stderr}` : ''}`
+    );
     return null;
   }
 }
@@ -92,10 +93,14 @@ function packageSpecifier(packageName, exportName) {
 function verifyZodExportMapParity(installedZodPackage) {
   const zodExports = installedZodPackage.exports || {};
   const vldExports = packageJson.exports || {};
-  const missingExportPaths = Object.keys(zodExports).filter((exportName) => !Object.prototype.hasOwnProperty.call(vldExports, exportName));
+  const missingExportPaths = Object.keys(zodExports).filter(
+    (exportName) => !Object.prototype.hasOwnProperty.call(vldExports, exportName)
+  );
 
   if (missingExportPaths.length > 0) {
-    errors.push(`VLD package exports are missing Zod public subpaths: ${missingExportPaths.join(', ')}`);
+    errors.push(
+      `VLD package exports are missing Zod public subpaths: ${missingExportPaths.join(', ')}`
+    );
     return;
   }
 
@@ -113,14 +118,20 @@ function verifyZodExportMapParity(installedZodPackage) {
     }
 
     try {
-      execFileSync(process.execPath, ['--input-type=module', '-e', `await import(${JSON.stringify(specifier)});`], {
-        cwd: rootDir,
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'pipe'],
-      });
+      execFileSync(
+        process.execPath,
+        ['--input-type=module', '-e', `await import(${JSON.stringify(specifier)});`],
+        {
+          cwd: rootDir,
+          encoding: 'utf8',
+          stdio: ['ignore', 'pipe', 'pipe'],
+        }
+      );
     } catch (error) {
       const stderr = error.stderr ? error.stderr.toString().trim() : '';
-      errors.push(`VLD ESM drop-in subpath failed to load ${specifier}${stderr ? `: ${stderr}` : ''}`);
+      errors.push(
+        `VLD ESM drop-in subpath failed to load ${specifier}${stderr ? `: ${stderr}` : ''}`
+      );
     }
   }
 }
@@ -157,7 +168,9 @@ function verifySubpathExportParity() {
       .sort();
 
     if (missing.length > 0) {
-      errors.push(`${vldSpecifier} is missing ${missing.length} ${zodSpecifier} exports: ${missing.join(', ')}`);
+      errors.push(
+        `${vldSpecifier} is missing ${missing.length} ${zodSpecifier} exports: ${missing.join(', ')}`
+      );
       continue;
     }
 
@@ -166,7 +179,9 @@ function verifySubpathExportParity() {
       .sort();
 
     if (typeMismatches.length > 0) {
-      errors.push(`${vldSpecifier} has ${typeMismatches.length} ${zodSpecifier} export type mismatches: ${typeMismatches.join(', ')}`);
+      errors.push(
+        `${vldSpecifier} has ${typeMismatches.length} ${zodSpecifier} export type mismatches: ${typeMismatches.join(', ')}`
+      );
     }
   }
 }
@@ -196,10 +211,14 @@ function verifyNamespaceParity(zod, vld) {
 
   for (const key of namespaceKeys) {
     if (typeof zod.z?.[key] !== 'undefined' && typeof vld.z?.[key] !== typeof zod.z[key]) {
-      errors.push(`VLD z namespace ${key} type ${typeof vld.z?.[key]} does not match Zod ${typeof zod.z[key]}`);
+      errors.push(
+        `VLD z namespace ${key} type ${typeof vld.z?.[key]} does not match Zod ${typeof zod.z[key]}`
+      );
     }
     if (typeof zod[key] !== 'undefined' && typeof vld.v?.[key] !== typeof zod[key]) {
-      errors.push(`VLD v namespace ${key} type ${typeof vld.v?.[key]} does not match Zod root ${typeof zod[key]}`);
+      errors.push(
+        `VLD v namespace ${key} type ${typeof vld.v?.[key]} does not match Zod root ${typeof zod[key]}`
+      );
     }
   }
 }
@@ -217,7 +236,9 @@ function verifyNestedNamespaceParity(zod, vld) {
       .filter((key) => !Object.prototype.hasOwnProperty.call(vldNamespace, key))
       .sort();
     if (missing.length > 0) {
-      errors.push(`VLD z.${namespace} is missing ${missing.length} Zod entries: ${missing.join(', ')}`);
+      errors.push(
+        `VLD z.${namespace} is missing ${missing.length} Zod entries: ${missing.join(', ')}`
+      );
     }
 
     const typeMismatches = Object.keys(zodNamespace)
@@ -225,7 +246,9 @@ function verifyNestedNamespaceParity(zod, vld) {
       .filter((key) => typeof vldNamespace[key] !== typeof zodNamespace[key])
       .sort();
     if (typeMismatches.length > 0) {
-      errors.push(`VLD z.${namespace} has ${typeMismatches.length} type mismatches: ${typeMismatches.join(', ')}`);
+      errors.push(
+        `VLD z.${namespace} has ${typeMismatches.length} type mismatches: ${typeMismatches.join(', ')}`
+      );
     }
   }
 }
@@ -251,7 +274,9 @@ function verifyCoreSurfaceParity(zod, vld) {
 
   const undefinedEntries = keys.filter((key) => vldCore[key] === undefined).sort();
   if (undefinedEntries.length > 0) {
-    errors.push(`VLD z.core has ${undefinedEntries.length} undefined entries: ${undefinedEntries.join(', ')}`);
+    errors.push(
+      `VLD z.core has ${undefinedEntries.length} undefined entries: ${undefinedEntries.join(', ')}`
+    );
   }
 }
 
@@ -270,7 +295,9 @@ function verifyNamespaceBehavior(vld) {
     }
 
     if (!(invalid.error instanceof vld.VldError)) {
-      errors.push('VLD z.safeParse namespace smoke test did not return a VldError for object validation failure');
+      errors.push(
+        'VLD z.safeParse namespace smoke test did not return a VldError for object validation failure'
+      );
       return;
     }
 
@@ -328,19 +355,39 @@ function runLatestBehaviorSuite(z) {
     discriminatedUnionArrayFactory: discriminated.safeParse({ kind: 'alpha', value: 'ok' }).success,
     xorArrayFactory: z.xor([z.string(), z.number()]).safeParse(1).success,
     emptyXorFailsAtParse: !z.xor([]).safeParse('x').success,
-    transformedRecordKeys: z.record(z.string().transform((key) => key.toUpperCase()), z.number()).parse({ foo: 1 }),
+    transformedRecordKeys: z
+      .record(
+        z.string().transform((key) => key.toUpperCase()),
+        z.number()
+      )
+      .parse({ foo: 1 }),
     recordSkipsNonEnumerable: z.record(z.string(), z.number()).parse(recordInput),
     mapDefaultCloned: mapDefault.parse(undefined) !== mapDefault.parse(undefined),
     setDefaultCloned: setDefault.parse(undefined) !== setDefault.parse(undefined),
     absentCatch: z.object({ fruit: z.string().catch('apple') }).parse({}),
-    absentPreprocess: z.object({ fruit: z.preprocess((value) => value ?? 'apple', z.string()) }).parse({}),
+    absentPreprocess: z
+      .object({ fruit: z.preprocess((value) => value ?? 'apple', z.string()) })
+      .parse({}),
     directPrefault: z.string().trim().prefault(' value ').parse(undefined),
-    schemaCompositionMethods: ['array', 'or', 'and', 'nonoptional', 'overwrite', 'toJSONSchema', 'with']
-      .every((key) => typeof z.string()[key] === 'function'),
+    schemaCompositionMethods: [
+      'array',
+      'or',
+      'and',
+      'nonoptional',
+      'overwrite',
+      'toJSONSchema',
+      'with',
+    ].every((key) => typeof z.string()[key] === 'function'),
     objectModeMethods: ['loose', 'strip'].every((key) => typeof z.object({})[key] === 'function'),
     tupleRest: z.tuple([z.string()], z.number()).parse(['x', 1, 2]),
-    nestedCodecEncode: nestedCodec.encode({ createdAt: firstDate, history: [firstDate, secondDate] }),
-    booleanJSONSchema: [z.fromJSONSchema(true).safeParse('x').success, z.fromJSONSchema(false).safeParse('x').success],
+    nestedCodecEncode: nestedCodec.encode({
+      createdAt: firstDate,
+      history: [firstDate, secondDate],
+    }),
+    booleanJSONSchema: [
+      z.fromJSONSchema(true).safeParse('x').success,
+      z.fromJSONSchema(false).safeParse('x').success,
+    ],
     schemaDirectionMethods: [
       'decode',
       'decodeAsync',
@@ -355,13 +402,15 @@ function runLatestBehaviorSuite(z) {
     requiredAnyFieldMissingRejects: !z.object({ a: z.any() }).safeParse({}).success,
     requiredUnknownFieldMissingRejects: !z.object({ a: z.unknown() }).safeParse({}).success,
     requiredUndefinedFieldMissingRejects: !z.object({ a: z.undefined() }).safeParse({}).success,
-    requiredAnyAcceptsExplicitUndefined: z.object({ a: z.any() }).safeParse({ a: undefined }).success,
-    mixedRequiredAnyMissingRejects: !z.object({ a: z.any(), b: z.string() }).safeParse({ b: 'x' }).success,
-    nestedRequiredAnyMissingRejects: !z.object({ a: z.object({ b: z.any() }) }).safeParse({ a: {} }).success,
-    discriminatedUnionRequiredAnyMissingRejects:
-      !z.discriminatedUnion('type', [
-        z.object({ type: z.literal('x'), data: z.any() })
-      ]).safeParse({ type: 'x' }).success,
+    requiredAnyAcceptsExplicitUndefined: z.object({ a: z.any() }).safeParse({ a: undefined })
+      .success,
+    mixedRequiredAnyMissingRejects: !z.object({ a: z.any(), b: z.string() }).safeParse({ b: 'x' })
+      .success,
+    nestedRequiredAnyMissingRejects: !z.object({ a: z.object({ b: z.any() }) }).safeParse({ a: {} })
+      .success,
+    discriminatedUnionRequiredAnyMissingRejects: !z
+      .discriminatedUnion('type', [z.object({ type: z.literal('x'), data: z.any() })])
+      .safeParse({ type: 'x' }).success,
   };
 }
 
@@ -427,7 +476,9 @@ if (zod && vld) {
   verifySubpathExportParity();
 
   const ignoredZodExports = new Set(['z']);
-  const zodExports = Object.keys(zod).filter((key) => !ignoredZodExports.has(key)).sort();
+  const zodExports = Object.keys(zod)
+    .filter((key) => !ignoredZodExports.has(key))
+    .sort();
   const vldExports = new Set(Object.keys(vld));
   const missing = zodExports.filter((key) => !vldExports.has(key));
 

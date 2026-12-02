@@ -243,5 +243,5 @@ export const ResultUtils = {
   tryCatch,
   tryCatchAsync,
   all,
-  fromNullable
+  fromNullable,
 };

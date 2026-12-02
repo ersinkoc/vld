@@ -3,11 +3,17 @@ import { type VldBase, VldError, v } from '../src';
 
 describe('latest Zod 4.4.3 compatibility', () => {
   test('accepts current array-based factory signatures and keeps VLD rest signatures', () => {
-    expect(v.union([v.string(), v.number()], { error: 'ignored compatibility params' }).parse(1)).toBe(1);
+    expect(
+      v.union([v.string(), v.number()], { error: 'ignored compatibility params' }).parse(1)
+    ).toBe(1);
     expect(v.union(v.string(), v.number()).parse('ok')).toBe('ok');
-    expect(v.tuple([v.string(), v.number()], { error: 'ignored compatibility params' }).parse(['x', 1])).toEqual(['x', 1]);
+    expect(
+      v.tuple([v.string(), v.number()], { error: 'ignored compatibility params' }).parse(['x', 1])
+    ).toEqual(['x', 1]);
     expect(v.tuple(v.string(), v.number()).parse(['x', 1])).toEqual(['x', 1]);
-    expect(v.xor([v.string(), v.number()], { error: 'ignored compatibility params' }).parse(1)).toBe(1);
+    expect(
+      v.xor([v.string(), v.number()], { error: 'ignored compatibility params' }).parse(1)
+    ).toBe(1);
     expect(v.xor(v.string(), v.number()).parse('x')).toBe('x');
     expect(v.xor([]).safeParse('x').success).toBe(false);
   });
@@ -15,16 +21,20 @@ describe('latest Zod 4.4.3 compatibility', () => {
   test('accepts current discriminated union signature and multiple literal values', () => {
     const options = [
       v.object({ kind: v.literal(['a', 'alpha']), value: v.string() }),
-      v.object({ kind: v.literal('b'), value: v.number() })
+      v.object({ kind: v.literal('b'), value: v.number() }),
     ] as const;
 
-    expect(v.discriminatedUnion('kind', options, { error: 'ignored' }).parse({ kind: 'alpha', value: 'x' })).toEqual({
+    expect(
+      v
+        .discriminatedUnion('kind', options, { error: 'ignored' })
+        .parse({ kind: 'alpha', value: 'x' })
+    ).toEqual({
       kind: 'alpha',
-      value: 'x'
+      value: 'x',
     });
     expect(v.discriminatedUnion('kind', ...options).parse({ kind: 'b', value: 1 })).toEqual({
       kind: 'b',
-      value: 1
+      value: 1,
     });
     expect(v.literal(1n).safeParse(2n).success).toBe(false);
     expect(v.literal([1n, 2n]).parse(2n)).toBe(2n);
@@ -46,7 +56,10 @@ describe('latest Zod 4.4.3 compatibility', () => {
   });
 
   test('supports transformed record keys and structured invalid_key issues', () => {
-    const schema = v.record(v.string().transform(key => key.toUpperCase()), v.number());
+    const schema = v.record(
+      v.string().transform((key) => key.toUpperCase()),
+      v.number()
+    );
     expect(schema.keySchema).toBeDefined();
     expect(schema.parse({ foo: 1 })).toEqual({ FOO: 1 });
 
@@ -74,7 +87,10 @@ describe('latest Zod 4.4.3 compatibility', () => {
   });
 
   test('rejects non-property-key transforms and invalid record values', () => {
-    const invalidKeySchema = v.custom<any>({ parse: () => ({ invalid: true }) }) as VldBase<unknown, any>;
+    const invalidKeySchema = v.custom<any>({ parse: () => ({ invalid: true }) }) as VldBase<
+      unknown,
+      any
+    >;
     const invalidKey = v.record(invalidKeySchema, v.number()).safeParse({ x: 1 });
     expect(invalidKey.success).toBe(false);
     if (!invalidKey.success) {
@@ -82,23 +98,45 @@ describe('latest Zod 4.4.3 compatibility', () => {
     }
 
     expect(v.record(v.string(), v.number()).safeParse({ x: 'bad' }).success).toBe(false);
-    expect(v.record(v.string().transform(() => '__proto__'), v.number()).parse({ x: 1 })).toEqual({});
+    expect(
+      v
+        .record(
+          v.string().transform(() => '__proto__'),
+          v.number()
+        )
+        .parse({ x: 1 })
+    ).toEqual({});
   });
 
   test('loose keyed records transform valid keys and omit invalid entries', () => {
     const input = { ok: 1, bad: 'x' } as Record<string, unknown>;
     Object.defineProperty(input, 'hidden', { value: 2, enumerable: false });
-    const schema = v.looseRecord(v.string().min(2).transform(key => key.toUpperCase()), v.number());
+    const schema = v.looseRecord(
+      v
+        .string()
+        .min(2)
+        .transform((key) => key.toUpperCase()),
+      v.number()
+    );
 
     expect(schema.parse(input)).toEqual({ OK: 1 });
     expect(v.looseRecord(v.string().min(3), v.number()).parse({ x: 1 })).toEqual({});
-    expect(v.looseRecord(v.string().transform(() => '__proto__'), v.number()).parse({ ok: 1 })).toEqual({});
+    expect(
+      v
+        .looseRecord(
+          v.string().transform(() => '__proto__'),
+          v.number()
+        )
+        .parse({ ok: 1 })
+    ).toEqual({});
 
     const invalidOutputKey = v.custom<any>({ parse: () => ({}) }) as VldBase<unknown, any>;
     expect(v.looseRecord(invalidOutputKey, v.number()).parse({ ok: 1 })).toEqual({});
     expect(v.looseRecord(v.number()).parse({ ok: 1, bad: 'x' })).toEqual({ ok: 1 });
     expect(v.partialRecord(v.number()).parse({ ok: undefined })).toEqual({ ok: undefined });
-    expect(v.partialRecord(v.string(), v.number()).parse({ ok: undefined })).toEqual({ ok: undefined });
+    expect(v.partialRecord(v.string(), v.number()).parse({ ok: undefined })).toEqual({
+      ok: undefined,
+    });
   });
 
   test('clones constant defaults and evaluates factory defaults', () => {
@@ -106,7 +144,7 @@ describe('latest Zod 4.4.3 compatibility', () => {
       v.array(v.number()).default([1]),
       v.map(v.string(), v.number()).default(new Map([['x', 1]])),
       v.set(v.number()).default(new Set([1])),
-      v.object({ x: v.number() }).default({ x: 1 })
+      v.object({ x: v.number() }).default({ x: 1 }),
     ];
 
     for (const schema of defaults) {
@@ -120,7 +158,12 @@ describe('latest Zod 4.4.3 compatibility', () => {
 
     const date = new Date(0);
     expect(v.date().default(date).parse(undefined)).toBe(date);
-    expect(v.number().default(() => 42).safeParse(undefined)).toEqual({ success: true, data: 42 });
+    expect(
+      v
+        .number()
+        .default(() => 42)
+        .safeParse(undefined)
+    ).toEqual({ success: true, data: 42 });
   });
 
   test('supports direct prefaults and wrapper unwrapping', () => {
@@ -160,24 +203,33 @@ describe('latest Zod 4.4.3 compatibility', () => {
   });
 
   test('tracks nested regex and ISO namespaces, not only root exports', () => {
-    expect(Object.keys(zod.regexes).filter(key => !(key in v.regexes))).toEqual([]);
-    expect(Object.keys(zod.iso).filter(key => !(key in v.iso))).toEqual([]);
+    expect(Object.keys(zod.regexes).filter((key) => !(key in v.regexes))).toEqual([]);
+    expect(Object.keys(zod.iso).filter((key) => !(key in v.iso))).toEqual([]);
 
     for (const version of ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8'] as const) {
       const value = `550e8400-e29b-${version.slice(1)}1d4-a716-446655440000`;
-      expect(v.uuid({ version }).safeParse(value).success).toBe(zod.uuid({ version }).safeParse(value).success);
+      expect(v.uuid({ version }).safeParse(value).success).toBe(
+        zod.uuid({ version }).safeParse(value).success
+      );
     }
 
     expect(v.url().parse('http://localhost')).toBe(zod.url().parse('http://localhost'));
-    expect(v.url().parse('mailto:test@example.com')).toBe(zod.url().parse('mailto:test@example.com'));
+    expect(v.url().parse('mailto:test@example.com')).toBe(
+      zod.url().parse('mailto:test@example.com')
+    );
     expect(v.url({ protocol: /^https$/ }).safeParse('http://example.com').success).toBe(false);
-    expect(v.url({ hostname: /^example\.com$/ }).safeParse('https://example.com').success).toBe(true);
-    expect(v.url({ normalize: true }).parse('HTTP://ExAmPle.com:80/./a/../b?X=1#f oo'))
-      .toBe(zod.url({ normalize: true }).parse('HTTP://ExAmPle.com:80/./a/../b?X=1#f oo'));
+    expect(v.url({ hostname: /^example\.com$/ }).safeParse('https://example.com').success).toBe(
+      true
+    );
+    expect(v.url({ normalize: true }).parse('HTTP://ExAmPle.com:80/./a/../b?X=1#f oo')).toBe(
+      zod.url({ normalize: true }).parse('HTTP://ExAmPle.com:80/./a/../b?X=1#f oo')
+    );
 
     expect(v.iso.datetime().safeParse('2026-01-01T12:30:00').success).toBe(false);
     expect(v.iso.datetime({ local: true }).safeParse('2026-01-01T12:30:00').success).toBe(true);
-    expect(v.iso.datetime({ offset: true }).safeParse('2026-01-01T12:30:00+03:00').success).toBe(true);
+    expect(v.iso.datetime({ offset: true }).safeParse('2026-01-01T12:30:00+03:00').success).toBe(
+      true
+    );
     expect(v.iso.time({ precision: 0 }).safeParse('12:30:00').success).toBe(true);
     expect(v.iso.time({ precision: 0 }).safeParse('12:30').success).toBe(false);
   });

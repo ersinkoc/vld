@@ -63,10 +63,12 @@ export const lt: LocaleMessages = {
   intersectionError: (error: string) => `Sankirtos tikrinimo klaida: ${error}`,
 
   // Literal validation messages
-  literalExpected: (expected: string, received: string) => `Tikėtasi ${expected}, gauta ${received}`,
+  literalExpected: (expected: string, received: string) =>
+    `Tikėtasi ${expected}, gauta ${received}`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `Tikėtasi vieno iš [${values.join(', ')}], gauta ${received}`,
+  enumExpected: (values: any[], received: string) =>
+    `Tikėtasi vieno iš [${values.join(', ')}], gauta ${received}`,
 
   // Special type validation messages
   expectedUndefined: 'Tikėtasi undefined',
@@ -76,7 +78,8 @@ export const lt: LocaleMessages = {
   invalidBigint: 'Netinkamas bigint',
   invalidSymbol: 'Netinkamas symbol',
   invalidTuple: 'Netinkamas kortežas',
-  tupleLength: (expected: number, received: number) => `Kortežas turi turėti lygiai ${expected} elementų, gauta ${received}`,
+  tupleLength: (expected: number, received: number) =>
+    `Kortežas turi turėti lygiai ${expected} elementų, gauta ${received}`,
   invalidRecord: 'Netinkamas įrašas',
   invalidSet: 'Netinkamas rinkinys',
   invalidMap: 'Netinkamas žemėlapis',
@@ -87,12 +90,14 @@ export const lt: LocaleMessages = {
   customValidationError: (error: string) => `Pasirinktinio tikrinimo klaida: ${error}`,
 
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `Nepavyko konvertuoti ${JSON.stringify(value)} į ${type}`,
+  coercionFailed: (type: string, value: unknown) =>
+    `Nepavyko konvertuoti ${JSON.stringify(value)} į ${type}`,
 
   // Codec messages
   codecDecodeFailed: 'Nepavyko iškoduoti reikšmės',
   codecEncodeFailed: 'Nepavyko užkoduoti reikšmės',
-  codecAsyncNotSupported: 'Asinchroninės kodeko operacijos reikalauja parseAsync/encodeAsync metodų',
+  codecAsyncNotSupported:
+    'Asinchroninės kodeko operacijos reikalauja parseAsync/encodeAsync metodų',
 
   // Base64/Hex messages
   invalidBase64: 'Netinkama base64 eilutė',
@@ -107,7 +112,8 @@ export const lt: LocaleMessages = {
   // Generic type error messages
   expectedString: 'Tikėtasi eilutės',
   stringExpected: (received: string, expected: string) => `Tikėtasi ${expected}, gauta ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `Netinkama loginė eilutė. Tikėtasi vienos iš: ${validValues}, gauta "${received}"`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `Netinkama loginė eilutė. Tikėtasi vienos iš: ${validValues}, gauta "${received}"`,
   invalidJson: 'Netinkamas JSON',
   stringPatternInvalid: 'Eilutė neatitinka reikalaujamo šablono',
 
@@ -126,5 +132,6 @@ export const lt: LocaleMessages = {
   stringCidrv6: 'Netinkamas IPv6 CIDR blokas',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `Negalima perrašyti egzistuojančių raktų: ${keys.join(', ')}. Naudokite extend(), jei norite perrašyti.`,
+  safeExtendOverlap: (keys: string[]) =>
+    `Negalima perrašyti egzistuojančių raktų: ${keys.join(', ')}. Naudokite extend(), jei norite perrašyti.`,
 };

@@ -63,10 +63,12 @@ export const ta: LocaleMessages = {
   intersectionError: (error: string) => `குறுக்குவெட்டு சரிபார்ப்புப் பிழை: ${error}`,
 
   // Literal validation messages
-  literalExpected: (expected: string, received: string) => `${expected} எதிர்பார்க்கப்பட்டது, ${received} பெறப்பட்டது`,
+  literalExpected: (expected: string, received: string) =>
+    `${expected} எதிர்பார்க்கப்பட்டது, ${received} பெறப்பட்டது`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `[${values.join(', ')}]-இல் ஒன்று எதிர்பார்க்கப்பட்டது, ${received} பெறப்பட்டது`,
+  enumExpected: (values: any[], received: string) =>
+    `[${values.join(', ')}]-இல் ஒன்று எதிர்பார்க்கப்பட்டது, ${received} பெறப்பட்டது`,
 
   // Special type validation messages
   expectedUndefined: 'undefined எதிர்பார்க்கப்பட்டது',
@@ -76,7 +78,8 @@ export const ta: LocaleMessages = {
   invalidBigint: 'தவறான bigint',
   invalidSymbol: 'தவறான symbol',
   invalidTuple: 'தவறான டப்பிள்',
-  tupleLength: (expected: number, received: number) => `டப்பிள் சரியாக ${expected} உறுப்புகளைக் கொண்டிருக்க வேண்டும், ${received} பெறப்பட்டது`,
+  tupleLength: (expected: number, received: number) =>
+    `டப்பிள் சரியாக ${expected} உறுப்புகளைக் கொண்டிருக்க வேண்டும், ${received} பெறப்பட்டது`,
   invalidRecord: 'தவறான பதிவு',
   invalidSet: 'தவறான தொகுப்பு',
   invalidMap: 'தவறான வரைபடம்',
@@ -87,7 +90,8 @@ export const ta: LocaleMessages = {
   customValidationError: (error: string) => `தனிப்பயன் சரிபார்ப்புப் பிழை: ${error}`,
 
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `${JSON.stringify(value)}-ஐ ${type}-ஆக மாற்ற முடியவில்லை`,
+  coercionFailed: (type: string, value: unknown) =>
+    `${JSON.stringify(value)}-ஐ ${type}-ஆக மாற்ற முடியவில்லை`,
 
   // Codec messages
   codecDecodeFailed: 'மதிப்பை டீகோட் செய்ய முடியவில்லை',
@@ -100,14 +104,19 @@ export const ta: LocaleMessages = {
 
   // Uint8Array messages
   expectedUint8Array: 'Uint8Array எதிர்பார்க்கப்பட்டது',
-  uint8ArrayMinLength: (min: number) => `Uint8Array குறைந்தது ${min} பைட்டுகளைக் கொண்டிருக்க வேண்டும்`,
-  uint8ArrayMaxLength: (max: number) => `Uint8Array அதிகபட்சம் ${max} பைட்டுகளை மட்டுமே கொண்டிருக்க வேண்டும்`,
-  uint8ArrayExactLength: (length: number) => `Uint8Array சரியாக ${length} பைட்டுகளைக் கொண்டிருக்க வேண்டும்`,
+  uint8ArrayMinLength: (min: number) =>
+    `Uint8Array குறைந்தது ${min} பைட்டுகளைக் கொண்டிருக்க வேண்டும்`,
+  uint8ArrayMaxLength: (max: number) =>
+    `Uint8Array அதிகபட்சம் ${max} பைட்டுகளை மட்டுமே கொண்டிருக்க வேண்டும்`,
+  uint8ArrayExactLength: (length: number) =>
+    `Uint8Array சரியாக ${length} பைட்டுகளைக் கொண்டிருக்க வேண்டும்`,
 
   // Generic type error messages
   expectedString: 'சரம் எதிர்பார்க்கப்பட்டது',
-  stringExpected: (received: string, expected: string) => `${expected} எதிர்பார்க்கப்பட்டது, ${received} பெறப்பட்டது`,
-  stringBoolExpected: (validValues: string, received: string) => `தவறான பூலியன் சரம்: ${validValues}-இல் ஒன்று எதிர்பார்க்கப்பட்டது, "${received}" பெறப்பட்டது`,
+  stringExpected: (received: string, expected: string) =>
+    `${expected} எதிர்பார்க்கப்பட்டது, ${received} பெறப்பட்டது`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `தவறான பூலியன் சரம்: ${validValues}-இல் ஒன்று எதிர்பார்க்கப்பட்டது, "${received}" பெறப்பட்டது`,
   invalidJson: 'தவறான JSON',
   stringPatternInvalid: 'சரம் தேவையான வடிவத்துடன் பொருந்தவில்லை',
 
@@ -116,7 +125,8 @@ export const ta: LocaleMessages = {
   fileNotSupported: 'File API இந்தச் சூழலில் ஆதரிக்கப்படவில்லை',
   fileMinSize: (min: number) => `கோப்பின் அளவு குறைந்தது ${min} பைட்டுகளாக இருக்க வேண்டும்`,
   fileMaxSize: (max: number) => `கோப்பின் அளவு ${max} பைட்டுகளை மீறக்கூடாது`,
-  fileMimeType: (allowed: string[]) => `தவறான கோப்பு வகை: ${allowed.join(', ')} எதிர்பார்க்கப்பட்டது`,
+  fileMimeType: (allowed: string[]) =>
+    `தவறான கோப்பு வகை: ${allowed.join(', ')} எதிர்பார்க்கப்பட்டது`,
 
   // Function validation messages
   invalidFunction: 'செயல்பாடு எதிர்பார்க்கப்பட்டது',
@@ -126,5 +136,6 @@ export const ta: LocaleMessages = {
   stringCidrv6: 'தவறான IPv6 CIDR தொகுதி',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `ஏற்கனவே உள்ள விசைகளை மேலெழுத முடியாது: ${keys.join(', ')}. மேலெழுத விரும்பினால் extend()-ஐப் பயன்படுத்துங்கள்.`,
+  safeExtendOverlap: (keys: string[]) =>
+    `ஏற்கனவே உள்ள விசைகளை மேலெழுத முடியாது: ${keys.join(', ')}. மேலெழுத விரும்பினால் extend()-ஐப் பயன்படுத்துங்கள்.`,
 };

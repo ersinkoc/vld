@@ -10,84 +10,84 @@ export class VldCoerceString extends VldString {
     // Pass COERCE_STRING type to base class instead of STRING
     super({ ...config, validatorType: VLD_VALIDATOR_TYPES.COERCE_STRING });
   }
-  
+
   /**
    * Create a new coerce string validator
    */
   static override create(): VldCoerceString {
     return new VldCoerceString();
   }
-  
+
   // Chain methods are inherited (they keep the subclass via derive());
   // these overrides only narrow the return type.
   override min(length: number, message?: string): VldCoerceString {
     return super.min(length, message);
   }
-  
+
   override max(length: number, message?: string): VldCoerceString {
     return super.max(length, message);
   }
-  
+
   override length(length: number, message?: string): VldCoerceString {
     return super.length(length, message);
   }
-  
+
   override email(message?: string): VldCoerceString {
     return super.email(message);
   }
-  
+
   override url(message?: string): VldCoerceString {
     return super.url(message);
   }
-  
+
   override uuid(message?: string): VldCoerceString {
     return super.uuid(message);
   }
-  
+
   override regex(pattern: RegExp, message?: string): VldCoerceString {
     return super.regex(pattern, message);
   }
-  
+
   override trim(): VldCoerceString {
     return super.trim();
   }
-  
+
   override toLowerCase(): VldCoerceString {
     return super.toLowerCase();
   }
-  
+
   override toUpperCase(): VldCoerceString {
     return super.toUpperCase();
   }
-  
+
   override startsWith(str: string, message?: string): VldCoerceString {
     return super.startsWith(str, message);
   }
-  
+
   override endsWith(str: string, message?: string): VldCoerceString {
     return super.endsWith(str, message);
   }
-  
+
   override includes(str: string, message?: string): VldCoerceString {
     return super.includes(str, message);
   }
-  
+
   override ip(message?: string): VldCoerceString {
     return super.ip(message);
   }
-  
+
   override ipv4(message?: string): VldCoerceString {
     return super.ipv4(message);
   }
-  
+
   override ipv6(message?: string): VldCoerceString {
     return super.ipv6(message);
   }
-  
+
   override nonempty(message?: string): VldCoerceString {
     return super.nonempty(message);
   }
-  
+
   /**
    * Parse and coerce a value to string
    */
@@ -162,7 +162,7 @@ export class VldCoerceString extends VldString {
     // Use parent validation with sanitized value
     return super.parse(sanitized);
   }
-  
+
   /**
    * Safely parse and coerce a value to string
    */

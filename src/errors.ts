@@ -3,7 +3,14 @@
 import { type Theme, vldTheme } from './pigment';
 export { VldError } from './errors-core';
 export type { VldErrorCode, VldErrorJSON, VldIssue } from './errors-core';
-import { type VldError, getOwnKey, setOwnKey, expandNestedIssues, type VldErrorCode, type VldIssue } from './errors-core';
+import {
+  type VldError,
+  getOwnKey,
+  setOwnKey,
+  expandNestedIssues,
+  type VldErrorCode,
+  type VldIssue,
+} from './errors-core';
 
 // Error tree structure for nested validation
 export interface VldErrorTree {
@@ -39,8 +46,9 @@ export function treeifyError(error: VldError): VldErrorTree {
           currentNode.properties = {};
         }
 
-        const child = getOwnKey<VldErrorTree>(currentNode.properties, segment)
-          ?? setOwnKey<VldErrorTree>(currentNode.properties, segment, { errors: [] });
+        const child =
+          getOwnKey<VldErrorTree>(currentNode.properties, segment) ??
+          setOwnKey<VldErrorTree>(currentNode.properties, segment, { errors: [] });
 
         if (isLast) {
           child.errors.push(issue.message);
@@ -101,8 +109,7 @@ export interface PrettifyOptions {
  * Convert VldError to human-readable string
  */
 export function prettifyError(error: VldError, options: PrettifyOptions = {}): string {
-  const { colored = true, theme = vldTheme, includeCode = false, includeDetails = false } =
-    options;
+  const { colored = true, theme = vldTheme, includeCode = false, includeDetails = false } = options;
 
   const lines: string[] = [];
 
@@ -171,7 +178,10 @@ export function prettifyError(error: VldError, options: PrettifyOptions = {}): s
  * Convert VldError to human-readable string with full colors
  * Shorthand for prettifyError with colored: true
  */
-export function prettifyErrorColored(error: VldError, options: Omit<PrettifyOptions, 'colored'> = {}): string {
+export function prettifyErrorColored(
+  error: VldError,
+  options: Omit<PrettifyOptions, 'colored'> = {}
+): string {
   return prettifyError(error, { ...options, colored: true });
 }
 
@@ -179,7 +189,10 @@ export function prettifyErrorColored(error: VldError, options: Omit<PrettifyOpti
  * Convert VldError to plain text string (no colors)
  * Shorthand for prettifyError with colored: false
  */
-export function prettifyErrorPlain(error: VldError, options: Omit<PrettifyOptions, 'colored'> = {}): string {
+export function prettifyErrorPlain(
+  error: VldError,
+  options: Omit<PrettifyOptions, 'colored'> = {}
+): string {
   return prettifyError(error, { ...options, colored: false });
 }
 
@@ -197,7 +210,10 @@ export function flattenError(error: VldError): VldFlattenedError {
       // Zod keeps the raw segment as the key: a symbol stays a symbol
       // (invisible to JSON.stringify, exactly like Zod's flatten).
       const fieldName = issue.path[0] as PropertyKey;
-      (getOwnKey<string[]>(fieldErrors, fieldName) ?? setOwnKey<string[]>(fieldErrors, fieldName, [])).push(issue.message);
+      (
+        getOwnKey<string[]>(fieldErrors, fieldName) ??
+        setOwnKey<string[]>(fieldErrors, fieldName, [])
+      ).push(issue.message);
     }
   }
 
@@ -217,7 +233,7 @@ export function createIssue(
     code,
     path: [...path],
     message,
-    ...extra
+    ...extra,
   };
 }
 

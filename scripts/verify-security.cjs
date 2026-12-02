@@ -8,8 +8,7 @@ const isolatedUserConfigPath = path.join(tempDir, 'empty-user-npmrc');
 
 function execFileCompat(command, args, options) {
   const needsShell =
-    process.platform === 'win32' &&
-    (/\.(cmd|bat)$/i.test(command) || !path.isAbsolute(command));
+    process.platform === 'win32' && (/\.(cmd|bat)$/i.test(command) || !path.isAbsolute(command));
   if (needsShell) {
     const commandLine = [command, ...args]
       .map((part) => (/\s/.test(part) ? `"${part}"` : part))

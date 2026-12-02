@@ -9,22 +9,32 @@ describe('Zod 4.6.7 parity - coverage for required-presence, json async, refine 
 
     // sync parse path
     let thrown: any = null;
-    try { required.parse({ b: 'x' }); } catch (e) { thrown = e; }
+    try {
+      required.parse({ b: 'x' });
+    } catch (e) {
+      thrown = e;
+    }
     expect(thrown).toBeInstanceOf(Error);
-    expect(thrown.issues[0]).toEqual(expect.objectContaining({ code: 'invalid_type', path: ['a'], expected: 'nonoptional' }));
+    expect(thrown.issues[0]).toEqual(
+      expect.objectContaining({ code: 'invalid_type', path: ['a'], expected: 'nonoptional' })
+    );
 
     // safeParse aggregation path
     const aggregated = required.safeParse({ b: 'x' });
     expect(aggregated.success).toBe(false);
     if (!aggregated.success) {
-      expect(aggregated.error.issues[0]).toEqual(expect.objectContaining({ code: 'invalid_type', path: ['a'], expected: 'nonoptional' }));
+      expect(aggregated.error.issues[0]).toEqual(
+        expect.objectContaining({ code: 'invalid_type', path: ['a'], expected: 'nonoptional' })
+      );
     }
 
     // async path
     const asyncResult = await required.safeParseAsync({ b: 'x' });
     expect(asyncResult.success).toBe(false);
     if (!asyncResult.success) {
-      expect(asyncResult.error.issues[0]).toEqual(expect.objectContaining({ code: 'invalid_type', path: ['a'] }));
+      expect(asyncResult.error.issues[0]).toEqual(
+        expect.objectContaining({ code: 'invalid_type', path: ['a'] })
+      );
     }
 
     // present keys still parse (the explicit undefined lets the default run)
@@ -52,7 +62,9 @@ describe('Zod 4.6.7 parity - coverage for required-presence, json async, refine 
     const required = schema.required();
 
     expect(required.safeParse({}).success).toBe(false);
-    expect(required.safeParse({ c: 'real' })).toEqual(expect.objectContaining({ success: true, data: { c: 'real' } }));
+    expect(required.safeParse({ c: 'real' })).toEqual(
+      expect.objectContaining({ success: true, data: { c: 'real' } })
+    );
   });
 
   it('exactOptional keys missing from input are skipped in the aggregation path', () => {
@@ -62,7 +74,9 @@ describe('Zod 4.6.7 parity - coverage for required-presence, json async, refine 
 
     // a failing sibling BEFORE the optional key forces the aggregation loop
     // to walk past the absent exactOptional key, which is skipped there
-    const failing = V.object({ req: V.string(), opt: V.string().exactOptional() }).safeParse({ req: 123 });
+    const failing = V.object({ req: V.string(), opt: V.string().exactOptional() }).safeParse({
+      req: 123,
+    });
     expect(failing.success).toBe(false);
     if (!failing.success) {
       expect(failing.error.issues.every((i: any) => i.path[0] === 'req')).toBe(true);
@@ -92,8 +106,14 @@ describe('Zod 4.6.7 parity - coverage for required-presence, json async, refine 
 
   it('parse() throws the invalid-type error for an Invalid Date instance', () => {
     let thrown: any = null;
-    try { V.date().parse(new Date(NaN)); } catch (e) { thrown = e; }
+    try {
+      V.date().parse(new Date(NaN));
+    } catch (e) {
+      thrown = e;
+    }
     expect(thrown).toBeInstanceOf(Error);
-    expect(thrown.issues[0]).toEqual(expect.objectContaining({ code: 'invalid_type', expected: 'date' }));
+    expect(thrown.issues[0]).toEqual(
+      expect.objectContaining({ code: 'invalid_type', expected: 'date' })
+    );
   });
 });

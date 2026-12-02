@@ -2,12 +2,28 @@ import { itemShape, type ItemShape } from './item-shape';
 
 export { itemShape };
 export type { ItemShape };
-import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES, isAsyncRequiredError, failureOf, registerParseFailureMapper, applyTypeError, resolveErrorMessage, type TypeErrorParam } from './base';
+import {
+  VldBase,
+  type ParseResult,
+  VLD_VALIDATOR_TYPES,
+  isAsyncRequiredError,
+  failureOf,
+  registerParseFailureMapper,
+  applyTypeError,
+  resolveErrorMessage,
+  type TypeErrorParam,
+} from './base';
 import { VldOptional } from './base';
 import type { VldExactOptional, VldNullish } from './base';
 import type { VldOptionalV2, VldNullishV2 } from './wrapper-v2';
 import { getMessages } from '../locales/runtime';
-import { VldError, nestIssues, createInvalidTypeIssue, getTypeName, type VldIssue } from '../errors-core';
+import {
+  VldError,
+  nestIssues,
+  createInvalidTypeIssue,
+  getTypeName,
+  type VldIssue,
+} from '../errors-core';
 
 type SimpleTupleItemMode =
   | 'string'
@@ -33,23 +49,26 @@ type OmittableItem<S extends VldBase<any, any>> = S extends
   ? true
   : false;
 
-type FixedTupleOutput<T extends readonly VldBase<any, any>[], TrailingOptional extends boolean = true> =
-  T extends readonly [...infer Head extends readonly VldBase<any, any>[], infer Last extends VldBase<any, any>]
-    ? TrailingOptional extends true
-      ? OmittableItem<Last> extends true
-        ? [...FixedTupleOutput<Head, true>, ItemOutput<Last>?]
-        : [...FixedTupleOutput<Head, false>, ItemOutput<Last>]
-      : [...FixedTupleOutput<Head, false>, ItemOutput<Last>]
-    : T extends readonly []
-      ? []
-      : { -readonly [K in keyof T]: ItemOutput<T[K]> };
-
-type TupleOutput<
+type FixedTupleOutput<
   T extends readonly VldBase<any, any>[],
-  TRest extends VldBase<any, any> | null
-> = TRest extends VldBase<any, any>
-  ? [...FixedTupleOutput<T>, ...ReturnType<TRest['parse']>[]]
-  : FixedTupleOutput<T>;
+  TrailingOptional extends boolean = true,
+> = T extends readonly [
+  ...infer Head extends readonly VldBase<any, any>[],
+  infer Last extends VldBase<any, any>,
+]
+  ? TrailingOptional extends true
+    ? OmittableItem<Last> extends true
+      ? [...FixedTupleOutput<Head, true>, ItemOutput<Last>?]
+      : [...FixedTupleOutput<Head, false>, ItemOutput<Last>]
+    : [...FixedTupleOutput<Head, false>, ItemOutput<Last>]
+  : T extends readonly []
+    ? []
+    : { -readonly [K in keyof T]: ItemOutput<T[K]> };
+
+type TupleOutput<T extends readonly VldBase<any, any>[], TRest extends VldBase<any, any> | null> =
+  TRest extends VldBase<any, any>
+    ? [...FixedTupleOutput<T>, ...ReturnType<TRest['parse']>[]]
+    : FixedTupleOutput<T>;
 
 function createTupleError(message: string): VldError {
   return new VldError([{ code: 'invalid_array', path: [], message }]);
@@ -60,11 +79,8 @@ function createTupleError(message: string): VldError {
  */
 export class VldTuple<
   T extends readonly VldBase<any, any>[],
-  TRest extends VldBase<any, any> | null = null
-> extends VldBase<
-  unknown,
-  TupleOutput<T, TRest>
-> {
+  TRest extends VldBase<any, any> | null = null,
+> extends VldBase<unknown, TupleOutput<T, TRest>> {
   /**
    * Private constructor to enforce immutability
    */
@@ -85,8 +101,8 @@ export class VldTuple<
   ) {
     super(VLD_VALIDATOR_TYPES.TUPLE);
     this._length = validators.length;
-    this._validatorTypes = validators.map(validator => validator.validatorType);
-    this._shapes = validators.map(validator => itemShape(validator));
+    this._validatorTypes = validators.map((validator) => validator.validatorType);
+    this._shapes = validators.map((validator) => itemShape(validator));
     let minLength = validators.length;
     while (minLength > 0 && this._shapes[minLength - 1]!.optin !== undefined) {
       minLength--;
@@ -97,7 +113,9 @@ export class VldTuple<
       optoutStart--;
     }
     this._optoutStart = optoutStart;
-    this._simpleItemModes = validators.map((validator, index) => this.getSimpleItemMode(validator, this._validatorTypes[index]!));
+    this._simpleItemModes = validators.map((validator, index) =>
+      this.getSimpleItemMode(validator, this._validatorTypes[index]!)
+    );
     this._simpleItemValues = validators.map((validator, index) =>
       this._simpleItemModes[index] === 'literal' ? (validator as any).literal : undefined
     );
@@ -139,7 +157,6 @@ export class VldTuple<
     }
   }
 
-  
   /**
    * Create a new tuple validator
    */
@@ -149,7 +166,9 @@ export class VldTuple<
 
   /** @internal The same tuple with a schema-level error param (`v.tuple(items, { error })`). */
   withSchemaError(params: TypeErrorParam | undefined): this {
-    return params === undefined ? this : new VldTuple(this.validators, params, this.restValidator) as unknown as this;
+    return params === undefined
+      ? this
+      : (new VldTuple(this.validators, params, this.restValidator) as unknown as this);
   }
 
   rest<TSchema extends VldBase<any, any>>(validator: TSchema): VldTuple<T, TSchema> {
@@ -161,16 +180,22 @@ export class VldTuple<
    * rest schema is kept as is.
    */
   partial(): VldTuple<{ [K in keyof T]: VldOptional<any, ItemOutput<T[K]>> }, TRest> {
-    const optionalItems = this.validators.map(validator => VldOptional.create(validator));
+    const optionalItems = this.validators.map((validator) => VldOptional.create(validator));
     return new VldTuple(optionalItems as any, this.errorMessage, this.restValidator) as any;
   }
-  
+
   /**
    * Parse and validate a tuple value
    */
   parse(value: unknown): TupleOutput<T, TRest> {
     if (!Array.isArray(value)) {
-      throw new VldError([applyTypeError(createInvalidTypeIssue('tuple', getTypeName(value), getMessages().invalidTuple), this.errorMessage || undefined, value)]);
+      throw new VldError([
+        applyTypeError(
+          createInvalidTypeIssue('tuple', getTypeName(value), getMessages().invalidTuple),
+          this.errorMessage || undefined,
+          value
+        ),
+      ]);
     }
 
     return this.parseKnownTuple(value);
@@ -180,9 +205,29 @@ export class VldTuple<
   private lengthError(value: unknown[]): VldError {
     const length = value.length;
     const message = getMessages().tupleLength(this._length, length);
-    return new VldError([applyTypeError(length < this._minLength
-      ? { code: 'too_small', path: [], origin: 'array', minimum: this._minLength, inclusive: true, message }
-      : { code: 'too_big', path: [], origin: 'array', maximum: this._length, inclusive: true, message }, this.errorMessage || undefined, value)]);
+    return new VldError([
+      applyTypeError(
+        length < this._minLength
+          ? {
+              code: 'too_small',
+              path: [],
+              origin: 'array',
+              minimum: this._minLength,
+              inclusive: true,
+              message,
+            }
+          : {
+              code: 'too_big',
+              path: [],
+              origin: 'array',
+              maximum: this._length,
+              inclusive: true,
+              message,
+            },
+        this.errorMessage || undefined,
+        value
+      ),
+    ]);
   }
 
   /**
@@ -199,7 +244,9 @@ export class VldTuple<
     }
     // Zod: an oversized (rest-less) tuple reports too_big before any element issue.
     const oversizeIssue: VldIssue[] | null =
-      this.restValidator === null && len > this._length ? [this.lengthError(value).issues[0]!] : null;
+      this.restValidator === null && len > this._length
+        ? [this.lengthError(value).issues[0]!]
+        : null;
 
     const result = new Array(value.length);
     // Omitted trailing optional items stay omitted.
@@ -300,7 +347,7 @@ export class VldTuple<
           result.length = i;
           break;
         }
-        throw new VldError(nestIssues(item.error, i, message => message));
+        throw new VldError(nestIssues(item.error, i, (message) => message));
       }
       result[i] = item.data;
     }
@@ -330,20 +377,22 @@ export class VldTuple<
     for (let i = 0; i < itemCount; i++) {
       // The item at failedIndex already failed: report it from that failure
       // instead of validating it again (see failureOf in ./base).
-      const item = i === failedIndex
-        ? failureOf(this.validators[i]!, value[i], thrown)
-        : this.validators[i]!.safeParse(value[i]);
+      const item =
+        i === failedIndex
+          ? failureOf(this.validators[i]!, value[i], thrown)
+          : this.validators[i]!.safeParse(value[i]);
       if (!item.success) {
-        issues.push(...nestIssues(item.error, i, message => message));
+        issues.push(...nestIssues(item.error, i, (message) => message));
       }
     }
     if (this.restValidator) {
       for (let i = this._length; i < value.length; i++) {
-        const item = i === failedIndex
-          ? failureOf(this.restValidator, value[i], thrown)
-          : this.restValidator.safeParse(value[i]);
+        const item =
+          i === failedIndex
+            ? failureOf(this.restValidator, value[i], thrown)
+            : this.restValidator.safeParse(value[i]);
         if (!item.success) {
-          issues.push(...nestIssues(item.error, i, message => message));
+          issues.push(...nestIssues(item.error, i, (message) => message));
         }
       }
     }
@@ -368,7 +417,10 @@ export class VldTuple<
     try {
       return { success: true, data: this.parse(value) };
     } catch (error) {
-      return { success: false, error: error instanceof VldError ? error : createTupleError((error as Error).message) };
+      return {
+        success: false,
+        error: error instanceof VldError ? error : createTupleError((error as Error).message),
+      };
     }
   }
 
@@ -384,7 +436,7 @@ export class VldTuple<
       const validator = i < itemCount ? this.validators[i]! : this.restValidator!;
       const item = await validator.safeParseAsync(value[i]);
       if (item.success) result[i] = item.data;
-      else issues.push(...nestIssues(item.error, i, message => message));
+      else issues.push(...nestIssues(item.error, i, (message) => message));
     }
     for (let i = value.length; i < this._length; i++) {
       if (this.truncatesAt(i)) {
@@ -397,7 +449,7 @@ export class VldTuple<
           result.length = i;
           break;
         }
-        issues.push(...nestIssues(item.error, i, message => getMessages().arrayItem(i, message)));
+        issues.push(...nestIssues(item.error, i, (message) => getMessages().arrayItem(i, message)));
       } else {
         result[i] = item.data;
       }
@@ -409,7 +461,9 @@ export class VldTuple<
 
   override encode(value: TupleOutput<T, TRest>): unknown {
     if (!Array.isArray(value)) {
-      throw new Error(resolveErrorMessage(this.errorMessage || undefined, getMessages().invalidTuple));
+      throw new Error(
+        resolveErrorMessage(this.errorMessage || undefined, getMessages().invalidTuple)
+      );
     }
     this.validateEncodedLength(value.length);
     const result = new Array<unknown>(value.length);
@@ -424,9 +478,7 @@ export class VldTuple<
     return result;
   }
 
-  override safeEncode(
-    value: TupleOutput<T, TRest>
-  ): ParseResult<unknown> {
+  override safeEncode(value: TupleOutput<T, TRest>): ParseResult<unknown> {
     try {
       return { success: true, data: this.encode(value) };
     } catch (error) {
@@ -434,11 +486,11 @@ export class VldTuple<
     }
   }
 
-  override async encodeAsync(
-    value: TupleOutput<T, TRest>
-  ): Promise<unknown> {
+  override async encodeAsync(value: TupleOutput<T, TRest>): Promise<unknown> {
     if (!Array.isArray(value)) {
-      throw new Error(resolveErrorMessage(this.errorMessage || undefined, getMessages().invalidTuple));
+      throw new Error(
+        resolveErrorMessage(this.errorMessage || undefined, getMessages().invalidTuple)
+      );
     }
     this.validateEncodedLength(value.length);
     const result = new Array<unknown>(value.length);
@@ -453,9 +505,7 @@ export class VldTuple<
     return result;
   }
 
-  override async safeEncodeAsync(
-    value: TupleOutput<T, TRest>
-  ): Promise<ParseResult<unknown>> {
+  override async safeEncodeAsync(value: TupleOutput<T, TRest>): Promise<ParseResult<unknown>> {
     try {
       return { success: true, data: await this.encodeAsync(value) };
     } catch (error) {
@@ -465,7 +515,12 @@ export class VldTuple<
 
   private validateEncodedLength(length: number): void {
     if (this.isInvalidLength(length)) {
-      throw new Error(resolveErrorMessage(this.errorMessage || undefined, getMessages().tupleLength(this._length, length)));
+      throw new Error(
+        resolveErrorMessage(
+          this.errorMessage || undefined,
+          getMessages().tupleLength(this._length, length)
+        )
+      );
     }
   }
 
@@ -480,5 +535,6 @@ export class VldTuple<
 }
 
 // safeParse() is `try { parse() } catch`: a failure parse() threw is its result.
-registerParseFailureMapper(VldTuple, thrown =>
-  thrown instanceof VldError ? thrown : createTupleError((thrown as Error).message));
+registerParseFailureMapper(VldTuple, (thrown) =>
+  thrown instanceof VldError ? thrown : createTupleError((thrown as Error).message)
+);

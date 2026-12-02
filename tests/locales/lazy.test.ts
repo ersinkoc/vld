@@ -202,7 +202,11 @@ describe('Lazy Locale System', () => {
         }
         return originalHas.call(this, key);
       };
-      Map.prototype.set = function patchedSet(this: Map<unknown, unknown>, key: unknown, value: unknown): Map<unknown, unknown> {
+      Map.prototype.set = function patchedSet(
+        this: Map<unknown, unknown>,
+        key: unknown,
+        value: unknown
+      ): Map<unknown, unknown> {
         if (key === 'tr') {
           throw new Error('simulated locale cache failure');
         }
@@ -279,9 +283,35 @@ describe('Lazy Locale System', () => {
     // Test that all supported locales can be loaded
     test('loads all major locales', async () => {
       const majorLocales: Locale[] = [
-        'tr', 'es', 'fr', 'de', 'it', 'pt', 'ru', 'ja', 'ko', 'zh',
-        'ar', 'hi', 'nl', 'pl', 'da', 'sv', 'no', 'fi', 'th', 'vi',
-        'id', 'bn', 'sw', 'af', 'tg', 'sk', 'gu', 'kn', 'ne'
+        'tr',
+        'es',
+        'fr',
+        'de',
+        'it',
+        'pt',
+        'ru',
+        'ja',
+        'ko',
+        'zh',
+        'ar',
+        'hi',
+        'nl',
+        'pl',
+        'da',
+        'sv',
+        'no',
+        'fi',
+        'th',
+        'vi',
+        'id',
+        'bn',
+        'sw',
+        'af',
+        'tg',
+        'sk',
+        'gu',
+        'kn',
+        'ne',
       ];
 
       for (const locale of majorLocales) {

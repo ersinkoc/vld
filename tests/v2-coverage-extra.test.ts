@@ -4,12 +4,34 @@
  * Targets remaining coverage gaps in V2 files (catch branches, default
  * switch cases, multi-level path formatting in ZodError adapter, etc.)
  */
-import { v, vV2, type VldBase, VldError, toZodError, setLocale, getLocale, getMessages, type VldIssue } from '../src';
-import { VldArrayV2, VldArrayCheckMin, VldArrayCheckMax, VldArrayCheckLength, VldArrayCheckUnique } from '../src/validators/array-v2';
+import {
+  v,
+  vV2,
+  type VldBase,
+  VldError,
+  toZodError,
+  setLocale,
+  getLocale,
+  getMessages,
+  type VldIssue,
+} from '../src';
+import {
+  VldArrayV2,
+  VldArrayCheckMin,
+  VldArrayCheckMax,
+  VldArrayCheckLength,
+  VldArrayCheckUnique,
+} from '../src/validators/array-v2';
 import { VldBigIntV2, VldBigIntCheckMin } from '../src/validators/bigint-v2';
 import { VldStringV2 } from '../src/validators/string-v2';
 import { VldNumberV2 } from '../src/validators/number-v2';
-import { VldDateV2, VldDateCheckPast, VldDateCheckFuture, VldDateCheckWeekday, VldDateCheckWeekend } from '../src/validators/date-v2';
+import {
+  VldDateV2,
+  VldDateCheckPast,
+  VldDateCheckFuture,
+  VldDateCheckWeekday,
+  VldDateCheckWeekend,
+} from '../src/validators/date-v2';
 import { VldSetV2, VldMapV2 } from '../src/validators/composite-v2';
 import { VldRecordV2 } from '../src/validators/leaf-v2';
 import { VldRefineV2, VldTransformV2 } from '../src/validators/wrapper-v2';
@@ -53,7 +75,7 @@ describe('V2 safeParse error branches', () => {
   });
 
   it('VldRefineV2.safeParse / safeParseAsync catch errors', () => {
-    const r = VldRefineV2.create(vV2.string(), s => s.length > 5);
+    const r = VldRefineV2.create(vV2.string(), (s) => s.length > 5);
     expect(r.safeParse('hi').success).toBe(false);
     return (async () => {
       expect((await r.safeParseAsync('hi')).success).toBe(false);
@@ -62,7 +84,9 @@ describe('V2 safeParse error branches', () => {
   });
 
   it('VldTransformV2.safeParse / safeParseAsync catch errors', () => {
-    const t = VldTransformV2.create(vV2.string(), () => { throw new Error('boom'); });
+    const t = VldTransformV2.create(vV2.string(), () => {
+      throw new Error('boom');
+    });
     expect(t.safeParse('hello').success).toBe(false);
     return (async () => {
       expect((await t.safeParseAsync('hello')).success).toBe(false);
@@ -80,18 +104,23 @@ describe('V2 array default switch case (non-string/number/boolean simple mode)',
 
 describe('V2 default transform branch (4+ transforms)', () => {
   it('parses through 2 transform chain (case 2 branch)', () => {
-    const s = vV2.string().transform((x: string) => x + '1').transform((x: string) => x + '2');
+    const s = vV2
+      .string()
+      .transform((x: string) => x + '1')
+      .transform((x: string) => x + '2');
     expect(s.parse('x')).toBe('x12');
   });
   it('parses through 3 transform chain (case 3 branch)', () => {
-    const s = vV2.string()
+    const s = vV2
+      .string()
       .transform((x: string) => x + '1')
       .transform((x: string) => x + '2')
       .transform((x: string) => x + '3');
     expect(s.parse('x')).toBe('x123');
   });
   it('parses through 4+ transform chain (default switch branch)', () => {
-    const s = vV2.string()
+    const s = vV2
+      .string()
       .transform((x: string) => x + '1')
       .transform((x: string) => x + '2')
       .transform((x: string) => x + '3')
@@ -102,7 +131,9 @@ describe('V2 default transform branch (4+ transforms)', () => {
 
 describe('V2 string coercion > 1M chars branch', () => {
   it('rejects inputs that would coerce to > 1M chars', () => {
-    expect(() => VldCoerceStringV2.create().parse({ toString: () => 'x'.repeat(1_000_001) })).toThrow();
+    expect(() =>
+      VldCoerceStringV2.create().parse({ toString: () => 'x'.repeat(1_000_001) })
+    ).toThrow();
   });
 });
 
@@ -199,9 +230,9 @@ describe('V2 number.negative()', () => {
 
 describe('V2 wrapper.unwrap() coverage', () => {
   it('VldRefineV2 / VldTransformV2 unwrap returns inner', () => {
-    const r = VldRefineV2.create(vV2.string(), s => s.length > 0);
+    const r = VldRefineV2.create(vV2.string(), (s) => s.length > 0);
     expect(r.unwrap()).toBeDefined();
-    const t = VldTransformV2.create(vV2.string(), s => s.toUpperCase());
+    const t = VldTransformV2.create(vV2.string(), (s) => s.toUpperCase());
     expect(t.unwrap()).toBeDefined();
   });
 });
@@ -243,7 +274,7 @@ describe('ZodError adapter - format() with deep paths', () => {
       { code: 'invalid_type', path: ['user', 'profile', 'name'], message: 'invalid' },
       { code: 'invalid_type', path: ['user', 'profile', 'age'], message: 'invalid' },
       { code: 'custom', path: ['user', 'email'], message: 'bad email' },
-      { code: 'custom', path: [], message: 'top-level error' }
+      { code: 'custom', path: [], message: 'top-level error' },
     ];
     const vldErr = new VldError(issues);
     const zodErr = toZodError(vldErr);
@@ -268,7 +299,7 @@ describe('ZodError adapter - flatten() with form + field errors', () => {
       { code: 'custom', path: [], message: 'form error 2' },
       { code: 'invalid_type', path: ['a'], message: 'field a' },
       { code: 'invalid_type', path: ['b'], message: 'field b1' },
-      { code: 'invalid_type', path: ['b'], message: 'field b2' }
+      { code: 'invalid_type', path: ['b'], message: 'field b2' },
     ];
     const vldErr = new VldError(issues);
     const zodErr = toZodError(vldErr);
@@ -282,7 +313,7 @@ describe('ZodError adapter - flatten() with form + field errors', () => {
 describe('ZodError adapter - invalid_type with origin fills expected', () => {
   it('toZodError fills expected from origin for invalid_type', () => {
     const issues: VldIssue[] = [
-      { code: 'invalid_type', path: ['x'], message: 'm', origin: 'string' as any }
+      { code: 'invalid_type', path: ['x'], message: 'm', origin: 'string' as any },
     ];
     const vldErr = new VldError(issues);
     const zodErr = toZodError(vldErr);
@@ -291,7 +322,12 @@ describe('ZodError adapter - invalid_type with origin fills expected', () => {
 
   it('toZodError fills expected from validation for invalid_string', () => {
     const issues: VldIssue[] = [
-      { code: 'invalid_string', path: ['x'], message: 'm', validation: 'email' } as unknown as VldIssue
+      {
+        code: 'invalid_string',
+        path: ['x'],
+        message: 'm',
+        validation: 'email',
+      } as unknown as VldIssue,
     ];
     const vldErr = new VldError(issues);
     const zodErr = toZodError(vldErr);
@@ -301,8 +337,15 @@ describe('ZodError adapter - invalid_type with origin fills expected', () => {
   it('toZodError handles issues with all optional fields', () => {
     const issues: VldIssue[] = [
       { code: 'invalid_type', path: ['x'], message: 'm' },
-      { code: 'too_small', path: ['x'], message: 'm', minimum: 1, inclusive: true, origin: 'string' as any },
-      { code: 'invalid_value', path: ['x'], message: 'm' }
+      {
+        code: 'too_small',
+        path: ['x'],
+        message: 'm',
+        minimum: 1,
+        inclusive: true,
+        origin: 'string' as any,
+      },
+      { code: 'invalid_value', path: ['x'], message: 'm' },
     ];
     const vldErr = new VldError(issues);
     const zodErr = toZodError(vldErr);
@@ -337,7 +380,7 @@ describe('errors-core - VldError.captureStack + VLD_CAPTURE_STACK', () => {
   it('firstError and errors getters', () => {
     const err = new VldError([
       { code: 'custom', path: ['a'], message: 'first' },
-      { code: 'custom', path: ['b'], message: 'second' }
+      { code: 'custom', path: ['b'], message: 'second' },
     ]);
     expect(err.firstError).toBeDefined();
     expect(err.firstError!.message).toBe('first');
@@ -376,7 +419,8 @@ describe('VLD public API surface (index.ts uncovered lines)', () => {
   });
 
   it('v.discriminatedUnion variants', () => {
-    const du = v.discriminatedUnion('kind',
+    const du = v.discriminatedUnion(
+      'kind',
       v.object({ kind: v.literal('a'), a: v.string() }),
       v.object({ kind: v.literal('b'), b: v.number() })
     );
@@ -426,7 +470,11 @@ describe('VLD public API surface (index.ts uncovered lines)', () => {
     expect(s.partial().parse({})).toEqual({});
     expect(s.pick('a').parse({ a: 'x' })).toEqual({ a: 'x' });
     expect(s.omit('b').parse({ a: 'x' })).toEqual({ a: 'x' });
-    expect(s.extend({ c: v.boolean() }).parse({ a: 'x', b: 1, c: true })).toEqual({ a: 'x', b: 1, c: true });
+    expect(s.extend({ c: v.boolean() }).parse({ a: 'x', b: 1, c: true })).toEqual({
+      a: 'x',
+      b: 1,
+      c: true,
+    });
     const merged = s.merge(v.object({ d: v.string() }));
     expect(merged.parse({ a: 'x', b: 1, d: 'y' })).toEqual({ a: 'x', b: 1, d: 'y' });
     expect(() => s.strict().parse({ a: 'x', b: 1, c: true })).toThrow();
@@ -440,7 +488,7 @@ describe('VLD public API surface (index.ts uncovered lines)', () => {
     expect(v.bigintV2().parse(42n)).toBe(42n);
     expect(v.coerce.stringV2().parse(42)).toBe('42');
     expect(v.coerce.numberV2().parse('42')).toBe(42);
-    expect(v.transformV2(v.string(), s => s.toUpperCase()).parse('hi')).toBe('HI');
+    expect(v.transformV2(v.string(), (s) => s.toUpperCase()).parse('hi')).toBe('HI');
   });
 
   it('vV2 int / int32 / uint32 / uint64 / int64 / float32 / float64', () => {
@@ -455,7 +503,7 @@ describe('VLD public API surface (index.ts uncovered lines)', () => {
   });
 
   it('v.refineV2 (refine on V2 chain)', () => {
-    const r = v.refineV2(vV2.number(), n => n > 0, 'must be positive');
+    const r = v.refineV2(vV2.number(), (n) => n > 0, 'must be positive');
     expect(r.parse(1)).toBe(1);
     expect(() => r.parse(-1)).toThrow(/must be positive/);
   });

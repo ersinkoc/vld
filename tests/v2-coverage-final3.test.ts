@@ -25,10 +25,7 @@ describe('vV2 factory surface: record / union / intersection', () => {
   });
 
   it('vV2.intersection merges two compatible schemas', () => {
-    const i = vV2.intersection(
-      vV2.object({ a: vV2.string() }),
-      vV2.object({ b: vV2.number() })
-    );
+    const i = vV2.intersection(vV2.object({ a: vV2.string() }), vV2.object({ b: vV2.number() }));
     expect(i.safeParse({ a: 'x', b: 1 }).success).toBe(true);
     expect(i.safeParse({ a: 'x' }).success).toBe(false);
   });
@@ -79,9 +76,16 @@ describe('zod-error.ts uncovered branches', () => {
 
   it('toZodError with invalid_string + validation fills expected from validation', () => {
     // Cast: VldIssue doesn't expose `validation` but toZodError reads it from raw
-    const vldErr = { issues: [{
-      code: 'invalid_string', path: ['x'], message: 'bad', validation: 'email'
-    }] } as any;
+    const vldErr = {
+      issues: [
+        {
+          code: 'invalid_string',
+          path: ['x'],
+          message: 'bad',
+          validation: 'email',
+        },
+      ],
+    } as any;
     const zodErr = toZodError(vldErr);
     expect(zodErr.issues[0]?.expected).toBe('email');
   });
@@ -91,7 +95,7 @@ describe('zod-error.ts uncovered branches', () => {
     // finds it already there (so `!(last in node)` is false on the second hit).
     const vldErr = new VldError([
       { code: 'custom', path: ['user'], message: 'first' },
-      { code: 'custom', path: ['user'], message: 'second' }
+      { code: 'custom', path: ['user'], message: 'second' },
     ]);
     const zodErr = toZodError(vldErr);
     const fmt = zodErr.format() as any;
@@ -101,7 +105,13 @@ describe('zod-error.ts uncovered branches', () => {
   it('toZodError default fallbacks: missing code/path/message (lines 111-117)', () => {
     // No code -> defaults to 'custom'; no path -> []; no message -> 'Invalid value'.
     // Also exercises the `vldError?.issues ?? []` fallback by passing issues inline.
-    const vldErr = { issues: [{ /* everything missing */ }] } as any;
+    const vldErr = {
+      issues: [
+        {
+          /* everything missing */
+        },
+      ],
+    } as any;
     const zodErr = toZodError(vldErr);
     const i = zodErr.issues[0]!;
     expect(i.code).toBe('custom');

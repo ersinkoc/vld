@@ -14,7 +14,10 @@ export interface VldOptionalDef<TInput, TOutput> {
   readonly inner: VldBase<TInput, TOutput>;
 }
 
-export class VldOptionalV2<TInput, TOutput> extends VldBase<TInput | undefined, TOutput | undefined> {
+export class VldOptionalV2<TInput, TOutput> extends VldBase<
+  TInput | undefined,
+  TOutput | undefined
+> {
   readonly __def: VldOptionalDef<TInput, TOutput>;
 
   constructor(inner: VldBase<TInput, TOutput>) {
@@ -22,7 +25,9 @@ export class VldOptionalV2<TInput, TOutput> extends VldBase<TInput | undefined, 
     this.__def = Object.freeze({ type: 'optional', inner });
   }
 
-  static create<TInput, TOutput>(baseValidator: VldBase<TInput, TOutput>): VldOptionalV2<TInput, TOutput> {
+  static create<TInput, TOutput>(
+    baseValidator: VldBase<TInput, TOutput>
+  ): VldOptionalV2<TInput, TOutput> {
     return new VldOptionalV2(baseValidator);
   }
 
@@ -36,7 +41,9 @@ export class VldOptionalV2<TInput, TOutput> extends VldBase<TInput | undefined, 
     return this.__def.inner.safeParse(value);
   }
 
-  unwrap(): VldBase<TInput, TOutput> { return this.__def.inner; }
+  unwrap(): VldBase<TInput, TOutput> {
+    return this.__def.inner;
+  }
 }
 
 // --------------------------------------------------------------------------
@@ -56,7 +63,9 @@ export class VldNullableV2<TInput, TOutput> extends VldBase<TInput | null, TOutp
     this.__def = Object.freeze({ type: 'nullable', inner });
   }
 
-  static create<TInput, TOutput>(baseValidator: VldBase<TInput, TOutput>): VldNullableV2<TInput, TOutput> {
+  static create<TInput, TOutput>(
+    baseValidator: VldBase<TInput, TOutput>
+  ): VldNullableV2<TInput, TOutput> {
     return new VldNullableV2(baseValidator);
   }
 
@@ -70,7 +79,9 @@ export class VldNullableV2<TInput, TOutput> extends VldBase<TInput | null, TOutp
     return this.__def.inner.safeParse(value);
   }
 
-  unwrap(): VldBase<TInput, TOutput> { return this.__def.inner; }
+  unwrap(): VldBase<TInput, TOutput> {
+    return this.__def.inner;
+  }
 }
 
 // --------------------------------------------------------------------------
@@ -82,7 +93,10 @@ export interface VldNullishDef<TInput, TOutput> {
   readonly inner: VldBase<TInput, TOutput>;
 }
 
-export class VldNullishV2<TInput, TOutput> extends VldBase<TInput | null | undefined, TOutput | null | undefined> {
+export class VldNullishV2<TInput, TOutput> extends VldBase<
+  TInput | null | undefined,
+  TOutput | null | undefined
+> {
   readonly __def: VldNullishDef<TInput, TOutput>;
 
   constructor(inner: VldBase<TInput, TOutput>) {
@@ -90,7 +104,9 @@ export class VldNullishV2<TInput, TOutput> extends VldBase<TInput | null | undef
     this.__def = Object.freeze({ type: 'nullish', inner });
   }
 
-  static create<TInput, TOutput>(baseValidator: VldBase<TInput, TOutput>): VldNullishV2<TInput, TOutput> {
+  static create<TInput, TOutput>(
+    baseValidator: VldBase<TInput, TOutput>
+  ): VldNullishV2<TInput, TOutput> {
     return new VldNullishV2(baseValidator);
   }
 
@@ -104,7 +120,9 @@ export class VldNullishV2<TInput, TOutput> extends VldBase<TInput | null | undef
     return this.__def.inner.safeParse(value);
   }
 
-  unwrap(): VldBase<TInput, TOutput> { return this.__def.inner; }
+  unwrap(): VldBase<TInput, TOutput> {
+    return this.__def.inner;
+  }
 }
 
 // --------------------------------------------------------------------------
@@ -119,7 +137,10 @@ export interface VldRefineDef<TInput, TBase> {
   readonly path?: ReadonlyArray<string | number> | undefined;
 }
 
-export class VldRefineV2<TInput, TBase, TOutput extends TBase = TBase> extends VldBase<TInput, TOutput> {
+export class VldRefineV2<TInput, TBase, TOutput extends TBase = TBase> extends VldBase<
+  TInput,
+  TOutput
+> {
   readonly __def: VldRefineDef<TInput, TBase>;
 
   constructor(
@@ -157,34 +178,44 @@ export class VldRefineV2<TInput, TBase, TOutput extends TBase = TBase> extends V
       throw new Error('Use parseAsync for async refinements');
     }
     if (!passed) {
-      throw new VldError([{
-        code: 'custom',
-        path: this.__def.path ? [...this.__def.path] : [],
-        message: this.__def.message,
-      }]);
+      throw new VldError([
+        {
+          code: 'custom',
+          path: this.__def.path ? [...this.__def.path] : [],
+          message: this.__def.message,
+        },
+      ]);
     }
     return baseResult as TOutput;
   }
 
   override safeParse(value: unknown): ParseResult<TOutput> {
-    try { return { success: true, data: this.parse(value) }; }
-    catch (e) { return { success: false, error: ensureVldError(e) }; }
+    try {
+      return { success: true, data: this.parse(value) };
+    } catch (e) {
+      return { success: false, error: ensureVldError(e) };
+    }
   }
 
   override async parseAsync(value: unknown): Promise<TOutput> {
     const baseResult = await this.__def.inner.parseAsync(value);
-    if (!await this.__def.predicate(baseResult)) {
+    if (!(await this.__def.predicate(baseResult))) {
       throw new VldError([{ code: 'custom', path: [], message: this.__def.message }]);
     }
     return baseResult as TOutput;
   }
 
   override async safeParseAsync(value: unknown): Promise<ParseResult<TOutput>> {
-    try { return { success: true, data: await this.parseAsync(value) }; }
-    catch (e) { return { success: false, error: ensureVldError(e) }; }
+    try {
+      return { success: true, data: await this.parseAsync(value) };
+    } catch (e) {
+      return { success: false, error: ensureVldError(e) };
+    }
   }
 
-  unwrap(): VldBase<TInput, TBase> { return this.__def.inner; }
+  unwrap(): VldBase<TInput, TBase> {
+    return this.__def.inner;
+  }
 }
 
 // --------------------------------------------------------------------------
@@ -200,7 +231,10 @@ export interface VldTransformDef<TInput, TBase, TOutput> {
 export class VldTransformV2<TInput, TBase, TOutput> extends VldBase<TInput, TOutput> {
   readonly __def: VldTransformDef<TInput, TBase, TOutput>;
 
-  constructor(inner: VldBase<TInput, TBase>, transformer: (value: TBase) => TOutput | Promise<TOutput>) {
+  constructor(
+    inner: VldBase<TInput, TBase>,
+    transformer: (value: TBase) => TOutput | Promise<TOutput>
+  ) {
     super(VLD_VALIDATOR_TYPES.TRANSFORM);
     this.__def = Object.freeze({ type: 'transform', inner, transformer });
   }
@@ -226,8 +260,11 @@ export class VldTransformV2<TInput, TBase, TOutput> extends VldBase<TInput, TOut
   }
 
   override safeParse(value: unknown): ParseResult<TOutput> {
-    try { return { success: true, data: this.parse(value) }; }
-    catch (e) { return { success: false, error: ensureVldError(e) }; }
+    try {
+      return { success: true, data: this.parse(value) };
+    } catch (e) {
+      return { success: false, error: ensureVldError(e) };
+    }
   }
 
   override async parseAsync(value: unknown): Promise<TOutput> {
@@ -236,9 +273,14 @@ export class VldTransformV2<TInput, TBase, TOutput> extends VldBase<TInput, TOut
   }
 
   override async safeParseAsync(value: unknown): Promise<ParseResult<TOutput>> {
-    try { return { success: true, data: await this.parseAsync(value) }; }
-    catch (e) { return { success: false, error: ensureVldError(e) }; }
+    try {
+      return { success: true, data: await this.parseAsync(value) };
+    } catch (e) {
+      return { success: false, error: ensureVldError(e) };
+    }
   }
 
-  unwrap(): VldBase<TInput, TBase> { return this.__def.inner; }
+  unwrap(): VldBase<TInput, TBase> {
+    return this.__def.inner;
+  }
 }

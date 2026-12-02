@@ -63,10 +63,12 @@ export const is: LocaleMessages = {
   intersectionError: (error: string) => `Villa við staðfestingu sniðmengis: ${error}`,
 
   // Literal validation messages
-  literalExpected: (expected: string, received: string) => `Búist var við ${expected}, fékk ${received}`,
+  literalExpected: (expected: string, received: string) =>
+    `Búist var við ${expected}, fékk ${received}`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `Búist var við einu af [${values.join(', ')}], fékk ${received}`,
+  enumExpected: (values: any[], received: string) =>
+    `Búist var við einu af [${values.join(', ')}], fékk ${received}`,
 
   // Special type validation messages
   expectedUndefined: 'Búist var við undefined',
@@ -76,7 +78,8 @@ export const is: LocaleMessages = {
   invalidBigint: 'Ógilt bigint',
   invalidSymbol: 'Ógilt symbol',
   invalidTuple: 'Ógild tupull',
-  tupleLength: (expected: number, received: number) => `Tupull verður að innihalda nákvæmlega ${expected} stök, ${received} fengust`,
+  tupleLength: (expected: number, received: number) =>
+    `Tupull verður að innihalda nákvæmlega ${expected} stök, ${received} fengust`,
   invalidRecord: 'Ógild skrá',
   invalidSet: 'Ógilt mengi',
   invalidMap: 'Ógilt kort',
@@ -87,7 +90,8 @@ export const is: LocaleMessages = {
   customValidationError: (error: string) => `Sérsniðin staðfesting Villa: ${error}`,
 
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `Get ekki breytt ${JSON.stringify(value)} í ${type}`,
+  coercionFailed: (type: string, value: unknown) =>
+    `Get ekki breytt ${JSON.stringify(value)} í ${type}`,
 
   // Codec messages
   codecDecodeFailed: 'Mistókst að afkóða gildið',
@@ -100,14 +104,18 @@ export const is: LocaleMessages = {
 
   // Uint8Array messages
   expectedUint8Array: 'Búist var við Uint8Array',
-  uint8ArrayMinLength: (min: number) => `Uint8Array verður að innihalda að minnsta kosti ${min} bæti`,
+  uint8ArrayMinLength: (min: number) =>
+    `Uint8Array verður að innihalda að minnsta kosti ${min} bæti`,
   uint8ArrayMaxLength: (max: number) => `Uint8Array verður að innihalda að hámarki ${max} bæti`,
-  uint8ArrayExactLength: (length: number) => `Uint8Array verður að innihalda nákvæmlega ${length} bæti`,
+  uint8ArrayExactLength: (length: number) =>
+    `Uint8Array verður að innihalda nákvæmlega ${length} bæti`,
 
   // Generic type error messages
   expectedString: 'Búist var við streng',
-  stringExpected: (received: string, expected: string) => `Búist var við ${expected}, fékk ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `Ógildur boole-strengur. Búist var við einu af: ${validValues}, fékk "${received}"`,
+  stringExpected: (received: string, expected: string) =>
+    `Búist var við ${expected}, fékk ${received}`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `Ógildur boole-strengur. Búist var við einu af: ${validValues}, fékk "${received}"`,
   invalidJson: 'Ógilt JSON',
   stringPatternInvalid: 'Strengurinn passar ekki við nauðsynlega uppbyggingu',
 
@@ -126,5 +134,6 @@ export const is: LocaleMessages = {
   stringCidrv6: 'Ógilt IPv6 CIDR-blok',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `Get ekki skrifað yfir fyrirliggjandi lykla: ${keys.join(', ')}. Notaðu extend() ef þú vilt skrifa yfir þá.`,
+  safeExtendOverlap: (keys: string[]) =>
+    `Get ekki skrifað yfir fyrirliggjandi lykla: ${keys.join(', ')}. Notaðu extend() ef þú vilt skrifa yfir þá.`,
 };

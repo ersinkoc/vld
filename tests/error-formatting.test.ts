@@ -1,8 +1,17 @@
 import { describe, it, expect } from 'vitest';
-import { VldError, type VldIssue, treeifyError, prettifyError, prettifyErrorColored, prettifyErrorPlain, flattenError, createIssue, getValueType } from '../src/errors';
+import {
+  VldError,
+  type VldIssue,
+  treeifyError,
+  prettifyError,
+  prettifyErrorColored,
+  prettifyErrorPlain,
+  flattenError,
+  createIssue,
+  getValueType,
+} from '../src/errors';
 
 describe('Error Formatting Tests', () => {
-  
   describe('VldError', () => {
     it('should create error with single issue', () => {
       const issue: VldIssue = {
@@ -10,11 +19,11 @@ describe('Error Formatting Tests', () => {
         path: ['username'],
         message: 'Invalid input: expected string, received number',
         expected: 'string',
-        received: 'number'
+        received: 'number',
       };
 
       const error = new VldError([issue]);
-      
+
       expect(error.name).toBe('ZodError');
       expect(error.issues).toHaveLength(1);
       expect(error.firstError).toBe(issue);
@@ -26,18 +35,18 @@ describe('Error Formatting Tests', () => {
         {
           code: 'invalid_type',
           path: ['username'],
-          message: 'Invalid input: expected string, received number'
+          message: 'Invalid input: expected string, received number',
         },
         {
           code: 'unrecognized_keys',
           path: [],
           message: 'Unrecognized key: "extraKey"',
-          keys: ['extraKey']
-        }
+          keys: ['extraKey'],
+        },
       ];
 
       const error = new VldError(issues);
-      
+
       expect(error.issues).toHaveLength(2);
       expect(error.message).toContain(issues[0]!.message);
       expect(error.issues).toHaveLength(2);
@@ -69,9 +78,7 @@ describe('Error Formatting Tests', () => {
       err.addIssue({ code: 'custom', path: ['nested', 'field2'], message: 'Nested error 2' });
       expect(err.issues).toHaveLength(3);
 
-      err.addIssues([
-        { code: 'custom', path: ['other'], message: 'Other error' }
-      ]);
+      err.addIssues([{ code: 'custom', path: ['other'], message: 'Other error' }]);
       err.addIssues();
       expect(err.issues).toHaveLength(4);
 
@@ -84,7 +91,7 @@ describe('Error Formatting Tests', () => {
       expect(flat.formErrors).toContain('Root error');
       expect(flat.fieldErrors['nested']).toBeDefined();
 
-      const customFlat = err.flatten(issue => issue.message.toUpperCase());
+      const customFlat = err.flatten((issue) => issue.message.toUpperCase());
       expect(customFlat.formErrors).toContain('ROOT ERROR');
       expect(customFlat.fieldErrors['nested']).toContain('NESTED ERROR');
     });
@@ -96,26 +103,30 @@ describe('Error Formatting Tests', () => {
         {
           code: 'invalid_type',
           path: ['username'],
-          message: 'Invalid input: expected string, received number'
+          message: 'Invalid input: expected string, received number',
         },
         {
           code: 'invalid_type',
           path: ['favoriteNumbers', 1],
-          message: 'Invalid input: expected number, received string'
+          message: 'Invalid input: expected number, received string',
         },
         {
           code: 'unrecognized_keys',
           path: [],
-          message: 'Unrecognized key: "extraKey"'
-        }
+          message: 'Unrecognized key: "extraKey"',
+        },
       ];
 
       const error = new VldError(issues);
       const tree = treeifyError(error);
 
       expect(tree.errors).toEqual(['Unrecognized key: "extraKey"']);
-      expect(tree.properties?.['username']?.errors).toEqual(['Invalid input: expected string, received number']);
-      expect(tree.properties?.['favoriteNumbers']?.items?.[1]?.errors).toEqual(['Invalid input: expected number, received string']);
+      expect(tree.properties?.['username']?.errors).toEqual([
+        'Invalid input: expected string, received number',
+      ]);
+      expect(tree.properties?.['favoriteNumbers']?.items?.[1]?.errors).toEqual([
+        'Invalid input: expected number, received string',
+      ]);
     });
 
     it('should handle nested object paths', () => {
@@ -123,14 +134,16 @@ describe('Error Formatting Tests', () => {
         {
           code: 'invalid_type',
           path: ['user', 'profile', 'name'],
-          message: 'Name is required'
-        }
+          message: 'Name is required',
+        },
       ];
 
       const error = new VldError(issues);
       const tree = treeifyError(error);
 
-      expect(tree.properties?.['user']?.properties?.['profile']?.properties?.['name']?.errors).toEqual(['Name is required']);
+      expect(
+        tree.properties?.['user']?.properties?.['profile']?.properties?.['name']?.errors
+      ).toEqual(['Name is required']);
     });
 
     it('should reuse existing array item nodes for sibling nested errors', () => {
@@ -138,13 +151,13 @@ describe('Error Formatting Tests', () => {
         {
           code: 'invalid_type',
           path: ['items', 0, 'name'],
-          message: 'Invalid name'
+          message: 'Invalid name',
         },
         {
           code: 'invalid_type',
           path: ['items', 0, 'age'],
-          message: 'Invalid age'
-        }
+          message: 'Invalid age',
+        },
       ];
 
       const tree = treeifyError(new VldError(issues));
@@ -155,13 +168,15 @@ describe('Error Formatting Tests', () => {
     });
 
     it('routes non-string path segments into the items branch (Zod)', () => {
-      const tree = treeifyError(new VldError([
-        {
-          code: 'custom',
-          path: [true as unknown as string],
-          message: 'Defensive path segment'
-        }
-      ]));
+      const tree = treeifyError(
+        new VldError([
+          {
+            code: 'custom',
+            path: [true as unknown as string],
+            message: 'Defensive path segment',
+          },
+        ])
+      );
 
       // Zod: every non-string segment lands in items (a boolean keys the
       // array object, so the JSON form shows an empty items array).
@@ -176,18 +191,18 @@ describe('Error Formatting Tests', () => {
         {
           code: 'invalid_type',
           path: ['username'],
-          message: 'Invalid input: expected string, received number'
+          message: 'Invalid input: expected string, received number',
         },
         {
           code: 'invalid_type',
           path: ['favoriteNumbers', 1],
-          message: 'Invalid input: expected number, received string'
+          message: 'Invalid input: expected number, received string',
         },
         {
           code: 'unrecognized_keys',
           path: [],
-          message: 'Unrecognized key: "extraKey"'
-        }
+          message: 'Unrecognized key: "extraKey"',
+        },
       ];
 
       const error = new VldError(issues);
@@ -205,8 +220,8 @@ describe('Error Formatting Tests', () => {
         {
           code: 'invalid_type',
           path: ['users', 0, 'profile', 'settings', 'theme'],
-          message: 'Invalid theme value'
-        }
+          message: 'Invalid theme value',
+        },
       ];
 
       const error = new VldError(issues);
@@ -223,8 +238,8 @@ describe('Error Formatting Tests', () => {
           path: ['items', 0],
           message: 'Invalid item',
           expected: 'string',
-          received: 'number'
-        }
+          received: 'number',
+        },
       ]);
 
       const pretty = prettifyError(error, { colored: true, includeDetails: true });
@@ -244,18 +259,18 @@ describe('Error Formatting Tests', () => {
         {
           code: 'invalid_type',
           path: ['username'],
-          message: 'Invalid username'
+          message: 'Invalid username',
         },
         {
           code: 'invalid_type',
           path: ['email'],
-          message: 'Invalid email'
+          message: 'Invalid email',
         },
         {
           code: 'unrecognized_keys',
           path: [],
-          message: 'Unrecognized key: "extraKey"'
-        }
+          message: 'Unrecognized key: "extraKey"',
+        },
       ];
 
       const error = new VldError(issues);
@@ -271,13 +286,13 @@ describe('Error Formatting Tests', () => {
         {
           code: 'invalid_type',
           path: ['user', 'name'],
-          message: 'Name is required'
+          message: 'Name is required',
         },
         {
           code: 'invalid_type',
           path: ['user', 'email'],
-          message: 'Email is invalid'
-        }
+          message: 'Email is invalid',
+        },
       ];
 
       const error = new VldError(issues);
@@ -289,15 +304,10 @@ describe('Error Formatting Tests', () => {
 
   describe('createIssue', () => {
     it('should create issue with all properties', () => {
-      const issue = createIssue(
-        'invalid_type',
-        ['username'],
-        'Invalid type',
-        {
-          expected: 'string',
-          received: 'number'
-        }
-      );
+      const issue = createIssue('invalid_type', ['username'], 'Invalid type', {
+        expected: 'string',
+        received: 'number',
+      });
 
       expect(issue.code).toBe('invalid_type');
       expect(issue.path).toEqual(['username']);
@@ -312,7 +322,7 @@ describe('Error Formatting Tests', () => {
       const issue: VldIssue = {
         code: 'invalid_type',
         path: [],
-        message: 'Single error'
+        message: 'Single error',
       };
 
       const error = new VldError([issue]);
@@ -324,8 +334,8 @@ describe('Error Formatting Tests', () => {
         {
           code: 'invalid_type',
           path: ['items', 0],
-          message: 'Invalid item'
-        }
+          message: 'Invalid item',
+        },
       ];
 
       const error = new VldError(issues);
@@ -339,14 +349,16 @@ describe('Error Formatting Tests', () => {
         {
           code: 'invalid_type',
           path: ['items', 0, 1, 2],
-          message: 'Deep nested error'
-        }
+          message: 'Deep nested error',
+        },
       ];
 
       const error = new VldError(issues);
       const tree = treeifyError(error);
 
-      expect(tree.properties?.['items']?.items?.[0]?.items?.[1]?.items?.[2]?.errors).toEqual(['Deep nested error']);
+      expect(tree.properties?.['items']?.items?.[0]?.items?.[1]?.items?.[2]?.errors).toEqual([
+        'Deep nested error',
+      ]);
     });
 
     it('should handle mixed path types', () => {
@@ -354,8 +366,8 @@ describe('Error Formatting Tests', () => {
         {
           code: 'invalid_type',
           path: ['data', 0, 'name'],
-          message: 'Invalid name'
-        }
+          message: 'Invalid name',
+        },
       ];
 
       const error = new VldError(issues);
@@ -369,8 +381,8 @@ describe('Error Formatting Tests', () => {
         {
           code: 'unrecognized_keys',
           path: [],
-          message: 'Unrecognized key'
-        }
+          message: 'Unrecognized key',
+        },
       ];
 
       const error = new VldError(issues);
@@ -407,14 +419,17 @@ describe('Error Formatting Tests', () => {
         minimum: 5,
         maximum: 10,
         exact: 8,
-        inclusive: true
+        inclusive: true,
       };
 
-      const error = new VldError([issue, {
-        code: 'custom',
-        path: [],
-        message: 'Plain issue'
-      }]);
+      const error = new VldError([
+        issue,
+        {
+          code: 'custom',
+          path: [],
+          message: 'Plain issue',
+        },
+      ]);
       const json = error.toJSON();
 
       expect(json.name).toBe('ZodError');
@@ -433,7 +448,7 @@ describe('Error Formatting Tests', () => {
       expect(json.issues[1]).toEqual({
         code: 'custom',
         path: [],
-        message: 'Plain issue'
+        message: 'Plain issue',
       });
     });
 
@@ -453,14 +468,14 @@ describe('Error Formatting Tests', () => {
             minimum: 5,
             maximum: 10,
             exact: 8,
-            inclusive: false
+            inclusive: false,
           },
           {
             code: 'custom',
             path: [],
-            message: 'Plain issue'
-          }
-        ]
+            message: 'Plain issue',
+          },
+        ],
       };
 
       const error = VldError.fromJSON(json);
@@ -478,7 +493,7 @@ describe('Error Formatting Tests', () => {
       expect(error.issues[1]).toEqual({
         code: 'custom',
         path: [],
-        message: 'Plain issue'
+        message: 'Plain issue',
       });
     });
 
@@ -501,8 +516,8 @@ describe('Error Formatting Tests', () => {
         {
           code: 'invalid_type',
           path: ['username'],
-          message: 'Invalid input'
-        }
+          message: 'Invalid input',
+        },
       ];
 
       const error = new VldError(issues);
@@ -518,8 +533,8 @@ describe('Error Formatting Tests', () => {
           path: ['username'],
           message: 'Invalid input',
           expected: 'string',
-          received: 'number'
-        }
+          received: 'number',
+        },
       ];
 
       const error = new VldError(issues);
@@ -535,8 +550,8 @@ describe('Error Formatting Tests', () => {
           code: 'invalid_type',
           path: [],
           message: 'Invalid input',
-          expected: 'string'
-        }
+          expected: 'string',
+        },
       ];
 
       const error = new VldError(issues);
@@ -552,8 +567,8 @@ describe('Error Formatting Tests', () => {
           code: 'invalid_type',
           path: [],
           message: 'Invalid input',
-          received: 'number'
-        }
+          received: 'number',
+        },
       ];
 
       const error = new VldError(issues);
@@ -570,8 +585,8 @@ describe('Error Formatting Tests', () => {
         {
           code: 'invalid_type',
           path: ['username'],
-          message: 'Invalid input'
-        }
+          message: 'Invalid input',
+        },
       ];
 
       const error = new VldError(issues);
@@ -587,8 +602,8 @@ describe('Error Formatting Tests', () => {
         {
           code: 'invalid_type',
           path: ['username'],
-          message: 'Invalid input'
-        }
+          message: 'Invalid input',
+        },
       ];
 
       const error = new VldError(issues);
@@ -603,8 +618,8 @@ describe('Error Formatting Tests', () => {
         {
           code: 'invalid_type',
           path: [],
-          message: 'Test error'
-        }
+          message: 'Test error',
+        },
       ];
 
       const error = new VldError(issues);
@@ -619,8 +634,8 @@ describe('Error Formatting Tests', () => {
           code: 'invalid_type',
           path: [],
           message: 'Test error',
-          expected: 'string'
-        }
+          expected: 'string',
+        },
       ];
 
       const error = new VldError(issues);

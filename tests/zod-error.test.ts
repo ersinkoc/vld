@@ -80,6 +80,8 @@ describe('ZodError compatibility', () => {
   it('ZodLikeError extends Error and is throwable', () => {
     const zErr = new ZodLikeError([]);
     expect(zErr).toBeInstanceOf(Error);
-    expect(() => { throw zErr; }).toThrow(ZodLikeError);
+    expect(() => {
+      throw zErr;
+    }).toThrow(ZodLikeError);
   });
 });

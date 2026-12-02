@@ -47,7 +47,9 @@ function isAllowedPath(relativePath) {
 }
 
 function isAllowedLine(relativePath, line) {
-  return allowedLinePatterns.some((entry) => entry.path.test(relativePath) && entry.line.test(line));
+  return allowedLinePatterns.some(
+    (entry) => entry.path.test(relativePath) && entry.line.test(line)
+  );
 }
 
 function listFiles(target) {
@@ -63,7 +65,12 @@ function listFiles(target) {
 
   const files = [];
   for (const entry of fs.readdirSync(absolute, { withFileTypes: true })) {
-    if (entry.name === 'node_modules' || entry.name === 'dist' || entry.name === 'coverage' || entry.name === '.tmp') {
+    if (
+      entry.name === 'node_modules' ||
+      entry.name === 'dist' ||
+      entry.name === 'coverage' ||
+      entry.name === '.tmp'
+    ) {
       continue;
     }
     const fullPath = path.join(absolute, entry.name);
@@ -88,7 +95,9 @@ for (const file of files) {
   const lines = content.split(/\r?\n/);
   lines.forEach((line, index) => {
     if (/[\u0080-\uFFFF]/.test(line) && !isAllowedLine(relativePath, line)) {
-      errors.push(`${relativePath}:${index + 1}: non-ASCII text outside an allowed i18n or Unicode behavior surface`);
+      errors.push(
+        `${relativePath}:${index + 1}: non-ASCII text outside an allowed i18n or Unicode behavior surface`
+      );
     }
   });
 }

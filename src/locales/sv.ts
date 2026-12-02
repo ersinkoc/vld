@@ -62,10 +62,12 @@ export const sv: LocaleMessages = {
   intersectionError: (error: string) => `Intersection validering misslyckades: ${error}`,
 
   // Literal validation messages
-  literalExpected: (expected: string, received: string) => `Förväntade ${expected}, fick ${received}`,
+  literalExpected: (expected: string, received: string) =>
+    `Förväntade ${expected}, fick ${received}`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `Förväntade en av [${values.join(', ')}], fick ${received}`,
+  enumExpected: (values: any[], received: string) =>
+    `Förväntade en av [${values.join(', ')}], fick ${received}`,
 
   // Special type validation messages
   expectedUndefined: 'Förväntade undefined',
@@ -75,38 +77,42 @@ export const sv: LocaleMessages = {
   invalidBigint: 'Ogiltig bigint',
   invalidSymbol: 'Ogiltig symbol',
   invalidTuple: 'Ogiltig tupel',
-  tupleLength: (expected: number, received: number) => `Tupel måste ha exakt ${expected} element, fick ${received}`,
+  tupleLength: (expected: number, received: number) =>
+    `Tupel måste ha exakt ${expected} element, fick ${received}`,
   invalidRecord: 'Ogiltig post',
   invalidSet: 'Ogiltig Set',
   invalidMap: 'Ogiltig Map',
-  
+
   // Transformation and refinement messages
   transformError: (error: string) => `Transformation misslyckades: ${error}`,
   refinementError: (error: string) => `Förfining misslyckades: ${error}`,
   customValidationError: (error: string) => `Anpassad validering misslyckades: ${error}`,
-  
+
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `Kan inte konvertera ${JSON.stringify(value)} till ${type}`,
-  
+  coercionFailed: (type: string, value: unknown) =>
+    `Kan inte konvertera ${JSON.stringify(value)} till ${type}`,
+
   // Codec messages
   codecDecodeFailed: 'Failed to decode value',
   codecEncodeFailed: 'Failed to encode value',
   codecAsyncNotSupported: 'Async codec operations require using parseAsync/encodeAsync methods',
-  
+
   // Base64/Hex messages
   invalidBase64: 'Invalid base64 string',
   invalidHex: 'Invalid hexadecimal string',
-  
+
   // Uint8Array messages
   expectedUint8Array: 'Expected Uint8Array',
   uint8ArrayMinLength: (min: number) => `Uint8Array must have at least ${min} bytes`,
   uint8ArrayMaxLength: (max: number) => `Uint8Array must have at most ${max} bytes`,
   uint8ArrayExactLength: (length: number) => `Uint8Array must have exactly ${length} bytes`,
-  
+
   // Generic type error messages
   expectedString: 'Expected string',
-  stringExpected: (received: string, expected: string) => `Förväntade ${expected}, fick ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `Ogiltig boolean sträng. En av följande förväntad: ${validValues}, fick: "${received}"`,
+  stringExpected: (received: string, expected: string) =>
+    `Förväntade ${expected}, fick ${received}`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `Ogiltig boolean sträng. En av följande förväntad: ${validValues}, fick: "${received}"`,
   invalidJson: 'Ogiltig JSON',
   stringPatternInvalid: 'Strängen matchar inte det krävda mönstret',
 
@@ -115,7 +121,7 @@ export const sv: LocaleMessages = {
   fileNotSupported: 'File API not supported in this environment',
   fileMinSize: (min: number) => `File size must be at least ${min} bytes`,
   fileMaxSize: (max: number) => `File size must not exceed ${max} bytes`,
-  fileMimeType: (allowed: string[]) => `Invalid file type. Expected: ${allowed.join(", ")}`,
+  fileMimeType: (allowed: string[]) => `Invalid file type. Expected: ${allowed.join(', ')}`,
   // Function validation messages
   invalidFunction: 'En funktion förväntas',
 
@@ -124,5 +130,6 @@ export const sv: LocaleMessages = {
   stringCidrv6: 'Ogiltigt IPv6 CIDR-block',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `Kan inte skriva över befintliga nycklar: ${keys.join(', ')}. Använd extend() för att skriva över.`
+  safeExtendOverlap: (keys: string[]) =>
+    `Kan inte skriva över befintliga nycklar: ${keys.join(', ')}. Använd extend() för att skriva över.`,
 };

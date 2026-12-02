@@ -27,7 +27,11 @@ export class VldNan extends VldBase<unknown, number> {
 
   parse(value: unknown): number {
     if (typeof value !== 'number' || !Number.isNaN(value)) {
-      throw new Error(isEnglishMessages() ? `Expected NaN, received ${typeof value === 'number' ? 'a valid number' : typeof value}` : invalidTypeMessage('nan', getTypeName(value)));
+      throw new Error(
+        isEnglishMessages()
+          ? `Expected NaN, received ${typeof value === 'number' ? 'a valid number' : typeof value}`
+          : invalidTypeMessage('nan', getTypeName(value))
+      );
     }
     return value;
   }

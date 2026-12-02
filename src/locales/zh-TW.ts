@@ -68,7 +68,8 @@ export const zhTW: LocaleMessages = {
   literalExpected: (expected: string, received: string) => `期望${expected}，得到${received}`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `期望[${values.join(', ')}]中的一个，得到${received}`,
+  enumExpected: (values: any[], received: string) =>
+    `期望[${values.join(', ')}]中的一个，得到${received}`,
 
   // Special type validation messages
   expectedUndefined: '期望undefined',
@@ -78,38 +79,41 @@ export const zhTW: LocaleMessages = {
   invalidBigint: '無效bigint',
   invalidSymbol: '無效符号',
   invalidTuple: '無效元組',
-  tupleLength: (expected: number, received: number) => `元組必須正好有${expected}個元素，得到${received}个`,
+  tupleLength: (expected: number, received: number) =>
+    `元組必須正好有${expected}個元素，得到${received}个`,
   invalidRecord: '無效記錄',
   invalidSet: '無效Set',
   invalidMap: '無效Map',
-  
+
   // Transformation and refinement messages
   transformError: (error: string) => `轉換失敗: ${error}`,
   refinementError: (error: string) => `细化失敗: ${error}`,
   customValidationError: (error: string) => `自訂验证失敗: ${error}`,
-  
+
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `无法将${JSON.stringify(value)}強制轉換为${type}`,
-  
+  coercionFailed: (type: string, value: unknown) =>
+    `无法将${JSON.stringify(value)}強制轉換为${type}`,
+
   // Codec messages
   codecDecodeFailed: 'Failed to decode value',
   codecEncodeFailed: 'Failed to encode value',
   codecAsyncNotSupported: 'Async codec operations require using parseAsync/encodeAsync methods',
-  
+
   // Base64/Hex messages
   invalidBase64: 'Invalid base64 string',
   invalidHex: 'Invalid hexadecimal string',
-  
+
   // Uint8Array messages
   expectedUint8Array: 'Expected Uint8Array',
   uint8ArrayMinLength: (min: number) => `Uint8Array must have at least ${min} bytes`,
   uint8ArrayMaxLength: (max: number) => `Uint8Array must have at most ${max} bytes`,
   uint8ArrayExactLength: (length: number) => `Uint8Array must have exactly ${length} bytes`,
-  
+
   // Generic type error messages
   expectedString: 'Expected string',
   stringExpected: (received: string, expected: string) => `期望${expected}，得到${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `無效的布林字串。期望以下之一: ${validValues}，得到: "${received}"`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `無效的布林字串。期望以下之一: ${validValues}，得到: "${received}"`,
   invalidJson: '無效的JSON',
   stringPatternInvalid: '字串与所需模式不匹配',
 
@@ -118,7 +122,7 @@ export const zhTW: LocaleMessages = {
   fileNotSupported: 'File API not supported in this environment',
   fileMinSize: (min: number) => `File size must be at least ${min} bytes`,
   fileMaxSize: (max: number) => `File size must not exceed ${max} bytes`,
-  fileMimeType: (allowed: string[]) => `Invalid file type. Expected: ${allowed.join(", ")}`,
+  fileMimeType: (allowed: string[]) => `Invalid file type. Expected: ${allowed.join(', ')}`,
   // Function validation messages
   invalidFunction: '期望一个函式',
 
@@ -127,5 +131,6 @@ export const zhTW: LocaleMessages = {
   stringCidrv6: '無效的IPv6 CIDR块',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `无法覆寫現有鍵: ${keys.join(', ')}。如果要覆寫请使用extend()。`
+  safeExtendOverlap: (keys: string[]) =>
+    `无法覆寫現有鍵: ${keys.join(', ')}。如果要覆寫请使用extend()。`,
 };

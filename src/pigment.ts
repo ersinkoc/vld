@@ -91,13 +91,13 @@ const ANSI = {
   bgBrightBlue: '\x1b[104m',
   bgBrightMagenta: '\x1b[105m',
   bgBrightCyan: '\x1b[106m',
-  bgBrightWhite: '\x1b[107m'
+  bgBrightWhite: '\x1b[107m',
 } as const;
 
 const ANSI_ESCAPE_PATTERN = new RegExp(
   // OSC sequences (e.g. OSC-8 hyperlinks: ESC ] ... BEL or ESC \), then CSI/SGR.
   '\\u001b\\][^\\u0007\\u001b]*(?:\\u0007|\\u001b\\\\)|' +
-  '[\\u001b\\u009b][[()#;?]*(?:[0-9]{1,4}(?:;[0-9]{0,4})*)?[0-9A-ORZcf-nqry=><]',
+    '[\\u001b\\u009b][[()#;?]*(?:[0-9]{1,4}(?:;[0-9]{0,4})*)?[0-9A-ORZcf-nqry=><]',
   'g'
 );
 
@@ -181,18 +181,18 @@ export const pigment = {
   muted: createColorFn(ANSI.gray),
 
   // Combine multiple styles
-  combine: (...codes: string[]) =>
+  combine:
+    (...codes: string[]) =>
     (text: string): string => {
       if (!supportsColor()) return text;
       return applyStyle(codes.join(''), text);
     },
 
   // Strip ANSI codes from string
-  strip: (text: string): string =>
-    text.replace(ANSI_ESCAPE_PATTERN, ''),
+  strip: (text: string): string => text.replace(ANSI_ESCAPE_PATTERN, ''),
 
   // Get raw ANSI codes
-  codes: ANSI
+  codes: ANSI,
 };
 
 // Aliases for convenience
@@ -215,7 +215,7 @@ export const {
   warning,
   info,
   muted,
-  strip
+  strip,
 } = pigment;
 
 /**
@@ -245,7 +245,7 @@ export const vldTheme: Theme = {
   path: cyan,
   value: yellow,
   key: bold,
-  symbol: red
+  symbol: red,
 };
 
 /**

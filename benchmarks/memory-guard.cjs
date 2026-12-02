@@ -36,9 +36,7 @@ const cases = [
 function median(values) {
   const sorted = [...values].sort((a, b) => a - b);
   const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 0
-    ? (sorted[middle - 1] + sorted[middle]) / 2
-    : sorted[middle];
+  return sorted.length % 2 === 0 ? (sorted[middle - 1] + sorted[middle]) / 2 : sorted[middle];
 }
 
 function formatBytes(bytes) {
@@ -147,11 +145,13 @@ const cases = [
 console.log(JSON.stringify(cases));
 `;
 
-  return JSON.parse(execFileSync(process.execPath, ['--expose-gc', '-e', script], {
-    cwd: process.cwd(),
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-  }));
+  return JSON.parse(
+    execFileSync(process.execPath, ['--expose-gc', '-e', script], {
+      cwd: process.cwd(),
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+  );
 }
 
 function summarize(packageName) {
@@ -204,10 +204,14 @@ for (let i = 0; i < cases.length; i++) {
       `${memoryRatio.toFixed(2)}x memory, ${speedRatio.toFixed(2)}x speed`
   );
   if (speedRatio < minCaseSpeedRatio) {
-    failures.push(`${cases[i].name} speed ratio ${speedRatio.toFixed(2)}x is below ${minCaseSpeedRatio}x`);
+    failures.push(
+      `${cases[i].name} speed ratio ${speedRatio.toFixed(2)}x is below ${minCaseSpeedRatio}x`
+    );
   }
   if (memoryRatio < minCaseMemoryRatio) {
-    failures.push(`${cases[i].name} memory ratio ${memoryRatio.toFixed(2)}x is below ${minCaseMemoryRatio}x`);
+    failures.push(
+      `${cases[i].name} memory ratio ${memoryRatio.toFixed(2)}x is below ${minCaseMemoryRatio}x`
+    );
   }
 }
 
@@ -217,7 +221,9 @@ console.log(
 );
 
 if (totalMemoryRatio < minTotalMemoryRatio) {
-  failures.push(`total memory ratio ${totalMemoryRatio.toFixed(3)}x is below ${minTotalMemoryRatio}x`);
+  failures.push(
+    `total memory ratio ${totalMemoryRatio.toFixed(3)}x is below ${minTotalMemoryRatio}x`
+  );
 }
 if (totalSpeedRatio < minTotalSpeedRatio) {
   failures.push(`total speed ratio ${totalSpeedRatio.toFixed(3)}x is below ${minTotalSpeedRatio}x`);

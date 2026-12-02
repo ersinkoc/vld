@@ -84,7 +84,7 @@ import {
   undefined as undefinedSchema,
   void as voidSchema,
   type Infer,
-  type StandardSchemaV1
+  type StandardSchemaV1,
 } from '../src/index';
 import { invertCodec, stringToNumber } from '../src/codecs';
 
@@ -94,15 +94,21 @@ describe('Zod 4 parity additions', () => {
     expect(string().parse('ok')).toBe('ok');
     expect(email().safeParse('test@example.com').success).toBe(true);
     expect(object({ id: string() }).parse({ id: 'usr_1' })).toEqual({ id: 'usr_1' });
-    expect(map(string(), string()).parse(new Map([['key', 'value']]))).toEqual(new Map([['key', 'value']]));
-    const mappedResult = map(success(1), value => value + 1);
+    expect(map(string(), string()).parse(new Map([['key', 'value']]))).toEqual(
+      new Map([['key', 'value']])
+    );
+    const mappedResult = map(success(1), (value) => value + 1);
     expect(isOk(mappedResult)).toBe(true);
     if (isOk(mappedResult)) {
       expect(mappedResult.data).toBe(2);
     }
     expect(url().parse('https://example.com')).toBe('https://example.com');
-    expect(uuidv6().parse('1ef21d2f-6c2e-6a10-9234-123456789abc')).toBe('1ef21d2f-6c2e-6a10-9234-123456789abc');
-    expect(uuidv7().parse('01890f13-7cc2-7f9a-9234-123456789abc')).toBe('01890f13-7cc2-7f9a-9234-123456789abc');
+    expect(uuidv6().parse('1ef21d2f-6c2e-6a10-9234-123456789abc')).toBe(
+      '1ef21d2f-6c2e-6a10-9234-123456789abc'
+    );
+    expect(uuidv7().parse('01890f13-7cc2-7f9a-9234-123456789abc')).toBe(
+      '01890f13-7cc2-7f9a-9234-123456789abc'
+    );
     expect(nan().parse(Number.NaN)).toBeNaN();
     expect(trim().parse('  ok  ')).toBe('ok');
     expect(minLength(2).parse('ok')).toBe('ok');
@@ -118,7 +124,9 @@ describe('Zod 4 parity additions', () => {
     expect(z.positive().parse(1)).toBe(1);
     expect(nativeEnum({ Draft: 'draft', Published: 'published' }).parse('draft')).toBe('draft');
     expect(z.nativeEnum({ 0: 'Up', 1: 'Down', Up: 0, Down: 1 }).parse(1)).toBe(1);
-    expect(z.nativeEnum({ 0: 'Up', 1: 'Down', Up: 0, Down: 1 }).safeParse('Up').success).toBe(false);
+    expect(z.nativeEnum({ 0: 'Up', 1: 'Down', Up: 0, Down: 1 }).safeParse('Up').success).toBe(
+      false
+    );
     expect(enumSchema('red', 'blue').parse('red')).toBe('red');
     expect(functionSchema().parse(() => 'ok')()).toBe('ok');
     expect(nullSchema().parse(null)).toBeNull();
@@ -130,37 +138,70 @@ describe('Zod 4 parity additions', () => {
     expect(catchSchema(string(), 'fallback').parse(1)).toBe('fallback');
     expect(nonoptional(string().optional()).safeParse(undefined).success).toBe(false);
     expect(readonly(object({ id: string() })).parse({ id: 'a' })).toEqual({ id: 'a' });
-    expect(pipe(string(), transform((value: string) => value.length)).parse('abcd')).toBe(4);
+    expect(
+      pipe(
+        string(),
+        transform((value: string) => value.length)
+      ).parse('abcd')
+    ).toBe(4);
     expect(clone(string()).parse('ok')).toBe('ok');
 
-    expect(describeSchema(string(), 'Display name').meta()).toMatchObject({ description: 'Display name' });
+    expect(describeSchema(string(), 'Display name').meta()).toMatchObject({
+      description: 'Display name',
+    });
     expect(metaSchema(string(), { title: 'Name' }).meta()).toMatchObject({ title: 'Name' });
 
-    expect(refine(string(), value => value.startsWith('v')).parse('vld')).toBe('vld');
-    expect(() => refine((value: string) => value.startsWith('v'), 'Must start with v').parse('bad')).toThrow('Must start with v');
-    expect(() => refine((value: string) => value.startsWith('v')).parse('bad')).toThrow('Refinement check failed');
-    expect(() => refine(async (value: string) => value.startsWith('v')).parse('vld')).toThrow('Use parseAsync');
-    await expect(refine(async (value: string) => value.startsWith('v')).parseAsync('vld')).resolves.toBe('vld');
-    await expect(refine(async (value: string) => value.startsWith('v')).parseAsync('bad')).rejects.toThrow('Refinement check failed');
-    await expect(refine(async (value: string) => value.startsWith('v'), { error: 'Async failed' }).safeParseAsync('bad')).resolves.toMatchObject({
-      success: false
+    expect(refine(string(), (value) => value.startsWith('v')).parse('vld')).toBe('vld');
+    expect(() =>
+      refine((value: string) => value.startsWith('v'), 'Must start with v').parse('bad')
+    ).toThrow('Must start with v');
+    expect(() => refine((value: string) => value.startsWith('v')).parse('bad')).toThrow(
+      'Refinement check failed'
+    );
+    expect(() => refine(async (value: string) => value.startsWith('v')).parse('vld')).toThrow(
+      'Use parseAsync'
+    );
+    await expect(
+      refine(async (value: string) => value.startsWith('v')).parseAsync('vld')
+    ).resolves.toBe('vld');
+    await expect(
+      refine(async (value: string) => value.startsWith('v')).parseAsync('bad')
+    ).rejects.toThrow('Refinement check failed');
+    await expect(
+      refine(async (value: string) => value.startsWith('v'), {
+        error: 'Async failed',
+      }).safeParseAsync('bad')
+    ).resolves.toMatchObject({
+      success: false,
     });
-    expect(string().check(({ value, issues }: any) => {
-      if (value.length <= 2) issues.push({ code: 'custom' });
-    }).parse('vld')).toBe('vld');
-    expect(superRefine(string(), (value, ctx) => {
-      if (!value.includes('-')) {
-        ctx.addIssue({ message: 'Expected hyphen' });
-      }
-    }).safeParse('vld').success).toBe(false);
+    expect(
+      string()
+        .check(({ value, issues }: any) => {
+          if (value.length <= 2) issues.push({ code: 'custom' });
+        })
+        .parse('vld')
+    ).toBe('vld');
+    expect(
+      superRefine(string(), (value, ctx) => {
+        if (!value.includes('-')) {
+          ctx.addIssue({ message: 'Expected hyphen' });
+        }
+      }).safeParse('vld').success
+    ).toBe(false);
 
     class Example {}
     expect(instanceOf(Example).parse(new Example())).toBeInstanceOf(Example);
-    expect(() => instanceOf(Example, { message: 'Expected Example' }).parse({})).toThrow('Expected Example');
-    expect(() => instanceOf(class {}, undefined).parse({})).toThrow('Expected instance of provided constructor');
+    expect(() => instanceOf(Example, { message: 'Expected Example' }).parse({})).toThrow(
+      'Expected Example'
+    );
+    expect(() => instanceOf(class {}, undefined).parse({})).toThrow(
+      'Expected instance of provided constructor'
+    );
     expect(property('id', string()).safeParse({ id: 'usr_1' }).success).toBe(true);
     expect(() => property('id', string()).parse({})).toThrow('Expected object with property "id"');
-    expect(() => property('id', string()).parse({ id: 1 })).toThrow('expected string, received number');
+    expect(() => property('id', string()).parse({ id: 1 })).toThrow(
+      'expected string, received number'
+    );
     expect(() => property('id', string(), 'Missing id').parse({})).toThrow('Missing id');
     expect(() => property('id', string(), { error: 'Bad id' }).parse({ id: 1 })).toThrow('Bad id');
     expect(keyofSchema(object({ id: string(), name: string() })).parse('id')).toBe('id');
@@ -168,8 +209,12 @@ describe('Zod 4 parity additions', () => {
     expect(normalize('NFKC').parse('\u212B')).toBe('\u00C5');
     expect(slugify().parse(' VLD Schema API! ')).toBe('vld-schema-api');
     expect(overwrite((value: string) => value.trim()).parse(' ok ')).toBe('ok');
-    await expect(transform(async (value: string) => value.trim()).parseAsync(' ok ')).resolves.toBe('ok');
-    expect(() => transform(async (value: string) => value.trim()).parse(' ok ')).toThrow('Use parseAsync');
+    await expect(transform(async (value: string) => value.trim()).parseAsync(' ok ')).resolves.toBe(
+      'ok'
+    );
+    expect(() => transform(async (value: string) => value.trim()).parse(' ok ')).toThrow(
+      'Use parseAsync'
+    );
     expect(v.prefault(string().min(2), 'ok').parse(undefined)).toBe('ok');
     expect(ksuid().parse('0o5Fs0EELR0fUjHjbCnEtdUwQe3')).toBe('0o5Fs0EELR0fUjHjbCnEtdUwQe3');
     expect(regexes.ksuid.test('0o5Fs0EELR0fUjHjbCnEtdUwQe3')).toBe(true);
@@ -213,22 +258,26 @@ describe('Zod 4 parity additions', () => {
     expect(_default).toBe(v._default);
     expect(_default(v.string(), 'fallback').parse(undefined)).toBe('fallback');
     expect(_function().parse(() => 'ok')()).toBe('ok');
-    expect(formatError(new VldError([
-      { code: 'custom', path: ['user', 'email'], message: 'Invalid email' },
-      { code: 'custom', path: ['user', 'name'], message: 'Missing name' }
-    ]))).toEqual({
+    expect(
+      formatError(
+        new VldError([
+          { code: 'custom', path: ['user', 'email'], message: 'Invalid email' },
+          { code: 'custom', path: ['user', 'name'], message: 'Missing name' },
+        ])
+      )
+    ).toEqual({
       _errors: [],
       user: {
         _errors: [],
         email: { _errors: ['Invalid email'] },
-        name: { _errors: ['Missing name'] }
-      }
+        name: { _errors: ['Missing name'] },
+      },
     });
     expect(formatError({ message: 'Plain issue' } as Error)).toEqual({
-      _errors: ['[object Object]']
+      _errors: ['[object Object]'],
     });
     expect(formatError(new Error('Plain issue'))).toEqual({
-      _errors: ['Plain issue']
+      _errors: ['Plain issue'],
     });
   });
 
@@ -248,8 +297,8 @@ describe('Zod 4 parity additions', () => {
     expect(safeEncode(stringToNumber, 42)).toEqual({ success: true, data: '42' });
 
     const asyncCodec = v.codec(string(), string(), {
-      decode: async value => value.trim(),
-      encode: async value => value.toUpperCase()
+      decode: async (value) => value.trim(),
+      encode: async (value) => value.toUpperCase(),
     });
     await expect(v.decodeAsync(asyncCodec, ' ok ')).resolves.toBe('ok');
     await expect(v.encodeAsync(asyncCodec, 'ok')).resolves.toBe('OK');
@@ -260,8 +309,8 @@ describe('Zod 4 parity additions', () => {
       expect(formatError(result.error)).toEqual({
         _errors: [],
         id: {
-          _errors: ['Invalid field "id": String must be at least 2 characters']
-        }
+          _errors: ['Invalid field "id": String must be at least 2 characters'],
+        },
       });
       expect(result.error).toBeInstanceOf(VldError);
       const vldError = result.error as VldError;
@@ -275,14 +324,18 @@ describe('Zod 4 parity additions', () => {
     for (const primitiveResult of [
       string().safeParse(123),
       number().safeParse('123'),
-      v.boolean().safeParse('true')
+      v.boolean().safeParse('true'),
     ]) {
       expect(primitiveResult.success).toBe(false);
       if (!primitiveResult.success) {
         expect(primitiveResult.error).toBeInstanceOf(VldError);
         expect(v.treeifyError(primitiveResult.error as VldError)).toHaveProperty('errors');
-        expect(v.prettifyError(primitiveResult.error as VldError)).toContain(primitiveResult.error.issues[0]!.message);
-        expect(v.flattenError(primitiveResult.error as VldError).formErrors).toContain(primitiveResult.error.issues[0]!.message);
+        expect(v.prettifyError(primitiveResult.error as VldError)).toContain(
+          primitiveResult.error.issues[0]!.message
+        );
+        expect(v.flattenError(primitiveResult.error as VldError).formErrors).toContain(
+          primitiveResult.error.issues[0]!.message
+        );
       }
     }
 
@@ -291,13 +344,15 @@ describe('Zod 4 parity additions', () => {
       v.tuple(v.string(), v.number()).safeParse(['ok', 'bad']),
       v.record(v.number()).safeParse({ count: 'bad' }),
       v.set(v.string()).safeParse(new Set([1])),
-      v.map(v.string(), v.number()).safeParse(new Map([['count', 'bad']]))
+      v.map(v.string(), v.number()).safeParse(new Map([['count', 'bad']])),
     ]) {
       expect(collectionResult.success).toBe(false);
       if (!collectionResult.success) {
         expect(collectionResult.error).toBeInstanceOf(VldError);
         expect(v.treeifyError(collectionResult.error as VldError)).toHaveProperty('errors');
-        expect(v.prettifyError(collectionResult.error as VldError)).toContain(collectionResult.error.issues[0]!.message);
+        expect(v.prettifyError(collectionResult.error as VldError)).toContain(
+          collectionResult.error.issues[0]!.message
+        );
         // Zod-shape element issues carry paths, so flattenError files them under
         // fieldErrors; the message still surfaces in the flattened structure.
         const flattened = v.flattenError(collectionResult.error as VldError);
@@ -321,13 +376,17 @@ describe('Zod 4 parity additions', () => {
       v.void().safeParse(null),
       v.function().safeParse('not a function'),
       v.file().safeParse(null),
-      v.intersection(v.object({ a: v.string() }), v.object({ b: v.number() })).safeParse({ a: 'ok', b: 'bad' })
+      v
+        .intersection(v.object({ a: v.string() }), v.object({ b: v.number() }))
+        .safeParse({ a: 'ok', b: 'bad' }),
     ]) {
       expect(scalarResult.success).toBe(false);
       if (!scalarResult.success) {
         expect(scalarResult.error).toBeInstanceOf(VldError);
         expect(v.treeifyError(scalarResult.error as VldError)).toHaveProperty('errors');
-        expect(v.prettifyError(scalarResult.error as VldError)).toContain(scalarResult.error.issues[0]!.message);
+        expect(v.prettifyError(scalarResult.error as VldError)).toContain(
+          scalarResult.error.issues[0]!.message
+        );
         const flattenedScalar = v.flattenError(scalarResult.error as VldError);
         expect([
           ...flattenedScalar.formErrors,
@@ -342,7 +401,9 @@ describe('Zod 4 parity additions', () => {
     expect(v.config({ errorMap: customError })).toMatchObject({ errorMap: customError });
     expect(v.getErrorMap()).toBe(customError);
 
-    expect(() => v.nativeEnum({})).toThrow('nativeEnum requires at least one string or number value');
+    expect(() => v.nativeEnum({})).toThrow(
+      'nativeEnum requires at least one string or number value'
+    );
 
     expect(v.uint32().parse(1)).toBe(1);
     // Zod: uint64 / int64 are bigint schemas.
@@ -353,21 +414,41 @@ describe('Zod 4 parity additions', () => {
     expect(v.exactOptional(v.string()).safeParse(undefined).success).toBe(false);
 
     expect(v.transform(v.string()).parse('same')).toBe('same');
-    expect(v.describe('Root description').meta()).toMatchObject({ description: 'Root description' });
+    expect(v.describe('Root description').meta()).toMatchObject({
+      description: 'Root description',
+    });
     expect(v.describe(v.string()).meta()).toMatchObject({ description: '' });
     expect(v.meta({ title: 'Root metadata' }).meta()).toMatchObject({ title: 'Root metadata' });
     expect(v.meta(v.string()).meta()).toEqual({});
     expect(v.prefault(v.string(), () => 'lazy')).toBeDefined();
     expect(v.prefault(v.string(), () => 'lazy').parse(undefined)).toBe('lazy');
-    expect((v.check(v.string(), ({ value, issues }: any) => { if (!value.startsWith('v')) issues.push({ code: 'custom' }); }) as any).parse('vld')).toBe('vld');
+    expect(
+      (
+        v.check(v.string(), ({ value, issues }: any) => {
+          if (!value.startsWith('v')) issues.push({ code: 'custom' });
+        }) as any
+      ).parse('vld')
+    ).toBe('vld');
     // Zod: a standalone z.check(fn) is a check object consumed by .check(...).
-    const standalone = v.check(({ value, issues }: any) => { if (!value.startsWith('v')) issues.push({ code: 'custom', message: 'Refinement check failed' }); });
-    expect(v.string().check(standalone as any).safeParse('bad').success).toBe(false);
-    expect(v.superRefine((value: string, ctx) => {
-      if (value !== 'ok') {
-        ctx.addIssue({ message: 'Expected ok' });
-      }
-    }).safeParse('bad').success).toBe(false);
+    const standalone = v.check(({ value, issues }: any) => {
+      if (!value.startsWith('v'))
+        issues.push({ code: 'custom', message: 'Refinement check failed' });
+    });
+    expect(
+      v
+        .string()
+        .check(standalone as any)
+        .safeParse('bad').success
+    ).toBe(false);
+    expect(
+      v
+        .superRefine((value: string, ctx) => {
+          if (value !== 'ok') {
+            ctx.addIssue({ message: 'Expected ok' });
+          }
+        })
+        .safeParse('bad').success
+    ).toBe(false);
     expect(v.superRefine(v.string()).parse('ok')).toBe('ok');
 
     expect(v.minLength(2).parse('ok')).toBe('ok');
@@ -397,17 +478,26 @@ describe('Zod 4 parity additions', () => {
 
     expect(util.getParsedType('value')).toBe('string');
 
-    await expect(v.safeDecodeAsync(v.string(), 'ok')).resolves.toEqual({ success: true, data: 'ok' });
+    await expect(v.safeDecodeAsync(v.string(), 'ok')).resolves.toEqual({
+      success: true,
+      data: 'ok',
+    });
     expect(v.encode(v.string(), 'ok')).toBe('ok');
     expect(v.safeEncode(v.string(), 'ok')).toEqual({ success: true, data: 'ok' });
     await expect(v.encodeAsync(v.string(), 'ok')).resolves.toBe('ok');
-    await expect(v.safeEncodeAsync(v.string(), 'ok')).resolves.toEqual({ success: true, data: 'ok' });
+    await expect(v.safeEncodeAsync(v.string(), 'ok')).resolves.toEqual({
+      success: true,
+      data: 'ok',
+    });
 
     const asyncCodec = v.codec(v.string(), v.string(), {
-      decode: async value => value.trim(),
-      encode: async value => value.toUpperCase()
+      decode: async (value) => value.trim(),
+      encode: async (value) => value.toUpperCase(),
     });
-    await expect(v.safeEncodeAsync(asyncCodec, 'ok')).resolves.toEqual({ success: true, data: 'OK' });
+    await expect(v.safeEncodeAsync(asyncCodec, 'ok')).resolves.toEqual({
+      success: true,
+      data: 'OK',
+    });
   });
 
   it('stores and reads typed metadata through custom registries', () => {
@@ -437,27 +527,27 @@ describe('Zod 4 parity additions', () => {
 
     const returned = schema.register(docs, {
       title: 'Email',
-      description: 'Contact email address'
+      description: 'Contact email address',
     });
 
     expect(returned).toBe(schema);
     expect(docs.get(schema)).toEqual({
       title: 'Email',
-      description: 'Contact email address'
+      description: 'Contact email address',
     });
   });
 
   it('includes global registry metadata in JSON Schema output', () => {
     const schema = v.object({
       email: v.string().email(),
-      displayName: v.string().min(1).optional()
+      displayName: v.string().min(1).optional(),
     });
 
     globalRegistry.add(schema, {
       id: 'user_profile',
       title: 'User Profile',
       description: 'Public profile payload',
-      examples: [{ email: 'test@example.com', displayName: 'Test User' }]
+      examples: [{ email: 'test@example.com', displayName: 'Test User' }],
     });
 
     const json = toJSONSchema(schema);
@@ -467,32 +557,39 @@ describe('Zod 4 parity additions', () => {
     expect(json.description).toBe('Public profile payload');
     expect(json.examples).toEqual([{ email: 'test@example.com', displayName: 'Test User' }]);
     expect(json.required).toEqual(['email']);
-    expect(json.properties?.['email']).toEqual(expect.objectContaining({ type: 'string', format: 'email', pattern: expect.any(String) }));
+    expect(json.properties?.['email']).toEqual(
+      expect.objectContaining({ type: 'string', format: 'email', pattern: expect.any(String) })
+    );
   });
 
   it('keeps .meta() and .describe() backward compatible while feeding JSON Schema', () => {
-    const schema = v.string().describe('A stable public id').meta({
-      title: 'Public ID',
-      examples: ['usr_123']
-    });
+    const schema = v
+      .string()
+      .describe('A stable public id')
+      .meta({
+        title: 'Public ID',
+        examples: ['usr_123'],
+      });
 
     expect(schema.meta()).toEqual({
       description: 'A stable public id',
       title: 'Public ID',
-      examples: ['usr_123']
+      examples: ['usr_123'],
     });
 
     expect(toJSONSchema(schema)).toMatchObject({
       type: 'string',
       title: 'Public ID',
       description: 'A stable public id',
-      examples: ['usr_123']
+      examples: ['usr_123'],
     });
   });
 
   it('supports Zod 4 style error params without breaking string messages', () => {
     expect(() => v.string().min(5, { error: 'Too short' }).parse('abc')).toThrow('Too short');
-    expect(() => v.number().positive({ error: 'Must be positive' }).parse(-1)).toThrow('Must be positive');
+    expect(() => v.number().positive({ error: 'Must be positive' }).parse(-1)).toThrow(
+      'Must be positive'
+    );
     expect(() => v.string().email('Bad email').parse('nope')).toThrow('Bad email');
   });
 
@@ -516,16 +613,16 @@ describe('Zod 4 parity additions', () => {
   it('implements Standard Schema V1 validation interop', () => {
     const schema = v.object({ id: v.string(), count: v.number().int() });
     const standard: StandardSchemaV1<unknown, { id: string; count: number }> = schema;
-    type StandardOutput = NonNullable<typeof standard['~standard']['types']>['output'];
+    type StandardOutput = NonNullable<(typeof standard)['~standard']['types']>['output'];
     const typedValue: StandardOutput = { id: 'a', count: 1 };
 
     expect(standard['~standard'].version).toBe(1);
     expect(standard['~standard'].vendor).toBe('vld');
     expect(standard['~standard'].validate(typedValue)).toEqual({
-      value: { id: 'a', count: 1 }
+      value: { id: 'a', count: 1 },
     });
     expect(standard['~standard'].validate({ id: 'a', count: 1.5 })).toMatchObject({
-      issues: [{ message: expect.stringContaining('count') }]
+      issues: [{ message: expect.stringContaining('count') }],
     });
   });
 
@@ -537,9 +634,9 @@ describe('Zod 4 parity additions', () => {
       properties: {
         id: { type: 'string', minLength: 2 },
         count: { type: 'integer', minimum: 0 },
-        email: { type: 'string', format: 'email' }
+        email: { type: 'string', format: 'email' },
       },
-      additionalProperties: false
+      additionalProperties: false,
     });
 
     expect(schema.meta()).toEqual({ title: 'Payload' });
@@ -553,15 +650,17 @@ describe('Zod 4 parity additions', () => {
       name: v.string(),
       get children() {
         return v.array(Category).optional();
-      }
+      },
     });
 
-    expect(Category.parse({
+    expect(
+      Category.parse({
+        name: 'root',
+        children: [{ name: 'child', children: [{ name: 'leaf' }] }],
+      })
+    ).toEqual({
       name: 'root',
-      children: [{ name: 'child', children: [{ name: 'leaf' }] }]
-    })).toEqual({
-      name: 'root',
-      children: [{ name: 'child', children: [{ name: 'leaf', children: undefined }] }]
+      children: [{ name: 'child', children: [{ name: 'leaf', children: undefined }] }],
     });
   });
 
@@ -583,7 +682,9 @@ describe('Zod 4 parity additions', () => {
 
     const promised = v.promise(v.string().min(2));
     await expect(promised.parseAsync(Promise.resolve('ok'))).resolves.toBe('ok');
-    await expect(promised.safeParseAsync(Promise.resolve('x'))).resolves.toMatchObject({ success: false });
+    await expect(promised.safeParseAsync(Promise.resolve('x'))).resolves.toMatchObject({
+      success: false,
+    });
   });
 
   it('emits concrete JSON Schema constraints for chained validators', () => {
@@ -594,7 +695,7 @@ describe('Zod 4 parity additions', () => {
       age: v.number().int().min(18).max(99),
       score: v.number().gt(0).lt(100).multipleOf(0.5),
       tags: v.array(v.string().min(2)).min(1).max(5).unique(),
-      pair: v.array(v.number()).length(2)
+      pair: v.array(v.number()).length(2),
     });
 
     const json = toJSONSchema(schema);
@@ -603,35 +704,35 @@ describe('Zod 4 parity additions', () => {
       type: 'string',
       format: 'email',
       minLength: 5,
-      maxLength: 100
+      maxLength: 100,
     });
     expect(json.properties?.['id']).toMatchObject({ type: 'string', format: 'uuid' });
     expect(json.properties?.['code']).toMatchObject({ type: 'string', pattern: '^[A-Z]{3}$' });
     expect(json.properties?.['age']).toMatchObject({
       type: 'integer',
       minimum: 18,
-      maximum: 99
+      maximum: 99,
     });
     expect(json.properties?.['score']).toMatchObject({
       type: 'number',
       exclusiveMinimum: 0,
       exclusiveMaximum: 100,
-      multipleOf: 0.5
+      multipleOf: 0.5,
     });
     expect(json.properties?.['tags']).toMatchObject({
       type: 'array',
       minItems: 1,
       maxItems: 5,
-      uniqueItems: true
+      uniqueItems: true,
     });
     expect((json.properties?.['tags'] as any).items).toMatchObject({
       type: 'string',
-      minLength: 2
+      minLength: 2,
     });
     expect(json.properties?.['pair']).toMatchObject({
       type: 'array',
       minItems: 2,
-      maxItems: 2
+      maxItems: 2,
     });
   });
 
@@ -644,7 +745,7 @@ describe('Zod 4 parity additions', () => {
       tuple: v.tuple(v.string().min(1), v.number().int()),
       record: v.record(v.string().uuid()),
       set: v.set(v.number().positive()),
-      map: v.map(v.string(), v.number().nonnegative())
+      map: v.map(v.string(), v.number().nonnegative()),
     });
 
     const json = toJSONSchema(schema, { target: 'draft-07', unrepresentable: 'vld' });
@@ -654,59 +755,62 @@ describe('Zod 4 parity additions', () => {
       minimum: 1,
       exclusiveMaximum: 10,
       'x-vld-minimum': '1',
-      'x-vld-exclusiveMaximum': '10'
+      'x-vld-exclusiveMaximum': '10',
     });
     expect(json.properties?.['startsAt']).toMatchObject({
       type: 'string',
       format: 'date-time',
       formatMinimum: startsAt.toISOString(),
-      formatMaximum: endsAt.toISOString()
+      formatMaximum: endsAt.toISOString(),
     });
     expect(json.properties?.['tuple']).toMatchObject({
       type: 'array',
       minItems: 2,
-      maxItems: 2
+      maxItems: 2,
     });
-    expect((json.properties?.['tuple'] as any).items[0]).toMatchObject({ type: 'string', minLength: 1 });
+    expect((json.properties?.['tuple'] as any).items[0]).toMatchObject({
+      type: 'string',
+      minLength: 1,
+    });
     expect((json.properties?.['tuple'] as any).items[1]).toMatchObject({ type: 'integer' });
     expect(json.properties?.['record']).toMatchObject({
       type: 'object',
-      additionalProperties: { type: 'string', format: 'uuid' }
+      additionalProperties: { type: 'string', format: 'uuid' },
     });
     expect(json.properties?.['set']).toMatchObject({
       type: 'array',
       uniqueItems: true,
       'x-vld-type': 'set',
-      items: { type: 'number', exclusiveMinimum: 0 }
+      items: { type: 'number', exclusiveMinimum: 0 },
     });
     expect(json.properties?.['map']).toMatchObject({
       type: 'array',
-      'x-vld-type': 'map'
+      'x-vld-type': 'map',
     });
     expect((json.properties?.['map'] as any).items.items).toEqual([
       { type: 'string' },
-      { type: 'number', minimum: 0 }
+      { type: 'number', minimum: 0 },
     ]);
   });
 
   it('supports modern JSON Schema target aliases and OpenAPI 3.0 normalization', () => {
     const schema = v.object({
       pair: v.tuple(v.string(), v.number().gt(0)),
-      maybeName: v.string().nullable()
+      maybeName: v.string().nullable(),
     });
 
     const draft7 = toJSONSchema(schema, { target: 'draft-7' });
     expect(draft7.$schema).toBe('http://json-schema.org/draft-07/schema#');
     expect((draft7.properties?.['pair'] as any).items).toEqual([
       { type: 'string' },
-      { type: 'number', exclusiveMinimum: 0 }
+      { type: 'number', exclusiveMinimum: 0 },
     ]);
 
     const draft2020 = toJSONSchema(schema, { target: 'draft-2020-12' });
     expect(draft2020.$schema).toBe('https://json-schema.org/draft/2020-12/schema');
     expect((draft2020.properties?.['pair'] as any).prefixItems).toEqual([
       { type: 'string' },
-      { type: 'number', exclusiveMinimum: 0 }
+      { type: 'number', exclusiveMinimum: 0 },
     ]);
     expect((draft2020.properties?.['pair'] as any).items).toBe(false);
 
@@ -716,7 +820,7 @@ describe('Zod 4 parity additions', () => {
     expect((openapi.properties?.['pair'] as any).items[1]).toEqual({
       type: 'number',
       minimum: 0,
-      exclusiveMinimum: true
+      exclusiveMinimum: true,
     });
   });
 
@@ -726,7 +830,7 @@ describe('Zod 4 parity additions', () => {
     expect(json.additionalProperties).toBe(false);
     expect(() => toJSONSchema(v.bigint())).toThrow('cannot be represented');
     expect(toJSONSchema(v.bigint(), { unrepresentable: 'any' })).toEqual({
-      $schema: 'https://json-schema.org/draft/2020-12/schema'
+      $schema: 'https://json-schema.org/draft/2020-12/schema',
     });
   });
 
@@ -739,7 +843,7 @@ describe('Zod 4 parity additions', () => {
       type: 'array',
       prefixItems: [{ type: 'string' }, { type: 'integer' }],
       minItems: 2,
-      maxItems: 2
+      maxItems: 2,
     });
 
     expect(tuple.parse(['id', 1])).toEqual(['id', 1]);

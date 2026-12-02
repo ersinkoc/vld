@@ -35,9 +35,7 @@ function isJsonValue(value: unknown): boolean {
  * Strings are NOT parsed; use a codec for that.
  */
 export class VldJson<T = unknown> extends VldBase<unknown, T> {
-  private constructor(
-    private readonly schema?: VldBase<unknown, T>
-  ) {
+  private constructor(private readonly schema?: VldBase<unknown, T>) {
     super(VLD_VALIDATOR_TYPES.JSON);
   }
 
@@ -55,12 +53,16 @@ export class VldJson<T = unknown> extends VldBase<unknown, T> {
     if (!isJsonValue(value)) {
       // Zod reports one top-level invalid_union listing every option's
       // invalid_type issue, wherever in the value the failure occurred.
-      throw new VldError([{
-        code: 'invalid_union',
-        path: [],
-        errors: JSON_OPTION_TYPES.map(expected => [createInvalidTypeIssue(expected, getTypeName(value))]),
-        message: 'Invalid input',
-      }]);
+      throw new VldError([
+        {
+          code: 'invalid_union',
+          path: [],
+          errors: JSON_OPTION_TYPES.map((expected) => [
+            createInvalidTypeIssue(expected, getTypeName(value)),
+          ]),
+          message: 'Invalid input',
+        },
+      ]);
     }
 
     if (this.schema) {
@@ -79,7 +81,7 @@ export class VldJson<T = unknown> extends VldBase<unknown, T> {
     } catch (error) {
       return {
         success: false,
-        error: ensureVldError(error)
+        error: ensureVldError(error),
       };
     }
   }
@@ -101,7 +103,7 @@ export class VldJson<T = unknown> extends VldBase<unknown, T> {
    * is one, otherwise itself.
    */
   unwrap(): VldBase<unknown, T> {
-    return this.schema ?? (this);
+    return this.schema ?? this;
   }
 
   /**

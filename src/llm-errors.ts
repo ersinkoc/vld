@@ -204,9 +204,14 @@ export function describeSchema(
   options?: DescribeSchemaOptions,
   depth = 0
 ): string {
-  const limit = depth === 0 && options?.limit === undefined ? 30 : options?.limit ?? 30;
+  const limit = depth === 0 && options?.limit === undefined ? 30 : (options?.limit ?? 30);
   const lines = describeLines(schema, '', depth);
-  return lines.length > limit ? lines.slice(0, limit).concat([`and ${lines.length - limit} more constraints`]).join('\n') : lines.join('\n');
+  return lines.length > limit
+    ? lines
+        .slice(0, limit)
+        .concat([`and ${lines.length - limit} more constraints`])
+        .join('\n')
+    : lines.join('\n');
 }
 
 function describeLines(schema: VldBase<any, any>, prefix: string, depth: number): string[] {
@@ -295,7 +300,9 @@ function describeLines(schema: VldBase<any, any>, prefix: string, depth: number)
     }
     case 'VldUnion':
     case 'VldXor': {
-      const options = (anySchema.options ?? anySchema._options ?? anySchema.validators) as VldBase<any, any>[] | undefined;
+      const options = (anySchema.options ?? anySchema._options ?? anySchema.validators) as
+        | VldBase<any, any>[]
+        | undefined;
       if (!options || options.length === 0) return [`${prefix || '/'}: any`];
       const first = describeLines(options[0]!, prefix, depth + 1);
       return [`${prefix || '/'}: one of ${options.length} shapes (first shown)`, ...first];
@@ -307,21 +314,34 @@ function describeLines(schema: VldBase<any, any>, prefix: string, depth: number)
 }
 
 function describeStringChecks(schema: any): string {
-  const metas = schema._checkMetas as Array<{ kind: string; value?: number; format?: string; pattern?: string }> | undefined;
+  const metas = schema._checkMetas as
+    | Array<{ kind: string; value?: number; format?: string; pattern?: string }>
+    | undefined;
   if (!metas || metas.length === 0) return '';
   const out: string[] = [];
   let min: number | undefined;
   let max: number | undefined;
   for (const meta of metas) {
     switch (meta.kind) {
-      case 'min': min = meta.value; break;
-      case 'max': max = meta.value; break;
-      case 'length': min = meta.value; max = meta.value; break;
+      case 'min':
+        min = meta.value;
+        break;
+      case 'max':
+        max = meta.value;
+        break;
+      case 'length':
+        min = meta.value;
+        max = meta.value;
+        break;
       case 'format':
         if (meta.format === 'email') out.push('email address');
         else if (meta.format === 'url') out.push('URL');
         else if (meta.format === 'uuid') out.push('UUID');
-        else if (meta.format === 'starts_with' || meta.format === 'ends_with' || meta.format === 'includes') {
+        else if (
+          meta.format === 'starts_with' ||
+          meta.format === 'ends_with' ||
+          meta.format === 'includes'
+        ) {
           // Affix values live in the jsonSchema hints; approximate.
         } else if (meta.pattern) {
           out.push(`matching ${meta.pattern}`);
@@ -335,14 +355,20 @@ function describeStringChecks(schema: any): string {
     }
   }
   if (min !== undefined && max !== undefined) {
-    out.unshift(min === max ? `exactly ${min} characters` : `at least ${min} characters, at most ${max} characters`);
+    out.unshift(
+      min === max
+        ? `exactly ${min} characters`
+        : `at least ${min} characters, at most ${max} characters`
+    );
   } else if (min !== undefined) out.unshift(`at least ${min} characters`);
   else if (max !== undefined) out.unshift(`at most ${max} characters`);
   return out.join(', ');
 }
 
 function describeNumberChecks(schema: any): string {
-  const metas = schema._checkMetas as Array<{ kind: string; value?: number; inclusive?: boolean }> | undefined;
+  const metas = schema._checkMetas as
+    | Array<{ kind: string; value?: number; inclusive?: boolean }>
+    | undefined;
   if (!metas || metas.length === 0) return '';
   const out: string[] = [];
   let min: number | undefined;
@@ -359,9 +385,18 @@ function describeNumberChecks(schema: any): string {
         max = meta.value;
         maxExclusive = meta.inclusive === false;
         break;
-      case 'gt': min = meta.value; minExclusive = true; break;
-      case 'lt': max = meta.value; maxExclusive = true; break;
-      case 'int': case 'safe': out.push('integer'); break;
+      case 'gt':
+        min = meta.value;
+        minExclusive = true;
+        break;
+      case 'lt':
+        max = meta.value;
+        maxExclusive = true;
+        break;
+      case 'int':
+      case 'safe':
+        out.push('integer');
+        break;
       case 'multipleOf':
       case 'multiple_of':
         if (typeof meta.value === 'number' && meta.value > 0 && meta.value < 1) {
@@ -373,7 +408,8 @@ function describeNumberChecks(schema: any): string {
         }
         out.push(`a multiple of ${meta.value}`);
         break;
-      default: break;
+      default:
+        break;
     }
   }
   const range: string[] = [];

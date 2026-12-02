@@ -20,7 +20,7 @@ import {
   grey,
   strip,
   vldTheme,
-  createTheme
+  createTheme,
 } from '../src/pigment';
 
 describe('Pigment', () => {
@@ -220,7 +220,7 @@ describe('Pigment', () => {
         path: (s: string) => `@${s}`,
         value: (s: string) => `"${s}"`,
         key: (s: string) => `<${s}>`,
-        symbol: (s: string) => `!${s}!`
+        symbol: (s: string) => `!${s}!`,
       });
 
       expect(customTheme.error('test')).toBe('[ERROR] test');
@@ -236,7 +236,7 @@ describe('Pigment', () => {
 
     it('should merge with default theme', () => {
       const partialTheme = createTheme({
-        error: (s) => `ERROR: ${s}`
+        error: (s) => `ERROR: ${s}`,
       });
 
       // Custom override
@@ -475,7 +475,7 @@ describe('Pigment', () => {
       Object.defineProperty(process, 'stdout', {
         value: originalStdout,
         writable: true,
-        configurable: true
+        configurable: true,
       });
     });
 
@@ -499,7 +499,7 @@ describe('Pigment', () => {
       Object.defineProperty(process, 'stdout', {
         value: { isTTY: true },
         writable: true,
-        configurable: true
+        configurable: true,
       });
       const { supportsColor: freshSupportsColor } = await import('../src/pigment');
       expect(freshSupportsColor()).toBe(true);
@@ -511,7 +511,7 @@ describe('Pigment', () => {
       Object.defineProperty(process, 'stdout', {
         value: { isTTY: false },
         writable: true,
-        configurable: true
+        configurable: true,
       });
       const { supportsColor: freshSupportsColor } = await import('../src/pigment');
       expect(freshSupportsColor()).toBe(false);
@@ -523,7 +523,7 @@ describe('Pigment', () => {
       Object.defineProperty(process, 'stdout', {
         value: { isTTY: false },
         writable: true,
-        configurable: true
+        configurable: true,
       });
       (globalThis as any).window = {};
 
@@ -576,7 +576,7 @@ describe('Pigment', () => {
 
       // Should contain ANSI escape codes
       expect(result).toContain('\x1b[31m'); // red
-      expect(result).toContain('\x1b[0m');  // reset
+      expect(result).toContain('\x1b[0m'); // reset
       expect(result).toContain('test');
     });
 
@@ -591,7 +591,7 @@ describe('Pigment', () => {
       // Should contain ANSI escape codes for bold and red
       expect(result).toContain('\x1b[1m'); // bold
       expect(result).toContain('\x1b[31m'); // red
-      expect(result).toContain('\x1b[0m');  // reset
+      expect(result).toContain('\x1b[0m'); // reset
       expect(result).toContain('test');
     });
 

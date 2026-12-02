@@ -63,10 +63,12 @@ export const hy: LocaleMessages = {
   intersectionError: (error: string) => `Հատման ստուգման սխալ: ${error}`,
 
   // Literal validation messages
-  literalExpected: (expected: string, received: string) => `Սպասվում էր ${expected}, ստացվել է ${received}`,
+  literalExpected: (expected: string, received: string) =>
+    `Սպասվում էր ${expected}, ստացվել է ${received}`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `Սպասվում էր [${values.join(', ')}]-ից մեկը, ստացվել է ${received}`,
+  enumExpected: (values: any[], received: string) =>
+    `Սպասվում էր [${values.join(', ')}]-ից մեկը, ստացվել է ${received}`,
 
   // Special type validation messages
   expectedUndefined: 'Սպասվում էր undefined',
@@ -76,7 +78,8 @@ export const hy: LocaleMessages = {
   invalidBigint: 'Անվավեր bigint',
   invalidSymbol: 'Անվավեր symbol',
   invalidTuple: 'Անվավեր կորտեժ',
-  tupleLength: (expected: number, received: number) => `Կորտեժը պետք է պարունակի ուղիղ ${expected} տարր, ստացվել է ${received}`,
+  tupleLength: (expected: number, received: number) =>
+    `Կորտեժը պետք է պարունակի ուղիղ ${expected} տարր, ստացվել է ${received}`,
   invalidRecord: 'Անվավեր գրառում',
   invalidSet: 'Անվավեր բազմություն',
   invalidMap: 'Անվավեր քարտեզ',
@@ -87,12 +90,14 @@ export const hy: LocaleMessages = {
   customValidationError: (error: string) => `Հատուկ ստուգման սխալ: ${error}`,
 
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `Հնարավոր չէ վերածել ${JSON.stringify(value)}-ը ${type}-ի`,
+  coercionFailed: (type: string, value: unknown) =>
+    `Հնարավոր չէ վերածել ${JSON.stringify(value)}-ը ${type}-ի`,
 
   // Codec messages
   codecDecodeFailed: 'Արժեքի ապակոդավորումը ձախողվեց',
   codecEncodeFailed: 'Արժեքի կոդավորումը ձախողվեց',
-  codecAsyncNotSupported: 'Կոդեկի ասինխրոն գործողությունները պահանջում են parseAsync/encodeAsync մեթոդներ',
+  codecAsyncNotSupported:
+    'Կոդեկի ասինխրոն գործողությունները պահանջում են parseAsync/encodeAsync մեթոդներ',
 
   // Base64/Hex messages
   invalidBase64: 'Անվավեր base64 տող',
@@ -106,8 +111,10 @@ export const hy: LocaleMessages = {
 
   // Generic type error messages
   expectedString: 'Սպասվում էր տող',
-  stringExpected: (received: string, expected: string) => `Սպասվում էր ${expected}, ստացվել է ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `Անվավեր բուլյան տող: Սպասվում էր՝ ${validValues}, ստացվել է "${received}"`,
+  stringExpected: (received: string, expected: string) =>
+    `Սպասվում էր ${expected}, ստացվել է ${received}`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `Անվավեր բուլյան տող: Սպասվում էր՝ ${validValues}, ստացվել է "${received}"`,
   invalidJson: 'Անվավեր JSON',
   stringPatternInvalid: 'Տողը չի համապատասխանում պահանջվող ձևաչափին',
 
@@ -126,5 +133,6 @@ export const hy: LocaleMessages = {
   stringCidrv6: 'Անվավեր IPv6 CIDR բլոկ',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `Հնարավոր չէ վերագրավել առկա բանալիները՝ ${keys.join(', ')}: Օգտագործեք extend()՝ եթե ցանկանում եք վերագրավել։`,
+  safeExtendOverlap: (keys: string[]) =>
+    `Հնարավոր չէ վերագրավել առկա բանալիները՝ ${keys.join(', ')}: Օգտագործեք extend()՝ եթե ցանկանում եք վերագրավել։`,
 };

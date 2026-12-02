@@ -90,7 +90,7 @@ describe('Fourth Bug Analysis Fixes', () => {
     test('should validate complex default objects', () => {
       const validator = v.object({
         name: v.string().nonempty(),
-        age: v.number().min(0)
+        age: v.number().min(0),
       });
 
       // Valid default should work
@@ -206,10 +206,10 @@ describe('Fourth Bug Analysis Fixes', () => {
         const validator = v.record(v.string());
 
         const maliciousData = {
-          '__proto__': 'polluted',
-          'constructor': 'hacked',
-          'prototype': 'exploited',
-          'normal': 'safe'
+          __proto__: 'polluted',
+          constructor: 'hacked',
+          prototype: 'exploited',
+          normal: 'safe',
         };
 
         const result = validator.parse(maliciousData);
@@ -230,7 +230,7 @@ describe('Fourth Bug Analysis Fixes', () => {
           'constructor.prototype': 'literal-key-1',
           '__proto__.toString': 'literal-key-2',
           'x.constructor.y': 'literal-key-3',
-          'safe_key': 'ok'
+          safe_key: 'ok',
         };
 
         const result = validator.parse(data);
@@ -243,10 +243,10 @@ describe('Fourth Bug Analysis Fixes', () => {
         const validator = v.record(v.number());
 
         const data = {
-          'hasOwnProperty': 42,
-          'toString': 43,
-          'valueOf': 44,
-          'normal_prop': 45
+          hasOwnProperty: 42,
+          toString: 43,
+          valueOf: 44,
+          normal_prop: 45,
         };
 
         const result = validator.parse(data);
@@ -261,10 +261,10 @@ describe('Fourth Bug Analysis Fixes', () => {
 
         const target = { safe: 'value1' };
         const maliciousSource = {
-          '__proto__': { polluted: true },
-          'constructor': { hacked: true },
-          'safe': 'value2',
-          'also_safe': 'value3'
+          __proto__: { polluted: true },
+          constructor: { hacked: true },
+          safe: 'value2',
+          also_safe: 'value3',
         };
 
         const result = deepMerge(target, maliciousSource);
@@ -283,7 +283,7 @@ describe('Fourth Bug Analysis Fixes', () => {
       const userValidator = v.object({
         name: v.string().nonempty(),
         age: v.number().min(0),
-        email: v.string().email()
+        email: v.string().email(),
       });
 
       // Test parseOrDefault with valid default
@@ -299,19 +299,21 @@ describe('Fourth Bug Analysis Fixes', () => {
     });
 
     test('should protect against prototype pollution in complex objects', () => {
-      const recordValidator = v.record(v.object({
-        value: v.string()
-      }));
+      const recordValidator = v.record(
+        v.object({
+          value: v.string(),
+        })
+      );
 
       const maliciousData = {
-        '__proto__': { value: 'polluted' },
-        'safe_key': { value: 'safe' }
+        __proto__: { value: 'polluted' },
+        safe_key: { value: 'safe' },
       };
 
       const result = recordValidator.parse(maliciousData);
 
       expect(result).toEqual({
-        safe_key: { value: 'safe' }
+        safe_key: { value: 'safe' },
       });
       expect((Object.prototype as any).value).toBeUndefined();
     });

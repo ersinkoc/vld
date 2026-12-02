@@ -33,9 +33,7 @@ export class VldStringBool extends VldBase<unknown, boolean> {
   private readonly normalizedFalsySet: ReadonlySet<string>;
   private readonly validValuesText: string;
 
-  private constructor(
-    private readonly options: StringBoolOptions
-  ) {
+  private constructor(private readonly options: StringBoolOptions) {
     super(VLD_VALIDATOR_TYPES.STRING_BOOL);
     this.truthyValues = options.truthy ?? DEFAULT_TRUTHY;
     this.falsyValues = options.falsy ?? DEFAULT_FALSY;
@@ -51,7 +49,9 @@ export class VldStringBool extends VldBase<unknown, boolean> {
    */
   static create(options: StringBoolOptions = {}): VldStringBool {
     return new VldStringBool(
-      options.case === undefined ? options : { ...options, caseSensitive: options.case === 'sensitive' }
+      options.case === undefined
+        ? options
+        : { ...options, caseSensitive: options.case === 'sensitive' }
     );
   }
 
@@ -66,7 +66,7 @@ export class VldStringBool extends VldBase<unknown, boolean> {
     if (this.options.caseSensitive) {
       return values;
     }
-    return values.map(value => value.toLowerCase());
+    return values.map((value) => value.toLowerCase());
   }
 
   /**
@@ -76,7 +76,13 @@ export class VldStringBool extends VldBase<unknown, boolean> {
     // First, ensure we have a string
     if (typeof value !== 'string') {
       // Zod: stringbool accepts only the configured strings, never a boolean.
-      throw new VldError([createInvalidTypeIssue('string', typeof value, getMessages().stringExpected(typeof value, 'string'))]);
+      throw new VldError([
+        createInvalidTypeIssue(
+          'string',
+          typeof value,
+          getMessages().stringExpected(typeof value, 'string')
+        ),
+      ]);
     }
 
     const normalized = this.normalizeValue(value);
@@ -92,12 +98,14 @@ export class VldStringBool extends VldBase<unknown, boolean> {
     }
 
     // Value is not recognized (Zod: invalid_value listing the accepted strings)
-    throw new VldError([{
-      code: 'invalid_value',
-      path: [],
-      values: [...this.normalizedTruthySet, ...this.normalizedFalsySet],
-      message: getMessages().stringBoolExpected(this.validValuesText, value)
-    }]);
+    throw new VldError([
+      {
+        code: 'invalid_value',
+        path: [],
+        values: [...this.normalizedTruthySet, ...this.normalizedFalsySet],
+        message: getMessages().stringBoolExpected(this.validValuesText, value),
+      },
+    ]);
   }
 
   /**
@@ -110,7 +118,7 @@ export class VldStringBool extends VldBase<unknown, boolean> {
     } catch (error) {
       return {
         success: false,
-        error: ensureVldError(error)
+        error: ensureVldError(error),
       };
     }
   }
@@ -121,7 +129,7 @@ export class VldStringBool extends VldBase<unknown, boolean> {
   withTruthy(values: readonly string[]): VldStringBool {
     return new VldStringBool({
       ...this.options,
-      truthy: values
+      truthy: values,
     });
   }
 
@@ -131,7 +139,7 @@ export class VldStringBool extends VldBase<unknown, boolean> {
   withFalsy(values: readonly string[]): VldStringBool {
     return new VldStringBool({
       ...this.options,
-      falsy: values
+      falsy: values,
     });
   }
 
@@ -141,7 +149,7 @@ export class VldStringBool extends VldBase<unknown, boolean> {
   caseSensitive(): VldStringBool {
     return new VldStringBool({
       ...this.options,
-      caseSensitive: true
+      caseSensitive: true,
     });
   }
 
@@ -151,7 +159,7 @@ export class VldStringBool extends VldBase<unknown, boolean> {
   caseInsensitive(): VldStringBool {
     return new VldStringBool({
       ...this.options,
-      caseSensitive: false
+      caseSensitive: false,
     });
   }
 }

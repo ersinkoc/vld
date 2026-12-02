@@ -41,7 +41,7 @@ export const be: LocaleMessages = {
   dateMax: (date: Date) => `Дата павінна быць да ${date.toISOString()}`,
 
   // Object validation messages
-  invalidObject: 'Няправільны аб\'ект',
+  invalidObject: "Няправільны аб'ект",
   unexpectedKeys: (keys: string[]) => `Нечаканыя ключы: ${keys.join(', ')}`,
   requiredField: (field: string) => `Абавязковае поле "${field}" адсутнічае`,
 
@@ -63,10 +63,12 @@ export const be: LocaleMessages = {
   intersectionError: (error: string) => `Памылка праверкі перасячэння: ${error}`,
 
   // Literal validation messages
-  literalExpected: (expected: string, received: string) => `Чакалася ${expected}, атрымана ${received}`,
+  literalExpected: (expected: string, received: string) =>
+    `Чакалася ${expected}, атрымана ${received}`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `Чакалася адно з [${values.join(', ')}], атрымана ${received}`,
+  enumExpected: (values: any[], received: string) =>
+    `Чакалася адно з [${values.join(', ')}], атрымана ${received}`,
 
   // Special type validation messages
   expectedUndefined: 'Чакалася undefined',
@@ -76,7 +78,8 @@ export const be: LocaleMessages = {
   invalidBigint: 'Няправільны bigint',
   invalidSymbol: 'Няправільны symbol',
   invalidTuple: 'Няправільны картэж',
-  tupleLength: (expected: number, received: number) => `Картэж павінен змяшчаць роўна ${expected} элементаў, атрымана ${received}`,
+  tupleLength: (expected: number, received: number) =>
+    `Картэж павінен змяшчаць роўна ${expected} элементаў, атрымана ${received}`,
   invalidRecord: 'Няправільны запіс',
   invalidSet: 'Няправільная мноства',
   invalidMap: 'Няправільная мапа',
@@ -87,7 +90,8 @@ export const be: LocaleMessages = {
   customValidationError: (error: string) => `Памылка карыстальніцкай праверкі: ${error}`,
 
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `Не ўдалося пераўтварыць ${JSON.stringify(value)} у ${type}`,
+  coercionFailed: (type: string, value: unknown) =>
+    `Не ўдалося пераўтварыць ${JSON.stringify(value)} у ${type}`,
 
   // Codec messages
   codecDecodeFailed: 'Не ўдалося дэкадзіраваць значэнне',
@@ -106,13 +110,15 @@ export const be: LocaleMessages = {
 
   // Generic type error messages
   expectedString: 'Чакаўся радок',
-  stringExpected: (received: string, expected: string) => `Чакалася ${expected}, атрымана ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `Няправільны булевы радок. Чакалася адно з: ${validValues}, атрымана "${received}"`,
+  stringExpected: (received: string, expected: string) =>
+    `Чакалася ${expected}, атрымана ${received}`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `Няправільны булевы радок. Чакалася адно з: ${validValues}, атрымана "${received}"`,
   invalidJson: 'Няправільны JSON',
   stringPatternInvalid: 'Радок не адпавядае неабходнаму шаблоне',
 
   // File validation messages
-  invalidFile: 'Чакаўся аб\'ект File',
+  invalidFile: "Чакаўся аб'ект File",
   fileNotSupported: 'File API не падтрымліваецца ў гэтым асяроддзі',
   fileMinSize: (min: number) => `Памер файла павінен быць прынамсі ${min} байтаў`,
   fileMaxSize: (max: number) => `Памер файла не павінен перавышаць ${max} байтаў`,
@@ -126,5 +132,6 @@ export const be: LocaleMessages = {
   stringCidrv6: 'Няправільны блок CIDR IPv6',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `Нельга перавызначыць наяўныя ключы: ${keys.join(', ')}. Выкарыстоўвайце extend(), калі хочаце перавызначыць.`,
+  safeExtendOverlap: (keys: string[]) =>
+    `Нельга перавызначыць наяўныя ключы: ${keys.join(', ')}. Выкарыстоўвайце extend(), калі хочаце перавызначыць.`,
 };

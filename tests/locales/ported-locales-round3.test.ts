@@ -49,9 +49,17 @@ describe('ported locales final round (2026-10-27)', () => {
 
   it('each ported catalog key set matches the en template', () => {
     const catalogs: Record<string, { [key: string]: unknown }> = {
-      hy: hy as never, ka: ka as never, ta: ta as never, tk: tk as never, ps: ps as never,
-      ckb: ckb as never, yo: yo as never, km: km as never, ota: ota as never,
-      kh: kh as never, ua: ua as never
+      hy: hy as never,
+      ka: ka as never,
+      ta: ta as never,
+      tk: tk as never,
+      ps: ps as never,
+      ckb: ckb as never,
+      yo: yo as never,
+      km: km as never,
+      ota: ota as never,
+      kh: kh as never,
+      ua: ua as never,
     };
     const enKeys = Object.keys(en).sort();
     for (const code of PORTED) {

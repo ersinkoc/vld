@@ -9,8 +9,9 @@ import type { VldBase } from '../validators/base';
 export const ostring = () => v.string().optional();
 export const onumber = () => v.number().optional();
 export const oboolean = () => v.boolean().optional();
-export const pipeline = <I, M, O>(input: VldBase<I, M>, output: VldBase<M, O>) => input.pipe(output);
+export const pipeline = <I, M, O>(input: VldBase<I, M>, output: VldBase<M, O>) =>
+  input.pipe(output);
 export const late = {
   object: <T extends Record<string, VldBase<any, any>>>(shape: () => T) =>
-    v.lazy(() => v.object(shape()))
+    v.lazy(() => v.object(shape())),
 };

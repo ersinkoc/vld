@@ -63,10 +63,12 @@ export const ps: LocaleMessages = {
   intersectionError: (error: string) => `د تقاطع د تصدیق خطا: ${error}`,
 
   // Literal validation messages
-  literalExpected: (expected: string, received: string) => `تمه ${expected} وه، خو ${received} ترلاسه شو`,
+  literalExpected: (expected: string, received: string) =>
+    `تمه ${expected} وه، خو ${received} ترلاسه شو`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `د [${values.join(', ')}] څخه یو تمه وه، خو ${received} ترلاسه شو`,
+  enumExpected: (values: any[], received: string) =>
+    `د [${values.join(', ')}] څخه یو تمه وه، خو ${received} ترلاسه شو`,
 
   // Special type validation messages
   expectedUndefined: 'undefined تمه وه',
@@ -76,7 +78,8 @@ export const ps: LocaleMessages = {
   invalidBigint: 'ناسم bigint',
   invalidSymbol: 'ناسم symbol',
   invalidTuple: 'ناسم ټاپل',
-  tupleLength: (expected: number, received: number) => `ټاپل باید دقیقاً ${expected} عناصر ولري، ${received} ترلاسه شول`,
+  tupleLength: (expected: number, received: number) =>
+    `ټاپل باید دقیقاً ${expected} عناصر ولري، ${received} ترلاسه شول`,
   invalidRecord: 'ناسم ریکارډ',
   invalidSet: 'ناسم سیټ',
   invalidMap: 'ناسم نقشه',
@@ -87,7 +90,8 @@ export const ps: LocaleMessages = {
   customValidationError: (error: string) => `د ځانګړي تصدیق خطا: ${error}`,
 
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `${JSON.stringify(value)} نه شي ${type} ته بدلیدلی`,
+  coercionFailed: (type: string, value: unknown) =>
+    `${JSON.stringify(value)} نه شي ${type} ته بدلیدلی`,
 
   // Codec messages
   codecDecodeFailed: 'د ارزښت ډیکوډ ناکام شو',
@@ -106,8 +110,10 @@ export const ps: LocaleMessages = {
 
   // Generic type error messages
   expectedString: 'سټرینګ تمه وه',
-  stringExpected: (received: string, expected: string) => `تمه ${expected} وه، خو ${received} ترلاسه شو`,
-  stringBoolExpected: (validValues: string, received: string) => `ناسم بولین سټرینګ: د ${validValues} څخه یو تمه وه، خو "${received}" ترلاسه شو`,
+  stringExpected: (received: string, expected: string) =>
+    `تمه ${expected} وه، خو ${received} ترلاسه شو`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `ناسم بولین سټرینګ: د ${validValues} څخه یو تمه وه، خو "${received}" ترلاسه شو`,
   invalidJson: 'ناسم JSON',
   stringPatternInvalid: 'سټرینګ د اړین نمونې سره سمون نه لري',
 
@@ -126,5 +132,6 @@ export const ps: LocaleMessages = {
   stringCidrv6: 'ناسم IPv6 CIDR بلاک',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `موجودې کیليان نه شي بیا لیکل کیدلی: ${keys.join(', ')}. که بیا لیکل غواړئ نو extend() وکاروئ.`,
+  safeExtendOverlap: (keys: string[]) =>
+    `موجودې کیليان نه شي بیا لیکل کیدلی: ${keys.join(', ')}. که بیا لیکل غواړئ نو extend() وکاروئ.`,
 };

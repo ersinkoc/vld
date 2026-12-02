@@ -25,8 +25,8 @@ export const uk: LocaleMessages = {
   numberMax: (max: number) => `Число повинно бути не більше ${max}`,
   numberInt: 'Число повинно бути цілим',
   numberPositive: 'Число повинно бути додатним',
-  numberNegative: 'Число повинно бути від\'ємним',
-  numberNonnegative: 'Число не повинно бути від\'ємним',
+  numberNegative: "Число повинно бути від'ємним",
+  numberNonnegative: "Число не повинно бути від'ємним",
   numberNonpositive: 'Число не повинно бути додатним',
   numberFinite: 'Число повинно бути скінченним',
   numberSafe: 'Число повинно бути безпечним цілим',
@@ -41,9 +41,9 @@ export const uk: LocaleMessages = {
   dateMax: (date: Date) => `Дата повинна бути до ${date.toISOString()}`,
 
   // Object validation messages
-  invalidObject: 'Неправильний об\'єкт',
+  invalidObject: "Неправильний об'єкт",
   unexpectedKeys: (keys: string[]) => `Неочікувані ключі: ${keys.join(', ')}`,
-  requiredField: (field: string) => "Обов'язкове поле \"" + field + '" відсутнє',
+  requiredField: (field: string) => 'Обов\'язкове поле "' + field + '" відсутнє',
 
   // Array validation messages
   invalidArray: 'Неправильний масив',
@@ -63,10 +63,12 @@ export const uk: LocaleMessages = {
   intersectionError: (error: string) => `Помилка перевірки перетину: ${error}`,
 
   // Literal validation messages
-  literalExpected: (expected: string, received: string) => `Очікувалося ${expected}, отримано ${received}`,
+  literalExpected: (expected: string, received: string) =>
+    `Очікувалося ${expected}, отримано ${received}`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `Очікувалося одне з [${values.join(', ')}], отримано ${received}`,
+  enumExpected: (values: any[], received: string) =>
+    `Очікувалося одне з [${values.join(', ')}], отримано ${received}`,
 
   // Special type validation messages
   expectedUndefined: 'Очікувалося undefined',
@@ -76,7 +78,8 @@ export const uk: LocaleMessages = {
   invalidBigint: 'Неправильний bigint',
   invalidSymbol: 'Неправильний symbol',
   invalidTuple: 'Неправильний кортеж',
-  tupleLength: (expected: number, received: number) => `Кортеж повинен містити рівно ${expected} елементів, отримано ${received}`,
+  tupleLength: (expected: number, received: number) =>
+    `Кортеж повинен містити рівно ${expected} елементів, отримано ${received}`,
   invalidRecord: 'Неправильний запис',
   invalidSet: 'Неправильна множина',
   invalidMap: 'Неправильна мапа',
@@ -87,7 +90,8 @@ export const uk: LocaleMessages = {
   customValidationError: (error: string) => `Помилка користувацької перевірки: ${error}`,
 
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `Не вдалося перетворити ${JSON.stringify(value)} на ${type}`,
+  coercionFailed: (type: string, value: unknown) =>
+    `Не вдалося перетворити ${JSON.stringify(value)} на ${type}`,
 
   // Codec messages
   codecDecodeFailed: 'Не вдалося декодувати значення',
@@ -106,13 +110,15 @@ export const uk: LocaleMessages = {
 
   // Generic type error messages
   expectedString: 'Очікувався рядок',
-  stringExpected: (received: string, expected: string) => `Очікувалося ${expected}, отримано ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `Неправильний булівський рядок. Очікувалося одне з: ${validValues}, отримано "${received}"`,
+  stringExpected: (received: string, expected: string) =>
+    `Очікувалося ${expected}, отримано ${received}`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `Неправильний булівський рядок. Очікувалося одне з: ${validValues}, отримано "${received}"`,
   invalidJson: 'Неправильний JSON',
   stringPatternInvalid: 'Рядок не відповідає необхідному шаблону',
 
   // File validation messages
-  invalidFile: 'Очікувався об\'єкт File',
+  invalidFile: "Очікувався об'єкт File",
   fileNotSupported: 'File API не підтримується в цьому середовищі',
   fileMinSize: (min: number) => `Розмір файлу повинен бути принаймні ${min} байтів`,
   fileMaxSize: (max: number) => `Розмір файлу не повинен перевищувати ${max} байтів`,
@@ -126,5 +132,6 @@ export const uk: LocaleMessages = {
   stringCidrv6: 'Неправильний блок CIDR IPv6',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `Не можна перевизначити наявні ключі: ${keys.join(', ')}. Використовуйте extend(), якщо хочете перевизначити.`,
+  safeExtendOverlap: (keys: string[]) =>
+    `Не можна перевизначити наявні ключі: ${keys.join(', ')}. Використовуйте extend(), якщо хочете перевизначити.`,
 };

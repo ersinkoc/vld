@@ -7,18 +7,29 @@
 import { v, vV2, VldError } from '../src';
 import { toZodError } from '../src/zod-error';
 import {
-  VldArrayCheckMin, VldArrayCheckMax, VldArrayCheckLength, VldArrayCheckUnique
+  VldArrayCheckMin,
+  VldArrayCheckMax,
+  VldArrayCheckLength,
+  VldArrayCheckUnique,
 } from '../src/validators/array-v2';
 import {
-  VldNumberV2, VldNumberCheckUInt64, VldNumberCheckInt64,
-  VldCoerceNumberV2
+  VldNumberV2,
+  VldNumberCheckUInt64,
+  VldNumberCheckInt64,
+  VldCoerceNumberV2,
 } from '../src/validators/number-v2';
 import { VldDateCheckGt } from '../src/validators/date-v2';
 import { VldBigIntV2 } from '../src/validators/bigint-v2';
 import { VldSetV2, VldMapV2, VldIntersectionV2 } from '../src/validators/composite-v2';
 import { VldUnionV2 } from '../src/validators/union-v2';
 import {
-  VldLiteralV2, VldRecordV2, VldAnyV2, VldVoidV2, VldNullV2, VldUndefinedV2, VldBooleanV2
+  VldLiteralV2,
+  VldRecordV2,
+  VldAnyV2,
+  VldVoidV2,
+  VldNullV2,
+  VldUndefinedV2,
+  VldBooleanV2,
 } from '../src/validators/leaf-v2';
 import { VldRefineV2 } from '../src/validators/wrapper-v2';
 
@@ -27,11 +38,19 @@ import { VldRefineV2 } from '../src/validators/wrapper-v2';
 // ============================================================================
 describe('zod-error.ts full branch coverage', () => {
   it('preserves minimum / maximum / inclusive / origin / format / pattern', () => {
-    const vldErr = new VldError([{
-      code: 'too_small', path: ['x'], message: 'm',
-      minimum: 5, maximum: 10, inclusive: true, origin: 'string',
-      format: 'email', pattern: '^x'
-    }]);
+    const vldErr = new VldError([
+      {
+        code: 'too_small',
+        path: ['x'],
+        message: 'm',
+        minimum: 5,
+        maximum: 10,
+        inclusive: true,
+        origin: 'string',
+        format: 'email',
+        pattern: '^x',
+      },
+    ]);
     const zodErr = toZodError(vldErr);
     expect(zodErr.issues[0]!.minimum).toBe(5);
     expect(zodErr.issues[0]!.maximum).toBe(10);
@@ -42,25 +61,39 @@ describe('zod-error.ts full branch coverage', () => {
   });
 
   it('preserves literal-style expected for invalid_type via origin', () => {
-    const vldErr = new VldError([{
-      code: 'invalid_type', path: ['x'], message: 'm', origin: 'number'
-    }]);
+    const vldErr = new VldError([
+      {
+        code: 'invalid_type',
+        path: ['x'],
+        message: 'm',
+        origin: 'number',
+      },
+    ]);
     const zodErr = toZodError(vldErr);
     expect(zodErr.issues[0]!.expected).toBe('number');
   });
 
   it('preserves invalid_literal expected via origin', () => {
-    const vldErr = new VldError([{
-      code: 'invalid_literal', path: ['x'], message: 'm', origin: 'string'
-    }]);
+    const vldErr = new VldError([
+      {
+        code: 'invalid_literal',
+        path: ['x'],
+        message: 'm',
+        origin: 'string',
+      },
+    ]);
     const zodErr = toZodError(vldErr);
     expect(zodErr.issues[0]!.expected).toBe('string');
   });
 
   it('received defaults to undefined when expected is also missing', () => {
-    const vldErr = new VldError([{
-      code: 'invalid_type', path: ['x'], message: 'm'
-    }]);
+    const vldErr = new VldError([
+      {
+        code: 'invalid_type',
+        path: ['x'],
+        message: 'm',
+      },
+    ]);
     const zodErr = toZodError(vldErr);
     // received stays undefined; expected becomes 'unknown' via origin check
     expect(zodErr.issues[0]!.expected).toBe('unknown');
@@ -68,9 +101,14 @@ describe('zod-error.ts full branch coverage', () => {
   });
 
   it('received=string is preserved, not "unknown"', () => {
-    const vldErr = new VldError([{
-      code: 'invalid_type', path: ['x'], message: 'm', received: 'string'
-    }]);
+    const vldErr = new VldError([
+      {
+        code: 'invalid_type',
+        path: ['x'],
+        message: 'm',
+        received: 'string',
+      },
+    ]);
     const zodErr = toZodError(vldErr);
     expect(zodErr.issues[0]!.received).toBe('string');
   });
@@ -119,17 +157,28 @@ describe('vV2 factory edge cases (lines 1342-1367)', () => {
 // ============================================================================
 describe('string-v2 transform switch full branch coverage', () => {
   it('exactly 2 transforms (case 2 branch)', () => {
-    const s = vV2.string().transform(x => x + 'A').transform(x => x + 'B');
+    const s = vV2
+      .string()
+      .transform((x) => x + 'A')
+      .transform((x) => x + 'B');
     expect(s.parse('x')).toBe('xAB');
   });
   it('exactly 3 transforms (case 3 branch)', () => {
-    const s = vV2.string().transform(x => x + 'A').transform(x => x + 'B').transform(x => x + 'C');
+    const s = vV2
+      .string()
+      .transform((x) => x + 'A')
+      .transform((x) => x + 'B')
+      .transform((x) => x + 'C');
     expect(s.parse('x')).toBe('xABC');
   });
   it('5+ transforms (default branch)', () => {
-    const s = vV2.string()
-      .transform(x => x + '1').transform(x => x + '2').transform(x => x + '3')
-      .transform(x => x + '4').transform(x => x + '5');
+    const s = vV2
+      .string()
+      .transform((x) => x + '1')
+      .transform((x) => x + '2')
+      .transform((x) => x + '3')
+      .transform((x) => x + '4')
+      .transform((x) => x + '5');
     expect(s.parse('x')).toBe('x12345');
   });
 });
@@ -228,7 +277,11 @@ describe('union-v2 full branch coverage', () => {
   });
   it('VldUnionV2 with custom errorMessage (line 127 explicit branch)', () => {
     const u = new VldUnionV2([vV2.string()], 'no match');
-    try { u.parse(42); } catch (e) { expect((e as Error).message).toContain('no match'); }
+    try {
+      u.parse(42);
+    } catch (e) {
+      expect((e as Error).message).toContain('no match');
+    }
   });
 });
 
@@ -271,7 +324,10 @@ describe('array-v2 full branch coverage', () => {
     new VldArrayCheckLength(3, 'msg').check({ length: 3 }, { length: 3, issues: [] });
   });
   it('VldArrayCheckUnique non-failing (default branch line 73)', () => {
-    new VldArrayCheckUnique('msg').check({ length: 3, items: ['a', 'b', 'c'] }, { length: 3, issues: [] });
+    new VldArrayCheckUnique('msg').check(
+      { length: 3, items: ['a', 'b', 'c'] },
+      { length: 3, issues: [] }
+    );
   });
   it('VldArrayV2.safeParse catches non-VldError (line 196)', () => {
     // Use a chain where the inner validator throws a non-VldError

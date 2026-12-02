@@ -70,7 +70,7 @@ describe('v.strictObject()', () => {
   it('should create object with strict validation', () => {
     const schema = v.strictObject({
       name: v.string(),
-      age: v.number()
+      age: v.number(),
     });
 
     expect(schema.parse({ name: 'John', age: 30 })).toEqual({ name: 'John', age: 30 });
@@ -87,14 +87,14 @@ describe('v.strictObject()', () => {
 describe('v.looseObject()', () => {
   it('should create object with loose validation (passthrough)', () => {
     const schema = v.looseObject({
-      name: v.string()
+      name: v.string(),
     });
 
     expect(schema.parse({ name: 'John' })).toEqual({ name: 'John' });
     expect(schema.parse({ name: 'John', age: 30, extra: 'field' })).toEqual({
       name: 'John',
       age: 30,
-      extra: 'field'
+      extra: 'field',
     });
   });
 
@@ -103,7 +103,7 @@ describe('v.looseObject()', () => {
 
     expect(schema.parse({ id: 1, metadata: { key: 'value' } })).toEqual({
       id: 1,
-      metadata: { key: 'value' }
+      metadata: { key: 'value' },
     });
   });
 });

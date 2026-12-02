@@ -22,37 +22,33 @@ describe('VldBase and Utility Validators', () => {
 
   describe('VldRefine', () => {
     it('should refine with custom validation', () => {
-      const validator = VldString.create()
-        .refine((val) => val.length > 5);
-      
+      const validator = VldString.create().refine((val) => val.length > 5);
+
       expect(validator.parse('hello world')).toBe('hello world');
       expect(() => validator.parse('hello')).toThrow();
     });
 
     it('should use custom error message', () => {
-      const validator = VldNumber.create()
-        .refine((val) => val % 2 === 0, 'Must be even');
-      
+      const validator = VldNumber.create().refine((val) => val % 2 === 0, 'Must be even');
+
       expect(validator.parse(4)).toBe(4);
       expect(() => validator.parse(3)).toThrow('Must be even');
     });
 
     it('should work with type guards', () => {
       const isPositive = (val: number): val is number => val > 0;
-      const validator = VldNumber.create()
-        .refine(isPositive);
-      
+      const validator = VldNumber.create().refine(isPositive);
+
       expect(validator.parse(5)).toBe(5);
       expect(() => validator.parse(-5)).toThrow();
     });
 
     it('should handle safeParse', () => {
-      const validator = VldString.create()
-        .refine((val) => val.includes('@'));
-      
+      const validator = VldString.create().refine((val) => val.includes('@'));
+
       const success = validator.safeParse('test@example.com');
       expect(success.success).toBe(true);
-      
+
       const failure = validator.safeParse('test');
       expect(failure.success).toBe(false);
     });
@@ -60,9 +56,8 @@ describe('VldBase and Utility Validators', () => {
 
   describe('VldTransform', () => {
     it('should transform values after validation', () => {
-      const validator = VldString.create()
-        .transform((val) => val.toUpperCase());
-      
+      const validator = VldString.create().transform((val) => val.toUpperCase());
+
       expect(validator.parse('hello')).toBe('HELLO');
     });
 
@@ -70,25 +65,23 @@ describe('VldBase and Utility Validators', () => {
       const validator = VldNumber.create()
         .transform((val) => val * 2)
         .transform((val) => val + 1);
-      
+
       expect(validator.parse(5)).toBe(11); // (5 * 2) + 1
     });
 
     it('should handle transform errors', () => {
-      const validator = VldString.create()
-        .transform((val) => {
-          if (val === 'error') throw new Error('Transform error');
-          return val;
-        });
-      
+      const validator = VldString.create().transform((val) => {
+        if (val === 'error') throw new Error('Transform error');
+        return val;
+      });
+
       expect(validator.parse('test')).toBe('test');
       expect(() => validator.parse('error')).toThrow('Transform failed');
     });
 
     it('should handle safeParse', () => {
-      const validator = VldNumber.create()
-        .transform((val) => val.toString());
-      
+      const validator = VldNumber.create().transform((val) => val.toString());
+
       const success = validator.safeParse(42);
       expect(success.success).toBe(true);
       if (success.success) {
@@ -100,27 +93,27 @@ describe('VldBase and Utility Validators', () => {
   describe('VldDefault', () => {
     it('should provide default for undefined', () => {
       const validator = VldString.create().default('default value');
-      
+
       expect(validator.parse(undefined)).toBe('default value');
       expect(validator.parse('test')).toBe('test');
     });
 
     it('should not use default for null', () => {
       const validator = VldNumber.create().default(42);
-      
+
       expect(validator.parse(undefined)).toBe(42);
       expect(() => validator.parse(null)).toThrow();
     });
 
     it('should handle safeParse', () => {
       const validator = VldString.create().default('default');
-      
+
       const undefinedResult = validator.safeParse(undefined);
       expect(undefinedResult.success).toBe(true);
       if (undefinedResult.success) {
         expect(undefinedResult.data).toBe('default');
       }
-      
+
       const valueResult = validator.safeParse('value');
       expect(valueResult.success).toBe(true);
       if (valueResult.success) {
@@ -131,10 +124,8 @@ describe('VldBase and Utility Validators', () => {
 
   describe('VldCatch', () => {
     it('should catch validation errors and return fallback', () => {
-      const validator = VldString.create()
-        .min(5)
-        .catch('fallback');
-      
+      const validator = VldString.create().min(5).catch('fallback');
+
       expect(validator.parse('hello')).toBe('hello');
       expect(validator.parse('hi')).toBe('fallback');
       expect(validator.parse(123)).toBe('fallback');
@@ -142,16 +133,14 @@ describe('VldBase and Utility Validators', () => {
 
     it('should always succeed with safeParse', () => {
       // BUG-NPM-003 FIX: Use valid fallback value (must be positive)
-      const validator = VldNumber.create()
-        .positive()
-        .catch(1);
-      
+      const validator = VldNumber.create().positive().catch(1);
+
       const success = validator.safeParse(5);
       expect(success.success).toBe(true);
       if (success.success) {
         expect(success.data).toBe(5);
       }
-      
+
       const fallback = validator.safeParse(-5);
       expect(fallback.success).toBe(true);
       if (fallback.success) {
@@ -163,14 +152,14 @@ describe('VldBase and Utility Validators', () => {
   describe('VldOptional', () => {
     it('should allow undefined', () => {
       const validator = VldString.create().optional();
-      
+
       expect(validator.parse(undefined)).toBe(undefined);
       expect(validator.parse('test')).toBe('test');
     });
 
     it('should not allow null', () => {
       const validator = VldNumber.create().optional();
-      
+
       expect(validator.parse(undefined)).toBe(undefined);
       expect(validator.parse(42)).toBe(42);
       expect(() => validator.parse(null)).toThrow();
@@ -178,19 +167,19 @@ describe('VldBase and Utility Validators', () => {
 
     it('should handle safeParse', () => {
       const validator = VldString.create().optional();
-      
+
       const undefinedResult = validator.safeParse(undefined);
       expect(undefinedResult.success).toBe(true);
       if (undefinedResult.success) {
         expect(undefinedResult.data).toBe(undefined);
       }
-      
+
       const valueResult = validator.safeParse('value');
       expect(valueResult.success).toBe(true);
       if (valueResult.success) {
         expect(valueResult.data).toBe('value');
       }
-      
+
       const nullResult = validator.safeParse(null);
       expect(nullResult.success).toBe(false);
     });
@@ -217,14 +206,14 @@ describe('VldBase and Utility Validators', () => {
   describe('VldNullable', () => {
     it('should allow null', () => {
       const validator = VldString.create().nullable();
-      
+
       expect(validator.parse(null)).toBe(null);
       expect(validator.parse('test')).toBe('test');
     });
 
     it('should not allow undefined', () => {
       const validator = VldNumber.create().nullable();
-      
+
       expect(validator.parse(null)).toBe(null);
       expect(validator.parse(42)).toBe(42);
       expect(() => validator.parse(undefined)).toThrow();
@@ -232,19 +221,19 @@ describe('VldBase and Utility Validators', () => {
 
     it('should handle safeParse', () => {
       const validator = VldString.create().nullable();
-      
+
       const nullResult = validator.safeParse(null);
       expect(nullResult.success).toBe(true);
       if (nullResult.success) {
         expect(nullResult.data).toBe(null);
       }
-      
+
       const valueResult = validator.safeParse('value');
       expect(valueResult.success).toBe(true);
       if (valueResult.success) {
         expect(valueResult.data).toBe('value');
       }
-      
+
       const undefinedResult = validator.safeParse(undefined);
       expect(undefinedResult.success).toBe(false);
     });
@@ -253,7 +242,7 @@ describe('VldBase and Utility Validators', () => {
   describe('VldNullish', () => {
     it('should allow null and undefined', () => {
       const validator = VldString.create().nullish();
-      
+
       expect(validator.parse(null)).toBe(null);
       expect(validator.parse(undefined)).toBe(undefined);
       expect(validator.parse('test')).toBe('test');
@@ -261,19 +250,19 @@ describe('VldBase and Utility Validators', () => {
 
     it('should handle safeParse', () => {
       const validator = VldNumber.create().nullish();
-      
+
       const nullResult = validator.safeParse(null);
       expect(nullResult.success).toBe(true);
       if (nullResult.success) {
         expect(nullResult.data).toBe(null);
       }
-      
+
       const undefinedResult = validator.safeParse(undefined);
       expect(undefinedResult.success).toBe(true);
       if (undefinedResult.success) {
         expect(undefinedResult.data).toBe(undefined);
       }
-      
+
       const valueResult = validator.safeParse(42);
       expect(valueResult.success).toBe(true);
       if (valueResult.success) {
@@ -284,10 +273,8 @@ describe('VldBase and Utility Validators', () => {
 
   describe('Chaining Multiple Utilities', () => {
     it('should chain optional with default', () => {
-      const validator = VldString.create()
-        .optional()
-        .default('default');
-      
+      const validator = VldString.create().optional().default('default');
+
       expect(validator.parse(undefined)).toBe('default');
       expect(validator.parse('test')).toBe('test');
     });
@@ -296,16 +283,13 @@ describe('VldBase and Utility Validators', () => {
       const validator = VldNumber.create()
         .transform((val) => val * 2)
         .refine((val) => val > 10);
-      
+
       expect(validator.parse(6)).toBe(12); // 6 * 2 = 12 > 10 PASS
       expect(() => validator.parse(4)).toThrow(); // 4 * 2 = 8 < 10 FAIL
     });
 
     it('should chain nullable with catch', () => {
-      const validator = VldString.create()
-        .min(3)
-        .nullable()
-        .catch('fallback');
+      const validator = VldString.create().min(3).nullable().catch('fallback');
 
       expect(validator.parse('test')).toBe('test');
       expect(validator.parse(null)).toBe(null);
@@ -315,39 +299,36 @@ describe('VldBase and Utility Validators', () => {
 
   describe('VldSuperRefine', () => {
     it('should add issues through context', () => {
-      const validator = VldNumber.create()
-        .superRefine((val, ctx) => {
-          if (val < 0) {
-            ctx.addIssue({ message: 'Must be positive', code: 'custom' });
-          }
-        });
+      const validator = VldNumber.create().superRefine((val, ctx) => {
+        if (val < 0) {
+          ctx.addIssue({ message: 'Must be positive', code: 'custom' });
+        }
+      });
 
       expect(validator.parse(5)).toBe(5);
       expect(() => validator.parse(-1)).toThrow('Must be positive');
     });
 
     it('should add multiple issues', () => {
-      const validator = VldString.create()
-        .superRefine((val, ctx) => {
-          if (val.length < 3) {
-            ctx.addIssue({ message: 'Too short' });
-          }
-          if (!val.includes('@')) {
-            ctx.addIssue({ message: 'Missing @' });
-          }
-        });
+      const validator = VldString.create().superRefine((val, ctx) => {
+        if (val.length < 3) {
+          ctx.addIssue({ message: 'Too short' });
+        }
+        if (!val.includes('@')) {
+          ctx.addIssue({ message: 'Missing @' });
+        }
+      });
 
       expect(validator.parse('test@example.com')).toBe('test@example.com');
       expect(() => validator.parse('ab')).toThrow('Too short; Missing @');
     });
 
     it('should work with safeParse', () => {
-      const validator = VldNumber.create()
-        .superRefine((val, ctx) => {
-          if (val > 100) {
-            ctx.addIssue({ message: 'Too large' });
-          }
-        });
+      const validator = VldNumber.create().superRefine((val, ctx) => {
+        if (val > 100) {
+          ctx.addIssue({ message: 'Too large' });
+        }
+      });
 
       const result = validator.safeParse(150);
       expect(result.success).toBe(false);
@@ -357,19 +338,17 @@ describe('VldBase and Utility Validators', () => {
     });
 
     it('should throw error for async refinements in parse', () => {
-      const validator = VldString.create()
-        .superRefine(async (_val, _ctx) => {
-          // Async refinement
-        });
+      const validator = VldString.create().superRefine(async (_val, _ctx) => {
+        // Async refinement
+      });
 
       expect(() => validator.parse('test')).toThrow('Use parseAsync for async refinements');
     });
 
     it('should throw error for async refinements in safeParse', () => {
-      const validator = VldNumber.create()
-        .superRefine(async (_val, _ctx) => {
-          // Async refinement
-        });
+      const validator = VldNumber.create().superRefine(async (_val, _ctx) => {
+        // Async refinement
+      });
 
       expect(() => validator.safeParse(42)).toThrow('Use safeParseAsync for async refinements');
     });
@@ -399,8 +378,7 @@ describe('VldBase and Utility Validators', () => {
 
   describe('VldBrand', () => {
     it('should add brand to output type', () => {
-      const validator = VldString.create()
-        .brand<'UserId'>();
+      const validator = VldString.create().brand<'UserId'>();
 
       const result = validator.parse('user-123');
       expect(result).toBe('user-123');
@@ -410,8 +388,7 @@ describe('VldBase and Utility Validators', () => {
     });
 
     it('should work with safeParse', () => {
-      const validator = VldNumber.create()
-        .brand<'PositiveNumber'>();
+      const validator = VldNumber.create().brand<'PositiveNumber'>();
 
       const result = validator.safeParse(42);
       expect(result.success).toBe(true);
@@ -424,15 +401,12 @@ describe('VldBase and Utility Validators', () => {
   describe('VldPreprocess', () => {
     it('should transform input before validation', () => {
       const { v } = reqIndexModule as any;
-      const validator = v.preprocess(
-        (input: unknown) => {
-          if (typeof input === 'string') {
-            return parseInt(input, 10);
-          }
-          return input;
-        },
-        VldNumber.create()
-      );
+      const validator = v.preprocess((input: unknown) => {
+        if (typeof input === 'string') {
+          return parseInt(input, 10);
+        }
+        return input;
+      }, VldNumber.create());
 
       expect(validator.parse('123')).toBe(123);
       expect(validator.parse(456)).toBe(456);
@@ -440,15 +414,12 @@ describe('VldBase and Utility Validators', () => {
 
     it('should handle preprocessing errors', () => {
       const { v } = reqIndexModule as any;
-      const validator = v.preprocess(
-        (input: unknown) => {
-          if (typeof input === 'number') {
-            return input.toString();
-          }
-          return input;
-        },
-        VldString.create().min(3)
-      );
+      const validator = v.preprocess((input: unknown) => {
+        if (typeof input === 'number') {
+          return input.toString();
+        }
+        return input;
+      }, VldString.create().min(3));
 
       expect(validator.parse(12345)).toBe('12345');
       expect(() => validator.parse('ab')).toThrow();
@@ -456,15 +427,12 @@ describe('VldBase and Utility Validators', () => {
 
     it('should work with safeParse', () => {
       const { v } = reqIndexModule as any;
-      const validator = v.preprocess(
-        (input: unknown) => {
-          if (typeof input === 'string') {
-            return parseFloat(input);
-          }
-          return input;
-        },
-        VldNumber.create().min(0)
-      );
+      const validator = v.preprocess((input: unknown) => {
+        if (typeof input === 'string') {
+          return parseFloat(input);
+        }
+        return input;
+      }, VldNumber.create().min(0));
 
       const result = validator.safeParse('123.45');
       expect(result.success).toBe(true);
@@ -475,15 +443,12 @@ describe('VldBase and Utility Validators', () => {
 
     it('should handle preprocessing failures', () => {
       const { v } = reqIndexModule as any;
-      const validator = v.preprocess(
-        (input: unknown) => {
-          if (typeof input === 'string' && input === 'invalid') {
-            return NaN;
-          }
-          return input;
-        },
-        VldNumber.create()
-      );
+      const validator = v.preprocess((input: unknown) => {
+        if (typeof input === 'string' && input === 'invalid') {
+          return NaN;
+        }
+        return input;
+      }, VldNumber.create());
 
       const result = validator.safeParse('invalid');
       expect(result.success).toBe(false);

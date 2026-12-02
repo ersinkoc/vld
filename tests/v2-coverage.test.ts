@@ -16,40 +16,92 @@
  */
 import { v, vV2, type VldBase } from '../src';
 import {
-  VldStringV2, VldCheckMin, VldCheckMax, VldCheckLength,
-  VldCheckEmail, VldCheckUrl, VldCheckUuid, VldCheckRegex, VldCheckRegexFormat,
-  VldCheckStartsWith, VldCheckEndsWith, VldCheckIncludes, VldCheckIp,
-  VldCheckIpv4, VldCheckIpv6, VldCoerceStringV2
+  VldStringV2,
+  VldCheckMin,
+  VldCheckMax,
+  VldCheckLength,
+  VldCheckEmail,
+  VldCheckUrl,
+  VldCheckUuid,
+  VldCheckRegex,
+  VldCheckRegexFormat,
+  VldCheckStartsWith,
+  VldCheckEndsWith,
+  VldCheckIncludes,
+  VldCheckIp,
+  VldCheckIpv4,
+  VldCheckIpv6,
+  VldCoerceStringV2,
 } from '../src/validators/string-v2';
 import {
-  VldNumberV2, VldNumberCheckMin, VldNumberCheckMax, VldNumberCheckGt,
-  VldNumberCheckLt, VldNumberCheckInt, VldNumberCheckFinite, VldNumberCheckSafe,
-  VldNumberCheckMultipleOf, VldNumberCheckRange, VldNumberCheckEven, VldNumberCheckOdd,
-  VldNumberCheckUInt32, VldNumberCheckUInt64, VldNumberCheckInt32, VldNumberCheckInt64,
-  VldNumberCheckFloat32, VldCoerceNumberV2
+  VldNumberV2,
+  VldNumberCheckMin,
+  VldNumberCheckMax,
+  VldNumberCheckGt,
+  VldNumberCheckLt,
+  VldNumberCheckInt,
+  VldNumberCheckFinite,
+  VldNumberCheckSafe,
+  VldNumberCheckMultipleOf,
+  VldNumberCheckRange,
+  VldNumberCheckEven,
+  VldNumberCheckOdd,
+  VldNumberCheckUInt32,
+  VldNumberCheckUInt64,
+  VldNumberCheckInt32,
+  VldNumberCheckInt64,
+  VldNumberCheckFloat32,
+  VldCoerceNumberV2,
 } from '../src/validators/number-v2';
 import {
-  VldDateV2, VldDateCheckMin, VldDateCheckMax, VldDateCheckGt,
-  VldDateCheckLt, VldDateCheckPast, VldDateCheckFuture, VldDateCheckToday,
-  VldDateCheckWeekday, VldDateCheckWeekend
+  VldDateV2,
+  VldDateCheckMin,
+  VldDateCheckMax,
+  VldDateCheckGt,
+  VldDateCheckLt,
+  VldDateCheckPast,
+  VldDateCheckFuture,
+  VldDateCheckToday,
+  VldDateCheckWeekday,
+  VldDateCheckWeekend,
 } from '../src/validators/date-v2';
 import {
-  VldBigIntV2, VldBigIntCheckMin, VldBigIntCheckMax, VldBigIntCheckGt,
-  VldBigIntCheckLt, VldBigIntCheckMultipleOf
+  VldBigIntV2,
+  VldBigIntCheckMin,
+  VldBigIntCheckMax,
+  VldBigIntCheckGt,
+  VldBigIntCheckLt,
+  VldBigIntCheckMultipleOf,
 } from '../src/validators/bigint-v2';
 import {
-  VldArrayV2, VldArrayCheckMin, VldArrayCheckMax, VldArrayCheckLength, VldArrayCheckUnique
+  VldArrayV2,
+  VldArrayCheckMin,
+  VldArrayCheckMax,
+  VldArrayCheckLength,
+  VldArrayCheckUnique,
 } from '../src/validators/array-v2';
 import { VldUnionV2 } from '../src/validators/union-v2';
+import { VldTupleV2, VldSetV2, VldMapV2, VldIntersectionV2 } from '../src/validators/composite-v2';
 import {
-  VldTupleV2, VldSetV2, VldMapV2, VldIntersectionV2
-} from '../src/validators/composite-v2';
-import {
-  VldLiteralV2, VldBooleanV2, VldEnumV2, VldRecordV2, VldAnyV2, VldUnknownV2,
-  VldVoidV2, VldNeverV2, VldNullV2, VldUndefinedV2, VldSymbolV2, VldFunctionV2
+  VldLiteralV2,
+  VldBooleanV2,
+  VldEnumV2,
+  VldRecordV2,
+  VldAnyV2,
+  VldUnknownV2,
+  VldVoidV2,
+  VldNeverV2,
+  VldNullV2,
+  VldUndefinedV2,
+  VldSymbolV2,
+  VldFunctionV2,
 } from '../src/validators/leaf-v2';
 import {
-  VldOptionalV2, VldNullableV2, VldNullishV2, VldRefineV2, VldTransformV2
+  VldOptionalV2,
+  VldNullableV2,
+  VldNullishV2,
+  VldRefineV2,
+  VldTransformV2,
 } from '../src/validators/wrapper-v2';
 void vV2; // imported for type re-export stability
 
@@ -231,7 +283,13 @@ describe('VldStringV2 chains', () => {
   });
 
   it('VldStringV2 with custom def (covers constructor)', () => {
-    const def = { type: 'string' as const, checks: [], transforms: [], isSimple: true, errorMessage: 'custom' };
+    const def = {
+      type: 'string' as const,
+      checks: [],
+      transforms: [],
+      isSimple: true,
+      errorMessage: 'custom',
+    };
     const s = new VldStringV2(def);
     expect(s.__def.errorMessage).toBe('custom');
     expect(() => s.parse(42)).toThrow(/custom/);
@@ -288,7 +346,9 @@ describe('VldStringV2 chains', () => {
   });
 
   it('all format helpers (uuidv4, uuidv6, uuidv7, emoji, base64, base64url)', () => {
-    expect(v.stringV2().uuidv4().parse('550e8400-e29b-41d4-a716-446655440000')).toBe('550e8400-e29b-41d4-a716-446655440000');
+    expect(v.stringV2().uuidv4().parse('550e8400-e29b-41d4-a716-446655440000')).toBe(
+      '550e8400-e29b-41d4-a716-446655440000'
+    );
     expect(() => v.stringV2().uuidv4().parse('12345678-1234-1234-1234-123456789012')).toThrow();
     expect(() => v.stringV2().uuidv6().parse('12345678-1234-1234-1234-123456789012')).toThrow();
     expect(() => v.stringV2().uuidv7().parse('12345678-1234-1234-1234-123456789012')).toThrow();
@@ -306,9 +366,13 @@ describe('VldStringV2 chains', () => {
     expect(() => v.stringV2().jwt().parse('invalid.jwt.with.spaces')).toThrow();
     expect(v.stringV2().nanoid().parse('V1StGXR8_Z5jdHi6B-myT')).toBe('V1StGXR8_Z5jdHi6B-myT');
     expect(() => v.stringV2().nanoid().parse('short')).toThrow();
-    expect(v.stringV2().cuid().parse('ckxxxxxxxxxxxxxxxxxxxxxxx')).toBe('ckxxxxxxxxxxxxxxxxxxxxxxx');
+    expect(v.stringV2().cuid().parse('ckxxxxxxxxxxxxxxxxxxxxxxx')).toBe(
+      'ckxxxxxxxxxxxxxxxxxxxxxxx'
+    );
     expect(v.stringV2().cuid2().parse('abcdefghij0123456789')).toBe('abcdefghij0123456789');
-    expect(v.stringV2().ulid().parse('01ARZ3NDEKTSV4RRFFQ69G5FAV')).toBe('01ARZ3NDEKTSV4RRFFQ69G5FAV');
+    expect(v.stringV2().ulid().parse('01ARZ3NDEKTSV4RRFFQ69G5FAV')).toBe(
+      '01ARZ3NDEKTSV4RRFFQ69G5FAV'
+    );
     expect(() => v.stringV2().ulid().parse('not-ulid')).toThrow();
     expect(v.stringV2().cidrv4().parse('192.168.0.0/24')).toBe('192.168.0.0/24');
     expect(() => v.stringV2().cidrv4().parse('192.168.0.0/99')).toThrow();
@@ -316,9 +380,13 @@ describe('VldStringV2 chains', () => {
     expect(v.stringV2().e164().parse('+14155552671')).toBe('+14155552671');
     expect(() => v.stringV2().e164().parse('14155552671')).toThrow();
     expect(v.stringV2().xid().parse('00000000000000000000')).toBe('00000000000000000000');
-    expect(v.stringV2().guid().parse('550e8400-e29b-41d4-a716-446655440000')).toBe('550e8400-e29b-41d4-a716-446655440000');
+    expect(v.stringV2().guid().parse('550e8400-e29b-41d4-a716-446655440000')).toBe(
+      '550e8400-e29b-41d4-a716-446655440000'
+    );
     expect(() => v.stringV2().guid().parse('not-a-guid')).toThrow();
-    expect(v.stringV2().ksuid().parse('1UbjMyH5V7R6mK6mM5V7R6mK6m0')).toBe('1UbjMyH5V7R6mK6mM5V7R6mK6m0');
+    expect(v.stringV2().ksuid().parse('1UbjMyH5V7R6mK6mM5V7R6mK6m0')).toBe(
+      '1UbjMyH5V7R6mK6mM5V7R6mK6m0'
+    );
     expect(v.stringV2().date().parse('2024-01-15')).toBe('2024-01-15');
     expect(() => v.stringV2().date().parse('2024/01/15')).toThrow();
     expect(v.stringV2().time().parse('12:34')).toBe('12:34');
@@ -360,7 +428,9 @@ describe('VldCoerceStringV2', () => {
   });
 
   it('coerces date / array / regexp / error', () => {
-    expect(VldCoerceStringV2.create().parse(new Date('2024-01-15'))).toBe(new Date('2024-01-15').toISOString());
+    expect(VldCoerceStringV2.create().parse(new Date('2024-01-15'))).toBe(
+      new Date('2024-01-15').toISOString()
+    );
     expect(VldCoerceStringV2.create().parse([1, 2, 3])).toBe('1,2,3');
     expect(VldCoerceStringV2.create().parse(/foo/)).toContain('foo');
     expect(VldCoerceStringV2.create().parse(new Error('boom'))).toBe('boom');
@@ -551,7 +621,13 @@ describe('VldNumberV2 chains', () => {
   });
 
   it('VldNumberV2.create() with custom def', () => {
-    const def = { type: 'number' as const, checks: [], transforms: [], isSimple: true, errorMessage: 'num' };
+    const def = {
+      type: 'number' as const,
+      checks: [],
+      transforms: [],
+      isSimple: true,
+      errorMessage: 'num',
+    };
     const s = new VldNumberV2(def);
     expect(() => s.parse('x')).toThrow(/num/);
   });
@@ -582,13 +658,18 @@ describe('VldNumberV2 chains', () => {
     expect(() => v.numberV2().uint32().parse(4294967296)).toThrow();
     expect(v.numberV2().uint64().parse(Number.MAX_SAFE_INTEGER)).toBe(Number.MAX_SAFE_INTEGER);
     expect(() => v.numberV2().uint64().parse(-1)).toThrow();
-    expect(() => v.numberV2().uint64().parse(Number.MAX_SAFE_INTEGER + 1)).toThrow();
+    expect(() =>
+      v
+        .numberV2()
+        .uint64()
+        .parse(Number.MAX_SAFE_INTEGER + 1)
+    ).toThrow();
     expect(v.numberV2().int32().parse(-2147483648)).toBe(-2147483648);
     expect(() => v.numberV2().int32().parse(2147483648)).toThrow();
     expect(v.numberV2().int64().parse(Number.MAX_SAFE_INTEGER)).toBe(Number.MAX_SAFE_INTEGER);
     expect(v.numberV2().float32().parse(1.5)).toBe(1.5);
     expect(() => v.numberV2().float32().parse(1e39)).toThrow();
-    expect(v.numberV2().float64().parse(1.7976931348623157e+308)).toBe(1.7976931348623157e+308);
+    expect(v.numberV2().float64().parse(1.7976931348623157e308)).toBe(1.7976931348623157e308);
   });
 
   it('nonnegative / nonpositive / finite / safe', () => {
@@ -599,7 +680,12 @@ describe('VldNumberV2 chains', () => {
     expect(v.numberV2().finite().parse(1.5)).toBe(1.5);
     expect(() => v.numberV2().finite().parse(Infinity)).toThrow();
     expect(v.numberV2().safe().parse(Number.MAX_SAFE_INTEGER)).toBe(Number.MAX_SAFE_INTEGER);
-    expect(() => v.numberV2().safe().parse(Number.MAX_SAFE_INTEGER + 1)).toThrow();
+    expect(() =>
+      v
+        .numberV2()
+        .safe()
+        .parse(Number.MAX_SAFE_INTEGER + 1)
+    ).toThrow();
   });
 });
 
@@ -633,7 +719,9 @@ describe('date-v2 check classes', () => {
     expect(c.check(new Date('2024-01-01'))!.code).toBe('too_small');
     expect(c.check(new Date('2025-01-01'))).toBeNull();
     expect(c.meta().kind).toBe('min');
-    expect(new VldDateCheckMin(new Date('2024-01-15')).check(new Date('2020-01-01'))!.message).toMatch(/Date must be >=/);
+    expect(
+      new VldDateCheckMin(new Date('2024-01-15')).check(new Date('2020-01-01'))!.message
+    ).toMatch(/Date must be >=/);
   });
 
   it('VldDateCheckMax', () => {
@@ -642,7 +730,9 @@ describe('date-v2 check classes', () => {
     expect(c.check(new Date('2025-01-01'))!.code).toBe('too_big');
     expect(c.check(new Date('2020-01-01'))).toBeNull();
     expect(c.meta().kind).toBe('max');
-    expect(new VldDateCheckMax(new Date('2024-01-15')).check(new Date('2030-01-01'))!.message).toMatch(/<=/);
+    expect(
+      new VldDateCheckMax(new Date('2024-01-15')).check(new Date('2030-01-01'))!.message
+    ).toMatch(/<=/);
   });
 
   it('VldDateCheckGt', () => {
@@ -672,8 +762,12 @@ describe('date-v2 check classes', () => {
     expect(future.kind).toBe('future');
     expect(future.check(new Date('2020-01-01'))!.code).toBe('custom');
     expect(future.check(new Date('2030-01-01'))).toBeNull();
-    expect(new VldDateCheckPast().check(new Date('2030-01-01'))!.message).toBe('Date must be in the past');
-    expect(new VldDateCheckFuture().check(new Date('2020-01-01'))!.message).toBe('Date must be in the future');
+    expect(new VldDateCheckPast().check(new Date('2030-01-01'))!.message).toBe(
+      'Date must be in the past'
+    );
+    expect(new VldDateCheckFuture().check(new Date('2020-01-01'))!.message).toBe(
+      'Date must be in the future'
+    );
   });
 
   it('VldDateCheckToday', () => {
@@ -682,7 +776,9 @@ describe('date-v2 check classes', () => {
     expect(c.check(new Date('1990-01-01'))!.code).toBe('custom');
     expect(c.check(new Date())).toBeNull();
     expect(c.meta().kind).toBe('today');
-    expect(new VldDateCheckToday().check(new Date('1990-01-01'))!.message).toBe('Date must be today');
+    expect(new VldDateCheckToday().check(new Date('1990-01-01'))!.message).toBe(
+      'Date must be today'
+    );
   });
 
   it('VldDateCheckWeekday / Weekend', () => {
@@ -696,8 +792,12 @@ describe('date-v2 check classes', () => {
     expect(we.kind).toBe('weekend');
     expect(we.check(new Date('2024-01-15'))!.code).toBe('custom');
     expect(we.check(new Date('2024-01-13'))).toBeNull();
-    expect(new VldDateCheckWeekday().check(new Date('2024-01-13'))!.message).toBe('Date must be a weekday');
-    expect(new VldDateCheckWeekend().check(new Date('2024-01-15'))!.message).toBe('Date must be a weekend');
+    expect(new VldDateCheckWeekday().check(new Date('2024-01-13'))!.message).toBe(
+      'Date must be a weekday'
+    );
+    expect(new VldDateCheckWeekend().check(new Date('2024-01-15'))!.message).toBe(
+      'Date must be a weekend'
+    );
   });
 });
 
@@ -1009,10 +1109,7 @@ describe('composite-v2', () => {
   });
 
   it('VldIntersectionV2', () => {
-    const i = VldIntersectionV2.create(
-      v.object({ a: v.string() }),
-      v.object({ b: v.number() })
-    );
+    const i = VldIntersectionV2.create(v.object({ a: v.string() }), v.object({ b: v.number() }));
     const r = i.parse({ a: 'x', b: 1 } as any);
     expect(r.a).toBe('x');
     expect(r.b).toBe(1);
@@ -1137,7 +1234,7 @@ describe('wrapper-v2', () => {
   });
 
   it('VldRefineV2 (sync + async, path option)', () => {
-    const r = VldRefineV2.create(v.stringV2(), s => s.length > 2, 'too short');
+    const r = VldRefineV2.create(v.stringV2(), (s) => s.length > 2, 'too short');
     expect(r.unwrap()).toBeDefined();
     expect(r.parse('abc')).toBe('abc');
     expect(() => r.parse('ab')).toThrow(/too short/);
@@ -1145,12 +1242,12 @@ describe('wrapper-v2', () => {
     // async
     return (async () => {
       expect(await r.parseAsync('abc')).toBe('abc');
-      expect(await r.safeParseAsync('ab').then(r => r.success)).toBe(false);
+      expect(await r.safeParseAsync('ab').then((r) => r.success)).toBe(false);
     })();
   });
 
   it('VldRefineV2 with path', () => {
-    const r = new VldRefineV2(v.stringV2(), s => s.length > 2, 'too short', ['custom', 'path']);
+    const r = new VldRefineV2(v.stringV2(), (s) => s.length > 2, 'too short', ['custom', 'path']);
     expect(() => r.parse('ab')).toThrow();
     const err = r.safeParse('ab') as { success: false; error: any };
     expect(err.error.issues[0].path).toEqual(['custom', 'path']);
@@ -1162,13 +1259,13 @@ describe('wrapper-v2', () => {
   });
 
   it('VldTransformV2 (sync + async)', () => {
-    const t = VldTransformV2.create(v.stringV2(), s => s.toUpperCase());
+    const t = VldTransformV2.create(v.stringV2(), (s) => s.toUpperCase());
     expect(t.unwrap()).toBeDefined();
     expect(t.parse('hello')).toBe('HELLO');
     expect(t.safeParse('hello').success).toBe(true);
     return (async () => {
       expect(await t.parseAsync('hello')).toBe('HELLO');
-      expect(await t.safeParseAsync('hello').then(r => r.success)).toBe(true);
+      expect(await t.safeParseAsync('hello').then((r) => r.success)).toBe(true);
     })();
   });
 
@@ -1178,7 +1275,9 @@ describe('wrapper-v2', () => {
   });
 
   it('VldTransformV2 propagates transformer errors', () => {
-    const t = VldTransformV2.create(v.stringV2(), () => { throw new Error('inner'); });
+    const t = VldTransformV2.create(v.stringV2(), () => {
+      throw new Error('inner');
+    });
     expect(() => t.parse('hello')).toThrow(/Transform failed/);
   });
 });
@@ -1226,12 +1325,24 @@ describe('V2 class instantiation sanity', () => {
     expect(VldUndefinedV2.create().isSimple).toBe(true);
     expect(VldSymbolV2.create().isSimple).toBe(true);
     expect(VldFunctionV2.create().isSimple).toBe(true);
-    expect((VldOptionalV2.create(v.stringV2()) as unknown as { isSimple: boolean }).isSimple).toBeUndefined();
-    expect((VldNullableV2.create(v.stringV2()) as unknown as { isSimple: boolean }).isSimple).toBeUndefined();
-    expect((VldNullishV2.create(v.stringV2()) as unknown as { isSimple: boolean }).isSimple).toBeUndefined();
-    expect((VldRefineV2.create(v.stringV2(), () => true) as unknown as { isSimple: boolean }).isSimple).toBeUndefined();
-    expect((VldTransformV2.create(v.stringV2(), s => s) as unknown as { isSimple: boolean }).isSimple).toBeUndefined();
-    expect((VldTupleV2.create(v.stringV2()) as unknown as { isSimple: boolean }).isSimple).toBeUndefined();
+    expect(
+      (VldOptionalV2.create(v.stringV2()) as unknown as { isSimple: boolean }).isSimple
+    ).toBeUndefined();
+    expect(
+      (VldNullableV2.create(v.stringV2()) as unknown as { isSimple: boolean }).isSimple
+    ).toBeUndefined();
+    expect(
+      (VldNullishV2.create(v.stringV2()) as unknown as { isSimple: boolean }).isSimple
+    ).toBeUndefined();
+    expect(
+      (VldRefineV2.create(v.stringV2(), () => true) as unknown as { isSimple: boolean }).isSimple
+    ).toBeUndefined();
+    expect(
+      (VldTransformV2.create(v.stringV2(), (s) => s) as unknown as { isSimple: boolean }).isSimple
+    ).toBeUndefined();
+    expect(
+      (VldTupleV2.create(v.stringV2()) as unknown as { isSimple: boolean }).isSimple
+    ).toBeUndefined();
     expect(VldSetV2.create(v.stringV2()).isSimple).toBe(true);
     expect(VldMapV2.create(v.stringV2(), v.numberV2()).isSimple).toBe(true);
   });

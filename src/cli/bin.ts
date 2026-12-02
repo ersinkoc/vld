@@ -27,7 +27,7 @@ vldCli.command({
   aliases: ['h'],
   action: () => {
     console.log(vldCli.help());
-  }
+  },
 });
 
 // Version command
@@ -36,7 +36,7 @@ vldCli.command({
   description: 'Show version information',
   action: () => {
     console.log(`vld v${version}`);
-  }
+  },
 });
 
 // Run CLI

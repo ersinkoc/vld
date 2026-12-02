@@ -30,11 +30,10 @@ function listFiles(dir) {
     return [];
   }
 
-  return fs.readdirSync(dir, { withFileTypes: true })
-    .flatMap((entry) => {
-      const fullPath = path.join(dir, entry.name);
-      return entry.isDirectory() ? listFiles(fullPath) : [fullPath];
-    });
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const fullPath = path.join(dir, entry.name);
+    return entry.isDirectory() ? listFiles(fullPath) : [fullPath];
+  });
 }
 
 function expandTypeWildcard(target) {
@@ -88,7 +87,9 @@ function sanitizeIdentifier(specifier) {
 }
 
 function createIdentifierMap(specifiers) {
-  return new Map(specifiers.map((specifier, index) => [specifier, `${sanitizeIdentifier(specifier)}_${index}`]));
+  return new Map(
+    specifiers.map((specifier, index) => [specifier, `${sanitizeIdentifier(specifier)}_${index}`])
+  );
 }
 
 function writeConsumer(specifiers) {
@@ -132,9 +133,9 @@ function writeTsconfig() {
       skipLibCheck: false,
       esModuleInterop: true,
       forceConsistentCasingInFileNames: true,
-      types: ['node']
+      types: ['node'],
     },
-    include: ['consumer.ts']
+    include: ['consumer.ts'],
   };
 
   fs.writeFileSync(path.join(tempDir, 'tsconfig.json'), `${JSON.stringify(config, null, 2)}\n`);
@@ -142,14 +143,26 @@ function writeTsconfig() {
 
 function runTypeScript() {
   try {
-    execFileSync(process.execPath, [require.resolve('typescript/bin/tsc'), '-p', path.join(tempDir, 'tsconfig.json'), '--pretty', 'false'], {
-      cwd: rootDir,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
+    execFileSync(
+      process.execPath,
+      [
+        require.resolve('typescript/bin/tsc'),
+        '-p',
+        path.join(tempDir, 'tsconfig.json'),
+        '--pretty',
+        'false',
+      ],
+      {
+        cwd: rootDir,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      }
+    );
   } catch (error) {
     const stdout = error.stdout ? error.stdout.toString().trim() : '';
     const stderr = error.stderr ? error.stderr.toString().trim() : '';
-    errors.push(`Published type smoke test failed${stdout ? `:\n${stdout}` : ''}${stderr ? `\n${stderr}` : ''}`);
+    errors.push(
+      `Published type smoke test failed${stdout ? `:\n${stdout}` : ''}${stderr ? `\n${stderr}` : ''}`
+    );
   }
 }
 

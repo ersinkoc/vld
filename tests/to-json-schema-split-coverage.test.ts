@@ -21,9 +21,14 @@ describe('toJSONSchema split-off edge paths', () => {
 
   it('juggles nullable union types for openapi-3.0', () => {
     // single non-null type after dropping null
-    expect(toJSONSchema(v.string().nullable(), { target: 'openapi-3.0' })).toHaveProperty('nullable', true);
+    expect(toJSONSchema(v.string().nullable(), { target: 'openapi-3.0' })).toHaveProperty(
+      'nullable',
+      true
+    );
     // multiple non-null types stay as an array
-    const multi = toJSONSchema(v.union([v.string(), v.number()]).nullable(), { target: 'openapi-3.0' });
+    const multi = toJSONSchema(v.union([v.string(), v.number()]).nullable(), {
+      target: 'openapi-3.0',
+    });
     expect(multi).toBeDefined();
     // only null left: the type key is removed entirely
     const onlyNull = toJSONSchema(v.union([v.null()]).nullable(), { target: 'openapi-3.0' });
@@ -33,7 +38,7 @@ describe('toJSONSchema split-off edge paths', () => {
   it('serializes discriminated unions as oneOf', () => {
     const schema = v.discriminatedUnion('kind', [
       v.object({ kind: v.literal('a'), a: v.string() }),
-      v.object({ kind: v.literal('b'), b: v.number() })
+      v.object({ kind: v.literal('b'), b: v.number() }),
     ]);
     expect(toJSONSchema(schema)).toHaveProperty('oneOf');
   });
@@ -60,8 +65,8 @@ describe('toJSONSchema split-off edge paths', () => {
         (x: number) => x <= 10,
         (x: number) => Number.isInteger(x),
         (x: number) => Number.isSafeInteger(x),
-        (x: number) => Number.isFinite(x)
-      ]
+        (x: number) => Number.isFinite(x),
+      ],
     };
     const json = toJSONSchema(schema);
     expect(json).toMatchObject({ type: 'integer', minimum: 0, maximum: 0 });
@@ -90,9 +95,24 @@ describe('toJSONSchema split-off edge paths', () => {
 
   it('unwraps meta and refinement wrappers through the serializer', () => {
     expect(v.string().describe('wrapped').toJSONSchema()).toBeDefined();
-    expect(v.string().refine(() => true, 'no').toJSONSchema()).toBeDefined();
-    expect(v.string().superRefine(() => {}).toJSONSchema()).toBeDefined();
-    expect(v.string().check(() => {}).toJSONSchema()).toBeDefined();
+    expect(
+      v
+        .string()
+        .refine(() => true, 'no')
+        .toJSONSchema()
+    ).toBeDefined();
+    expect(
+      v
+        .string()
+        .superRefine(() => {})
+        .toJSONSchema()
+    ).toBeDefined();
+    expect(
+      v
+        .string()
+        .check(() => {})
+        .toJSONSchema()
+    ).toBeDefined();
   });
 
   it('emits propertyNames for record key schemas and falls back to string', () => {
@@ -110,7 +130,7 @@ describe('fromJSONSchema split-off edge paths', () => {
       properties: { a: { type: 'string' }, b: { type: 'string' } },
       required: ['a'],
       minProperties: 1,
-      maxProperties: 2
+      maxProperties: 2,
     } as any);
     expect(schema.safeParse({ a: 'x' }).success).toBe(true);
     expect(schema.safeParse({}).success).toBe(false);
@@ -122,7 +142,7 @@ describe('fromJSONSchema split-off edge paths', () => {
       type: 'array',
       contains: { type: 'number' },
       minContains: 1,
-      maxContains: 2
+      maxContains: 2,
     } as any);
     expect(schema.safeParse([1, 2]).success).toBe(true);
     expect(schema.safeParse(['x']).success).toBe(false);

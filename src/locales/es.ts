@@ -43,8 +43,10 @@ export const es: LocaleMessages = {
   objectField: (field: string, error: string) => `Campo inválido "${field}": ${error}`,
   unionNoMatch: (errors: string[]) => `Ningún miembro de la unión coincidió: ${errors.join(', ')}`,
   intersectionError: (error: string) => `Error de validación de intersección: ${error}`,
-  literalExpected: (expected: string, received: string) => `Se esperaba ${expected}, se recibió ${received}`,
-  enumExpected: (values: any[], received: string) => `Se esperaba uno de [${values.join(', ')}], se recibió ${received}`,
+  literalExpected: (expected: string, received: string) =>
+    `Se esperaba ${expected}, se recibió ${received}`,
+  enumExpected: (values: any[], received: string) =>
+    `Se esperaba uno de [${values.join(', ')}], se recibió ${received}`,
   expectedUndefined: 'Se esperaba undefined',
   neverType: 'El tipo never no puede ser parseado',
 
@@ -52,38 +54,42 @@ export const es: LocaleMessages = {
   invalidBigint: 'Bigint inválido',
   invalidSymbol: 'Símbolo inválido',
   invalidTuple: 'Tupla inválida',
-  tupleLength: (expected: number, received: number) => `La tupla debe tener exactamente ${expected} elementos, se recibieron ${received}`,
+  tupleLength: (expected: number, received: number) =>
+    `La tupla debe tener exactamente ${expected} elementos, se recibieron ${received}`,
   invalidRecord: 'Registro inválido',
   invalidSet: 'Set inválido',
   invalidMap: 'Map inválido',
-  
+
   // Transformation and refinement messages
   transformError: (error: string) => `Transformación fallida: ${error}`,
   refinementError: (error: string) => `Refinamiento fallido: ${error}`,
   customValidationError: (error: string) => `Validación personalizada falló: ${error}`,
-  
+
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `No se puede coaccionar ${JSON.stringify(value)} a ${type}`,
-  
+  coercionFailed: (type: string, value: unknown) =>
+    `No se puede coaccionar ${JSON.stringify(value)} a ${type}`,
+
   // Codec messages
   codecDecodeFailed: 'Failed to decode value',
   codecEncodeFailed: 'Failed to encode value',
   codecAsyncNotSupported: 'Async codec operations require using parseAsync/encodeAsync methods',
-  
+
   // Base64/Hex messages
   invalidBase64: 'Invalid base64 string',
   invalidHex: 'Invalid hexadecimal string',
-  
+
   // Uint8Array messages
   expectedUint8Array: 'Expected Uint8Array',
   uint8ArrayMinLength: (min: number) => `Uint8Array must have at least ${min} bytes`,
   uint8ArrayMaxLength: (max: number) => `Uint8Array must have at most ${max} bytes`,
   uint8ArrayExactLength: (length: number) => `Uint8Array must have exactly ${length} bytes`,
-  
+
   // Generic type error messages
   expectedString: 'Expected string',
-  stringExpected: (received: string, expected: string) => `Se esperaba ${expected}, se obtuvo ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `Cadena booleana no válida. Se esperaba uno de: ${validValues}, se obtuvo "${received}"`,
+  stringExpected: (received: string, expected: string) =>
+    `Se esperaba ${expected}, se obtuvo ${received}`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `Cadena booleana no válida. Se esperaba uno de: ${validValues}, se obtuvo "${received}"`,
   invalidJson: 'JSON no válido',
   stringPatternInvalid: 'La cadena no coincide con el patrón requerido',
 
@@ -92,7 +98,7 @@ export const es: LocaleMessages = {
   fileNotSupported: 'File API not supported in this environment',
   fileMinSize: (min: number) => `File size must be at least ${min} bytes`,
   fileMaxSize: (max: number) => `File size must not exceed ${max} bytes`,
-  fileMimeType: (allowed: string[]) => `Invalid file type. Expected: ${allowed.join(", ")}`,
+  fileMimeType: (allowed: string[]) => `Invalid file type. Expected: ${allowed.join(', ')}`,
   // Function validation messages
   invalidFunction: 'Se esperaba una función',
 
@@ -101,5 +107,6 @@ export const es: LocaleMessages = {
   stringCidrv6: 'Bloque CIDR IPv6 inválido',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `No se pueden sobrescribir las claves existentes: ${keys.join(', ')}. Use extend() si desea sobrescribir.`
+  safeExtendOverlap: (keys: string[]) =>
+    `No se pueden sobrescribir las claves existentes: ${keys.join(', ')}. Use extend() si desea sobrescribir.`,
 };

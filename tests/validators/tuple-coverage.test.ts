@@ -36,11 +36,17 @@ describe('VldTuple optimized paths', () => {
       undefined,
       undefined,
       value,
-      value
+      value,
     ]);
-    expect(schema.safeParse([1, token, null, undefined, undefined, value, value]).success).toBe(false);
-    expect(schema.safeParse([1n, 'token', null, undefined, undefined, value, value]).success).toBe(false);
-    expect(schema.safeParse([1n, token, undefined, undefined, undefined, value, value]).success).toBe(false);
+    expect(schema.safeParse([1, token, null, undefined, undefined, value, value]).success).toBe(
+      false
+    );
+    expect(schema.safeParse([1n, 'token', null, undefined, undefined, value, value]).success).toBe(
+      false
+    );
+    expect(
+      schema.safeParse([1n, token, undefined, undefined, undefined, value, value]).success
+    ).toBe(false);
     expect(schema.safeParse([1n, token, null, null, undefined, value, value]).success).toBe(false);
     expect(schema.safeParse([1n, token, null, undefined, null, value, value]).success).toBe(false);
   });
@@ -56,10 +62,17 @@ describe('VldTuple optimized paths', () => {
 
   it('reports per-position issues for every optimized mode (Zod paths)', () => {
     const schema = v.tuple(v.string());
-    expect((schema as any).getSimpleItemMode({ isSimple: true, validatorType: 'unsupported' }, 'unsupported')).toBeUndefined();
+    expect(
+      (schema as any).getSimpleItemMode(
+        { isSimple: true, validatorType: 'unsupported' },
+        'unsupported'
+      )
+    ).toBeUndefined();
     // The optimized paths re-collect through the item schema, so each failing
     // position carries an issue with the item's own code, path and expected.
-    const r = v.tuple([v.string(), v.number(), v.boolean(), v.bigint(), v.symbol()]).safeParse([1, 'x', 'y', 'z', 1]);
+    const r = v
+      .tuple([v.string(), v.number(), v.boolean(), v.bigint(), v.symbol()])
+      .safeParse([1, 'x', 'y', 'z', 1]);
     expect(r.success).toBe(false);
     if (!r.success) {
       expect(r.error.issues.map((i: any) => [i.code, i.path, i.expected])).toEqual([

@@ -60,7 +60,9 @@ describe('VldStringFormat Coverage Tests', () => {
   describe('guid format', () => {
     it('should parse valid guid', () => {
       const schema = v.guid();
-      expect(schema.parse('550e8400-e29b-41d4-a716-446655440000')).toBe('550e8400-e29b-41d4-a716-446655440000');
+      expect(schema.parse('550e8400-e29b-41d4-a716-446655440000')).toBe(
+        '550e8400-e29b-41d4-a716-446655440000'
+      );
     });
 
     it('should throw on invalid guid', () => {
@@ -77,7 +79,9 @@ describe('VldStringFormat Coverage Tests', () => {
 
     it('should parse valid httpUrl with path', () => {
       const schema = v.httpUrl();
-      expect(schema.parse('http://example.com/path/to/page')).toBe('http://example.com/path/to/page');
+      expect(schema.parse('http://example.com/path/to/page')).toBe(
+        'http://example.com/path/to/page'
+      );
     });
 
     it('should throw on invalid httpUrl', () => {
@@ -94,12 +98,16 @@ describe('VldStringFormat Coverage Tests', () => {
   describe('hash format', () => {
     it('should parse valid md5 hash', () => {
       const schema = v.hash('md5');
-      expect(schema.parse('d41d8cd98f00b204e9800998ecf8427e')).toBe('d41d8cd98f00b204e9800998ecf8427e');
+      expect(schema.parse('d41d8cd98f00b204e9800998ecf8427e')).toBe(
+        'd41d8cd98f00b204e9800998ecf8427e'
+      );
     });
 
     it('should parse valid sha256 hash', () => {
       const schema = v.hash('sha256');
-      expect(schema.parse('e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855')).toBe('e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855');
+      expect(schema.parse('e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855')).toBe(
+        'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
+      );
     });
 
     it('should throw on invalid hash', () => {
@@ -120,7 +128,9 @@ describe('VldStringFormat Coverage Tests', () => {
     it('should reject unknown hash algorithms defensively', () => {
       const schema = v.hash('unknown' as any);
 
-      expect(() => schema.parse('d41d8cd98f00b204e9800998ecf8427e')).toThrow('Invalid unknown hash');
+      expect(() => schema.parse('d41d8cd98f00b204e9800998ecf8427e')).toThrow(
+        'Invalid unknown hash'
+      );
       expect(schema.safeParse('d41d8cd98f00b204e9800998ecf8427e').success).toBe(false);
     });
   });
@@ -136,7 +146,9 @@ describe('VldStringFormat Coverage Tests', () => {
       // required wherever the time carries Z or an offset.
       expect(v.regexes.datetime().test('2024-02-29T12:30:45Z')).toBe(true);
       expect(v.regexes.datetime().test('2024-02-29T12:30Z')).toBe(false);
-      expect(v.regexes.datetime({ local: true, precision: 0 }).test('2024-02-29T12:30:45')).toBe(true);
+      expect(v.regexes.datetime({ local: true, precision: 0 }).test('2024-02-29T12:30:45')).toBe(
+        true
+      );
       expect(v.regexes.datetime({ offset: true }).test('2024-02-29T12:30+03:00')).toBe(false);
       expect(v.regexes.datetime({ offset: true }).test('2024-02-29T12:30:45+03:00')).toBe(true);
       expect(v.regexes.string().test('anything')).toBe(true);
@@ -150,18 +162,24 @@ describe('VldStringFormat Coverage Tests', () => {
     it('covers WHATWG URL failure, filters, and normalization paths', () => {
       expect(v.url().safeParse('not a URL').success).toBe(false);
       expect(v.url({ protocol: /^https$/ }).safeParse('http://example.com').success).toBe(false);
-      expect(v.url({ hostname: /^example\\.com$/ }).safeParse('https://other.com').success).toBe(false);
+      expect(v.url({ hostname: /^example\\.com$/ }).safeParse('https://other.com').success).toBe(
+        false
+      );
       expect(v.url({ normalize: true }).safeParse('HTTP://EXAMPLE.COM:80/a/../b')).toEqual({
         success: true,
-        data: 'http://example.com/b'
+        data: 'http://example.com/b',
       });
-      expect(v.url({ normalize: true }).parse('HTTP://EXAMPLE.COM:80/a/../b')).toBe('http://example.com/b');
+      expect(v.url({ normalize: true }).parse('HTTP://EXAMPLE.COM:80/a/../b')).toBe(
+        'http://example.com/b'
+      );
     });
   });
 
   describe('custom validation with refine', () => {
     it('should validate with custom refine', () => {
-      const schema = v.string().refine((val: string) => val.startsWith('prefix_'), 'Must start with prefix_');
+      const schema = v
+        .string()
+        .refine((val: string) => val.startsWith('prefix_'), 'Must start with prefix_');
 
       expect(schema.parse('prefix_value')).toBe('prefix_value');
       expect(() => schema.parse('invalid')).toThrow('Must start with prefix_');

@@ -51,14 +51,24 @@ describe('composite-v2 VldSetV2 / VldMapV2 default branches', () => {
   it('VldSetV2 with plain Error throw (line 102 false branch)', () => {
     // Non-simple validator that throws plain TypeError -> catches the
     // `e instanceof VldError` FALSE branch and wraps in new VldError.
-    const throwing = { parse: () => { throw new TypeError('plain'); }, isSimple: false } as any;
+    const throwing = {
+      parse: () => {
+        throw new TypeError('plain');
+      },
+      isSimple: false,
+    } as any;
     const s = new VldSetV2(throwing);
     const r = s.safeParse(new Set(['x']));
     expect(r.success).toBe(false);
   });
 
   it('VldMapV2 with plain Error throw (line 152 false branch)', () => {
-    const throwing = { parse: () => { throw new TypeError('plain'); }, isSimple: false } as any;
+    const throwing = {
+      parse: () => {
+        throw new TypeError('plain');
+      },
+      isSimple: false,
+    } as any;
     const m = new VldMapV2(throwing, throwing);
     const r = m.safeParse(new Map([['k', 1]]));
     expect(r.success).toBe(false);
@@ -80,18 +90,33 @@ describe('date-v2 VldDateCheck + safeParse catch', () => {
   it('VldDateCheckPast/Future/Today/Weekday/Weekend default messages', () => {
     // Use fixed past/future dates to ensure deterministic behavior
     expect(new dateMod.VldDateCheckPast().check(new Date('2099-01-01'))?.message).toContain('past');
-    expect(new dateMod.VldDateCheckFuture().check(new Date('1999-01-01'))?.message).toContain('future');
+    expect(new dateMod.VldDateCheckFuture().check(new Date('1999-01-01'))?.message).toContain(
+      'future'
+    );
     // Today check - pick a date that's not today
-    expect(new dateMod.VldDateCheckToday().check(new Date('1999-01-01'))?.message).toContain('today');
+    expect(new dateMod.VldDateCheckToday().check(new Date('1999-01-01'))?.message).toContain(
+      'today'
+    );
     // Weekday: pick a Saturday (day 6)
-    expect(new dateMod.VldDateCheckWeekday().check(new Date('2024-01-06'))?.message).toContain('weekday');
+    expect(new dateMod.VldDateCheckWeekday().check(new Date('2024-01-06'))?.message).toContain(
+      'weekday'
+    );
     // Weekend: pick a Monday (day 1)
-    expect(new dateMod.VldDateCheckWeekend().check(new Date('2024-01-01'))?.message).toContain('weekend');
+    expect(new dateMod.VldDateCheckWeekend().check(new Date('2024-01-01'))?.message).toContain(
+      'weekend'
+    );
   });
 
   it('VldDateV2.safeParse catches plain Error (lines 196-201)', () => {
     // Use a non-simple base that throws plain Error on every parse call
-    const throwing = { parse: () => { throw new TypeError('plain'); }, parseKnownDate: () => { throw new TypeError('plain'); } } as any;
+    const throwing = {
+      parse: () => {
+        throw new TypeError('plain');
+      },
+      parseKnownDate: () => {
+        throw new TypeError('plain');
+      },
+    } as any;
     const d = new VldDateV2();
     // Force the parse to call throwing.parse via custom subclass
     const parser = { ...d, parse: throwing.parse };
@@ -160,7 +185,9 @@ describe('string-v2 VldStringCheck default message branches', () => {
     expect(new stringMod.VldCheckIp().check('not-an-ip')?.message).toBeDefined();
     expect(new stringMod.VldCheckIpv4().check('not-ipv4')?.message).toBeDefined();
     expect(new stringMod.VldCheckIpv6().check('not-ipv6')?.message).toBeDefined();
-    expect(new stringMod.VldCheckRegexFormat(/^\d+$/, 'digits').check('abc')?.message).toBeDefined();
+    expect(
+      new stringMod.VldCheckRegexFormat(/^\d+$/, 'digits').check('abc')?.message
+    ).toBeDefined();
   });
 });
 
@@ -184,7 +211,11 @@ describe('union-v2 typeCheckers + safeParse catch + custom error', () => {
   });
 
   it('VldUnionV2.safeParse catches non-VldError (line 117)', () => {
-    const throwing = { safeParse: () => { throw new TypeError('boom'); } } as any;
+    const throwing = {
+      safeParse: () => {
+        throw new TypeError('boom');
+      },
+    } as any;
     const u = VldUnionV2.create(throwing);
     const r = u.safeParse('x');
     expect(r.success).toBe(false);

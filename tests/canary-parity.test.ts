@@ -52,8 +52,8 @@ describe('deepPartial', () => {
       name: v.string(),
       address: v.object({
         street: v.string(),
-        geo: v.object({ lat: v.number(), lng: v.number() })
-      })
+        geo: v.object({ lat: v.number(), lng: v.number() }),
+      }),
     });
     const partial = deepPartial(schema);
 
@@ -61,7 +61,9 @@ describe('deepPartial', () => {
     expect(partial.safeParse({ address: {} }).success).toBe(true);
     expect(partial.safeParse({ address: { geo: {} } }).success).toBe(true);
     expect(partial.safeParse({ address: { geo: { lat: 1 } } }).success).toBe(true);
-    expect(partial.safeParse({ name: 'x', address: { street: 'y', geo: { lat: 1, lng: 2 } } }).success).toBe(true);
+    expect(
+      partial.safeParse({ name: 'x', address: { street: 'y', geo: { lat: 1, lng: 2 } } }).success
+    ).toBe(true);
     // Required keys still validated when present-but-invalid
     expect(partial.safeParse({ name: 1 }).success).toBe(false);
     expect(partial.safeParse({ address: { geo: { lat: 'no' } } }).success).toBe(false);
@@ -74,7 +76,7 @@ describe('deepPartial', () => {
       set: v.set(inner),
       map: v.map(v.string(), inner),
       record: v.record(inner),
-      tuple: v.tuple(inner, v.number())
+      tuple: v.tuple(inner, v.number()),
     });
     const partial = deepPartial(schema);
 
@@ -93,7 +95,10 @@ describe('deepPartial', () => {
       union: v.union(inner, v.string()),
       xor: v.xor(inner, v.number()),
       intersection: v.intersection(inner, v.object({ b: v.number() })),
-      pipe: v.pipe(inner, v.transform(o => o))
+      pipe: v.pipe(
+        inner,
+        v.transform((o) => o)
+      ),
     });
     const partial = deepPartial(schema);
 
@@ -138,8 +143,8 @@ describe('deepPartial', () => {
       ro: v.readonly(inner),
       meta: v.meta(inner, { title: 'inner' }),
       refined: v.refine(inner, (o: { a?: string }) => (o?.a ?? '').length >= 0),
-      transformed: v.transform(inner, o => o),
-      preprocessed: v.preprocess(x => x, inner)
+      transformed: v.transform(inner, (o) => o),
+      preprocessed: v.preprocess((x) => x, inner),
     });
     const partial = deepPartial(schema);
 
@@ -179,7 +184,7 @@ describe('deepPartial', () => {
   it('supports recursive schemas through lazy deferral', () => {
     const node: any = v.object({
       name: v.string(),
-      children: v.optional(v.array(v.lazy(() => node)))
+      children: v.optional(v.array(v.lazy(() => node))),
     });
     const partial = deepPartial(node);
     expect(partial.safeParse({}).success).toBe(true);
@@ -206,7 +211,10 @@ describe('deepPartial', () => {
 });
 
 describe('input/output', () => {
-  const pipe = v.pipe(v.string().trim(), v.transform(s => s.toUpperCase()));
+  const pipe = v.pipe(
+    v.string().trim(),
+    v.transform((s) => s.toUpperCase())
+  );
 
   it('input() returns the pre-transform side', () => {
     const pre = input(pipe);
@@ -227,12 +235,12 @@ describe('input/output', () => {
     // dropping the transform; output() keeps both.
     expect(pre.safeParse({ name: '  x  ', list: [' y '] })).toStrictEqual({
       success: true,
-      data: { name: 'x', list: ['y'] }
+      data: { name: 'x', list: ['y'] },
     });
     const post = output(schema);
     expect(post.safeParse({ name: 'x', list: ['y'] })).toStrictEqual({
       success: true,
-      data: { name: 'X', list: ['Y'] }
+      data: { name: 'X', list: ['Y'] },
     });
   });
 
@@ -266,9 +274,9 @@ describe('input/output', () => {
       ro: v.readonly(leafObj),
       meta: v.meta(leafObj, { title: 'inner' }),
       refined: v.refine(leafObj, () => true),
-      transformed: v.transform(leafObj, o => o),
-      preprocessed: v.preprocess(x => x, leafObj),
-      lazy: v.lazy(() => leafObj)
+      transformed: v.transform(leafObj, (o) => o),
+      preprocessed: v.preprocess((x) => x, leafObj),
+      lazy: v.lazy(() => leafObj),
     });
 
     const pre = input(schema) as any;
@@ -342,7 +350,9 @@ describe('v4/core canary additions', () => {
   it('standardProps returns a Standard Schema v1 property bag', () => {
     const schema = v.string().min(2);
     const props = core.standardProps(schema) as {
-      version: number; vendor: string; validate: (value: unknown) => { value?: unknown; issues?: unknown[] };
+      version: number;
+      vendor: string;
+      validate: (value: unknown) => { value?: unknown; issues?: unknown[] };
     };
     expect(props.version).toBe(1);
     expect(props.vendor).toBe('vld');
@@ -359,7 +369,10 @@ describe('v4/core canary additions', () => {
     // behave identically so consumers (form libs, Standard Schema tooling)
     // see the same value whether they use VldBase['~standard'] or
     // v4/core.standardProps(schema).
-    const schema = v.pipe(v.string(), v.transform(s => s.length));
+    const schema = v.pipe(
+      v.string(),
+      v.transform((s) => s.length)
+    );
     const props = core.standardProps(schema) as {
       validate: (value: unknown) => { value?: unknown; issues?: unknown[] };
     };
@@ -372,17 +385,31 @@ describe('v4/core canary additions', () => {
     const json: Record<string, unknown> = {};
 
     // "any" -> false, json untouched
-    expect(core.handleUnrepresentable(schema, { unrepresentable: 'any' }, json, { path: [] }, 'msg')).toBe(false);
+    expect(
+      core.handleUnrepresentable(schema, { unrepresentable: 'any' }, json, { path: [] }, 'msg')
+    ).toBe(false);
     expect(json).toStrictEqual({});
 
     // undefined -> throws
-    expect(() => core.handleUnrepresentable(schema, {}, json, { path: [] }, 'cannot represent')).toThrow('cannot represent');
+    expect(() =>
+      core.handleUnrepresentable(schema, {}, json, { path: [] }, 'cannot represent')
+    ).toThrow('cannot represent');
 
     // "throw" -> throws
-    expect(() => core.handleUnrepresentable(schema, { unrepresentable: 'throw' }, json, { path: [] }, 'nope')).toThrow('nope');
+    expect(() =>
+      core.handleUnrepresentable(schema, { unrepresentable: 'throw' }, json, { path: [] }, 'nope')
+    ).toThrow('nope');
 
     // object -> merged into json
-    expect(core.handleUnrepresentable(schema, { unrepresentable: { type: 'string' } }, json, { path: [] }, 'm')).toBe(true);
+    expect(
+      core.handleUnrepresentable(
+        schema,
+        { unrepresentable: { type: 'string' } },
+        json,
+        { path: [] },
+        'm'
+      )
+    ).toBe(true);
     expect(json).toStrictEqual({ type: 'string' });
 
     // function -> return value used
@@ -390,7 +417,9 @@ describe('v4/core canary additions', () => {
       expect(info.message).toBe('called');
       return { description: info.message };
     };
-    expect(core.handleUnrepresentable(schema, { unrepresentable: fn }, json, { path: ['a'] }, 'called')).toBe(true);
+    expect(
+      core.handleUnrepresentable(schema, { unrepresentable: fn }, json, { path: ['a'] }, 'called')
+    ).toBe(true);
     expect(json).toStrictEqual({ type: 'string', description: 'called' });
   });
 
@@ -398,7 +427,9 @@ describe('v4/core canary additions', () => {
     const schema = v.symbol();
     const fragment = { description: 'first' };
     const json: Record<string, unknown> = {};
-    expect(core.handleUnrepresentable(schema, { unrepresentable: fragment }, json, { path: [] }, 'm')).toBe(true);
+    expect(
+      core.handleUnrepresentable(schema, { unrepresentable: fragment }, json, { path: [] }, 'm')
+    ).toBe(true);
     expect(json).toStrictEqual({ description: 'first' });
     // Mutate the consumer's original fragment after merging.
     fragment.description = 'corrupted';

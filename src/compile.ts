@@ -28,8 +28,13 @@ import { walkerValidator } from './validate-walker';
 
 /** Keys the runtime record parser skips; mirrors DANGEROUS_KEYS in utils/security. */
 const DANGEROUS_RECORD_KEYS = [
-  '__proto__', 'constructor', 'prototype',
-  '__defineGetter__', '__defineSetter__', '__lookupGetter__', '__lookupSetter__'
+  '__proto__',
+  'constructor',
+  'prototype',
+  '__defineGetter__',
+  '__defineSetter__',
+  '__lookupGetter__',
+  '__lookupSetter__',
 ];
 
 export class ZodCompileError extends Error {
@@ -67,7 +72,10 @@ export type CompiledValidator = ((input: unknown) => unknown) & {
 const COMPILE_INVALID = Symbol.for('@oxog/vld/compile-invalid');
 
 function shallowCloneSchema<T extends VldBase<any, any>>(schema: T): T {
-  return Object.create(Object.getPrototypeOf(schema), Object.getOwnPropertyDescriptors(schema)) as T;
+  return Object.create(
+    Object.getPrototypeOf(schema),
+    Object.getOwnPropertyDescriptors(schema)
+  ) as T;
 }
 
 export const memoizer = <K extends object, V>(compute: (key: K) => V): ((key: K) => V) => {
@@ -85,7 +93,6 @@ export const memoizer = <K extends object, V>(compute: (key: K) => V): ((key: K)
 // Compiler state  -  shared across recursive lower() calls.
 // ============================================================================
 
-
 // Cross-module `instanceof` is unreliable when Vld* classes are imported
 // from a different module than the schema's. We dispatch on constructor
 // name to keep the compiler independent of where the schema was originally
@@ -95,16 +102,16 @@ function kindOf(schema: VldBase<any, any>): string {
 }
 
 interface Compiler {
-  invalid: string;            // name of the local that holds COMPILE_INVALID
-  outParam: string;           // name of the local we assign the result to
-  scratch: number;            // counter for temp variable names
-  hoist: string[];            // top-of-function declarations to hoist
-  failed: boolean;            // set true if a sub-schema cannot be lowered
-  skipOutAssign?: boolean;    // when true, suppress `outParam = input` writes
-  throwOnFail?: boolean;      // when true, `throw ${invalid}` instead of `return ${invalid}`
-  validateOnly?: boolean;     // when true, emit only type checks; no result allocation
-  regexTable: Array<{ source: string; flags: string }>;  // regexes shared with the emitted function
-  rewritesOutput?: boolean;   // set when a node (e.g. default) makes parse output differ from input
+  invalid: string; // name of the local that holds COMPILE_INVALID
+  outParam: string; // name of the local we assign the result to
+  scratch: number; // counter for temp variable names
+  hoist: string[]; // top-of-function declarations to hoist
+  failed: boolean; // set true if a sub-schema cannot be lowered
+  skipOutAssign?: boolean; // when true, suppress `outParam = input` writes
+  throwOnFail?: boolean; // when true, `throw ${invalid}` instead of `return ${invalid}`
+  validateOnly?: boolean; // when true, emit only type checks; no result allocation
+  regexTable: Array<{ source: string; flags: string }>; // regexes shared with the emitted function
+  rewritesOutput?: boolean; // set when a node (e.g. default) makes parse output differ from input
 }
 
 /**
@@ -159,7 +166,9 @@ function literalTest(lit: string, input: string): string {
  */
 function regexTest(c: Compiler, source: string, flags: string, subject = '__v'): string {
   const id = addRegex(c, source, flags);
-  return /[gy]/.test(flags) ? `(${id}.lastIndex = 0, ${id}.test(${subject}))` : `${id}.test(${subject})`;
+  return /[gy]/.test(flags)
+    ? `(${id}.lastIndex = 0, ${id}.test(${subject}))`
+    : `${id}.test(${subject})`;
 }
 
 /** Register a RegExp with the emitted function and return its local name. */
@@ -178,10 +187,17 @@ function temp(c: Compiler, kind: string): string {
  * The runtime parser still requires such keys to be present, so emit an
  * own-property check for them.
  */
-function emitPresenceCheck(fieldSchema: VldBase<any, any>, input: string, key: string, c: Compiler): void {
+function emitPresenceCheck(
+  fieldSchema: VldBase<any, any>,
+  input: string,
+  key: string,
+  c: Compiler
+): void {
   const kind = kindOf(fieldSchema);
   if (kind === 'VldAny' || kind === 'VldUnknown' || kind === 'VldUndefined' || kind === 'VldVoid') {
-    c.hoist.push(`if (!Object.prototype.hasOwnProperty.call(${input}, ${JSON.stringify(key)})) ${c.throwOnFail ? "throw" : "return"} ${c.invalid};`);
+    c.hoist.push(
+      `if (!Object.prototype.hasOwnProperty.call(${input}, ${JSON.stringify(key)})) ${c.throwOnFail ? 'throw' : 'return'} ${c.invalid};`
+    );
   }
 }
 
@@ -201,10 +217,21 @@ function lower(schema: VldBase<any, any>, input: string, c: Compiler): void {
 
   if (kindOf(schema) === 'VldString') {
     const checks = (schema as any)._checks as Array<(v: any) => boolean> | undefined;
-    const metas = (schema as any)._checkMetas as Array<{ kind: string; value?: number | RegExp | string; pattern?: string; flags?: string; format?: string }> | undefined;
+    const metas = (schema as any)._checkMetas as
+      | Array<{
+          kind: string;
+          value?: number | RegExp | string;
+          pattern?: string;
+          flags?: string;
+          format?: string;
+        }>
+      | undefined;
     // Transforms rewrite the string before checks run (trim, lowercase, ...),
     // so validating the raw input would disagree with the runtime parser.
-    if ((schema as any)._transforms?.length) { c.failed = true; return; }
+    if ((schema as any)._transforms?.length) {
+      c.failed = true;
+      return;
+    }
     const extra: string[] = [];
     if (metas) {
       for (const m of metas) {
@@ -217,29 +244,36 @@ function lower(schema: VldBase<any, any>, input: string, c: Compiler): void {
             // Code-point length (Zod 4.6): surrogate pairs count once, and
             // only need counting when the UTF-16 length cannot decide.
             const pairs = `(__v.length - (__v.match(${addRegex(c, '[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]', 'g')}) || []).length)`;
-            extra.push(m.kind === 'min'
-              ? `(__v.length >= ${bound} && (__v.length >= ${bound} * 2 || ${pairs} >= ${bound}))`
-              : m.kind === 'max'
-                ? `(__v.length <= ${bound} || ${pairs} <= ${bound})`
-                : `(__v.length >= ${bound} && __v.length <= ${bound} * 2 && ${pairs} === ${bound})`);
+            extra.push(
+              m.kind === 'min'
+                ? `(__v.length >= ${bound} && (__v.length >= ${bound} * 2 || ${pairs} >= ${bound}))`
+                : m.kind === 'max'
+                  ? `(__v.length <= ${bound} || ${pairs} <= ${bound})`
+                  : `(__v.length >= ${bound} && __v.length <= ${bound} * 2 && ${pairs} === ${bound})`
+            );
             break;
           }
           case 'regex': {
             // Emit through the shared regex table so flags survive and the
             // pattern is built once per compiled function, not per call.
-            const source = (m as { pattern?: string }).pattern
-              ?? (m.value as RegExp)?.source
-              ?? String(m.value);
+            const source =
+              (m as { pattern?: string }).pattern ?? (m.value as RegExp)?.source ?? String(m.value);
             extra.push(regexTest(c, source, (m as { flags?: string }).flags ?? ''));
             break;
           }
-          case 'startsWith': extra.push(`__v.startsWith(${JSON.stringify(m.value)})`); break;
-          case 'endsWith': extra.push(`__v.endsWith(${JSON.stringify(m.value)})`); break;
+          case 'startsWith':
+            extra.push(`__v.startsWith(${JSON.stringify(m.value)})`);
+            break;
+          case 'endsWith':
+            extra.push(`__v.endsWith(${JSON.stringify(m.value)})`);
+            break;
           case 'includes': {
             const position = (m as { position?: unknown }).position;
-            extra.push(typeof position === 'number'
-              ? `__v.includes(${JSON.stringify(m.value)}, ${JSON.stringify(position)})`
-              : `__v.includes(${JSON.stringify(m.value)})`);
+            extra.push(
+              typeof position === 'number'
+                ? `__v.includes(${JSON.stringify(m.value)}, ${JSON.stringify(position)})`
+                : `__v.includes(${JSON.stringify(m.value)})`
+            );
             break;
           }
           case 'url':
@@ -276,67 +310,110 @@ function lower(schema: VldBase<any, any>, input: string, c: Compiler): void {
         }
       }
     } else if (checks && checks.length > 0) {
-      c.failed = true; return;
+      c.failed = true;
+      return;
     }
     if (extra.length === 0) {
-      c.hoist.push(`if (typeof ${input} !== "string") ${c.throwOnFail ? "throw" : "return"} ${c.invalid}; ${c.validateOnly ? c.outParam + " = true; " : (c.skipOutAssign ? "" : c.outParam + " = ") + input};`);
+      c.hoist.push(
+        `if (typeof ${input} !== "string") ${c.throwOnFail ? 'throw' : 'return'} ${c.invalid}; ${c.validateOnly ? c.outParam + ' = true; ' : (c.skipOutAssign ? '' : c.outParam + ' = ') + input};`
+      );
     } else {
       c.hoist.push(
-        `{ const __v = ${input}; if (typeof __v !== "string" || !(${extra.join(' && ')})) ${c.throwOnFail ? "throw" : "return"} ${c.invalid}; ${c.outParam} = __v; }`
+        `{ const __v = ${input}; if (typeof __v !== "string" || !(${extra.join(' && ')})) ${c.throwOnFail ? 'throw' : 'return'} ${c.invalid}; ${c.outParam} = __v; }`
       );
     }
     return;
   }
   if (kindOf(schema) === 'VldNumber') {
     const checks = (schema as any)._checks as Array<(v: any) => boolean> | undefined;
-    const metas = (schema as any)._checkMetas as Array<{ kind: string; value?: number; inclusive?: boolean }> | undefined;
+    const metas = (schema as any)._checkMetas as
+      | Array<{ kind: string; value?: number; inclusive?: boolean }>
+      | undefined;
     const extra: string[] = [];
     if (metas) {
       for (const m of metas) {
-        const valued = m.kind === 'min' || m.kind === 'max' || m.kind === 'gt' || m.kind === 'gte' ||
-          m.kind === 'lt' || m.kind === 'lte' || m.kind === 'multipleOf';
+        const valued =
+          m.kind === 'min' ||
+          m.kind === 'max' ||
+          m.kind === 'gt' ||
+          m.kind === 'gte' ||
+          m.kind === 'lt' ||
+          m.kind === 'lte' ||
+          m.kind === 'multipleOf';
         const bound = valued ? numericLiteral(c, m.value) : undefined;
         if (c.failed) return;
         switch (m.kind) {
-          case 'int': extra.push('Number.isSafeInteger(__v)'); break;
-          case 'finite': extra.push('Number.isFinite(__v)'); break;
+          case 'int':
+            extra.push('Number.isSafeInteger(__v)');
+            break;
+          case 'finite':
+            extra.push('Number.isFinite(__v)');
+            break;
           case 'min':
             extra.push(m.inclusive !== false ? `__v >= ${bound}` : `__v > ${bound}`);
             break;
           case 'max':
             extra.push(m.inclusive !== false ? `__v <= ${bound}` : `__v < ${bound}`);
             break;
-          case 'gt': extra.push(`__v > ${bound}`); break;
-          case 'gte': extra.push(`__v >= ${bound}`); break;
-          case 'lt': extra.push(`__v < ${bound}`); break;
-          case 'lte': extra.push(`__v <= ${bound}`); break;
-          case 'multipleOf': extra.push(`__v % ${bound} === 0`); break;
-          case 'positive': extra.push('__v > 0'); break;
-          case 'negative': extra.push('__v < 0'); break;
-          case 'nonnegative': extra.push('__v >= 0'); break;
-          case 'nonpositive': extra.push('__v <= 0'); break;
-          case 'safe': extra.push('Number.isSafeInteger(__v)'); break;
+          case 'gt':
+            extra.push(`__v > ${bound}`);
+            break;
+          case 'gte':
+            extra.push(`__v >= ${bound}`);
+            break;
+          case 'lt':
+            extra.push(`__v < ${bound}`);
+            break;
+          case 'lte':
+            extra.push(`__v <= ${bound}`);
+            break;
+          case 'multipleOf':
+            extra.push(`__v % ${bound} === 0`);
+            break;
+          case 'positive':
+            extra.push('__v > 0');
+            break;
+          case 'negative':
+            extra.push('__v < 0');
+            break;
+          case 'nonnegative':
+            extra.push('__v >= 0');
+            break;
+          case 'nonpositive':
+            extra.push('__v <= 0');
+            break;
+          case 'safe':
+            extra.push('Number.isSafeInteger(__v)');
+            break;
           default:
             // unsupported constraint  -  fall back to runtime
-            if (checks && checks.length > 0) { c.failed = true; return; }
+            if (checks && checks.length > 0) {
+              c.failed = true;
+              return;
+            }
         }
       }
     } else if (checks && checks.length > 0) {
-      c.failed = true; return;
+      c.failed = true;
+      return;
     }
     const allChecks = ['typeof __v === "number"', 'Number.isFinite(__v)', ...extra];
     c.hoist.push(
-      `{ const __v = ${input}; if (!(${allChecks.join(' && ')})) ${c.throwOnFail ? "throw" : "return"} ${c.invalid}; ${c.outParam} = __v; }`
+      `{ const __v = ${input}; if (!(${allChecks.join(' && ')})) ${c.throwOnFail ? 'throw' : 'return'} ${c.invalid}; ${c.outParam} = __v; }`
     );
     return;
   }
   if (kindOf(schema) === 'VldBoolean') {
-    c.hoist.push(`if (typeof ${input} !== "boolean") ${c.throwOnFail ? "throw" : "return"} ${c.invalid}; ${c.validateOnly ? c.outParam + " = true; " : (c.skipOutAssign ? "" : c.outParam + " = ") + input};`);
+    c.hoist.push(
+      `if (typeof ${input} !== "boolean") ${c.throwOnFail ? 'throw' : 'return'} ${c.invalid}; ${c.validateOnly ? c.outParam + ' = true; ' : (c.skipOutAssign ? '' : c.outParam + ' = ') + input};`
+    );
     return;
   }
   if (kindOf(schema) === 'VldBigInt') {
     const checks = (schema as any)._checks as Array<(v: any) => boolean> | undefined;
-    const metas = (schema as any)._checkMetas as Array<{ kind: string; value?: bigint }> | undefined;
+    const metas = (schema as any)._checkMetas as
+      | Array<{ kind: string; value?: bigint }>
+      | undefined;
     const extra: string[] = [];
     if (metas) {
       for (const m of metas) {
@@ -348,65 +425,96 @@ function lower(schema: VldBase<any, any>, input: string, c: Compiler): void {
             extra.push(`__v ${m.kind === 'min' ? '>=' : '<='} ${bound}`);
             break;
           }
-          case 'positive': extra.push('__v > 0n'); break;
-          case 'negative': extra.push('__v < 0n'); break;
-          case 'nonnegative': extra.push('__v >= 0n'); break;
-          case 'nonpositive': extra.push('__v <= 0n'); break;
+          case 'positive':
+            extra.push('__v > 0n');
+            break;
+          case 'negative':
+            extra.push('__v < 0n');
+            break;
+          case 'nonnegative':
+            extra.push('__v >= 0n');
+            break;
+          case 'nonpositive':
+            extra.push('__v <= 0n');
+            break;
           default:
-            if (checks && checks.length > 0) { c.failed = true; return; }
+            if (checks && checks.length > 0) {
+              c.failed = true;
+              return;
+            }
         }
       }
     } else if (checks && checks.length > 0) {
-      c.failed = true; return;
+      c.failed = true;
+      return;
     }
     const allChecks = ['typeof __v === "bigint"', ...extra];
     c.hoist.push(
-      `{ const __v = ${input}; if (!(${allChecks.join(' && ')})) ${c.throwOnFail ? "throw" : "return"} ${c.invalid}; ${c.outParam} = __v; }`
+      `{ const __v = ${input}; if (!(${allChecks.join(' && ')})) ${c.throwOnFail ? 'throw' : 'return'} ${c.invalid}; ${c.outParam} = __v; }`
     );
     return;
   }
   if (kindOf(schema) === 'VldDate') {
     // min/max and other date checks are closures the compiler does not model.
-    if (((schema as any)._checks as unknown[] | undefined)?.length) { c.failed = true; return; }
+    if (((schema as any)._checks as unknown[] | undefined)?.length) {
+      c.failed = true;
+      return;
+    }
     // v.date() also accepts numbers and date strings and returns the Date they denote, so the input is not the output.
     c.rewritesOutput = true;
-    c.hoist.push(`{ const __v = ${input}; const __d = __v instanceof Date ? __v : null; if (__d === null || __d.getTime() !== __d.getTime()) ${c.throwOnFail ? "throw" : "return"} ${c.invalid}; ${c.outParam} = __d; }`);
+    c.hoist.push(
+      `{ const __v = ${input}; const __d = __v instanceof Date ? __v : null; if (__d === null || __d.getTime() !== __d.getTime()) ${c.throwOnFail ? 'throw' : 'return'} ${c.invalid}; ${c.outParam} = __d; }`
+    );
     return;
   }
   if (kindOf(schema) === 'VldNull') {
-    c.hoist.push(`if (${input} !== null) ${c.throwOnFail ? "throw" : "return"} ${c.invalid}; ${c.outParam} = null;`);
+    c.hoist.push(
+      `if (${input} !== null) ${c.throwOnFail ? 'throw' : 'return'} ${c.invalid}; ${c.outParam} = null;`
+    );
     return;
   }
   if (kindOf(schema) === 'VldUndefined') {
-    c.hoist.push(`if (${input} !== undefined) ${c.throwOnFail ? "throw" : "return"} ${c.invalid}; ${c.outParam} = undefined;`);
+    c.hoist.push(
+      `if (${input} !== undefined) ${c.throwOnFail ? 'throw' : 'return'} ${c.invalid}; ${c.outParam} = undefined;`
+    );
     return;
   }
   if (kindOf(schema) === 'VldAny' || kindOf(schema) === 'VldUnknown') {
-    c.hoist.push(`${c.validateOnly ? c.outParam + " = true; " : (c.skipOutAssign ? "" : c.outParam + " = ") + input};`);
+    c.hoist.push(
+      `${c.validateOnly ? c.outParam + ' = true; ' : (c.skipOutAssign ? '' : c.outParam + ' = ') + input};`
+    );
     return;
   }
   if (kindOf(schema) === 'VldLiteral') {
     const values = ((schema as any)._values as LiteralValue[]) || [];
     if (values.length === 0) {
-      c.hoist.push(`${c.throwOnFail ? "throw" : "return"} ${c.invalid};`);
+      c.hoist.push(`${c.throwOnFail ? 'throw' : 'return'} ${c.invalid};`);
       return;
     }
     const sources = values.map((v) => literalSource(c, v));
     if (c.failed) return;
     if (values.length === 1) {
-      c.hoist.push(`if (!(${literalTest(sources[0]!, input)})) ${c.throwOnFail ? "throw" : "return"} ${c.invalid}; ${c.validateOnly ? c.outParam + " = true; " : (c.skipOutAssign ? "" : c.outParam + " = ") + input};`);
+      c.hoist.push(
+        `if (!(${literalTest(sources[0]!, input)})) ${c.throwOnFail ? 'throw' : 'return'} ${c.invalid}; ${c.validateOnly ? c.outParam + ' = true; ' : (c.skipOutAssign ? '' : c.outParam + ' = ') + input};`
+      );
       return;
     }
     const setName = temp(c, 'set');
     c.hoist.push(`const ${setName} = new Set([${sources.join(',')}]);`);
-    c.hoist.push(`if (!${setName}.has(${input})) ${c.throwOnFail ? "throw" : "return"} ${c.invalid}; ${c.validateOnly ? c.outParam + " = true; " : (c.skipOutAssign ? "" : c.outParam + " = ") + input};`);
+    c.hoist.push(
+      `if (!${setName}.has(${input})) ${c.throwOnFail ? 'throw' : 'return'} ${c.invalid}; ${c.validateOnly ? c.outParam + ' = true; ' : (c.skipOutAssign ? '' : c.outParam + ' = ') + input};`
+    );
     return;
   }
   if (kindOf(schema) === 'VldEnum') {
     const values = ((schema as any)._values as readonly (string | number)[]) || [];
     const setName = temp(c, 'set');
-    c.hoist.push(`const ${setName} = new Set([${values.map((v) => JSON.stringify(v)).join(',')}]);`);
-    c.hoist.push(`if (!${setName}.has(${input})) ${c.throwOnFail ? "throw" : "return"} ${c.invalid}; ${c.validateOnly ? c.outParam + " = true; " : (c.skipOutAssign ? "" : c.outParam + " = ") + input};`);
+    c.hoist.push(
+      `const ${setName} = new Set([${values.map((v) => JSON.stringify(v)).join(',')}]);`
+    );
+    c.hoist.push(
+      `if (!${setName}.has(${input})) ${c.throwOnFail ? 'throw' : 'return'} ${c.invalid}; ${c.validateOnly ? c.outParam + ' = true; ' : (c.skipOutAssign ? '' : c.outParam + ' = ') + input};`
+    );
     return;
   }
   if (kindOf(schema) === 'VldOptional') {
@@ -421,7 +529,10 @@ function lower(schema: VldBase<any, any>, input: string, c: Compiler): void {
     // is always valid - same contract Zod uses. Parse-mode lowering is not
     // supported (the default value cannot be inlined), so only accept this
     // node when compiling validators.
-    if (!c.validateOnly) { c.failed = true; return; }
+    if (!c.validateOnly) {
+      c.failed = true;
+      return;
+    }
     // Parse output differs from the input here, so compiled parse must
     // delegate to the runtime parser on success instead of returning input.
     c.rewritesOutput = true;
@@ -432,26 +543,42 @@ function lower(schema: VldBase<any, any>, input: string, c: Compiler): void {
     return;
   }
   if (kindOf(schema) === 'VldArray') {
-    const cfg = (schema as any).config as {
-      itemValidator?: VldBase<any, any>;
-      minLength?: number | undefined;
-      maxLength?: number | undefined;
-      exactLength?: number;
-      unique?: boolean;
-    } | undefined;
+    const cfg = (schema as any).config as
+      | {
+          itemValidator?: VldBase<any, any>;
+          minLength?: number | undefined;
+          maxLength?: number | undefined;
+          exactLength?: number;
+          unique?: boolean;
+        }
+      | undefined;
     // unique needs per-element comparisons the compiler does not model.
-    if (cfg?.unique) { c.failed = true; return; }
-    const element = (cfg?.itemValidator ?? (schema as any).config?.element) as VldBase<any, any> | undefined;
-    if (!element) { c.failed = true; return; }
+    if (cfg?.unique) {
+      c.failed = true;
+      return;
+    }
+    const element = (cfg?.itemValidator ?? (schema as any).config?.element) as
+      | VldBase<any, any>
+      | undefined;
+    if (!element) {
+      c.failed = true;
+      return;
+    }
     const bounds: string[] = [];
     if (typeof cfg?.exactLength === 'number') {
-      bounds.push(`if (${input}.length !== ${cfg.exactLength}) ${c.throwOnFail ? "throw" : "return"} ${c.invalid};`);
+      bounds.push(
+        `if (${input}.length !== ${cfg.exactLength}) ${c.throwOnFail ? 'throw' : 'return'} ${c.invalid};`
+      );
     } else {
       if (typeof cfg?.minLength === 'number') {
-        bounds.push(`if (${input}.length < ${cfg.minLength}) ${c.throwOnFail ? "throw" : "return"} ${c.invalid};`);
+        bounds.push(
+          `if (${input}.length < ${cfg.minLength}) ${c.throwOnFail ? 'throw' : 'return'} ${c.invalid};`
+        );
       }
       if (typeof cfg?.maxLength === 'number') {
-        bounds.push(`if (${input}.length > ${cfg.maxLength}) ${c.throwOnFail ? "throw" : "return"} ${c.invalid};`);
+        bounds.push(
+          `if (${input}.length > ${cfg.maxLength}) ${c.throwOnFail ? 'throw' : 'return'} ${c.invalid};`
+        );
       }
     }
     const outName = temp(c, 'arr');
@@ -465,7 +592,7 @@ function lower(schema: VldBase<any, any>, input: string, c: Compiler): void {
       // shadow variable. We use an independent sub-compiler so its scratch
       // counter and outParam are isolated from the parent.
       c.hoist.push(
-        `if (!Array.isArray(${input})) ${c.throwOnFail ? "throw" : "return"} ${c.invalid};`,
+        `if (!Array.isArray(${input})) ${c.throwOnFail ? 'throw' : 'return'} ${c.invalid};`,
         ...bounds
       );
       if (c.validateOnly) {
@@ -478,7 +605,15 @@ function lower(schema: VldBase<any, any>, input: string, c: Compiler): void {
         return;
       }
       c.hoist.push(`const ${outName} = new Array(${input}.length);`);
-      const subC: Compiler = { invalid: c.invalid, outParam: `__slot`, scratch: 0, hoist: [], failed: false, skipOutAssign: true, regexTable: c.regexTable };
+      const subC: Compiler = {
+        invalid: c.invalid,
+        outParam: `__slot`,
+        scratch: 0,
+        hoist: [],
+        failed: false,
+        skipOutAssign: true,
+        regexTable: c.regexTable,
+      };
       subC.hoist.push(
         `for (let ${idxName} = 0; ${idxName} < ${input}.length; ${idxName}++) {`,
         `  let __slot;`
@@ -488,10 +623,7 @@ function lower(schema: VldBase<any, any>, input: string, c: Compiler): void {
         c.failed = true;
         return;
       }
-      subC.hoist.push(
-        `  ${outName}[${idxName}] = __slot;`,
-        `}`
-      );
+      subC.hoist.push(`  ${outName}[${idxName}] = __slot;`, `}`);
       c.hoist.push(...subC.hoist);
       c.hoist.push(`${c.outParam} = ${outName};`);
       return;
@@ -500,7 +632,7 @@ function lower(schema: VldBase<any, any>, input: string, c: Compiler): void {
     // it in the output array.
     const itemName = temp(c, 'it');
     c.hoist.push(
-      `if (!Array.isArray(${input})) ${c.throwOnFail ? "throw" : "return"} ${c.invalid};`,
+      `if (!Array.isArray(${input})) ${c.throwOnFail ? 'throw' : 'return'} ${c.invalid};`,
       ...bounds
     );
     if (c.validateOnly) {
@@ -528,20 +660,28 @@ function lower(schema: VldBase<any, any>, input: string, c: Compiler): void {
     return;
   }
   if (kindOf(schema) === 'VldTuple') {
-    const items = ((schema as any).validators as Array<VldBase<any, any> | undefined>).filter((x): x is VldBase<any, any> => Boolean(x));
+    const items = ((schema as any).validators as Array<VldBase<any, any> | undefined>).filter(
+      (x): x is VldBase<any, any> => Boolean(x)
+    );
     const rest = (schema as any).restValidator as VldBase<any, any> | undefined;
     // The runtime tuple accepts shorter input when trailing items are omittable (defaults, optionals
     // through wrappers, ...) and has no arity check with a rest schema: only exact-arity tuples compile.
-    if (rest || (schema as any)._minLength !== items.length) { c.failed = true; return; }
+    if (rest || (schema as any)._minLength !== items.length) {
+      c.failed = true;
+      return;
+    }
     const outName = temp(c, 'tup');
     const lengthCheck = `${input}.length !== ${items.length}`;
     c.hoist.push(
-      `if (!Array.isArray(${input}) || ${lengthCheck}) ${c.throwOnFail ? "throw" : "return"} ${c.invalid};`
+      `if (!Array.isArray(${input}) || ${lengthCheck}) ${c.throwOnFail ? 'throw' : 'return'} ${c.invalid};`
     );
     if (c.validateOnly) {
       for (let i = 0; i < items.length; i++) {
         const it = items[i];
-        if (!it) { c.failed = true; return; }
+        if (!it) {
+          c.failed = true;
+          return;
+        }
         lower(it, `${input}[${i}]`, c);
         if (c.failed) return;
       }
@@ -551,7 +691,10 @@ function lower(schema: VldBase<any, any>, input: string, c: Compiler): void {
     c.hoist.push(`const ${outName} = new Array(${input}.length);`);
     for (let i = 0; i < items.length; i++) {
       const it = items[i];
-      if (!it) { c.failed = true; return; }
+      if (!it) {
+        c.failed = true;
+        return;
+      }
       const iname = temp(c, 'it');
       c.hoist.push(`{ const ${iname} = ${input}[${i}];`);
       const prevSkip = c.skipOutAssign ?? false;
@@ -565,17 +708,25 @@ function lower(schema: VldBase<any, any>, input: string, c: Compiler): void {
   }
   if (kindOf(schema) === 'VldObject') {
     const shape = (schema as any)._config?.shape as Record<string, VldBase<any, any>> | undefined;
-    if (!shape) { c.failed = true; return; }
+    if (!shape) {
+      c.failed = true;
+      return;
+    }
     // strict/passthrough/catchall objects validate or transform unknown keys,
     // which the compiler does not model. Refuse to compile so callers fall
     // back to the runtime parser instead of mis-validating extra keys.
-    const objectMode = (schema as any)._config as { strict?: boolean; passthrough?: boolean; catchall?: unknown } | undefined;
-    if (objectMode?.strict || objectMode?.passthrough || objectMode?.catchall) { c.failed = true; return; }
+    const objectMode = (schema as any)._config as
+      | { strict?: boolean; passthrough?: boolean; catchall?: unknown }
+      | undefined;
+    if (objectMode?.strict || objectMode?.passthrough || objectMode?.catchall) {
+      c.failed = true;
+      return;
+    }
     // Object parsing strips unknown keys: a successful check cannot return the input as-is.
     c.rewritesOutput = true;
     const outName = temp(c, 'o');
     c.hoist.push(
-      `if (typeof ${input} !== "object" || ${input} === null || Array.isArray(${input})) ${c.throwOnFail ? "throw" : "return"} ${c.invalid};`
+      `if (typeof ${input} !== "object" || ${input} === null || Array.isArray(${input})) ${c.throwOnFail ? 'throw' : 'return'} ${c.invalid};`
     );
     if (c.validateOnly) {
       // In validate-only mode we skip the result allocation and emit each
@@ -583,8 +734,13 @@ function lower(schema: VldBase<any, any>, input: string, c: Compiler): void {
       // flat chain of typeof tests with no intermediate bindings.
       for (const key of Object.keys(shape)) {
         const fieldSchema = shape[key];
-        if (!fieldSchema) { c.failed = true; return; }
-        const safeKey = /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(key) ? `.${key}` : `[${JSON.stringify(key)}]`;
+        if (!fieldSchema) {
+          c.failed = true;
+          return;
+        }
+        const safeKey = /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(key)
+          ? `.${key}`
+          : `[${JSON.stringify(key)}]`;
         emitPresenceCheck(fieldSchema, input, key, c);
         lower(fieldSchema, `${input}${safeKey}`, c);
         if (c.failed) return;
@@ -595,8 +751,13 @@ function lower(schema: VldBase<any, any>, input: string, c: Compiler): void {
     c.hoist.push(`const ${outName} = {};`);
     for (const key of Object.keys(shape)) {
       const fieldSchema = shape[key];
-      if (!fieldSchema) { c.failed = true; return; }
-      const safeKey = /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(key) ? `.${key}` : `[${JSON.stringify(key)}]`;
+      if (!fieldSchema) {
+        c.failed = true;
+        return;
+      }
+      const safeKey = /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(key)
+        ? `.${key}`
+        : `[${JSON.stringify(key)}]`;
       const propName = temp(c, 'p');
       emitPresenceCheck(fieldSchema, input, key, c);
       c.hoist.push(`{ const ${propName} = ${input}${safeKey};`);
@@ -625,13 +786,16 @@ function lower(schema: VldBase<any, any>, input: string, c: Compiler): void {
     // Enum / literal keys make the record exhaustive (every key required):
     // leave that to the interpreter rather than emit a weaker check.
     const keyKind = keyVal ? kindOf(keyVal) : undefined;
-    if (keyKind === 'VldEnum' || keyKind === 'VldLiteral') { c.failed = true; return; }
+    if (keyKind === 'VldEnum' || keyKind === 'VldLiteral') {
+      c.failed = true;
+      return;
+    }
     const ctorName = temp(c, 'ctor');
     c.hoist.push(
-      `if (typeof ${input} !== "object" || ${input} === null || Array.isArray(${input})) ${c.throwOnFail ? "throw" : "return"} ${c.invalid};`,
+      `if (typeof ${input} !== "object" || ${input} === null || Array.isArray(${input})) ${c.throwOnFail ? 'throw' : 'return'} ${c.invalid};`,
       // Same plain-object rule as VldRecord: Date / Map / Set / typed arrays are not records.
       `const ${ctorName} = ${input}.constructor;`,
-      `if (typeof ${ctorName} === "function" && !(typeof ${ctorName}.prototype === "object" && ${ctorName}.prototype !== null && Object.prototype.hasOwnProperty.call(${ctorName}.prototype, "isPrototypeOf"))) ${c.throwOnFail ? "throw" : "return"} ${c.invalid};`,
+      `if (typeof ${ctorName} === "function" && !(typeof ${ctorName}.prototype === "object" && ${ctorName}.prototype !== null && Object.prototype.hasOwnProperty.call(${ctorName}.prototype, "isPrototypeOf"))) ${c.throwOnFail ? 'throw' : 'return'} ${c.invalid};`,
       `const ${outName} = {};`,
       `const ${ksName} = Object.keys(${input});`,
       `for (let ${idxName} = 0; ${idxName} < ${ksName}.length; ${idxName}++) {`,
@@ -645,13 +809,18 @@ function lower(schema: VldBase<any, any>, input: string, c: Compiler): void {
     c.hoist.push(
       `  ${outName}[${keyTmp}] = ${valTmp};`,
       `}`,
-      `${c.validateOnly ? c.outParam + " = true; " : c.outParam + " = " + outName + ";"}`
+      `${c.validateOnly ? c.outParam + ' = true; ' : c.outParam + ' = ' + outName + ';'}`
     );
     return;
   }
   if (kindOf(schema) === 'VldUnion') {
-    const options = ((schema as any).validators as Array<VldBase<any, any> | undefined>).filter((o): o is VldBase<any, any> => Boolean(o));
-    if (options.length === 0) { c.failed = true; return; }
+    const options = ((schema as any).validators as Array<VldBase<any, any> | undefined>).filter(
+      (o): o is VldBase<any, any> => Boolean(o)
+    );
+    if (options.length === 0) {
+      c.failed = true;
+      return;
+    }
     // Flat if/else chain with a single `outParam` slot. Each option's
     // checks are inlined directly; failure sets the slot to the invalid
     // sentinel, success assigns the parsed value. V8 inlines this as
@@ -666,14 +835,21 @@ function lower(schema: VldBase<any, any>, input: string, c: Compiler): void {
       // nested field, not the root value), and only while nothing matched.
       // Unrefined primitive options get a single inline test; anything with
       // checks or transforms is lowered in full below.
-      const plain = !(opt as any)._checks?.length && !(opt as any)._checkMetas?.length && !(opt as any)._transforms?.length;
+      const plain =
+        !(opt as any)._checks?.length &&
+        !(opt as any)._checkMetas?.length &&
+        !(opt as any)._transforms?.length;
       let test: string | undefined;
       if (plain && optKind === 'VldString') test = `typeof ${input} === "string"`;
-      else if (plain && optKind === 'VldNumber') test = `typeof ${input} === "number" && Number.isFinite(${input})`;
+      else if (plain && optKind === 'VldNumber')
+        test = `typeof ${input} === "number" && Number.isFinite(${input})`;
       else if (optKind === 'VldBoolean') test = `typeof ${input} === "boolean"`;
       else if (optKind === 'VldNull') test = `${input} === null`;
       else if (optKind === 'VldUndefined') test = `${input} === undefined`;
-      else if (optKind === 'VldLiteral' && ((opt as any)._values as LiteralValue[] | undefined)?.length === 1) {
+      else if (
+        optKind === 'VldLiteral' &&
+        ((opt as any)._values as LiteralValue[] | undefined)?.length === 1
+      ) {
         const lit = literalSource(c, ((opt as any)._values as LiteralValue[])[0]);
         if (lit === undefined) return;
         test = literalTest(lit, input);
@@ -684,10 +860,21 @@ function lower(schema: VldBase<any, any>, input: string, c: Compiler): void {
       }
       // Complex options  -  lower into an IIFE. V8 inlines small IIFEs well
       // when the body fits the inlining budget.
-      const subC: Compiler = { invalid: c.invalid, outParam: slot, scratch: c.scratch, hoist: [], failed: false, skipOutAssign: true, regexTable: c.regexTable };
+      const subC: Compiler = {
+        invalid: c.invalid,
+        outParam: slot,
+        scratch: c.scratch,
+        hoist: [],
+        failed: false,
+        skipOutAssign: true,
+        regexTable: c.regexTable,
+      };
       lower(opt, '__uv', subC);
       c.scratch = subC.scratch;
-      if (subC.failed) { c.failed = true; return; }
+      if (subC.failed) {
+        c.failed = true;
+        return;
+      }
       if (subC.rewritesOutput) c.rewritesOutput = true;
       c.hoist.push(
         `if (${slot} === ${c.invalid}) {`,
@@ -698,7 +885,9 @@ function lower(schema: VldBase<any, any>, input: string, c: Compiler): void {
         `}`
       );
     }
-    c.hoist.push(`if (${slot} === ${c.invalid}) ${c.throwOnFail ? "throw" : "return"} ${c.invalid}; ${c.outParam} = ${slot};`);
+    c.hoist.push(
+      `if (${slot} === ${c.invalid}) ${c.throwOnFail ? 'throw' : 'return'} ${c.invalid}; ${c.outParam} = ${slot};`
+    );
     return;
   }
   c.failed = true;
@@ -708,7 +897,10 @@ function lower(schema: VldBase<any, any>, input: string, c: Compiler): void {
  * Build the compiled validator for a schema. Returns `null` if the schema
  * cannot be fully lowered  -  callers fall back to the runtime parser.
  */
-export function compileFn(schema: VldBase<any, any>, options?: { validateOnly?: boolean }): CompiledValidator | null {
+export function compileFn(
+  schema: VldBase<any, any>,
+  options?: { validateOnly?: boolean }
+): CompiledValidator | null {
   if (!schema || typeof (schema as any).parse !== 'function') return null;
   const validateOnly = !!options?.validateOnly;
   const c: Compiler = {
@@ -720,9 +912,7 @@ export function compileFn(schema: VldBase<any, any>, options?: { validateOnly?: 
     validateOnly,
     regexTable: [],
   };
-  c.hoist.push(
-    validateOnly ? 'let __ok;' : 'let __out;'
-  );
+  c.hoist.push(validateOnly ? 'let __ok;' : 'let __out;');
   lower(schema, 'value', c);
   if (c.failed) {
     if (process.env['VLD_COMPILE_DEBUG'] === '1') {
@@ -743,7 +933,8 @@ export function compileFn(schema: VldBase<any, any>, options?: { validateOnly?: 
     re: RegExp[]
   ) => unknown;
   const regexTable = c.regexTable.map((r) => new RegExp(r.source, r.flags));
-  const compiled = ((input: unknown) => factory(input, COMPILE_INVALID, regexTable)) as CompiledValidator;
+  const compiled = ((input: unknown) =>
+    factory(input, COMPILE_INVALID, regexTable)) as CompiledValidator;
   Object.defineProperty(compiled, '__vld_compiled', { value: true, enumerable: false });
   if (c.rewritesOutput) {
     Object.defineProperty(compiled, '__vld_rewrites_output', { value: true, enumerable: false });
@@ -786,7 +977,7 @@ export function applyCompiled<T extends VldBase<any, any>>(
   const originalParse = (schema as any).parse.bind(schema);
   const originalSafeParse = (schema as any).safeParse.bind(schema);
   const invalidSym = COMPILE_INVALID;
-  const validateCompiled = (validateOnly ?? compiled);
+  const validateCompiled = validateOnly ?? compiled;
   // When the schema rewrites its output (defaults, stripped object keys), a successful
   // check cannot return the input as-is; the runtime parser must build the result.
   const rewritesOutput = (validateCompiled as any).__vld_rewrites_output === true;
@@ -861,7 +1052,11 @@ export function compile<T extends VldBase<any, any>>(
         // The walker cannot prove parse-output identity, so parse/safeParse
         // stay on the runtime parser; only validate() takes the fast path.
       } else {
-        Object.defineProperty(clone, '_zod', { value: { bag: {} }, enumerable: false, configurable: true });
+        Object.defineProperty(clone, '_zod', {
+          value: { bag: {} },
+          enumerable: false,
+          configurable: true,
+        });
       }
       return clone;
     }
@@ -915,8 +1110,9 @@ export function withParser<T extends VldBase<any, any>>(
 }
 
 export function validate(schema: VldBase<any, any>, value: unknown): boolean {
-  const compiled = (schema as any)?._zod?.bag?.validatorValidate as CompiledValidator | undefined
-    ?? (schema as any)?._zod?.bag?.validator as CompiledValidator | undefined;
+  const compiled =
+    ((schema as any)?._zod?.bag?.validatorValidate as CompiledValidator | undefined) ??
+    ((schema as any)?._zod?.bag?.validator as CompiledValidator | undefined);
   if (compiled) {
     try {
       return compiled(value) !== COMPILE_INVALID;
@@ -929,8 +1125,9 @@ export function validate(schema: VldBase<any, any>, value: unknown): boolean {
 }
 
 export async function validateAsync(schema: VldBase<any, any>, value: unknown): Promise<boolean> {
-  const compiled = (schema as any)?._zod?.bag?.validatorValidate as CompiledValidator | undefined
-    ?? (schema as any)?._zod?.bag?.validator as CompiledValidator | undefined;
+  const compiled =
+    ((schema as any)?._zod?.bag?.validatorValidate as CompiledValidator | undefined) ??
+    ((schema as any)?._zod?.bag?.validator as CompiledValidator | undefined);
   if (compiled) {
     try {
       return compiled(value) !== COMPILE_INVALID;
@@ -977,14 +1174,22 @@ export function toZod(value: unknown): VldBase<any, any> {
   if (value === null) return VldNull.create();
   const type = value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value;
   switch (type) {
-    case 'string': return VldString.create();
-    case 'number': return VldNumber.create();
-    case 'boolean': return VldBoolean.create();
-    case 'bigint': return VldBigInt.create();
-    case 'undefined': return VldUndefined.create();
-    case 'array': return VldArray.create(VldUnknown.create());
-    case 'object': return VldObject.create(value as any);
-    default: return VldUnknown.create();
+    case 'string':
+      return VldString.create();
+    case 'number':
+      return VldNumber.create();
+    case 'boolean':
+      return VldBoolean.create();
+    case 'bigint':
+      return VldBigInt.create();
+    case 'undefined':
+      return VldUndefined.create();
+    case 'array':
+      return VldArray.create(VldUnknown.create());
+    case 'object':
+      return VldObject.create(value as any);
+    default:
+      return VldUnknown.create();
   }
 }
 

@@ -56,10 +56,9 @@ describe('VldEnum Extensions', () => {
 
     it('should work with refine', () => {
       const fruits = v.enum('apple', 'banana', 'orange');
-      const nonCitrus = fruits.exclude('orange').refine(
-        (fruit) => fruit.length > 5,
-        'Must be longer than 5 characters'
-      );
+      const nonCitrus = fruits
+        .exclude('orange')
+        .refine((fruit) => fruit.length > 5, 'Must be longer than 5 characters');
 
       expect(nonCitrus.parse('banana')).toBe('banana');
       expect(() => nonCitrus.parse('apple')).toThrow();
@@ -148,19 +147,19 @@ describe('VldEnum Extensions', () => {
 
       const schema = v.object({
         status: activeStatuses,
-        timestamp: v.number()
+        timestamp: v.number(),
       });
 
       const result = schema.safeParse({
         status: 'processing',
-        timestamp: Date.now()
+        timestamp: Date.now(),
       });
 
       expect(result.success).toBe(true);
 
       const failedResult = schema.safeParse({
         status: 'failed',
-        timestamp: Date.now()
+        timestamp: Date.now(),
       });
 
       expect(failedResult.success).toBe(false);

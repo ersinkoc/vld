@@ -26,7 +26,13 @@ export default [
   },
   {
     // Console output is these modules' job (CLI, logger, event emitter debugging).
-    files: ['src/cli/**/*.ts', 'src/compat/emitter.ts', 'src/kernel.ts', 'src/locales/lazy.ts', 'src/logger.ts'],
+    files: [
+      'src/cli/**/*.ts',
+      'src/compat/emitter.ts',
+      'src/kernel.ts',
+      'src/locales/lazy.ts',
+      'src/logger.ts',
+    ],
     rules: { 'no-console': 'off' },
   },
   {

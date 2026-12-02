@@ -10,7 +10,7 @@ describe('VldLazy', () => {
     it('should validate simple recursive structure', () => {
       const CategorySchema: any = v.object({
         name: v.string(),
-        subcategories: v.array(v.lazy(() => CategorySchema)).default([])
+        subcategories: v.array(v.lazy(() => CategorySchema)).default([]),
       });
 
       const validData = {
@@ -19,11 +19,9 @@ describe('VldLazy', () => {
           { name: 'Computers', subcategories: [] },
           {
             name: 'Phones',
-            subcategories: [
-              { name: 'iPhone', subcategories: [] }
-            ]
-          }
-        ]
+            subcategories: [{ name: 'iPhone', subcategories: [] }],
+          },
+        ],
       };
 
       const result = CategorySchema.safeParse(validData);
@@ -37,14 +35,14 @@ describe('VldLazy', () => {
     it('should reject invalid nested structure', () => {
       const CategorySchema: any = v.object({
         name: v.string(),
-        subcategories: v.array(v.lazy(() => CategorySchema)).default([])
+        subcategories: v.array(v.lazy(() => CategorySchema)).default([]),
       });
 
       const invalidData = {
         name: 'Category',
         subcategories: [
-          { name: 123, subcategories: [] } // invalid: name should be string
-        ]
+          { name: 123, subcategories: [] }, // invalid: name should be string
+        ],
       };
 
       const result = CategorySchema.safeParse(invalidData);
@@ -54,7 +52,7 @@ describe('VldLazy', () => {
     it('should handle deep nesting', () => {
       const CategorySchema: any = v.object({
         name: v.string(),
-        subcategories: v.array(v.lazy(() => CategorySchema)).default([])
+        subcategories: v.array(v.lazy(() => CategorySchema)).default([]),
       });
 
       const deepData = {
@@ -65,13 +63,11 @@ describe('VldLazy', () => {
             subcategories: [
               {
                 name: 'Level 3',
-                subcategories: [
-                  { name: 'Level 4', subcategories: [] }
-                ]
-              }
-            ]
-          }
-        ]
+                subcategories: [{ name: 'Level 4', subcategories: [] }],
+              },
+            ],
+          },
+        ],
       };
 
       const result = CategorySchema.safeParse(deepData);
@@ -87,7 +83,7 @@ describe('VldLazy', () => {
       const TreeNodeSchema: any = v.object({
         value: v.number(),
         left: v.nullable(v.lazy(() => TreeNodeSchema)),
-        right: v.nullable(v.lazy(() => TreeNodeSchema))
+        right: v.nullable(v.lazy(() => TreeNodeSchema)),
       });
 
       const tree = {
@@ -95,13 +91,13 @@ describe('VldLazy', () => {
         left: {
           value: 2,
           left: { value: 4, left: null, right: null },
-          right: { value: 5, left: null, right: null }
+          right: { value: 5, left: null, right: null },
         },
         right: {
           value: 3,
           left: null,
-          right: { value: 6, left: null, right: null }
-        }
+          right: { value: 6, left: null, right: null },
+        },
       };
 
       const result = TreeNodeSchema.safeParse(tree);
@@ -117,13 +113,13 @@ describe('VldLazy', () => {
       const TreeNodeSchema: any = v.object({
         value: v.number(),
         left: v.nullable(v.lazy(() => TreeNodeSchema)),
-        right: v.nullable(v.lazy(() => TreeNodeSchema))
+        right: v.nullable(v.lazy(() => TreeNodeSchema)),
       });
 
       const leafNode = {
         value: 42,
         left: null,
-        right: null
+        right: null,
       };
 
       const result = TreeNodeSchema.safeParse(leafNode);
@@ -139,7 +135,7 @@ describe('VldLazy', () => {
     it('should validate linked list structure', () => {
       const ListNodeSchema: any = v.object({
         value: v.string(),
-        next: v.nullable(v.lazy(() => ListNodeSchema))
+        next: v.nullable(v.lazy(() => ListNodeSchema)),
       });
 
       const list = {
@@ -148,9 +144,9 @@ describe('VldLazy', () => {
           value: 'second',
           next: {
             value: 'third',
-            next: null
-          }
-        }
+            next: null,
+          },
+        },
       };
 
       const result = ListNodeSchema.safeParse(list);
@@ -168,7 +164,7 @@ describe('VldLazy', () => {
     it('should return the inner schema', () => {
       const recursiveSchema: any = v.object({
         value: v.number(),
-        nested: v.lazy(() => recursiveSchema).optional()
+        nested: v.lazy(() => recursiveSchema).optional(),
       });
 
       const lazySchema = v.lazy(() => recursiveSchema);
@@ -182,15 +178,13 @@ describe('VldLazy', () => {
     it('should handle mutually recursive types', () => {
       const PersonSchema: any = v.object({
         name: v.string(),
-        friends: v.array(v.lazy(() => PersonSchema)).default([])
+        friends: v.array(v.lazy(() => PersonSchema)).default([]),
       });
 
       // Simple case without cycles should work
       const simpleData = {
         name: 'Charlie',
-        friends: [
-          { name: 'Diana', friends: [] }
-        ]
+        friends: [{ name: 'Diana', friends: [] }],
       };
 
       const result = PersonSchema.safeParse(simpleData);
@@ -202,7 +196,7 @@ describe('VldLazy', () => {
     it('should provide proper error messages for nested validation failures', () => {
       const CategorySchema: any = v.object({
         name: v.string(),
-        subcategories: v.array(v.lazy(() => CategorySchema)).default([])
+        subcategories: v.array(v.lazy(() => CategorySchema)).default([]),
       });
 
       const invalidData = {
@@ -211,10 +205,10 @@ describe('VldLazy', () => {
           {
             name: 'Also Valid',
             subcategories: [
-              { name: 999, subcategories: [] } // Invalid: name should be string
-            ]
-          }
-        ]
+              { name: 999, subcategories: [] }, // Invalid: name should be string
+            ],
+          },
+        ],
       };
 
       const result = CategorySchema.safeParse(invalidData);

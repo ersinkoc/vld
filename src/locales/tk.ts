@@ -63,10 +63,12 @@ export const tk: LocaleMessages = {
   intersectionError: (error: string) => `Kesişmegi barlamak ýalňyşy: ${error}`,
 
   // Literal validation messages
-  literalExpected: (expected: string, received: string) => `Garaşyldy ${expected}, alnady ${received}`,
+  literalExpected: (expected: string, received: string) =>
+    `Garaşyldy ${expected}, alnady ${received}`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `[${values.join(', ')}]-dan biri garaşyldy, alnady ${received}`,
+  enumExpected: (values: any[], received: string) =>
+    `[${values.join(', ')}]-dan biri garaşyldy, alnady ${received}`,
 
   // Special type validation messages
   expectedUndefined: 'undefined garaşyldy',
@@ -76,7 +78,8 @@ export const tk: LocaleMessages = {
   invalidBigint: 'Nädogry bigint',
   invalidSymbol: 'Nädogry symbol',
   invalidTuple: 'Nädogry korteg',
-  tupleLength: (expected: number, received: number) => `Korteg takmyndan ${expected} elementden ybarat bolmaly, ${received} alnady`,
+  tupleLength: (expected: number, received: number) =>
+    `Korteg takmyndan ${expected} elementden ybarat bolmaly, ${received} alnady`,
   invalidRecord: 'Nädogry ýazgy',
   invalidSet: 'Nädogry toplum',
   invalidMap: 'Nädogry kartа',
@@ -87,7 +90,8 @@ export const tk: LocaleMessages = {
   customValidationError: (error: string) => `Aýratyn barlak ýalňyşy: ${error}`,
 
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `${JSON.stringify(value)}-y ${type}-a öwürüp bolmaýar`,
+  coercionFailed: (type: string, value: unknown) =>
+    `${JSON.stringify(value)}-y ${type}-a öwürüp bolmaýar`,
 
   // Codec messages
   codecDecodeFailed: 'Bahany dekodlamak amala aşmady',
@@ -106,8 +110,10 @@ export const tk: LocaleMessages = {
 
   // Generic type error messages
   expectedString: 'Setir garaşyldy',
-  stringExpected: (received: string, expected: string) => `Garaşyldy ${expected}, alnady ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `Nädogry logiki setir: ${validValues}-dan biri garaşyldy, "${received}" alnady`,
+  stringExpected: (received: string, expected: string) =>
+    `Garaşyldy ${expected}, alnady ${received}`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `Nädogry logiki setir: ${validValues}-dan biri garaşyldy, "${received}" alnady`,
   invalidJson: 'Nädogry JSON',
   stringPatternInvalid: 'Setir talap edilýän nusga laýyk gelmeýär',
 
@@ -126,5 +132,6 @@ export const tk: LocaleMessages = {
   stringCidrv6: 'Nädogry IPv6 CIDR bloky',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `Bar açarlary ýok edip bolmaýar: ${keys.join(', ')}. Ýok etmek isleseňiz extend() ulanyň.`,
+  safeExtendOverlap: (keys: string[]) =>
+    `Bar açarlary ýok edip bolmaýar: ${keys.join(', ')}. Ýok etmek isleseňiz extend() ulanyň.`,
 };

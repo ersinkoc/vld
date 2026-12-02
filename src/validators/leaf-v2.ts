@@ -17,9 +17,13 @@ export interface VldLiteralDef<T> {
 }
 
 /** SameValueZero: NaN matches NaN, as in Zod's literal. */
-const sameLiteral = (value: unknown, expected: unknown): boolean => value === expected || (value !== value && expected !== expected);
+const sameLiteral = (value: unknown, expected: unknown): boolean =>
+  value === expected || (value !== value && expected !== expected);
 
-export class VldLiteralV2<T extends string | number | boolean | null | undefined> extends VldBase<T, T> {
+export class VldLiteralV2<T extends string | number | boolean | null | undefined> extends VldBase<
+  T,
+  T
+> {
   readonly __def: VldLiteralDef<T>;
 
   constructor(value: T) {
@@ -34,10 +38,14 @@ export class VldLiteralV2<T extends string | number | boolean | null | undefined
   override parse(value: unknown): T {
     const expected = this.__def.value as T;
     if (!sameLiteral(value, expected)) {
-      throw new VldError([{
-        code: 'invalid_value', path: [], values: [expected],
-        message: `Invalid input: expected ${stringifyForMessage(expected)}, received ${stringifyForMessage(value)}`
-      }]);
+      throw new VldError([
+        {
+          code: 'invalid_value',
+          path: [],
+          values: [expected],
+          message: `Invalid input: expected ${stringifyForMessage(expected)}, received ${stringifyForMessage(value)}`,
+        },
+      ]);
     }
     return expected;
   }
@@ -45,12 +53,25 @@ export class VldLiteralV2<T extends string | number | boolean | null | undefined
   override safeParse(value: unknown): ParseResult<T> {
     const expected = this.__def.value as T;
     if (sameLiteral(value, expected)) return { success: true, data: expected };
-    return { success: false, error: new VldError([{ code: 'invalid_value', path: [], values: [expected],
-      message: `Invalid input: expected ${stringifyForMessage(expected)}, received ${stringifyForMessage(value)}` }]) };
+    return {
+      success: false,
+      error: new VldError([
+        {
+          code: 'invalid_value',
+          path: [],
+          values: [expected],
+          message: `Invalid input: expected ${stringifyForMessage(expected)}, received ${stringifyForMessage(value)}`,
+        },
+      ]),
+    };
   }
 
-  get literal(): T { return this.__def.value as T; }
-  get isSimple(): boolean { return true; }
+  get literal(): T {
+    return this.__def.value as T;
+  }
+  get isSimple(): boolean {
+    return true;
+  }
 }
 
 // --------------------------------------------------------------------------
@@ -65,7 +86,9 @@ export class VldBooleanV2 extends VldBase<boolean, boolean> {
     this.__def = Object.freeze({ type: 'boolean' });
   }
 
-  static create(): VldBooleanV2 { return new VldBooleanV2(); }
+  static create(): VldBooleanV2 {
+    return new VldBooleanV2();
+  }
 
   override parse(value: unknown): boolean {
     if (typeof value !== 'boolean') {
@@ -76,10 +99,15 @@ export class VldBooleanV2 extends VldBase<boolean, boolean> {
 
   override safeParse(value: unknown): ParseResult<boolean> {
     if (typeof value === 'boolean') return { success: true, data: value };
-    return { success: false, error: new VldError([createInvalidTypeIssue('boolean', getTypeName(value), undefined)]) };
+    return {
+      success: false,
+      error: new VldError([createInvalidTypeIssue('boolean', getTypeName(value), undefined)]),
+    };
   }
 
-  get isSimple(): boolean { return true; }
+  get isSimple(): boolean {
+    return true;
+  }
 }
 
 // --------------------------------------------------------------------------
@@ -92,7 +120,10 @@ export interface VldEnumDef<T extends readonly (string | number)[]> {
   readonly valuesSet: Set<T[number]>;
 }
 
-export class VldEnumV2<T extends readonly (string | number)[]> extends VldBase<T[number], T[number]> {
+export class VldEnumV2<T extends readonly (string | number)[]> extends VldBase<
+  T[number],
+  T[number]
+> {
   readonly __def: VldEnumDef<T>;
 
   constructor(values: T) {
@@ -111,25 +142,45 @@ export class VldEnumV2<T extends readonly (string | number)[]> extends VldBase<T
 
   override parse(value: unknown): T[number] {
     if (!this.__def.valuesSet.has(value as T[number])) {
-      throw new VldError([{
-        code: 'invalid_value', path: [], values: [...this.__def.values] as unknown[], received: typeof value,
-        message: `Invalid enum value. Expected ${[...this.__def.values].join(' | ')}, received ${stringifyForMessage(value)}`
-      }]);
+      throw new VldError([
+        {
+          code: 'invalid_value',
+          path: [],
+          values: [...this.__def.values] as unknown[],
+          received: typeof value,
+          message: `Invalid enum value. Expected ${[...this.__def.values].join(' | ')}, received ${stringifyForMessage(value)}`,
+        },
+      ]);
     }
     return value as T[number];
   }
 
   override safeParse(value: unknown): ParseResult<T[number]> {
-    if (this.__def.valuesSet.has(value as T[number])) return { success: true, data: value as T[number] };
-    return { success: false, error: new VldError([{
-      code: 'invalid_value', path: [], values: [...this.__def.values] as unknown[], received: typeof value,
-      message: `Invalid enum value. Expected ${[...this.__def.values].join(' | ')}, received ${stringifyForMessage(value)}`
-    }]) };
+    if (this.__def.valuesSet.has(value as T[number]))
+      return { success: true, data: value as T[number] };
+    return {
+      success: false,
+      error: new VldError([
+        {
+          code: 'invalid_value',
+          path: [],
+          values: [...this.__def.values] as unknown[],
+          received: typeof value,
+          message: `Invalid enum value. Expected ${[...this.__def.values].join(' | ')}, received ${stringifyForMessage(value)}`,
+        },
+      ]),
+    };
   }
 
-  get options(): T[number][] { return [...this.__def.values] as T[number][]; }
-  get enumValues(): T[number][] { return this.options; }
-  get isSimple(): boolean { return true; }
+  get options(): T[number][] {
+    return [...this.__def.values] as T[number][];
+  }
+  get enumValues(): T[number][] {
+    return this.options;
+  }
+  get isSimple(): boolean {
+    return true;
+  }
 }
 
 // --------------------------------------------------------------------------
@@ -147,14 +198,20 @@ export class VldRecordV2<T> extends VldBase<Record<string, T>, Record<string, T>
 
   constructor(valueValidator: VldBase<unknown, T>) {
     super(VLD_VALIDATOR_TYPES.RECORD);
-    const simpleMode = (valueValidator as any).isSimple === true
-      ? ((valueValidator as any).validatorType === VLD_VALIDATOR_TYPES.STRING ? 'string'
-        : (valueValidator as any).validatorType === VLD_VALIDATOR_TYPES.NUMBER ? 'number'
-        : (valueValidator as any).validatorType === VLD_VALIDATOR_TYPES.BOOLEAN ? 'boolean'
-        : (valueValidator as any).validatorType === VLD_VALIDATOR_TYPES.BIGINT ? 'bigint'
-        : (valueValidator as any).validatorType === VLD_VALIDATOR_TYPES.SYMBOL ? 'symbol'
-        : undefined)
-      : undefined;
+    const simpleMode =
+      (valueValidator as any).isSimple === true
+        ? (valueValidator as any).validatorType === VLD_VALIDATOR_TYPES.STRING
+          ? 'string'
+          : (valueValidator as any).validatorType === VLD_VALIDATOR_TYPES.NUMBER
+            ? 'number'
+            : (valueValidator as any).validatorType === VLD_VALIDATOR_TYPES.BOOLEAN
+              ? 'boolean'
+              : (valueValidator as any).validatorType === VLD_VALIDATOR_TYPES.BIGINT
+                ? 'bigint'
+                : (valueValidator as any).validatorType === VLD_VALIDATOR_TYPES.SYMBOL
+                  ? 'symbol'
+                  : undefined
+        : undefined;
     this.__def = Object.freeze({ type: 'record', valueValidator, simpleValueMode: simpleMode });
   }
 
@@ -180,20 +237,30 @@ export class VldRecordV2<T> extends VldBase<Record<string, T>, Record<string, T>
         const v = value[k];
         switch (simpleMode) {
           case 'string':
-            if (typeof v !== 'string') throw new Error(`Invalid field ${k}: expected string, received ${typeof v}`);
-            result[k] = v as T; break;
+            if (typeof v !== 'string')
+              throw new Error(`Invalid field ${k}: expected string, received ${typeof v}`);
+            result[k] = v as T;
+            break;
           case 'number':
-            if (typeof v !== 'number' || !Number.isFinite(v)) throw new Error(`Invalid field ${k}: expected number, received ${typeof v}`);
-            result[k] = v as T; break;
+            if (typeof v !== 'number' || !Number.isFinite(v))
+              throw new Error(`Invalid field ${k}: expected number, received ${typeof v}`);
+            result[k] = v as T;
+            break;
           case 'boolean':
-            if (typeof v !== 'boolean') throw new Error(`Invalid field ${k}: expected boolean, received ${typeof v}`);
-            result[k] = v as T; break;
+            if (typeof v !== 'boolean')
+              throw new Error(`Invalid field ${k}: expected boolean, received ${typeof v}`);
+            result[k] = v as T;
+            break;
           case 'bigint':
-            if (typeof v !== 'bigint') throw new Error(`Invalid field ${k}: expected bigint, received ${typeof v}`);
-            result[k] = v as T; break;
+            if (typeof v !== 'bigint')
+              throw new Error(`Invalid field ${k}: expected bigint, received ${typeof v}`);
+            result[k] = v as T;
+            break;
           case 'symbol':
-            if (typeof v !== 'symbol') throw new Error(`Invalid field ${k}: expected symbol, received ${typeof v}`);
-            result[k] = v as T; break;
+            if (typeof v !== 'symbol')
+              throw new Error(`Invalid field ${k}: expected symbol, received ${typeof v}`);
+            result[k] = v as T;
+            break;
         }
       }
     } else {
@@ -207,11 +274,24 @@ export class VldRecordV2<T> extends VldBase<Record<string, T>, Record<string, T>
   }
 
   override safeParse(value: unknown): ParseResult<Record<string, T>> {
-    try { return { success: true, data: this.parse(value) }; }
-    catch (e) { return { success: false, error: e instanceof VldError ? e : new VldError([{ code: 'custom', path: [], message: e instanceof Error ? e.message : String(e) }]) }; }
+    try {
+      return { success: true, data: this.parse(value) };
+    } catch (e) {
+      return {
+        success: false,
+        error:
+          e instanceof VldError
+            ? e
+            : new VldError([
+                { code: 'custom', path: [], message: e instanceof Error ? e.message : String(e) },
+              ]),
+      };
+    }
   }
 
-  get isSimple(): boolean { return false; }
+  get isSimple(): boolean {
+    return false;
+  }
 }
 
 // --------------------------------------------------------------------------
@@ -220,26 +300,53 @@ export class VldRecordV2<T> extends VldBase<Record<string, T>, Record<string, T>
 
 export class VldAnyV2 extends VldBase<any, any> {
   readonly __def: { type: 'any' };
-  constructor() { super(VLD_VALIDATOR_TYPES.ANY); this.__def = Object.freeze({ type: 'any' }); }
-  static create(): VldAnyV2 { return new VldAnyV2(); }
-  override parse(value: unknown): any { return value; }
-  override safeParse(value: unknown): ParseResult<any> { return { success: true, data: value as any }; }
-  get isSimple(): boolean { return true; }
+  constructor() {
+    super(VLD_VALIDATOR_TYPES.ANY);
+    this.__def = Object.freeze({ type: 'any' });
+  }
+  static create(): VldAnyV2 {
+    return new VldAnyV2();
+  }
+  override parse(value: unknown): any {
+    return value;
+  }
+  override safeParse(value: unknown): ParseResult<any> {
+    return { success: true, data: value as any };
+  }
+  get isSimple(): boolean {
+    return true;
+  }
 }
 
 export class VldUnknownV2 extends VldBase<unknown, unknown> {
   readonly __def: { type: 'unknown' };
-  constructor() { super(VLD_VALIDATOR_TYPES.UNKNOWN); this.__def = Object.freeze({ type: 'unknown' }); }
-  static create(): VldUnknownV2 { return new VldUnknownV2(); }
-  override parse(value: unknown): unknown { return value; }
-  override safeParse(value: unknown): ParseResult<unknown> { return { success: true, data: value }; }
-  get isSimple(): boolean { return true; }
+  constructor() {
+    super(VLD_VALIDATOR_TYPES.UNKNOWN);
+    this.__def = Object.freeze({ type: 'unknown' });
+  }
+  static create(): VldUnknownV2 {
+    return new VldUnknownV2();
+  }
+  override parse(value: unknown): unknown {
+    return value;
+  }
+  override safeParse(value: unknown): ParseResult<unknown> {
+    return { success: true, data: value };
+  }
+  get isSimple(): boolean {
+    return true;
+  }
 }
 
 export class VldVoidV2 extends VldBase<undefined, undefined> {
   readonly __def: { type: 'void' };
-  constructor() { super(VLD_VALIDATOR_TYPES.VOID); this.__def = Object.freeze({ type: 'void' }); }
-  static create(): VldVoidV2 { return new VldVoidV2(); }
+  constructor() {
+    super(VLD_VALIDATOR_TYPES.VOID);
+    this.__def = Object.freeze({ type: 'void' });
+  }
+  static create(): VldVoidV2 {
+    return new VldVoidV2();
+  }
   override parse(value: unknown): undefined {
     if (value !== undefined) {
       throw new VldError([createInvalidTypeIssue('void', getTypeName(value), undefined)]);
@@ -248,28 +355,52 @@ export class VldVoidV2 extends VldBase<undefined, undefined> {
   }
   override safeParse(value: unknown): ParseResult<undefined> {
     if (value === undefined) return { success: true, data: undefined };
-    return { success: false, error: new VldError([createInvalidTypeIssue('void', getTypeName(value), undefined)]) };
+    return {
+      success: false,
+      error: new VldError([createInvalidTypeIssue('void', getTypeName(value), undefined)]),
+    };
   }
-  get isSimple(): boolean { return true; }
+  get isSimple(): boolean {
+    return true;
+  }
 }
 
 export class VldNeverV2 extends VldBase<never, never> {
   readonly __def: { type: 'never' };
-  constructor() { super(VLD_VALIDATOR_TYPES.NEVER); this.__def = Object.freeze({ type: 'never' }); }
-  static create(): VldNeverV2 { return new VldNeverV2(); }
+  constructor() {
+    super(VLD_VALIDATOR_TYPES.NEVER);
+    this.__def = Object.freeze({ type: 'never' });
+  }
+  static create(): VldNeverV2 {
+    return new VldNeverV2();
+  }
   override parse(_value: unknown): never {
-    throw new VldError([{ code: 'custom', path: [], message: 'No value can pass never validation' }]);
+    throw new VldError([
+      { code: 'custom', path: [], message: 'No value can pass never validation' },
+    ]);
   }
   override safeParse(_value: unknown): ParseResult<never> {
-    return { success: false, error: new VldError([{ code: 'custom', path: [], message: 'No value can pass never validation' }]) };
+    return {
+      success: false,
+      error: new VldError([
+        { code: 'custom', path: [], message: 'No value can pass never validation' },
+      ]),
+    };
   }
-  get isSimple(): boolean { return true; }
+  get isSimple(): boolean {
+    return true;
+  }
 }
 
 export class VldNullV2 extends VldBase<null, null> {
   readonly __def: { type: 'null' };
-  constructor() { super(VLD_VALIDATOR_TYPES.NULL); this.__def = Object.freeze({ type: 'null' }); }
-  static create(): VldNullV2 { return new VldNullV2(); }
+  constructor() {
+    super(VLD_VALIDATOR_TYPES.NULL);
+    this.__def = Object.freeze({ type: 'null' });
+  }
+  static create(): VldNullV2 {
+    return new VldNullV2();
+  }
   override parse(value: unknown): null {
     if (value !== null) {
       throw new VldError([createInvalidTypeIssue('null', getTypeName(value), undefined)]);
@@ -278,15 +409,25 @@ export class VldNullV2 extends VldBase<null, null> {
   }
   override safeParse(value: unknown): ParseResult<null> {
     if (value === null) return { success: true, data: null };
-    return { success: false, error: new VldError([createInvalidTypeIssue('null', getTypeName(value), undefined)]) };
+    return {
+      success: false,
+      error: new VldError([createInvalidTypeIssue('null', getTypeName(value), undefined)]),
+    };
   }
-  get isSimple(): boolean { return true; }
+  get isSimple(): boolean {
+    return true;
+  }
 }
 
 export class VldUndefinedV2 extends VldBase<undefined, undefined> {
   readonly __def: { type: 'undefined' };
-  constructor() { super(VLD_VALIDATOR_TYPES.UNDEFINED); this.__def = Object.freeze({ type: 'undefined' }); }
-  static create(): VldUndefinedV2 { return new VldUndefinedV2(); }
+  constructor() {
+    super(VLD_VALIDATOR_TYPES.UNDEFINED);
+    this.__def = Object.freeze({ type: 'undefined' });
+  }
+  static create(): VldUndefinedV2 {
+    return new VldUndefinedV2();
+  }
   override parse(value: unknown): undefined {
     if (value !== undefined) {
       throw new VldError([createInvalidTypeIssue('undefined', getTypeName(value), undefined)]);
@@ -295,15 +436,25 @@ export class VldUndefinedV2 extends VldBase<undefined, undefined> {
   }
   override safeParse(value: unknown): ParseResult<undefined> {
     if (value === undefined) return { success: true, data: undefined };
-    return { success: false, error: new VldError([createInvalidTypeIssue('undefined', getTypeName(value), undefined)]) };
+    return {
+      success: false,
+      error: new VldError([createInvalidTypeIssue('undefined', getTypeName(value), undefined)]),
+    };
   }
-  get isSimple(): boolean { return true; }
+  get isSimple(): boolean {
+    return true;
+  }
 }
 
 export class VldSymbolV2 extends VldBase<symbol, symbol> {
   readonly __def: { type: 'symbol' };
-  constructor() { super(VLD_VALIDATOR_TYPES.SYMBOL); this.__def = Object.freeze({ type: 'symbol' }); }
-  static create(): VldSymbolV2 { return new VldSymbolV2(); }
+  constructor() {
+    super(VLD_VALIDATOR_TYPES.SYMBOL);
+    this.__def = Object.freeze({ type: 'symbol' });
+  }
+  static create(): VldSymbolV2 {
+    return new VldSymbolV2();
+  }
   override parse(value: unknown): symbol {
     if (typeof value !== 'symbol') {
       throw new VldError([createInvalidTypeIssue('symbol', getTypeName(value), undefined)]);
@@ -312,16 +463,26 @@ export class VldSymbolV2 extends VldBase<symbol, symbol> {
   }
   override safeParse(value: unknown): ParseResult<symbol> {
     if (typeof value === 'symbol') return { success: true, data: value };
-    return { success: false, error: new VldError([createInvalidTypeIssue('symbol', getTypeName(value), undefined)]) };
+    return {
+      success: false,
+      error: new VldError([createInvalidTypeIssue('symbol', getTypeName(value), undefined)]),
+    };
   }
-  get isSimple(): boolean { return true; }
+  get isSimple(): boolean {
+    return true;
+  }
 }
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
 export class VldFunctionV2 extends VldBase<Function, (...args: any[]) => any> {
   readonly __def: { type: 'function' };
-  constructor() { super(VLD_VALIDATOR_TYPES.FUNCTION); this.__def = Object.freeze({ type: 'function' }); }
-  static create(): VldFunctionV2 { return new VldFunctionV2(); }
+  constructor() {
+    super(VLD_VALIDATOR_TYPES.FUNCTION);
+    this.__def = Object.freeze({ type: 'function' });
+  }
+  static create(): VldFunctionV2 {
+    return new VldFunctionV2();
+  }
   override parse(value: unknown): (...args: any[]) => any {
     if (typeof value !== 'function') {
       throw new VldError([createInvalidTypeIssue('function', getTypeName(value), undefined)]);
@@ -329,8 +490,14 @@ export class VldFunctionV2 extends VldBase<Function, (...args: any[]) => any> {
     return value as (...args: any[]) => any;
   }
   override safeParse(value: unknown): ParseResult<(...args: any[]) => any> {
-    if (typeof value === 'function') return { success: true, data: value as (...args: any[]) => any };
-    return { success: false, error: new VldError([createInvalidTypeIssue('function', getTypeName(value), undefined)]) };
+    if (typeof value === 'function')
+      return { success: true, data: value as (...args: any[]) => any };
+    return {
+      success: false,
+      error: new VldError([createInvalidTypeIssue('function', getTypeName(value), undefined)]),
+    };
   }
-  get isSimple(): boolean { return true; }
+  get isSimple(): boolean {
+    return true;
+  }
 }

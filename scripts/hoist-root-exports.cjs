@@ -96,7 +96,7 @@ function topLevelCutPoints(text) {
   let depth = 0;
   let i = 0;
   const n = text.length;
-  const continuesExpr = (ch) => ',)...:?.=<>+-*/%&|^'.includes(ch) || ch === '' ;
+  const continuesExpr = (ch) => ',)...:?.=<>+-*/%&|^'.includes(ch) || ch === '';
   // A `/` that follows an identifier/`)`/`]` is division; otherwise (after
   // `(`, `,`, `=`, `return`, ...) it opens a regex literal whose braces must
   // not desync the depth counter.
@@ -105,8 +105,12 @@ function topLevelCutPoints(text) {
   while (i < n) {
     const c = text[i];
     if (inRegex) {
-      if (c === '\\') { i += 2; continue; }
-      if (c === '[') { // character class: brackets nest, `/` inside is literal
+      if (c === '\\') {
+        i += 2;
+        continue;
+      }
+      if (c === '[') {
+        // character class: brackets nest, `/` inside is literal
         i++;
         while (i < n && text[i] !== ']') {
           if (text[i] === '\\') i++;
@@ -115,7 +119,12 @@ function topLevelCutPoints(text) {
         i++;
         continue;
       }
-      if (c === '/') { inRegex = false; prevMeaningful = '/'; i++; continue; }
+      if (c === '/') {
+        inRegex = false;
+        prevMeaningful = '/';
+        i++;
+        continue;
+      }
       i++;
       continue;
     }
@@ -170,7 +179,11 @@ function parsesClean(code) {
   } catch {
     return false;
   } finally {
-    try { fs.unlinkSync(tmp); } catch { /* best effort */ }
+    try {
+      fs.unlinkSync(tmp);
+    } catch {
+      /* best effort */
+    }
   }
 }
 
@@ -215,7 +228,14 @@ function transformVariant(text) {
   const memberByKey = new Map(members.map((x) => [x.key, x]));
   const missing = keys.filter((k) => !memberByKey.has(k.key));
   if (missing.length) {
-    return { skipped: 'missing members: ' + missing.slice(0, 5).map((k) => k.key).join(',') };
+    return {
+      skipped:
+        'missing members: ' +
+        missing
+          .slice(0, 5)
+          .map((k) => k.key)
+          .join(','),
+    };
   }
 
   const safe = (k) => '__vld_' + k.replace(/[^A-Za-z0-9_$]/g, '_');
@@ -243,7 +263,9 @@ function transformVariant(text) {
     text.slice(0, insertPos) +
     hoisted.join('') +
     text.slice(insertPos, open) +
-    '{' + newMembers.join(',') + '}' +
+    '{' +
+    newMembers.join(',') +
+    '}' +
     text.slice(close + 1, patAbsStart) +
     aliases.join(',') +
     text.slice(patAbsEnd);
@@ -266,8 +288,12 @@ function run(rel) {
   // Syntax gate: a mid-expression splice is worse than no hoisting at all.
   // Fail the build loudly so a parser desync can never ship.
   if (!parsesClean(result.out)) {
-    console.error(`hoist-root-exports: ${rel} transform produced unparseable output; refusing to write.`);
-    console.error('  The dist layout changed - adjust the anchor/cut rules in scripts/hoist-root-exports.cjs.');
+    console.error(
+      `hoist-root-exports: ${rel} transform produced unparseable output; refusing to write.`
+    );
+    console.error(
+      '  The dist layout changed - adjust the anchor/cut rules in scripts/hoist-root-exports.cjs.'
+    );
     process.exit(1);
   }
   fs.writeFileSync(file, result.out);

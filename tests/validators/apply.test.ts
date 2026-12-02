@@ -58,7 +58,8 @@ describe('.apply() method', () => {
 
   describe('type inference', () => {
     it('should correctly infer the transformed type', () => {
-      const toNumber = (schema: VldBase<unknown, string>) => schema.transform((s) => parseInt(s, 10));
+      const toNumber = (schema: VldBase<unknown, string>) =>
+        schema.transform((s) => parseInt(s, 10));
       const schema = v.string().apply(toNumber);
 
       type Inferred = Infer<typeof schema>;
@@ -75,10 +76,7 @@ describe('.apply() method', () => {
       const addSuffix = (suffix: string) => (schema: VldBase<unknown, string>) =>
         schema.transform((s) => `${s}${suffix}`);
 
-      const schema = v
-        .string()
-        .apply(addPrefix('['))
-        .apply(addSuffix(']'));
+      const schema = v.string().apply(addPrefix('[')).apply(addSuffix(']'));
 
       const result = schema.safeParse('hello');
       expect(result.success).toBe(true);

@@ -144,9 +144,11 @@ describe('Number Validator Coverage', () => {
 // ============================================
 describe('Object Validator Coverage', () => {
   test('object with catchall and extra keys', () => {
-    const schema = v.object({
-      name: v.string(),
-    }).catchall(v.number());
+    const schema = v
+      .object({
+        name: v.string(),
+      })
+      .catchall(v.number());
 
     const result = schema.parse({
       name: 'test',
@@ -413,12 +415,7 @@ describe('Lazy Locale Coverage', () => {
 // ============================================
 // More Codecs Coverage
 // ============================================
-import {
-  stringToURL,
-  stringToHttpURL,
-  jwtPayload,
-  stringToBoolean,
-} from '../src/codecs';
+import { stringToURL, stringToHttpURL, jwtPayload, stringToBoolean } from '../src/codecs';
 
 describe('More Codecs Coverage', () => {
   test('stringToURL with invalid URL', () => {
@@ -513,30 +510,42 @@ describe('More String Validator Coverage', () => {
 // ============================================
 // More Errors Coverage
 // ============================================
-import { prettifyErrorColored, prettifyErrorPlain, createIssue, getValueType, VldError as VldErr } from '../src/errors';
+import {
+  prettifyErrorColored,
+  prettifyErrorPlain,
+  createIssue,
+  getValueType,
+  VldError as VldErr,
+} from '../src/errors';
 
 describe('More Errors Coverage', () => {
   test('prettifyErrorColored returns colored output', () => {
-    const error = new VldErr([
-      { path: [], message: 'Test error', code: 'custom' as const },
-    ]);
+    const error = new VldErr([{ path: [], message: 'Test error', code: 'custom' as const }]);
     const pretty = prettifyErrorColored(error);
     expect(pretty).toContain('Test error');
   });
 
   test('prettifyErrorPlain returns plain output', () => {
-    const error = new VldErr([
-      { path: [], message: 'Test error', code: 'custom' as const },
-    ]);
+    const error = new VldErr([{ path: [], message: 'Test error', code: 'custom' as const }]);
     const pretty = prettifyErrorPlain(error);
     expect(pretty).toContain('Test error');
   });
 
   test('prettifyError with includeCode and includeDetails', () => {
     const error = new VldErr([
-      { path: ['field'], message: 'Test', code: 'invalid_type' as const, expected: 'string', received: 'number' },
+      {
+        path: ['field'],
+        message: 'Test',
+        code: 'invalid_type' as const,
+        expected: 'string',
+        received: 'number',
+      },
     ]);
-    const pretty = prettifyError(error, { colored: false, includeCode: true, includeDetails: true });
+    const pretty = prettifyError(error, {
+      colored: false,
+      includeCode: true,
+      includeDetails: true,
+    });
     expect(pretty).toContain('[invalid_type]');
     expect(pretty).toContain('expected: string');
     expect(pretty).toContain('received: number');
@@ -560,9 +569,7 @@ describe('More Errors Coverage', () => {
   });
 
   test('VldError toJSON and fromJSON', () => {
-    const error = new VldErr([
-      { path: ['a'], message: 'Test', code: 'custom' as const },
-    ]);
+    const error = new VldErr([{ path: ['a'], message: 'Test', code: 'custom' as const }]);
     const json = error.toJSON();
     expect(json.name).toBe('ZodError');
     expect(json.code).toBe('VLD_VALIDATION_ERROR');
@@ -709,7 +716,7 @@ describe('Additional Deep Merge Coverage', () => {
     const target: Record<string, unknown> = { a: 1 };
     // This should be filtered out - using Object.assign to create an object with __proto__ key
     const source: Record<string, unknown> = Object.assign(Object.create(null), {
-      b: 2
+      b: 2,
     });
     Object.defineProperty(source, '__proto__', { value: { malicious: true }, enumerable: true });
     const result = deepMerge(target, source);
@@ -750,7 +757,14 @@ describe('Additional String Coverage', () => {
 // ============================================
 // Additional Codec Coverage
 // ============================================
-import { uriComponent, jsonCodec, base64ToBytes, hexToBytes, utf8ToBytes, bytesToUtf8 } from '../src/codecs';
+import {
+  uriComponent,
+  jsonCodec,
+  base64ToBytes,
+  hexToBytes,
+  utf8ToBytes,
+  bytesToUtf8,
+} from '../src/codecs';
 
 describe('Additional Codec Coverage', () => {
   test('uriComponent with invalid encoded string', () => {

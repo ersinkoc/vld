@@ -131,7 +131,7 @@ describe('Zod Deep API Parity Tests', () => {
 
       const du = z.discriminatedUnion('type', [
         z.object({ type: z.literal('a'), val: z.string() }),
-        z.object({ type: z.literal('b'), val: z.number() })
+        z.object({ type: z.literal('b'), val: z.number() }),
       ]);
       expect(du.options).toHaveLength(2);
       expect(du.discriminator).toBe('type');
@@ -152,7 +152,10 @@ describe('Zod Deep API Parity Tests', () => {
       expect(m.keyType).toBeDefined();
       expect(m.valueType).toBeDefined();
 
-      const validMap = new Map([['a', 1], ['b', 2]]);
+      const validMap = new Map([
+        ['a', 1],
+        ['b', 2],
+      ]);
       expect(m.parse(validMap)).toEqual(validMap);
 
       const invalidMap = new Map([['a', 1]]);
@@ -191,7 +194,8 @@ describe('Zod Deep API Parity Tests', () => {
     });
 
     it('should support schema description through wrapped chains', () => {
-      const s = z.string()
+      const s = z
+        .string()
         .describe('User email')
         .default('anonymous@example.com')
         .catch('fallback@example.com')
@@ -206,8 +210,8 @@ describe('Zod Deep API Parity Tests', () => {
       const schema = z.object({
         name: z.string().min(3),
         profile: z.object({
-          age: z.number().min(18)
-        })
+          age: z.number().min(18),
+        }),
       });
 
       const res = schema.safeParse({ name: 'ab', profile: { age: 10 } });

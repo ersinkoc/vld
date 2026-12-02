@@ -10,8 +10,7 @@ const { flattenConditions } = require('./export-conditions.cjs');
 // executables given by absolute path (process.execPath) keep using execFileSync.
 function execFileCompat(command, args, options) {
   const needsShell =
-    process.platform === 'win32' &&
-    (/\.(cmd|bat)$/i.test(command) || !path.isAbsolute(command));
+    process.platform === 'win32' && (/\.(cmd|bat)$/i.test(command) || !path.isAbsolute(command));
   if (needsShell) {
     const commandLine = [command, ...args]
       .map((part) => (/\s/.test(part) ? `"${part}"` : part))
@@ -51,11 +50,10 @@ function listFiles(dir) {
     return [];
   }
 
-  return fs.readdirSync(dir, { withFileTypes: true })
-    .flatMap((entry) => {
-      const fullPath = path.join(dir, entry.name);
-      return entry.isDirectory() ? listFiles(fullPath) : [fullPath];
-    });
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const fullPath = path.join(dir, entry.name);
+    return entry.isDirectory() ? listFiles(fullPath) : [fullPath];
+  });
 }
 
 function expandWildcard(target) {
@@ -109,7 +107,9 @@ function sanitizeIdentifier(specifier) {
 }
 
 function createIdentifierMap(specifiers) {
-  return new Map(specifiers.map((specifier, index) => [specifier, `${sanitizeIdentifier(specifier)}_${index}`]));
+  return new Map(
+    specifiers.map((specifier, index) => [specifier, `${sanitizeIdentifier(specifier)}_${index}`])
+  );
 }
 
 function run(label, command, args, options = {}) {
@@ -138,9 +138,12 @@ function packTarball() {
   // npm < 12 printed `[{...}]`; npm >= 12 prints `{ "name": {...} }`.
   const trimmed = output.trim();
   const jsonStart = trimmed.search(/[[{]/);
-  const jsonEnd = jsonStart === -1
-    ? -1
-    : trimmed[jsonStart] === '[' ? trimmed.lastIndexOf(']') : trimmed.lastIndexOf('}');
+  const jsonEnd =
+    jsonStart === -1
+      ? -1
+      : trimmed[jsonStart] === '['
+        ? trimmed.lastIndexOf(']')
+        : trimmed.lastIndexOf('}');
   if (jsonStart === -1 || jsonEnd <= jsonStart) {
     errors.push(`Unable to find npm pack JSON output:\n${output}`);
     return null;
@@ -153,13 +156,20 @@ function packTarball() {
 
 function writeConsumerProject(tarballPath) {
   fs.mkdirSync(projectDir, { recursive: true });
-  fs.writeFileSync(path.join(projectDir, 'package.json'), JSON.stringify({
-    private: true,
-    type: 'module',
-    dependencies: {
-      [packageJson.name]: tarballPath
-    }
-  }, null, 2));
+  fs.writeFileSync(
+    path.join(projectDir, 'package.json'),
+    JSON.stringify(
+      {
+        private: true,
+        type: 'module',
+        dependencies: {
+          [packageJson.name]: tarballPath,
+        },
+      },
+      null,
+      2
+    )
+  );
 }
 
 function installTarball() {
@@ -176,31 +186,38 @@ function installTarball() {
   installEnvironment.NPM_CONFIG_USERCONFIG = isolatedUserConfigPath;
   installEnvironment.npm_config_userconfig = isolatedUserConfigPath;
 
-  run('npm install packed package', 'npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund'], {
-    cwd: projectDir,
-    env: installEnvironment,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
+  run(
+    'npm install packed package',
+    'npm',
+    ['install', '--ignore-scripts', '--no-audit', '--no-fund'],
+    {
+      cwd: projectDir,
+      env: installEnvironment,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    }
+  );
 }
 
 function writeRuntimeSmokeFiles(esmSpecifiers, cjsSpecifiers) {
-  const esmImports = esmSpecifiers
-    .map((specifier) => `await import('${specifier}');`)
-    .join('\n');
-  fs.writeFileSync(path.join(projectDir, 'esm-smoke.mjs'), `${esmImports}
+  const esmImports = esmSpecifiers.map((specifier) => `await import('${specifier}');`).join('\n');
+  fs.writeFileSync(
+    path.join(projectDir, 'esm-smoke.mjs'),
+    `${esmImports}
 const { v } = await import('${packageJson.name}');
 const value = v.object({ name: v.string() }).parse({ name: 'Ada' });
 if (value.name !== 'Ada') throw new Error('Unexpected ESM parse result');
-`);
+`
+  );
 
-  const cjsRequires = cjsSpecifiers
-    .map((specifier) => `require('${specifier}');`)
-    .join('\n');
-  fs.writeFileSync(path.join(projectDir, 'cjs-smoke.cjs'), `${cjsRequires}
+  const cjsRequires = cjsSpecifiers.map((specifier) => `require('${specifier}');`).join('\n');
+  fs.writeFileSync(
+    path.join(projectDir, 'cjs-smoke.cjs'),
+    `${cjsRequires}
 const { v } = require('${packageJson.name}');
 const value = v.object({ name: v.string() }).parse({ name: 'Ada' });
 if (value.name !== 'Ada') throw new Error('Unexpected CJS parse result');
-`);
+`
+  );
 }
 
 function writeTypeSmokeFile(typeSpecifiers) {
@@ -212,7 +229,9 @@ function writeTypeSmokeFile(typeSpecifiers) {
     .map((specifier) => `void ${identifiers.get(specifier)};`)
     .join('\n');
 
-  fs.writeFileSync(path.join(projectDir, 'types-smoke.ts'), `${imports}
+  fs.writeFileSync(
+    path.join(projectDir, 'types-smoke.ts'),
+    `${imports}
 import type { Infer, VldBase } from '${packageJson.name}';
 
 const schema = ${identifiers.get(packageJson.name)}.v.object({
@@ -227,34 +246,47 @@ const typedSchema: VldBase<unknown, User> = schema;
 void user;
 void typedSchema;
 ${references}
-`);
+`
+  );
 
-  fs.writeFileSync(path.join(projectDir, 'tsconfig.json'), JSON.stringify({
-    compilerOptions: {
-      target: 'ES2022',
-      module: 'NodeNext',
-      moduleResolution: 'NodeNext',
-      strict: true,
-      noEmit: true,
-      skipLibCheck: false,
-      esModuleInterop: true,
-      forceConsistentCasingInFileNames: true,
-      types: []
-    },
-    include: ['types-smoke.ts']
-  }, null, 2));
+  fs.writeFileSync(
+    path.join(projectDir, 'tsconfig.json'),
+    JSON.stringify(
+      {
+        compilerOptions: {
+          target: 'ES2022',
+          module: 'NodeNext',
+          moduleResolution: 'NodeNext',
+          strict: true,
+          noEmit: true,
+          skipLibCheck: false,
+          esModuleInterop: true,
+          forceConsistentCasingInFileNames: true,
+          types: [],
+        },
+        include: ['types-smoke.ts'],
+      },
+      null,
+      2
+    )
+  );
 }
 
 function runConsumerChecks() {
   run('ESM installed package smoke test', process.execPath, ['esm-smoke.mjs'], { cwd: projectDir });
   run('CJS installed package smoke test', process.execPath, ['cjs-smoke.cjs'], { cwd: projectDir });
-  run('TypeScript installed package smoke test', process.execPath, [
-    require.resolve('typescript/bin/tsc'),
-    '-p',
-    path.join(projectDir, 'tsconfig.json'),
-    '--pretty',
-    'false'
-  ], { cwd: projectDir });
+  run(
+    'TypeScript installed package smoke test',
+    process.execPath,
+    [
+      require.resolve('typescript/bin/tsc'),
+      '-p',
+      path.join(projectDir, 'tsconfig.json'),
+      '--pretty',
+      'false',
+    ],
+    { cwd: projectDir }
+  );
 
   const binPath = path.join(
     projectDir,
@@ -262,7 +294,9 @@ function runConsumerChecks() {
     '.bin',
     process.platform === 'win32' ? 'vld.cmd' : 'vld'
   );
-  const versionOutput = run('Installed CLI binary smoke test', binPath, ['--version'], { cwd: projectDir });
+  const versionOutput = run('Installed CLI binary smoke test', binPath, ['--version'], {
+    cwd: projectDir,
+  });
   if (versionOutput && !versionOutput.trim().includes(`vld v${packageJson.version}`)) {
     errors.push(`Installed CLI binary reported unexpected version: ${versionOutput.trim()}`);
   }

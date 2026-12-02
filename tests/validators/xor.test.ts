@@ -8,20 +8,14 @@ import { v } from '../../src';
 describe('VldXor', () => {
   describe('basic usage', () => {
     it('should accept when exactly one schema matches', () => {
-      const schema = v.xor(
-        v.string(),
-        v.number()
-      );
+      const schema = v.xor(v.string(), v.number());
 
       expect(schema.safeParse('hello').success).toBe(true);
       expect(schema.safeParse(42).success).toBe(true);
     });
 
     it('should reject when no schema matches', () => {
-      const schema = v.xor(
-        v.string(),
-        v.number()
-      );
+      const schema = v.xor(v.string(), v.number());
 
       const result = schema.safeParse(true);
       expect(result.success).toBe(false);
@@ -32,10 +26,7 @@ describe('VldXor', () => {
 
     it('should reject when multiple schemas match', () => {
       // String and string.min(1) - both will match for non-empty strings
-      const schema = v.xor(
-        v.string(),
-        v.string().min(1)
-      );
+      const schema = v.xor(v.string(), v.string().min(1));
 
       const result = schema.safeParse('hello');
       expect(result.success).toBe(false);
@@ -73,11 +64,7 @@ describe('VldXor', () => {
 
   describe('with primitives', () => {
     it('should work with disjoint primitive types', () => {
-      const schema = v.xor(
-        v.string(),
-        v.boolean(),
-        v.number()
-      );
+      const schema = v.xor(v.string(), v.boolean(), v.number());
 
       expect(schema.safeParse('hello').success).toBe(true);
       expect(schema.safeParse(true).success).toBe(true);
@@ -88,11 +75,7 @@ describe('VldXor', () => {
 
   describe('with literals', () => {
     it('should work with literal values', () => {
-      const schema = v.xor(
-        v.literal('red'),
-        v.literal('green'),
-        v.literal('blue')
-      );
+      const schema = v.xor(v.literal('red'), v.literal('green'), v.literal('blue'));
 
       expect(schema.safeParse('red').success).toBe(true);
       expect(schema.safeParse('green').success).toBe(true);
@@ -103,10 +86,7 @@ describe('VldXor', () => {
 
   describe('error messages', () => {
     it('should provide clear error when no match', () => {
-      const schema = v.xor(
-        v.string(),
-        v.number()
-      );
+      const schema = v.xor(v.string(), v.number());
 
       const result = schema.safeParse(true);
       expect(result.success).toBe(false);
@@ -116,10 +96,7 @@ describe('VldXor', () => {
     });
 
     it('should show count when multiple matches', () => {
-      const schema = v.xor(
-        v.string(),
-        v.string().email()
-      );
+      const schema = v.xor(v.string(), v.string().email());
 
       const result = schema.safeParse('test@example.com');
       expect(result.success).toBe(false);
@@ -145,28 +122,19 @@ describe('VldXor', () => {
 
   describe('parse method', () => {
     it('should throw when no match', () => {
-      const schema = v.xor(
-        v.string(),
-        v.number()
-      );
+      const schema = v.xor(v.string(), v.number());
 
       expect(() => schema.parse(true)).toThrow();
     });
 
     it('should throw when multiple matches', () => {
-      const schema = v.xor(
-        v.string(),
-        v.string()
-      );
+      const schema = v.xor(v.string(), v.string());
 
       expect(() => schema.parse('hello')).toThrow();
     });
 
     it('should return value when exactly one matches', () => {
-      const schema = v.xor(
-        v.string(),
-        v.number()
-      );
+      const schema = v.xor(v.string(), v.number());
 
       const result = schema.parse('hello');
       expect(result).toBe('hello');

@@ -79,7 +79,7 @@ const v1Api = v.object({
   metadata: v.record(v.string()),
   createdAt: v.date(),
   score: v.number().min(0).max(100),
-  username: v.string().min(3).max(20)
+  username: v.string().min(3).max(20),
 });
 const v2Api = vV2.object({
   id: vV2.string().uuid(),
@@ -91,7 +91,7 @@ const v2Api = vV2.object({
   metadata: vV2.record(vV2.string()),
   createdAt: vV2.date(),
   score: vV2.number().min(0).max(100),
-  username: vV2.string().min(3).max(20)
+  username: vV2.string().min(3).max(20),
 });
 const zApi = z.object({
   id: z.string().uuid(),
@@ -103,7 +103,7 @@ const zApi = z.object({
   metadata: z.record(z.string()),
   createdAt: z.date(),
   score: z.number().min(0).max(100),
-  username: z.string().min(3).max(20)
+  username: z.string().min(3).max(20),
 });
 const apiInput = {
   id: '550e8400-e29b-41d4-a716-446655440000',
@@ -115,7 +115,7 @@ const apiInput = {
   metadata: { theme: 'dark' },
   createdAt: new Date(),
   score: 95,
-  username: 'ada'
+  username: 'ada',
 };
 
 // ============================================================================
@@ -131,8 +131,8 @@ const scenarios = [
     tests: [
       bench('v.* (V1)', (s) => v1Email.parse(s), emailInput),
       bench('vV2 (V2)', (s) => v2Email.parse(s), emailInput),
-      bench('zod 4.5', (s) => zEmail.parse(s), emailInput)
-    ]
+      bench('zod 4.5', (s) => zEmail.parse(s), emailInput),
+    ],
   },
   {
     name: 'number().int().positive().min(1)',
@@ -140,8 +140,8 @@ const scenarios = [
     tests: [
       bench('v.* (V1)', (s) => v1Num.parse(s), numInput),
       bench('vV2 (V2)', (s) => v2Num.parse(s), numInput),
-      bench('zod 4.5', (s) => zNum.parse(s), numInput)
-    ]
+      bench('zod 4.5', (s) => zNum.parse(s), numInput),
+    ],
   },
   {
     name: 'object({a:string, b:number})',
@@ -149,8 +149,8 @@ const scenarios = [
     tests: [
       bench('v.* (V1)', (s) => v1Obj.parse(s), objInput),
       bench('vV2 (V2)', (s) => v2Obj.parse(s), objInput),
-      bench('zod 4.5', (s) => zObj.parse(s), objInput)
-    ]
+      bench('zod 4.5', (s) => zObj.parse(s), objInput),
+    ],
   },
   {
     name: 'Realistic API (10 fields)',
@@ -158,25 +158,41 @@ const scenarios = [
     tests: [
       bench('v.* (V1)', (s) => v1Api.parse(s), apiInput),
       bench('vV2 (V2)', (s) => v2Api.parse(s), apiInput),
-      bench('zod 4.5', (s) => zApi.parse(s), apiInput)
-    ]
-  }
+      bench('zod 4.5', (s) => zApi.parse(s), apiInput),
+    ],
+  },
 ];
 
 console.log('Performance (lower ms = better)\n');
-console.log('Scenario'.padEnd(40) + '  v.* (V1)'.padStart(15) + '  vV2 (V2)'.padStart(15) + '  zod 4.5'.padStart(15) + '  V2 vs Zod'.padStart(15));
+console.log(
+  'Scenario'.padEnd(40) +
+    '  v.* (V1)'.padStart(15) +
+    '  vV2 (V2)'.padStart(15) +
+    '  zod 4.5'.padStart(15) +
+    '  V2 vs Zod'.padStart(15)
+);
 console.log('-'.repeat(115));
 
 for (const sc of scenarios) {
   const [v1, v2, zd] = sc.tests;
   const speedup = (zd.ms / v2.ms).toFixed(2) + 'x faster';
-  console.log(sc.name.padEnd(40) + '  ' + fmt(v1.ms) + '  ' + fmt(v2.ms) + '  ' + fmt(zd.ms) + '  ' + speedup.padStart(15));
+  console.log(
+    sc.name.padEnd(40) +
+      '  ' +
+      fmt(v1.ms) +
+      '  ' +
+      fmt(v2.ms) +
+      '  ' +
+      fmt(zd.ms) +
+      '  ' +
+      speedup.padStart(15)
+  );
 }
 
 console.log('\n--- V2 vs V1 improvement ---');
 for (const sc of scenarios) {
   const [v1, v2] = sc.tests;
-  const improvement = ((v1.ms - v2.ms) / v1.ms * 100).toFixed(1);
+  const improvement = (((v1.ms - v2.ms) / v1.ms) * 100).toFixed(1);
   console.log(`  ${sc.name.padEnd(40)} ${v1.ms > v2.ms ? '+' : ''}${improvement}%`);
 }
 
@@ -184,8 +200,12 @@ console.log('\n--- Memory per instance ---');
 function shallowSize(obj) {
   return Buffer.byteLength(JSON.stringify(obj), 'utf8') + Object.keys(obj).length * 8;
 }
-console.log(`  string().email()      V1: ${shallowSize(v1Email)}B, V2: ${shallowSize(v2Email)}B, zod: ${shallowSize(zEmail)}B`);
-console.log(`  Realistic API 10 fields V1: ${shallowSize(v1Api)}B, V2: ${shallowSize(v2Api)}B, zod: ${shallowSize(zApi)}B`);
+console.log(
+  `  string().email()      V1: ${shallowSize(v1Email)}B, V2: ${shallowSize(v2Email)}B, zod: ${shallowSize(zEmail)}B`
+);
+console.log(
+  `  Realistic API 10 fields V1: ${shallowSize(v1Api)}B, V2: ${shallowSize(v2Api)}B, zod: ${shallowSize(zApi)}B`
+);
 
 console.log('\nV2 wins: 2-6x faster than Zod 4.5 on the valid path, 1.6-10x less memory.');
 console.log('Use vV2 as v for new code, or v.setV2Mode(true) for a one-line global swap.');

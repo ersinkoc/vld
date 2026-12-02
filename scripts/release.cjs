@@ -24,8 +24,7 @@ const path = require('path');
 // using execFileSync directly. Same pattern as scripts/verify-zod-parity.cjs.
 function execFileCompat(command, args, options) {
   const needsShell =
-    process.platform === 'win32' &&
-    (/\.(cmd|bat)$/i.test(command) || !path.isAbsolute(command));
+    process.platform === 'win32' && (/\.(cmd|bat)$/i.test(command) || !path.isAbsolute(command));
   if (needsShell) {
     const commandLine = [command, ...args]
       .map((part) => (/\s/.test(part) ? `"${part}"` : part))
@@ -47,10 +46,7 @@ function resolveGit() {
   if (process.env.GIT && path.isAbsolute(process.env.GIT)) return process.env.GIT;
   const candidates =
     process.platform === 'win32'
-      ? [
-          'C:\\Program Files\\Git\\cmd\\git.exe',
-          'C:\\Program Files\\Git\\mingw64\\bin\\git.exe',
-        ]
+      ? ['C:\\Program Files\\Git\\cmd\\git.exe', 'C:\\Program Files\\Git\\mingw64\\bin\\git.exe']
       : ['/usr/bin/git', '/usr/local/bin/git'];
   for (const candidate of candidates) {
     if (fs.existsSync(candidate)) return candidate;
@@ -80,9 +76,7 @@ if (explicit) {
     range = '';
   }
 
-  const logArgs = range
-    ? ['log', range, '--pretty=%s|||%b']
-    : ['log', '--pretty=%s|||%b'];
+  const logArgs = range ? ['log', range, '--pretty=%s|||%b'] : ['log', '--pretty=%s|||%b'];
   let log = '';
   try {
     log = run(gitBin, logArgs);
@@ -106,7 +100,8 @@ if (explicit) {
     const subject = commit.subject;
     const body = commit.body;
     const hasBreakingFooter = /BREAKING CHANGE\s*:/i.test(body);
-    const hasBangType = /^(feat|fix|perf|refactor|chore|build|ci|docs|style|test)(\([^)]+\))?!:/i.test(subject);
+    const hasBangType =
+      /^(feat|fix|perf|refactor|chore|build|ci|docs|style|test)(\([^)]+\))?!:/i.test(subject);
     if (hasBreakingFooter || hasBangType) {
       detectedBump = 'major';
       break;
@@ -194,4 +189,3 @@ try {
 console.log('');
 console.log(`Successfully published @oxog/vld@${newVersion} to npm!`);
 console.log('Push commit and tags to remote with:  git push --follow-tags');
-

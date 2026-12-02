@@ -63,10 +63,12 @@ export const fa: LocaleMessages = {
   intersectionError: (error: string) => `خطای اعتبارسنجی اشتراک: ${error}`,
 
   // Literal validation messages
-  literalExpected: (expected: string, received: string) => `انتظار می‌رفت ${expected}، دریافت شد ${received}`,
+  literalExpected: (expected: string, received: string) =>
+    `انتظار می‌رفت ${expected}، دریافت شد ${received}`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `انتظار می‌رفت یکی از [${values.join(', ')}]، دریافت شد ${received}`,
+  enumExpected: (values: any[], received: string) =>
+    `انتظار می‌رفت یکی از [${values.join(', ')}]، دریافت شد ${received}`,
 
   // Special type validation messages
   expectedUndefined: 'انتظار می‌رفت undefined',
@@ -76,7 +78,8 @@ export const fa: LocaleMessages = {
   invalidBigint: 'bigint نامعتبر',
   invalidSymbol: 'symbol نامعتبر',
   invalidTuple: 'تاپل نامعتبر',
-  tupleLength: (expected: number, received: number) => `تاپل باید دقیقاً ${expected} عنصر داشته باشد، ${received} دریافت شد`,
+  tupleLength: (expected: number, received: number) =>
+    `تاپل باید دقیقاً ${expected} عنصر داشته باشد، ${received} دریافت شد`,
   invalidRecord: 'رکورد نامعتبر',
   invalidSet: 'مجموعه نامعتبر',
   invalidMap: 'نقشه نامعتبر',
@@ -87,7 +90,8 @@ export const fa: LocaleMessages = {
   customValidationError: (error: string) => `خطای اعتبارسنجی سفارشی: ${error}`,
 
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `تبدیل ${JSON.stringify(value)} به ${type} ممکن نیست`,
+  coercionFailed: (type: string, value: unknown) =>
+    `تبدیل ${JSON.stringify(value)} به ${type} ممکن نیست`,
 
   // Codec messages
   codecDecodeFailed: 'رمزگشایی مقدار ناموفق بود',
@@ -106,8 +110,10 @@ export const fa: LocaleMessages = {
 
   // Generic type error messages
   expectedString: 'انتظار می‌رفت رشته',
-  stringExpected: (received: string, expected: string) => `انتظار می‌رفت ${expected}، دریافت شد ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `رشته بولی نامعتبر. انتظار می‌رفت یکی از: ${validValues}، دریافت شد "${received}"`,
+  stringExpected: (received: string, expected: string) =>
+    `انتظار می‌رفت ${expected}، دریافت شد ${received}`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `رشته بولی نامعتبر. انتظار می‌رفت یکی از: ${validValues}، دریافت شد "${received}"`,
   invalidJson: 'JSON نامعتبر',
   stringPatternInvalid: 'رشته با الگوی مورد نیاز مطابقت ندارد',
 
@@ -126,5 +132,6 @@ export const fa: LocaleMessages = {
   stringCidrv6: 'بلوک CIDR IPv6 نامعتبر',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `کلیدهای موجود قابل بازنویسی نیستند: ${keys.join(', ')}. اگر می‌خواهید بازنویسی کنید از extend() استفاده کنید.`,
+  safeExtendOverlap: (keys: string[]) =>
+    `کلیدهای موجود قابل بازنویسی نیستند: ${keys.join(', ')}. اگر می‌خواهید بازنویسی کنید از extend() استفاده کنید.`,
 };

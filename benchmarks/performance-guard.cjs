@@ -26,9 +26,7 @@ function run(fn, iterations) {
 function median(values) {
   const sorted = [...values].sort((a, b) => a - b);
   const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 0
-    ? (sorted[middle - 1] + sorted[middle]) / 2
-    : sorted[middle];
+  return sorted.length % 2 === 0 ? (sorted[middle - 1] + sorted[middle]) / 2 : sorted[middle];
 }
 
 function measure(fn, iterations) {
@@ -110,11 +108,33 @@ const vldOptional = v.string().optional();
 const zodOptional = z.string().optional();
 // Shapes where the generated object parser does the work: plain mixed
 // primitives, optional-heavy configs and default-heavy configs.
-const vldMixed = v.object({ a: v.string(), b: v.number(), c: v.boolean(), d: v.number(), e: v.string(), f: v.number() });
-const zodMixed = z.object({ a: z.string(), b: z.number(), c: z.boolean(), d: z.number(), e: z.string(), f: z.number() });
+const vldMixed = v.object({
+  a: v.string(),
+  b: v.number(),
+  c: v.boolean(),
+  d: v.number(),
+  e: v.string(),
+  f: v.number(),
+});
+const zodMixed = z.object({
+  a: z.string(),
+  b: z.number(),
+  c: z.boolean(),
+  d: z.number(),
+  e: z.string(),
+  f: z.number(),
+});
 const mixedValue = { a: 'x', b: 1, c: true, d: 2, e: 'y', f: 3 };
-const vldOptionalHeavy = v.object({ a: v.string().optional(), b: v.number().optional(), c: v.string().optional() });
-const zodOptionalHeavy = z.object({ a: z.string().optional(), b: z.number().optional(), c: z.string().optional() });
+const vldOptionalHeavy = v.object({
+  a: v.string().optional(),
+  b: v.number().optional(),
+  c: v.string().optional(),
+});
+const zodOptionalHeavy = z.object({
+  a: z.string().optional(),
+  b: z.number().optional(),
+  c: z.string().optional(),
+});
 const vldConfig = v.object({
   host: v.string().default('localhost'),
   port: v.number().int().min(1).max(65535).default(8080),
@@ -141,55 +161,114 @@ const vldDiscUnion = v.discriminatedUnion(
 );
 const zodDiscUnion = z.discriminatedUnion('type', [
   z.object({ type: z.literal('user'), name: z.string(), age: z.number() }),
-  z.object({ type: z.literal('product'), title: z.string(), price: z.number() })
+  z.object({ type: z.literal('product'), title: z.string(), price: z.number() }),
 ]);
 const discValue = { type: 'product', title: 'Laptop', price: 999 };
 
 console.log('VLD performance guard');
-console.log(`Samples: ${samples}; min case ratio: ${minCaseRatio}x; min average ratio: ${minAverageRatio}x`);
+console.log(
+  `Samples: ${samples}; min case ratio: ${minCaseRatio}x; min average ratio: ${minAverageRatio}x`
+);
 
 const results = [
-  guardedCase('simple string parse', 200000, () => vldString.parse('hello'), () => zodString.parse('hello')),
-  guardedCase('number positive int parse', 200000, () => vldNumber.parse(42), () => zodNumber.parse(42)),
-  guardedCase('array number parse', 100000, () => vldArray.parse(testArray), () => zodArray.parse(testArray)),
-  guardedCase('simple object parse', 100000, () => vldObject.parse(testObject), () => zodObject.parse(testObject)),
-  guardedCase('union string and number parse', 100000, () => {
-    vldUnion.parse('ok');
-    vldUnion.parse(42);
-  }, () => {
-    zodUnion.parse('ok');
-    zodUnion.parse(42);
-  }),
-  guardedCase('optional parse', 100000, () => {
-    vldOptional.parse('ok');
-    vldOptional.parse(undefined);
-  }, () => {
-    zodOptional.parse('ok');
-    zodOptional.parse(undefined);
-  }),
-  guardedCase('nullish parse', 100000, () => {
-    vldNullish.parse(true);
-    vldNullish.parse(undefined);
-    vldNullish.parse(null);
-  }, () => {
-    zodNullish.parse(true);
-    zodNullish.parse(undefined);
-    zodNullish.parse(null);
-  }),
-  guardedCase('discriminated union parse', 50000, () => vldDiscUnion.parse(discValue), () => zodDiscUnion.parse(discValue)),
-  guardedCase('mixed primitive object parse', 100000, () => vldMixed.parse(mixedValue), () => zodMixed.parse(mixedValue)),
-  guardedCase('optional-heavy object parse', 100000, () => vldOptionalHeavy.parse({}), () => zodOptionalHeavy.parse({})),
-  guardedCase('config object with defaults parse', 100000, () => vldConfig.parse(configValue), () => zodConfig.parse(configValue)),
+  guardedCase(
+    'simple string parse',
+    200000,
+    () => vldString.parse('hello'),
+    () => zodString.parse('hello')
+  ),
+  guardedCase(
+    'number positive int parse',
+    200000,
+    () => vldNumber.parse(42),
+    () => zodNumber.parse(42)
+  ),
+  guardedCase(
+    'array number parse',
+    100000,
+    () => vldArray.parse(testArray),
+    () => zodArray.parse(testArray)
+  ),
+  guardedCase(
+    'simple object parse',
+    100000,
+    () => vldObject.parse(testObject),
+    () => zodObject.parse(testObject)
+  ),
+  guardedCase(
+    'union string and number parse',
+    100000,
+    () => {
+      vldUnion.parse('ok');
+      vldUnion.parse(42);
+    },
+    () => {
+      zodUnion.parse('ok');
+      zodUnion.parse(42);
+    }
+  ),
+  guardedCase(
+    'optional parse',
+    100000,
+    () => {
+      vldOptional.parse('ok');
+      vldOptional.parse(undefined);
+    },
+    () => {
+      zodOptional.parse('ok');
+      zodOptional.parse(undefined);
+    }
+  ),
+  guardedCase(
+    'nullish parse',
+    100000,
+    () => {
+      vldNullish.parse(true);
+      vldNullish.parse(undefined);
+      vldNullish.parse(null);
+    },
+    () => {
+      zodNullish.parse(true);
+      zodNullish.parse(undefined);
+      zodNullish.parse(null);
+    }
+  ),
+  guardedCase(
+    'discriminated union parse',
+    50000,
+    () => vldDiscUnion.parse(discValue),
+    () => zodDiscUnion.parse(discValue)
+  ),
+  guardedCase(
+    'mixed primitive object parse',
+    100000,
+    () => vldMixed.parse(mixedValue),
+    () => zodMixed.parse(mixedValue)
+  ),
+  guardedCase(
+    'optional-heavy object parse',
+    100000,
+    () => vldOptionalHeavy.parse({}),
+    () => zodOptionalHeavy.parse({})
+  ),
+  guardedCase(
+    'config object with defaults parse',
+    100000,
+    () => vldConfig.parse(configValue),
+    () => zodConfig.parse(configValue)
+  ),
 ];
 
 const averageRatio = results.reduce((sum, result) => sum + result.ratio, 0) / results.length;
-const failedCases = results.filter(result => !result.passed);
+const failedCases = results.filter((result) => !result.passed);
 
 console.log(`Average guarded ratio: ${averageRatio.toFixed(2)}x`);
 
 if (failedCases.length > 0 || averageRatio < minAverageRatio) {
   if (failedCases.length > 0) {
-    console.error(`Performance guard failed cases: ${failedCases.map(result => result.name).join(', ')}`);
+    console.error(
+      `Performance guard failed cases: ${failedCases.map((result) => result.name).join(', ')}`
+    );
   }
   if (averageRatio < minAverageRatio) {
     console.error(`Average ratio ${averageRatio.toFixed(2)}x is below ${minAverageRatio}x`);

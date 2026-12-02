@@ -14,7 +14,9 @@ describe('Zod 4.6.7 container and JSON Schema parity additions', () => {
     const min = V.array(V.string()).min(5).safeParse([1, 'a']);
     expect(min.success).toBe(false);
     if (!min.success) {
-      expect(min.error.issues.some((i: any) => i.code === 'too_small' && i.minimum === 5)).toBe(true);
+      expect(min.error.issues.some((i: any) => i.code === 'too_small' && i.minimum === 5)).toBe(
+        true
+      );
     }
   });
 
@@ -24,7 +26,9 @@ describe('Zod 4.6.7 container and JSON Schema parity additions', () => {
     expect(sync.success).toBe(false);
     if (!sync.success) {
       expect(sync.error.issues.some((i: any) => i.code === 'invalid_type')).toBe(true);
-      expect(sync.error.issues.some((i: any) => i.code === 'too_small' && i.minimum === 2)).toBe(true);
+      expect(sync.error.issues.some((i: any) => i.code === 'too_small' && i.minimum === 2)).toBe(
+        true
+      );
     }
     const asyncResult = await schema.safeParseAsync(new Set([1]));
     expect(asyncResult.success).toBe(false);
@@ -33,20 +37,34 @@ describe('Zod 4.6.7 container and JSON Schema parity additions', () => {
   it('map collector reports a failing lower bound and prefixes symbol keys like Zod', () => {
     const schema = V.map(V.string(), V.string()).min(2);
     const sym = Symbol('k');
-    const result = schema.safeParse(new Map<any, any>([['a', 1], [sym, 'x']]));
+    const result = schema.safeParse(
+      new Map<any, any>([
+        ['a', 1],
+        [sym, 'x'],
+      ])
+    );
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.issues[0]).toEqual(expect.objectContaining({ code: 'invalid_type', path: ['a'] }));
+      expect(result.error.issues[0]).toEqual(
+        expect.objectContaining({ code: 'invalid_type', path: ['a'] })
+      );
       // symbol keys keep their segment in the path at runtime (Zod prefixIssues)
       expect(result.error.issues.some((i: any) => i.path[0] === sym)).toBe(true);
     }
-    const lower = V.map(V.string(), V.string()).min(3).safeParse(new Map<any, any>([['a', 1]]));
+    const lower = V.map(V.string(), V.string())
+      .min(3)
+      .safeParse(new Map<any, any>([['a', 1]]));
     expect(lower.success).toBe(false);
   });
 
   it('map gates upper bounds before entries in the async path', async () => {
     const schema = V.map(V.string(), V.string()).max(1);
-    const result = await schema.safeParseAsync(new Map<any, any>([['a', 1], ['b', 'x']]));
+    const result = await schema.safeParseAsync(
+      new Map<any, any>([
+        ['a', 1],
+        ['b', 'x'],
+      ])
+    );
     expect(result.success).toBe(false);
     if (!result.success) {
       expect(result.error.issues).toHaveLength(1);
@@ -66,7 +84,9 @@ describe('Zod 4.6.7 container and JSON Schema parity additions', () => {
     const transformed = transformKey.safeParse({ a: 'x' });
     expect(transformed.success).toBe(false);
     if (!transformed.success) {
-      expect(transformed.error.issues[0]).toEqual(expect.objectContaining({ code: 'invalid_key', origin: 'record' }));
+      expect(transformed.error.issues[0]).toEqual(
+        expect.objectContaining({ code: 'invalid_key', origin: 'record' })
+      );
     }
 
     // non-enumerable and dangerous keys are skipped even in collection mode
@@ -77,7 +97,10 @@ describe('Zod 4.6.7 container and JSON Schema parity additions', () => {
   });
 
   it('record reports a key-schema-rejected missing exhaustive key and unrecognized keys together', async () => {
-    const schema = V.record(V.enum(['a', 'b']).refine(() => false), V.number());
+    const schema = V.record(
+      V.enum(['a', 'b']).refine(() => false),
+      V.number()
+    );
     const result = await schema.safeParseAsync({ c: 1 });
     expect(result.success).toBe(false);
     if (!result.success) {
@@ -97,12 +120,17 @@ describe('Zod 4.6.7 container and JSON Schema parity additions', () => {
     const guarded = V.record(V.string(), V.string()).safeParse({ a: 1 });
     expect(guarded.success).toBe(false);
     if (!guarded.success) {
-      expect(guarded.error.issues[0]).toEqual(expect.objectContaining({ code: 'invalid_type', path: ['a'] }));
+      expect(guarded.error.issues[0]).toEqual(
+        expect.objectContaining({ code: 'invalid_type', path: ['a'] })
+      );
     }
   });
 
   it('record fast path reports a key-schema-rejected missing exhaustive key (sync)', () => {
-    const schema = V.record(V.enum(['a', 'b']).refine(() => false), V.number());
+    const schema = V.record(
+      V.enum(['a', 'b']).refine(() => false),
+      V.number()
+    );
     const result = schema.safeParse({ a: 1 });
     expect(result.success).toBe(false);
     if (!result.success) {
@@ -111,7 +139,10 @@ describe('Zod 4.6.7 container and JSON Schema parity additions', () => {
   });
 
   it('record fast path reports missing exhaustive keys against an empty object', () => {
-    const schema = V.record(V.enum(['a', 'b']).refine(() => false), V.number());
+    const schema = V.record(
+      V.enum(['a', 'b']).refine(() => false),
+      V.number()
+    );
     const result = schema.safeParse({});
     expect(result.success).toBe(false);
     if (!result.success) {
@@ -126,7 +157,9 @@ describe('Zod 4.6.7 container and JSON Schema parity additions', () => {
     expect(result.success).toBe(false);
     if (!result.success) {
       expect(result.error.issues).toHaveLength(1);
-      expect(result.error.issues[0]).toEqual(expect.objectContaining({ code: 'invalid_type', path: ['a'] }));
+      expect(result.error.issues[0]).toEqual(
+        expect.objectContaining({ code: 'invalid_type', path: ['a'] })
+      );
     }
   });
 
@@ -160,7 +193,11 @@ describe('Zod 4.6.7 container and JSON Schema parity additions', () => {
     if (!missingValue.success) {
       // Zod reports the missing exhaustive keys and the unrecognized key together
       const paths = missingValue.error.issues.map((i: any) => [i.code, i.path[0]]);
-      expect(paths).toEqual([['invalid_type', 'a'], ['invalid_type', 'b'], ['unrecognized_keys', undefined]]);
+      expect(paths).toEqual([
+        ['invalid_type', 'a'],
+        ['invalid_type', 'b'],
+        ['unrecognized_keys', undefined],
+      ]);
     }
   });
 
@@ -168,25 +205,53 @@ describe('Zod 4.6.7 container and JSON Schema parity additions', () => {
     // safeParse fails with an unrecognized-keys-only error so the side is
     // reconcilable; parse then throws, exercising the re-parse fallback.
     const explosiveVld = (error: unknown): any => ({
-      safeParse: () => ({ success: false, error: new VldError([{ code: 'unrecognized_keys' as const, path: [], keys: ['b'], message: 'extra' }]) }),
-      safeParseAsync: async () => ({ success: false, error: new VldError([{ code: 'unrecognized_keys' as const, path: [], keys: ['b'], message: 'extra' }]) }),
-      parse: () => { throw error; },
-      parseAsync: async () => { throw error; }
+      safeParse: () => ({
+        success: false,
+        error: new VldError([
+          { code: 'unrecognized_keys' as const, path: [], keys: ['b'], message: 'extra' },
+        ]),
+      }),
+      safeParseAsync: async () => ({
+        success: false,
+        error: new VldError([
+          { code: 'unrecognized_keys' as const, path: [], keys: ['b'], message: 'extra' },
+        ]),
+      }),
+      parse: () => {
+        throw error;
+      },
+      parseAsync: async () => {
+        throw error;
+      },
     });
-    const vldFailure = V.intersection(explosiveVld(new VldError([{ code: 'custom', path: [], message: 'boom' }])) as any, V.object({ a: V.string() }));
+    const vldFailure = V.intersection(
+      explosiveVld(new VldError([{ code: 'custom', path: [], message: 'boom' }])) as any,
+      V.object({ a: V.string() })
+    );
     const rejectedVld = vldFailure.safeParse({ a: 'x', b: 1 });
     expect(rejectedVld.success).toBe(false);
 
-    const plainFailure = V.intersection(explosiveVld(new Error('plain boom')) as any, V.object({ a: V.string() }));
+    const plainFailure = V.intersection(
+      explosiveVld(new Error('plain boom')) as any,
+      V.object({ a: V.string() })
+    );
     const rejectedPlain = plainFailure.safeParse({ a: 'x', b: 1 });
     expect(rejectedPlain.success).toBe(false);
     if (!rejectedPlain.success) {
-      expect(rejectedPlain.error.issues[0]).toEqual(expect.objectContaining({ code: 'invalid_type' }));
+      expect(rejectedPlain.error.issues[0]).toEqual(
+        expect.objectContaining({ code: 'invalid_type' })
+      );
     }
 
-    const asyncVld = V.intersection(explosiveVld(new VldError([{ code: 'custom', path: [], message: 'boom' }])) as any, V.object({ a: V.string() }));
+    const asyncVld = V.intersection(
+      explosiveVld(new VldError([{ code: 'custom', path: [], message: 'boom' }])) as any,
+      V.object({ a: V.string() })
+    );
     expect((await asyncVld.safeParseAsync({ a: 'x', b: 1 })).success).toBe(false);
-    const asyncPlain = V.intersection(explosiveVld(new Error('plain boom')) as any, V.object({ a: V.string() }));
+    const asyncPlain = V.intersection(
+      explosiveVld(new Error('plain boom')) as any,
+      V.object({ a: V.string() })
+    );
     expect((await asyncPlain.safeParseAsync({ a: 'x', b: 1 })).success).toBe(false);
   });
 
@@ -215,7 +280,9 @@ describe('Zod 4.6.7 container and JSON Schema parity additions', () => {
     expect(failing.safeParse({ a: 1, b: 2 }).success).toBe(false);
 
     // both sides fail structurally in the async path too (Zod concatenation)
-    const bothAsync = await V.intersection(V.string().min(5), V.string().max(2)).safeParseAsync('xxx');
+    const bothAsync = await V.intersection(V.string().min(5), V.string().max(2)).safeParseAsync(
+      'xxx'
+    );
     expect(bothAsync.success).toBe(false);
     if (!bothAsync.success) {
       expect(bothAsync.error.issues.map((i: any) => i.code)).toEqual(['too_small', 'too_big']);

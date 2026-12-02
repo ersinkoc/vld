@@ -44,14 +44,17 @@ export const tg: LocaleMessages = {
   objectField: (field: string, error: string) => `Майдон "${field}": ${error}`,
   unionNoMatch: (errors: string[]) => `Ягон имкони иттиҳод мувофиқ нест: ${errors.join('; ')}`,
   intersectionError: (error: string) => `Хатои буриш: ${error}`,
-  literalExpected: (expected: string, received: string) => `Интизор рафт ${expected}, гирифт ${received}`,
-  enumExpected: (values: unknown[], received: string) => `Интизор рафт арзиши enum ${values.join(', ')}, гирифт ${received}`,
+  literalExpected: (expected: string, received: string) =>
+    `Интизор рафт ${expected}, гирифт ${received}`,
+  enumExpected: (values: unknown[], received: string) =>
+    `Интизор рафт арзиши enum ${values.join(', ')}, гирифт ${received}`,
   expectedUndefined: 'undefined интизор рафт',
   neverType: 'Ҳеҷ гоҳ мувофиқ намеояд',
   invalidBigint: 'bigint нодуруст аст',
   invalidSymbol: 'Рамз нодуруст аст',
   invalidTuple: 'tuple нодуруст аст',
-  tupleLength: (expected: number, received: number) => `Интизор рафт ${expected} унсур, гирифт ${received}`,
+  tupleLength: (expected: number, received: number) =>
+    `Интизор рафт ${expected} унсур, гирифт ${received}`,
   invalidRecord: 'Сабт нодуруст аст',
   invalidSet: 'Маҷмӯа нодуруст аст',
   invalidMap: 'Харита нодуруст аст',
@@ -69,8 +72,10 @@ export const tg: LocaleMessages = {
   uint8ArrayMaxLength: (max: number) => `Uint8Array бояд ҳадди аксар дарозии ${max} дошта бошад`,
   uint8ArrayExactLength: (length: number) => `Uint8Array бояд айнан дарозии ${length} дошта бошад`,
   expectedString: 'Сатр интизор рафт',
-  stringExpected: (received: string, expected: string) => `Интизор рафт ${expected}, гирифт ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `Арзиши сатр-мантиқӣ бояд яке аз ${validValues} бошад, гирифт ${received}`,
+  stringExpected: (received: string, expected: string) =>
+    `Интизор рафт ${expected}, гирифт ${received}`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `Арзиши сатр-мантиқӣ бояд яке аз ${validValues} бошад, гирифт ${received}`,
   invalidJson: 'JSON нодуруст аст',
   stringPatternInvalid: 'Қолаби сатр мувофиқ нест',
   invalidFile: 'Файл нодуруст аст',
@@ -81,5 +86,5 @@ export const tg: LocaleMessages = {
   invalidFunction: 'Функсия нодуруст аст',
   stringCidrv4: 'IPv4 CIDR нодуруст аст',
   stringCidrv6: 'IPv6 CIDR нодуруст аст',
-  safeExtendOverlap: (keys: string[]) => `safeExtend overlap: ${keys.join(', ')}`
+  safeExtendOverlap: (keys: string[]) => `safeExtend overlap: ${keys.join(', ')}`,
 };

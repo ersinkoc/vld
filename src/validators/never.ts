@@ -12,21 +12,23 @@ export class VldNever extends VldBase<never, never> {
   static create(): VldNever {
     return new VldNever();
   }
-  
+
   /**
    * Parse never value (always fails)
    */
   parse(_value: unknown): never {
     throw new Error(getMessages().neverType);
   }
-  
+
   /**
    * Safely parse never value (always fails)
    */
   safeParse(value: unknown): ParseResult<never> {
-    return { 
-      success: false, 
-      error: new VldError([createInvalidTypeIssue('never', getTypeName(value), getMessages().neverType)])
+    return {
+      success: false,
+      error: new VldError([
+        createInvalidTypeIssue('never', getTypeName(value), getMessages().neverType),
+      ]),
     };
   }
 }

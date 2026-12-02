@@ -27,9 +27,7 @@ const minWarmRatio = Number(process.env.VLD_STARTUP_GUARD_MIN_WARM_RATIO || 1.25
 function median(values) {
   const sorted = [...values].sort((a, b) => a - b);
   const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 0
-    ? (sorted[middle - 1] + sorted[middle]) / 2
-    : sorted[middle];
+  return sorted.length % 2 === 0 ? (sorted[middle - 1] + sorted[middle]) / 2 : sorted[middle];
 }
 
 function measurePackage(packageName) {
@@ -75,11 +73,13 @@ console.log(JSON.stringify({
 }));
 `;
 
-  return JSON.parse(execFileSync(process.execPath, ['-e', script], {
-    cwd: process.cwd(),
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-  }));
+  return JSON.parse(
+    execFileSync(process.execPath, ['-e', script], {
+      cwd: process.cwd(),
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+  );
 }
 
 function measureSamples(packageName) {
@@ -108,10 +108,18 @@ const totalRatio = zod.totalMs / vld.totalMs;
 const warmRatio = zod.warmMs / vld.warmMs;
 
 console.log('VLD startup guard');
-console.log(`Samples: ${samples}; min import ratio: ${minImportRatio}x; min total ratio: ${minTotalRatio}x; min warm ratio: ${minWarmRatio}x`);
-console.log(`VLD import ${formatMs(vld.importMs)}, schema ${formatMs(vld.schemaMs)}, first parse ${formatMs(vld.firstMs)}, warm parse ${formatMs(vld.warmMs)}, total ${formatMs(vld.totalMs)}`);
-console.log(`Zod import ${formatMs(zod.importMs)}, schema ${formatMs(zod.schemaMs)}, first parse ${formatMs(zod.firstMs)}, warm parse ${formatMs(zod.warmMs)}, total ${formatMs(zod.totalMs)}`);
-console.log(`Ratios: import ${importRatio.toFixed(2)}x, total ${totalRatio.toFixed(2)}x, warm ${warmRatio.toFixed(2)}x`);
+console.log(
+  `Samples: ${samples}; min import ratio: ${minImportRatio}x; min total ratio: ${minTotalRatio}x; min warm ratio: ${minWarmRatio}x`
+);
+console.log(
+  `VLD import ${formatMs(vld.importMs)}, schema ${formatMs(vld.schemaMs)}, first parse ${formatMs(vld.firstMs)}, warm parse ${formatMs(vld.warmMs)}, total ${formatMs(vld.totalMs)}`
+);
+console.log(
+  `Zod import ${formatMs(zod.importMs)}, schema ${formatMs(zod.schemaMs)}, first parse ${formatMs(zod.firstMs)}, warm parse ${formatMs(zod.warmMs)}, total ${formatMs(zod.totalMs)}`
+);
+console.log(
+  `Ratios: import ${importRatio.toFixed(2)}x, total ${totalRatio.toFixed(2)}x, warm ${warmRatio.toFixed(2)}x`
+);
 
 const failures = [];
 if (importRatio < minImportRatio) {

@@ -10,8 +10,7 @@ const { flattenConditions } = require('./export-conditions.cjs');
 // keep using execFileSync directly.
 function execFileCompat(command, args, options) {
   const needsShell =
-    process.platform === 'win32' &&
-    (/\.(cmd|bat)$/i.test(command) || !path.isAbsolute(command));
+    process.platform === 'win32' && (/\.(cmd|bat)$/i.test(command) || !path.isAbsolute(command));
   if (needsShell) {
     const commandLine = [command, ...args]
       .map((part) => (/\s/.test(part) ? `"${part}"` : part))
@@ -95,9 +94,12 @@ function expandWildcardTarget(pattern) {
     return [];
   }
 
-  return fs.readdirSync(baseDir, { withFileTypes: true })
+  return fs
+    .readdirSync(baseDir, { withFileTypes: true })
     .filter((entry) => entry.isFile())
-    .map((entry) => path.relative(rootDir, path.join(baseDir, entry.name)).split(path.sep).join('/'))
+    .map((entry) =>
+      path.relative(rootDir, path.join(baseDir, entry.name)).split(path.sep).join('/')
+    )
     .filter((file) => file.endsWith(suffix));
 }
 
@@ -121,11 +123,13 @@ function collectExportTargets(entry) {
 }
 
 function collectExpectedFiles() {
-  const expected = new Set([
-    normalizeTarget(packageJson.main),
-    normalizeTarget(packageJson.module),
-    normalizeTarget(packageJson.types),
-  ].filter(Boolean));
+  const expected = new Set(
+    [
+      normalizeTarget(packageJson.main),
+      normalizeTarget(packageJson.module),
+      normalizeTarget(packageJson.types),
+    ].filter(Boolean)
+  );
 
   for (const binPath of Object.values(packageJson.bin || {})) {
     expected.add(normalizeTarget(binPath));
@@ -260,7 +264,9 @@ function verifyPackageLockMetadata() {
   }
 
   if (packageLock.lockfileVersion !== 3) {
-    errors.push(`package-lock.json must use lockfileVersion 3, found ${packageLock.lockfileVersion}`);
+    errors.push(
+      `package-lock.json must use lockfileVersion 3, found ${packageLock.lockfileVersion}`
+    );
   }
 
   const rootPackage = packageLock.packages?.[''];
@@ -280,7 +286,10 @@ function verifyPackageLockMetadata() {
     errors.push('package-lock.json root engines.node must match package.json');
   }
 
-  if (stableStringify(rootPackage.devDependencies || {}) !== stableStringify(packageJson.devDependencies || {})) {
+  if (
+    stableStringify(rootPackage.devDependencies || {}) !==
+    stableStringify(packageJson.devDependencies || {})
+  ) {
     errors.push('package-lock.json root devDependencies must match package.json');
   }
 }
@@ -307,7 +316,12 @@ for (const [file, metadata] of packedFiles) {
   if (file.endsWith('.map')) {
     errors.push(`Source map files should not be packed: ${file}`);
   }
-  if (file.startsWith('src/') || file.startsWith('tests/') || file.startsWith('benchmarks/') || file.startsWith('scripts/')) {
+  if (
+    file.startsWith('src/') ||
+    file.startsWith('tests/') ||
+    file.startsWith('benchmarks/') ||
+    file.startsWith('scripts/')
+  ) {
     errors.push(`Non-runtime project file should not be packed: ${file}`);
   }
   if (file === 'package-lock.json') {
@@ -341,10 +355,14 @@ if (!packedFiles.has('LICENSE')) errors.push('LICENSE is missing from npm pack o
 if (!packedFiles.has('CHANGELOG.md')) errors.push('CHANGELOG.md is missing from npm pack output');
 
 if (pack.size > MAX_TARBALL_BYTES) {
-  errors.push(`Package tarball is too large: ${formatBytes(pack.size)} > ${formatBytes(MAX_TARBALL_BYTES)}`);
+  errors.push(
+    `Package tarball is too large: ${formatBytes(pack.size)} > ${formatBytes(MAX_TARBALL_BYTES)}`
+  );
 }
 if (pack.unpackedSize > MAX_UNPACKED_BYTES) {
-  errors.push(`Package unpacked size is too large: ${formatBytes(pack.unpackedSize)} > ${formatBytes(MAX_UNPACKED_BYTES)}`);
+  errors.push(
+    `Package unpacked size is too large: ${formatBytes(pack.unpackedSize)} > ${formatBytes(MAX_UNPACKED_BYTES)}`
+  );
 }
 if (pack.entryCount > MAX_PACKED_FILE_COUNT) {
   errors.push(`Package file count is too high: ${pack.entryCount} > ${MAX_PACKED_FILE_COUNT}`);
@@ -370,5 +388,5 @@ if (errors.length > 0) {
 
 console.log(
   `Package tarball verification passed: ${formatBytes(pack.size)} tarball, ` +
-  `${formatBytes(pack.unpackedSize)} unpacked, ${pack.entryCount} files`
+    `${formatBytes(pack.unpackedSize)} unpacked, ${pack.entryCount} files`
 );

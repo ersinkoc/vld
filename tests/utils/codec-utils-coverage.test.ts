@@ -7,7 +7,7 @@ import {
   hexToUint8Array,
   stringToUint8Array,
   uint8ArrayToString,
-  safeAtob
+  safeAtob,
 } from '../../src/utils/codec-utils';
 
 describe('Codec Utils Coverage Tests', () => {
@@ -146,13 +146,15 @@ describe('Codec Utils Coverage Tests', () => {
       (globalThis as any).Buffer = {
         from: () => ({
           length: 5000001,
-          toString: () => 'oversized'
-        })
+          toString: () => 'oversized',
+        }),
       };
       (globalThis as any).process = { versions: { node: '20.0.0' } };
 
       try {
-        expect(() => safeAtob('SGVsbG8=')).toThrow('Failed to decode base64 data in Node.js environment');
+        expect(() => safeAtob('SGVsbG8=')).toThrow(
+          'Failed to decode base64 data in Node.js environment'
+        );
       } finally {
         (global as any).atob = originalAtob;
         (globalThis as any).Buffer = originalBuffer;
@@ -168,7 +170,7 @@ describe('Codec Utils Coverage Tests', () => {
       (globalThis as any).Buffer = {
         from: () => {
           throw new Error('Invalid base64 payload');
-        }
+        },
       };
       (globalThis as any).process = { versions: { node: '20.0.0' } };
 
@@ -189,12 +191,14 @@ describe('Codec Utils Coverage Tests', () => {
       (globalThis as any).Buffer = {
         from: () => {
           throw new Error('decode failure');
-        }
+        },
       };
       (globalThis as any).process = { versions: { node: '20.0.0' } };
 
       try {
-        expect(() => safeAtob('SGVsbG8=')).toThrow('Failed to decode base64 data in Node.js environment');
+        expect(() => safeAtob('SGVsbG8=')).toThrow(
+          'Failed to decode base64 data in Node.js environment'
+        );
       } finally {
         (global as any).atob = originalAtob;
         (globalThis as any).Buffer = originalBuffer;

@@ -12,7 +12,7 @@ describe('NPM Package Bug Fixes', () => {
   describe('BUG-NPM-002: VldDefault - Validate Default Value with prefault()', () => {
     it('should throw error when default value violates validation rules with prefault', () => {
       // Default value "hi" violates min(5) constraint - validated at parse time with prefault()
-      const schema = v.string().min(5).default("hi").prefault();
+      const schema = v.string().min(5).default('hi').prefault();
       expect(() => schema.parse(undefined)).toThrow();
     });
 
@@ -22,25 +22,31 @@ describe('NPM Package Bug Fixes', () => {
     });
 
     it('should throw error when default violates custom refine rules with prefault', () => {
-      const schema = v.number().refine(n => n > 0, 'Must be positive').default(-5).prefault();
+      const schema = v
+        .number()
+        .refine((n) => n > 0, 'Must be positive')
+        .default(-5)
+        .prefault();
       expect(() => schema.parse(undefined)).toThrow();
     });
 
     it('should accept valid default values', () => {
-      const schema = v.string().min(5).default("hello");
-      expect(schema.parse(undefined)).toBe("hello");
+      const schema = v.string().min(5).default('hello');
+      expect(schema.parse(undefined)).toBe('hello');
     });
 
     it('should validate default value with complex validators using prefault', () => {
-      const schema = v.object({ name: v.string(), age: v.number() })
-        .default({ name: 123, age: 25 } as any).prefault();
+      const schema = v
+        .object({ name: v.string(), age: v.number() })
+        .default({ name: 123, age: 25 } as any)
+        .prefault();
       expect(() => schema.parse(undefined)).toThrow();
     });
 
     it('should return invalid default without validation when prefault not used', () => {
       // Without prefault(), default value is returned as-is
-      const schema = v.string().min(5).default("hi");
-      expect(schema.parse(undefined)).toBe("hi");
+      const schema = v.string().min(5).default('hi');
+      expect(schema.parse(undefined)).toBe('hi');
     });
   });
 
@@ -48,7 +54,7 @@ describe('NPM Package Bug Fixes', () => {
     it('should throw error when fallback value violates validation rules', () => {
       // Fallback value "no" violates min(5) constraint
       expect(() => {
-        v.string().min(5).catch("no");
+        v.string().min(5).catch('no');
       }).toThrow('Invalid fallback value');
     });
 
@@ -60,27 +66,35 @@ describe('NPM Package Bug Fixes', () => {
 
     it('should throw error when fallback violates type constraints', () => {
       expect(() => {
-        v.string().email().catch("not-an-email");
+        v.string().email().catch('not-an-email');
       }).toThrow('Invalid fallback value');
     });
 
     it('should accept valid fallback values', () => {
-      const schema = v.string().min(5).catch("default");
-      expect(schema.parse(123)).toBe("default");
+      const schema = v.string().min(5).catch('default');
+      expect(schema.parse(123)).toBe('default');
     });
 
     it('should validate fallback with complex validators', () => {
       expect(() => {
-        v.array(v.number()).min(2).catch([1] as any);
+        v.array(v.number())
+          .min(2)
+          .catch([1] as any);
       }).toThrow('Invalid fallback value');
     });
   });
 
   describe('BUG-NPM-006: hexToUint8Array - Silent Data Corruption', () => {
     it('should throw error for invalid hex characters', () => {
-      expect(() => hexToUint8Array('0z')).toThrow('Invalid hex string: contains non-hexadecimal characters');
-      expect(() => hexToUint8Array('gg')).toThrow('Invalid hex string: contains non-hexadecimal characters');
-      expect(() => hexToUint8Array('1g')).toThrow('Invalid hex string: contains non-hexadecimal characters');
+      expect(() => hexToUint8Array('0z')).toThrow(
+        'Invalid hex string: contains non-hexadecimal characters'
+      );
+      expect(() => hexToUint8Array('gg')).toThrow(
+        'Invalid hex string: contains non-hexadecimal characters'
+      );
+      expect(() => hexToUint8Array('1g')).toThrow(
+        'Invalid hex string: contains non-hexadecimal characters'
+      );
     });
 
     it('should throw error for hex with non-hex characters anywhere', () => {
@@ -107,7 +121,7 @@ describe('NPM Package Bug Fixes', () => {
 
     it('should handle uppercase hex correctly', () => {
       const result = hexToUint8Array('ABCDEF');
-      expect(result).toEqual(new Uint8Array([0xAB, 0xCD, 0xEF]));
+      expect(result).toEqual(new Uint8Array([0xab, 0xcd, 0xef]));
     });
 
     it('should accept empty hex string', () => {
@@ -253,7 +267,7 @@ describe('NPM Package Bug Fixes', () => {
       const data = {
         user: { name: 'Alice', age: 30 },
         items: [1, 2, 3],
-        metadata: { created: '2024-01-01' }
+        metadata: { created: '2024-01-01' },
       };
 
       const encoded = codec.encode(data);
@@ -268,37 +282,36 @@ describe('NPM Package Bug Fixes', () => {
       const userSchema = v.object({
         name: v.string().min(2),
         age: v.number().positive(),
-        email: v.string().email()
+        email: v.string().email(),
       });
 
       // Valid default
       const schemaWithDefault = userSchema.default({
         name: 'John',
         age: 25,
-        email: 'john@example.com'
+        email: 'john@example.com',
       });
 
       expect(schemaWithDefault.parse(undefined)).toEqual({
         name: 'John',
         age: 25,
-        email: 'john@example.com'
+        email: 'john@example.com',
       });
 
       // Invalid default with prefault() should throw at parse time
-      const schemaWithInvalidDefault = userSchema.default({
-        name: 'J', // too short
-        age: 25,
-        email: 'john@example.com'
-      }).prefault();
+      const schemaWithInvalidDefault = userSchema
+        .default({
+          name: 'J', // too short
+          age: 25,
+          email: 'john@example.com',
+        })
+        .prefault();
 
       expect(() => schemaWithInvalidDefault.parse(undefined)).toThrow();
     });
 
     it('should validate hex strings in data processing pipeline', () => {
-      const hexSchema = v.string().refine(
-        (s) => /^[0-9a-fA-F]+$/.test(s),
-        'Must be valid hex'
-      );
+      const hexSchema = v.string().refine((s) => /^[0-9a-fA-F]+$/.test(s), 'Must be valid hex');
 
       // Should accept valid hex
       expect(hexSchema.parse('abcdef')).toBe('abcdef');
@@ -313,23 +326,27 @@ describe('NPM Package Bug Fixes', () => {
     it('should properly validate IPv6 in network address schemas', () => {
       const addressSchema = v.object({
         ip: v.string().ipv6(),
-        port: v.number().positive()
+        port: v.number().positive(),
       });
 
       // Valid IPv6
-      expect(addressSchema.parse({
+      expect(
+        addressSchema.parse({
+          ip: '::1',
+          port: 8080,
+        })
+      ).toEqual({
         ip: '::1',
-        port: 8080
-      })).toEqual({
-        ip: '::1',
-        port: 8080
+        port: 8080,
       });
 
       // Invalid IPv6 (double compression) should now fail
-      expect(() => addressSchema.parse({
-        ip: '::1::',
-        port: 8080
-      })).toThrow();
+      expect(() =>
+        addressSchema.parse({
+          ip: '::1::',
+          port: 8080,
+        })
+      ).toThrow();
     });
   });
 });

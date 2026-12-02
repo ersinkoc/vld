@@ -31,13 +31,13 @@ export const validateCommand: CliCommand = {
     {
       name: 'schema',
       description: 'Path to schema file (.ts or .js)',
-      required: true
+      required: true,
     },
     {
       name: 'data',
       description: 'Path to JSON data file or JSON string',
-      required: true
-    }
+      required: true,
+    },
   ],
   options: [
     {
@@ -45,28 +45,28 @@ export const validateCommand: CliCommand = {
       short: 's',
       description: 'Enable strict mode (no extra keys)',
       type: 'boolean',
-      default: false
+      default: false,
     },
     {
       name: 'quiet',
       short: 'q',
       description: 'Only output errors',
       type: 'boolean',
-      default: false
+      default: false,
     },
     {
       name: 'json',
       short: 'j',
       description: 'Output as JSON',
       type: 'boolean',
-      default: false
+      default: false,
     },
     {
       name: 'no-color',
       description: 'Disable colored output',
       type: 'boolean',
-      default: false
-    }
+      default: false,
+    },
   ],
   action: async (args, options) => {
     const schemaPath = args['schema'] as string;
@@ -77,7 +77,10 @@ export const validateCommand: CliCommand = {
     const noColor = options['no-color'] as boolean;
 
     // Load schema
-    let schema: { parse: (value: unknown) => unknown; safeParse: (value: unknown) => { success: boolean; data?: unknown; error?: Error } };
+    let schema: {
+      parse: (value: unknown) => unknown;
+      safeParse: (value: unknown) => { success: boolean; data?: unknown; error?: Error };
+    };
 
     try {
       const absoluteSchemaPath = path.resolve(process.cwd(), schemaPath);
@@ -96,13 +99,15 @@ export const validateCommand: CliCommand = {
       // validator may sit one level down (exports.default / exports.schema): take the
       // first candidate that actually is a validator.
       const isSchema = (candidate: unknown): candidate is typeof schema =>
-        candidate !== null && candidate !== undefined && typeof (candidate as { parse?: unknown }).parse === 'function';
+        candidate !== null &&
+        candidate !== undefined &&
+        typeof (candidate as { parse?: unknown }).parse === 'function';
       const found = [
         schemaModule.default,
         schemaModule.default?.default,
         schemaModule.schema,
         schemaModule.default?.schema,
-        schemaModule
+        schemaModule,
       ].find(isSchema);
 
       if (!found) {
@@ -174,7 +179,7 @@ export const validateCommand: CliCommand = {
         const errorJson = {
           success: false,
           error: err?.message,
-          issues: err?.issues
+          issues: err?.issues,
         };
         console.log(JSON.stringify(errorJson));
         process.exitCode = 1;
@@ -204,5 +209,5 @@ export const validateCommand: CliCommand = {
         process.exitCode = 1;
       }
     }
-  }
+  },
 };

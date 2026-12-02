@@ -8,13 +8,15 @@ import { v, VldError } from '../../src';
 describe('VldObject Coverage Tests', () => {
   describe('strict mode (safeParse path)', () => {
     it('should reject extra keys in strict mode', () => {
-      const schema = v.object({
-        name: v.string()
-      }).strict();
+      const schema = v
+        .object({
+          name: v.string(),
+        })
+        .strict();
 
       const result = schema.safeParse({
         name: 'John',
-        extra: 'value'
+        extra: 'value',
       });
 
       expect(result.success).toBe(false);
@@ -26,28 +28,32 @@ describe('VldObject Coverage Tests', () => {
 
   describe('passthrough mode (safeParse path)', () => {
     it('should allow extra keys in passthrough mode', () => {
-      const schema = v.object({
-        name: v.string()
-      }).passthrough();
+      const schema = v
+        .object({
+          name: v.string(),
+        })
+        .passthrough();
 
       const result = schema.safeParse({
         name: 'John',
-        extra: 'value'
+        extra: 'value',
       });
 
       expect(result.success).toBe(true);
       if (result.success) {
         expect(result.data).toEqual({
           name: 'John',
-          extra: 'value'
+          extra: 'value',
         });
       }
     });
 
     it('should filter dangerous keys in passthrough mode', () => {
-      const schema = v.object({
-        name: v.string()
-      }).passthrough();
+      const schema = v
+        .object({
+          name: v.string(),
+        })
+        .passthrough();
 
       // Create object without prototype to test dangerous keys
       const input = Object.create(null);
@@ -67,14 +73,16 @@ describe('VldObject Coverage Tests', () => {
 
   describe('catchall mode (safeParse path)', () => {
     it('should validate extra keys with catchall validator', () => {
-      const schema = v.object({
-        name: v.string()
-      }).catchall(v.number());
+      const schema = v
+        .object({
+          name: v.string(),
+        })
+        .catchall(v.number());
 
       const result = schema.safeParse({
         name: 'John',
         age: 30,
-        score: 100
+        score: 100,
       });
 
       expect(result.success).toBe(true);
@@ -82,19 +90,21 @@ describe('VldObject Coverage Tests', () => {
         expect(result.data).toEqual({
           name: 'John',
           age: 30,
-          score: 100
+          score: 100,
         });
       }
     });
 
     it('should reject extra keys that fail catchall validation', () => {
-      const schema = v.object({
-        name: v.string()
-      }).catchall(v.number());
+      const schema = v
+        .object({
+          name: v.string(),
+        })
+        .catchall(v.number());
 
       const result = schema.safeParse({
         name: 'John',
-        invalid: 'not a number'
+        invalid: 'not a number',
       });
 
       expect(result.success).toBe(false);
@@ -104,9 +114,11 @@ describe('VldObject Coverage Tests', () => {
     });
 
     it('should filter dangerous keys in catchall mode', () => {
-      const schema = v.object({
-        name: v.string()
-      }).catchall(v.string());
+      const schema = v
+        .object({
+          name: v.string(),
+        })
+        .catchall(v.string());
 
       // Create object without prototype to test dangerous keys
       const input = Object.create(null);
@@ -126,26 +138,30 @@ describe('VldObject Coverage Tests', () => {
   describe('parse() path with coercion validators', () => {
     it('should handle coercion validator errors in parse()', () => {
       const schema = v.object({
-        count: v.coerce.number()
+        count: v.coerce.number(),
       });
 
       // This should fail because 'invalid' cannot be coerced to number
-      expect(() => schema.parse({
-        count: 'not-a-number'
-      })).toThrow();
+      expect(() =>
+        schema.parse({
+          count: 'not-a-number',
+        })
+      ).toThrow();
     });
   });
 
   describe('parse() path with date validators', () => {
     it('should handle date validator errors in parse()', () => {
       const schema = v.object({
-        createdAt: v.date()
+        createdAt: v.date(),
       });
 
       // This should fail because 'invalid' is not a valid date
-      expect(() => schema.parse({
-        createdAt: 'invalid-date'
-      })).toThrow();
+      expect(() =>
+        schema.parse({
+          createdAt: 'invalid-date',
+        })
+      ).toThrow();
     });
   });
 
@@ -155,19 +171,21 @@ describe('VldObject Coverage Tests', () => {
         name: v.string(),
         count: v.number(),
         active: v.boolean(),
-        kind: v.literal('user')
+        kind: v.literal('user'),
       });
 
-      expect(schema.parse({
+      expect(
+        schema.parse({
+          name: 'Ada',
+          count: 42,
+          active: true,
+          kind: 'user',
+        })
+      ).toEqual({
         name: 'Ada',
         count: 42,
         active: true,
-        kind: 'user'
-      })).toEqual({
-        name: 'Ada',
-        count: 42,
-        active: true,
-        kind: 'user'
+        kind: 'user',
       });
     });
 
@@ -182,13 +200,13 @@ describe('VldObject Coverage Tests', () => {
       const schema = v.object({
         type: v.literal('user'),
         name: v.string(),
-        score: v.number()
+        score: v.number(),
       });
 
       expect(schema.parse({ type: 'user', name: 'Ada', score: 42 })).toEqual({
         type: 'user',
         name: 'Ada',
-        score: 42
+        score: 42,
       });
 
       expect(() => schema.parse({ type: 'admin', name: 'Ada', score: 42 })).toThrow('type');
@@ -203,7 +221,7 @@ describe('VldObject Coverage Tests', () => {
         token: v.symbol(),
         nil: v.null(),
         undef: v.undefined(),
-        empty: v.void()
+        empty: v.void(),
       });
 
       const payload = {
@@ -211,7 +229,7 @@ describe('VldObject Coverage Tests', () => {
         token,
         nil: null,
         undef: undefined,
-        empty: undefined
+        empty: undefined,
       };
 
       expect(schema.parse(payload)).toEqual(payload);
@@ -225,15 +243,17 @@ describe('VldObject Coverage Tests', () => {
 
     it('should parse primitive scalar simple fields when object mode disables the simple-object fast path', () => {
       const token = Symbol('token');
-      const schema = v.object({
-        count: v.number(),
-        active: v.boolean(),
-        id: v.bigint(),
-        token: v.symbol(),
-        nil: v.null(),
-        undef: v.undefined(),
-        empty: v.void()
-      }).strict();
+      const schema = v
+        .object({
+          count: v.number(),
+          active: v.boolean(),
+          id: v.bigint(),
+          token: v.symbol(),
+          nil: v.null(),
+          undef: v.undefined(),
+          empty: v.void(),
+        })
+        .strict();
 
       const payload = {
         count: 42,
@@ -242,7 +262,7 @@ describe('VldObject Coverage Tests', () => {
         token,
         nil: null,
         undef: undefined,
-        empty: undefined
+        empty: undefined,
       };
 
       expect(schema.parse(payload)).toEqual(payload);
@@ -260,7 +280,7 @@ describe('VldObject Coverage Tests', () => {
   describe('checked field fast paths', () => {
     it('should validate known constrained boolean fields without changing output', () => {
       const schema = v.object({
-        enabled: v.boolean().true()
+        enabled: v.boolean().true(),
       });
 
       expect(schema.parse({ enabled: true })).toEqual({ enabled: true });
@@ -271,18 +291,25 @@ describe('VldObject Coverage Tests', () => {
     it('should validate checked string and number fields through parse and safeParse', () => {
       const schema = v.object({
         email: v.string().email(),
-        age: v.number().positive()
+        age: v.number().positive(),
       });
 
       expect(schema.parse({ email: 'ada@example.com', age: 36 })).toEqual({
         email: 'ada@example.com',
-        age: 36
+        age: 36,
       });
 
       const valid = schema.safeParse({ email: 'ada@example.com', age: 36 });
       expect(valid.success).toBe(true);
 
-      try { schema.parse({ email: 'invalid', age: 36 }); throw new Error('expected validation failure'); } catch (e) { expect(String((e as any).issues?.[0]?.message ?? (e as Error).message)).toContain('Invalid field "email"'); }
+      try {
+        schema.parse({ email: 'invalid', age: 36 });
+        throw new Error('expected validation failure');
+      } catch (e) {
+        expect(String((e as any).issues?.[0]?.message ?? (e as Error).message)).toContain(
+          'Invalid field "email"'
+        );
+      }
       const invalid = schema.safeParse({ email: 'ada@example.com', age: -1 });
       expect(invalid.success).toBe(false);
       if (!invalid.success) {
@@ -295,32 +322,38 @@ describe('VldObject Coverage Tests', () => {
         id: v.string(),
         profile: v.object({
           name: v.string(),
-          age: v.number().positive()
+          age: v.number().positive(),
         }),
-        tags: v.array(v.string())
+        tags: v.array(v.string()),
       });
 
-      expect(schema.parse({
+      expect(
+        schema.parse({
+          id: 'usr_1',
+          profile: { name: 'Ada', age: 36 },
+          tags: ['admin', 'editor'],
+        })
+      ).toEqual({
         id: 'usr_1',
         profile: { name: 'Ada', age: 36 },
-        tags: ['admin', 'editor']
-      })).toEqual({
-        id: 'usr_1',
-        profile: { name: 'Ada', age: 36 },
-        tags: ['admin', 'editor']
+        tags: ['admin', 'editor'],
       });
 
-      expect(() => schema.parse({
-        id: 'usr_1',
-        profile: { name: 'Ada', age: -1 },
-        tags: ['admin']
-      })).toThrow(/Invalid field .*profile/);
+      expect(() =>
+        schema.parse({
+          id: 'usr_1',
+          profile: { name: 'Ada', age: -1 },
+          tags: ['admin'],
+        })
+      ).toThrow(/Invalid field .*profile/);
 
-      expect(() => schema.parse({
-        id: 'usr_1',
-        profile: { name: 'Ada', age: 36 },
-        tags: ['admin', 123]
-      })).toThrow(/Invalid field .*tags/);
+      expect(() =>
+        schema.parse({
+          id: 'usr_1',
+          profile: { name: 'Ada', age: 36 },
+          tags: ['admin', 123],
+        })
+      ).toThrow(/Invalid field .*tags/);
     });
 
     it('should use the standard-validator safeParse fast path for nested fields', () => {
@@ -328,42 +361,48 @@ describe('VldObject Coverage Tests', () => {
         id: v.string(),
         profile: v.object({
           name: v.string(),
-          age: v.number().positive()
+          age: v.number().positive(),
         }),
-        tags: v.array(v.string())
+        tags: v.array(v.string()),
       });
 
-      expect(schema.safeParse({
-        id: 'usr_1',
-        profile: { name: 'Ada', age: 36 },
-        tags: ['admin']
-      })).toEqual({
+      expect(
+        schema.safeParse({
+          id: 'usr_1',
+          profile: { name: 'Ada', age: 36 },
+          tags: ['admin'],
+        })
+      ).toEqual({
         success: true,
         data: {
           id: 'usr_1',
           profile: { name: 'Ada', age: 36 },
-          tags: ['admin']
-        }
+          tags: ['admin'],
+        },
       });
 
       const result = schema.safeParse({
         id: 'usr_1',
         profile: { name: 'Ada', age: 36 },
-        tags: ['admin', 123]
+        tags: ['admin', 123],
       });
 
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0] && result.error.issues[0].message).toContain('Invalid field "tags"');
+        expect(result.error.issues[0] && result.error.issues[0].message).toContain(
+          'Invalid field "tags"'
+        );
       }
     });
   });
 
   describe('dangerous key filtering in passthrough', () => {
     it('filters the canonical prototype-pollution sinks', () => {
-      const schema = v.object({
-        name: v.string()
-      }).passthrough();
+      const schema = v
+        .object({
+          name: v.string(),
+        })
+        .passthrough();
 
       const input: Record<string, unknown> = Object.create(null);
       input['name'] = 'John';
@@ -386,9 +425,11 @@ describe('VldObject Coverage Tests', () => {
     });
 
     it('preserves dotted property names (they cannot pollute the prototype)', () => {
-      const schema = v.object({
-        name: v.string()
-      }).passthrough();
+      const schema = v
+        .object({
+          name: v.string(),
+        })
+        .passthrough();
 
       const input: Record<string, unknown> = Object.create(null);
       input['name'] = 'John';
@@ -406,9 +447,11 @@ describe('VldObject Coverage Tests', () => {
     });
 
     it('preserves keys named after Object.prototype methods', () => {
-      const schema = v.object({
-        name: v.string()
-      }).passthrough();
+      const schema = v
+        .object({
+          name: v.string(),
+        })
+        .passthrough();
 
       const input: Record<string, unknown> = Object.create(null);
       input['name'] = 'John';
@@ -428,41 +471,49 @@ describe('VldObject Coverage Tests', () => {
 
   describe('catchall mode in parse()', () => {
     it('should validate extra keys with catchall in parse()', () => {
-      const schema = v.object({
-        name: v.string()
-      }).catchall(v.number());
+      const schema = v
+        .object({
+          name: v.string(),
+        })
+        .catchall(v.number());
 
       const result = schema.parse({
         name: 'John',
-        age: 30
+        age: 30,
       });
 
       expect(result).toEqual({
         name: 'John',
-        age: 30
+        age: 30,
       });
     });
 
     it('should reject extra keys that fail catchall validation in parse()', () => {
-      const schema = v.object({
-        name: v.string()
-      }).catchall(v.number());
+      const schema = v
+        .object({
+          name: v.string(),
+        })
+        .catchall(v.number());
 
-      expect(() => schema.parse({
-        name: 'John',
-        age: 'old'
-      })).toThrow('age');
+      expect(() =>
+        schema.parse({
+          name: 'John',
+          age: 'old',
+        })
+      ).toThrow('age');
     });
 
     it('should filter dangerous keys in catchall parse()', () => {
-      const schema = v.object({
-        name: v.string()
-      }).catchall(v.string());
+      const schema = v
+        .object({
+          name: v.string(),
+        })
+        .catchall(v.string());
 
       const result = schema.parse({
         name: 'John',
         safe: 'ok',
-        prototype: 'bad'
+        prototype: 'bad',
       });
 
       // Zod parity: catchall validates every extra key, prototype included.
@@ -472,18 +523,20 @@ describe('VldObject Coverage Tests', () => {
 
   describe('passthrough mode in parse()', () => {
     it('should pass extra keys in passthrough parse()', () => {
-      const schema = v.object({
-        name: v.string()
-      }).passthrough();
+      const schema = v
+        .object({
+          name: v.string(),
+        })
+        .passthrough();
 
       const result = schema.parse({
         name: 'John',
-        extra: 'value'
+        extra: 'value',
       });
 
       expect(result).toEqual({
         name: 'John',
-        extra: 'value'
+        extra: 'value',
       });
     });
   });
@@ -492,12 +545,12 @@ describe('VldObject Coverage Tests', () => {
     it('should skip a trusted literal field only when the value matches exactly', () => {
       const schema = v.object({
         type: v.literal('user'),
-        name: v.string()
+        name: v.string(),
       });
 
       expect((schema as any).parseKnownObject({ type: 'user', name: 'Ada' }, 'type')).toEqual({
         type: 'user',
-        name: 'Ada'
+        name: 'Ada',
       });
 
       expect(() => {
@@ -507,7 +560,7 @@ describe('VldObject Coverage Tests', () => {
 
     it('should still validate trusted non-literal fields through the normal parser', () => {
       const schema = v.object({
-        name: v.string().min(3)
+        name: v.string().min(3),
       });
 
       expect(() => {
@@ -521,7 +574,7 @@ describe('VldObject Coverage Tests', () => {
       const schema = v.object({
         get name() {
           return v.string().min(2);
-        }
+        },
       } as any);
 
       expect(schema.parse({ name: 'Ada' })).toEqual({ name: 'Ada' });
@@ -532,14 +585,18 @@ describe('VldObject Coverage Tests', () => {
       const schema = v.object({
         get broken() {
           return undefined;
-        }
+        },
       } as any);
 
-      expect(() => schema.parse({ broken: 'value' })).toThrow(/Invalid validator for field .*broken/);
+      expect(() => schema.parse({ broken: 'value' })).toThrow(
+        /Invalid validator for field .*broken/
+      );
       const result = schema.safeParse({ broken: 'value' });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect((result.error as any).issues[0].message).toContain('Invalid validator for field "broken"');
+        expect((result.error as any).issues[0].message).toContain(
+          'Invalid validator for field "broken"'
+        );
       }
     });
 
@@ -551,7 +608,7 @@ describe('VldObject Coverage Tests', () => {
             throw new Error('not ready');
           }
           return v.string();
-        }
+        },
       } as any);
 
       initialized = true;
@@ -565,10 +622,10 @@ describe('VldObject Coverage Tests', () => {
         validatorType: 'custom',
         safeParse() {
           throw new Error('custom failure');
-        }
+        },
       };
       const schema = v.object({
-        value: throwingValidator
+        value: throwingValidator,
       } as any);
 
       const result = schema.safeParse({ value: 'input' });
@@ -586,7 +643,7 @@ describe('VldObject Coverage Tests', () => {
         },
         safeParse() {
           throw new Error('catchall failure');
-        }
+        },
       };
       const schema = v.object({ known: v.string() }).catchall(throwingValidator as any);
 
@@ -603,7 +660,7 @@ describe('VldObject Coverage Tests', () => {
     it('should return the shape object', () => {
       const schema = v.object({
         name: v.string(),
-        age: v.number()
+        age: v.number(),
       });
 
       const shape = schema.shape;
@@ -613,7 +670,7 @@ describe('VldObject Coverage Tests', () => {
     it('should expose precomputed shape key metadata', () => {
       const schema = v.object({
         name: v.string(),
-        age: v.number()
+        age: v.number(),
       });
 
       expect(schema.shapeKeys).toEqual(['name', 'age']);
@@ -630,12 +687,12 @@ describe('VldObject Coverage Tests', () => {
           return { success: false, error: new Error('custom bad value') };
         }
         return { success: true, data: `custom:${String(value)}` };
-      }
+      },
     };
 
     it('should reject non-object input before fallback validation', () => {
       const schema = v.object({
-        value: customPassThroughValidator
+        value: customPassThroughValidator,
       } as any);
 
       expect(schema.safeParse(null).success).toBe(false);
@@ -644,12 +701,12 @@ describe('VldObject Coverage Tests', () => {
 
     it('should parse fields through non-VldBase safeParse validators', () => {
       const schema = v.object({
-        value: customPassThroughValidator
+        value: customPassThroughValidator,
       } as any);
 
       expect(schema.safeParse({ value: 123 })).toEqual({
         success: true,
-        data: { value: 'custom:123' }
+        data: { value: 'custom:123' },
       });
 
       const result = schema.safeParse({ value: 'bad' });
@@ -662,7 +719,7 @@ describe('VldObject Coverage Tests', () => {
     it('should return a safe failure when simple fallback fields are invalid', () => {
       const schema = v.object({
         name: v.string(),
-        value: customPassThroughValidator
+        value: customPassThroughValidator,
       } as any);
 
       const result = schema.safeParse({ name: 123, value: 'ok' });
@@ -675,28 +732,34 @@ describe('VldObject Coverage Tests', () => {
     });
 
     it('should apply strict and passthrough modes in the fallback path', () => {
-      const strictSchema = v.object({
-        value: customPassThroughValidator
-      } as any).strict();
-      const passthroughSchema = v.object({
-        value: customPassThroughValidator
-      } as any).passthrough();
+      const strictSchema = v
+        .object({
+          value: customPassThroughValidator,
+        } as any)
+        .strict();
+      const passthroughSchema = v
+        .object({
+          value: customPassThroughValidator,
+        } as any)
+        .passthrough();
 
       expect(strictSchema.safeParse({ value: 'ok', extra: true }).success).toBe(false);
       expect(passthroughSchema.safeParse({ value: 'ok', extra: true })).toEqual({
         success: true,
-        data: { value: 'custom:ok', extra: true }
+        data: { value: 'custom:ok', extra: true },
       });
     });
 
     it('should apply VldBase catchall validators in the fallback path', () => {
-      const schema = v.object({
-        value: customPassThroughValidator
-      } as any).catchall(v.number());
+      const schema = v
+        .object({
+          value: customPassThroughValidator,
+        } as any)
+        .catchall(v.number());
 
       expect(schema.safeParse({ value: 'ok', extra: 1 })).toEqual({
         success: true,
-        data: { value: 'custom:ok', extra: 1 }
+        data: { value: 'custom:ok', extra: 1 },
       });
 
       const result = schema.safeParse({ value: 'ok', extra: 'nope' });
@@ -713,15 +776,17 @@ describe('VldObject Coverage Tests', () => {
             return { success: false, error: new Error('catchall bad value') };
           }
           return { success: true, data: `extra:${String(value)}` };
-        }
+        },
       };
-      const schema = v.object({
-        value: customPassThroughValidator
-      } as any).catchall(catchallValidator as any);
+      const schema = v
+        .object({
+          value: customPassThroughValidator,
+        } as any)
+        .catchall(catchallValidator as any);
 
       expect(schema.safeParse({ value: 'ok', extra: 1 })).toEqual({
         success: true,
-        data: { value: 'custom:ok', extra: 'extra:1' }
+        data: { value: 'custom:ok', extra: 'extra:1' },
       });
 
       const result = schema.safeParse({ value: 'ok', extra: 'bad' });
@@ -750,7 +815,9 @@ describe('VldObject Coverage Tests', () => {
       const schema = v.object({ value: v.string() }) as any;
 
       expect(schema.getFieldValidator('value')).toBe(schema.shape.value);
-      expect(() => schema.getFieldValidator('missing')).toThrow(/Invalid validator for field .*missing/);
+      expect(() => schema.getFieldValidator('missing')).toThrow(
+        /Invalid validator for field .*missing/
+      );
     });
 
     it('should treat shape access failures as missing validators', () => {
@@ -759,7 +826,7 @@ describe('VldObject Coverage Tests', () => {
       schema._config.shape = new Proxy(schema._config.shape, {
         getOwnPropertyDescriptor() {
           throw new Error('descriptor failure');
-        }
+        },
       });
 
       expect(schema.tryGetFieldValidator('value')).toBeUndefined();
@@ -771,7 +838,7 @@ describe('VldObject Coverage Tests', () => {
         enumerable: true,
         get() {
           throw new Error('getter failure');
-        }
+        },
       });
 
       expect(schema.resolveFieldValidator('value')).toBeUndefined();
@@ -796,8 +863,13 @@ describe('VldObject Coverage Tests', () => {
 
       expect(schema.parseCheckedField(v.symbol(), 'symbol', token)).toBe(token);
       expect(schema.parseCheckedField(v.function(), 'function', fn)).toBe(fn);
-      expect(schema.parseCheckedField(v.tuple(v.string(), v.number()), 'tuple', ['a', 1])).toEqual(['a', 1]);
-      expect(schema.parseCheckedField(v.record(v.string()), 'record', { a: 'one' })).toEqual({ a: 'one' });
+      expect(schema.parseCheckedField(v.tuple(v.string(), v.number()), 'tuple', ['a', 1])).toEqual([
+        'a',
+        1,
+      ]);
+      expect(schema.parseCheckedField(v.record(v.string()), 'record', { a: 'one' })).toEqual({
+        a: 'one',
+      });
       expect(schema.parseCheckedField(v.set(v.string()), 'set', set)).toEqual(set);
       expect(schema.parseCheckedField(v.map(v.number(), v.string()), 'map', map)).toEqual(map);
     });
@@ -820,12 +892,12 @@ describe('VldObject Coverage Tests', () => {
         ['tuple', ['ok', 1]],
         ['record', { value: 'ok' }],
         ['set', new Set(['ok'])],
-        ['map', new Map([['key', 'value']])]
+        ['map', new Map([['key', 'value']])],
       ];
 
       for (const [type, value] of cases) {
         const fallbackValidator = {
-          parse: vi.fn((input: unknown) => input)
+          parse: vi.fn((input: unknown) => input),
         };
 
         expect(schema.parseCheckedField(fallbackValidator, type, value)).toBe(value);
@@ -836,7 +908,7 @@ describe('VldObject Coverage Tests', () => {
     it('should skip file fast-path parsing for incomplete file-like objects', () => {
       const schema = v.object({ value: v.string() }) as any;
       const fallbackValidator = {
-        parse: vi.fn((input: unknown) => input)
+        parse: vi.fn((input: unknown) => input),
       };
       const value = { size: 1 };
 
@@ -845,31 +917,35 @@ describe('VldObject Coverage Tests', () => {
     });
 
     it('should exercise safeParse fallback simple modes and defensive failures', () => {
-      const schema = v.object({
-        text: v.string(),
-        count: v.number(),
-        enabled: v.boolean(),
-        amount: v.bigint(),
-        token: v.symbol(),
-        nil: v.null(),
-        undef: v.undefined(),
-        kind: v.literal('user'),
-        payload: v.any()
-      }).strict() as any;
+      const schema = v
+        .object({
+          text: v.string(),
+          count: v.number(),
+          enabled: v.boolean(),
+          amount: v.bigint(),
+          token: v.symbol(),
+          nil: v.null(),
+          undef: v.undefined(),
+          kind: v.literal('user'),
+          payload: v.any(),
+        })
+        .strict() as any;
       const token = Symbol('token');
       schema._canUseSafeParseFastPath = false;
 
-      expect(schema.safeParse({
-        text: 'ok',
-        count: 1,
-        enabled: true,
-        amount: BigInt(1),
-        token,
-        nil: null,
-        undef: undefined,
-        kind: 'user',
-        payload: { nested: true }
-      })).toEqual({
+      expect(
+        schema.safeParse({
+          text: 'ok',
+          count: 1,
+          enabled: true,
+          amount: BigInt(1),
+          token,
+          nil: null,
+          undef: undefined,
+          kind: 'user',
+          payload: { nested: true },
+        })
+      ).toEqual({
         success: true,
         data: {
           text: 'ok',
@@ -880,56 +956,66 @@ describe('VldObject Coverage Tests', () => {
           nil: null,
           undef: undefined,
           kind: 'user',
-          payload: { nested: true }
-        }
+          payload: { nested: true },
+        },
       });
 
       expect(schema.safeParse({ text: 1 }).success).toBe(false);
       expect(schema.safeParse({ text: 'ok', count: Number.NaN }).success).toBe(false);
       expect(schema.safeParse({ text: 'ok', count: 1, enabled: 'yes' }).success).toBe(false);
-      expect(schema.safeParse({ text: 'ok', count: 1, enabled: true, amount: 1 }).success).toBe(false);
-      expect(schema.safeParse({
-        text: 'ok',
-        count: 1,
-        enabled: true,
-        amount: BigInt(1),
-        token: 'token'
-      }).success).toBe(false);
-      expect(schema.safeParse({
-        text: 'ok',
-        count: 1,
-        enabled: true,
-        amount: BigInt(1),
-        token,
-        nil: undefined
-      }).success).toBe(false);
-      expect(schema.safeParse({
-        text: 'ok',
-        count: 1,
-        enabled: true,
-        amount: BigInt(1),
-        token,
-        nil: null,
-        undef: null
-      }).success).toBe(false);
-      expect(schema.safeParse({
-        text: 'ok',
-        count: 1,
-        enabled: true,
-        amount: BigInt(1),
-        token,
-        nil: null,
-        undef: undefined,
-        kind: 'admin'
-      }).success).toBe(false);
+      expect(schema.safeParse({ text: 'ok', count: 1, enabled: true, amount: 1 }).success).toBe(
+        false
+      );
+      expect(
+        schema.safeParse({
+          text: 'ok',
+          count: 1,
+          enabled: true,
+          amount: BigInt(1),
+          token: 'token',
+        }).success
+      ).toBe(false);
+      expect(
+        schema.safeParse({
+          text: 'ok',
+          count: 1,
+          enabled: true,
+          amount: BigInt(1),
+          token,
+          nil: undefined,
+        }).success
+      ).toBe(false);
+      expect(
+        schema.safeParse({
+          text: 'ok',
+          count: 1,
+          enabled: true,
+          amount: BigInt(1),
+          token,
+          nil: null,
+          undef: null,
+        }).success
+      ).toBe(false);
+      expect(
+        schema.safeParse({
+          text: 'ok',
+          count: 1,
+          enabled: true,
+          amount: BigInt(1),
+          token,
+          nil: null,
+          undef: undefined,
+          kind: 'admin',
+        }).success
+      ).toBe(false);
 
       schema._validators[0] = undefined;
       schema._config.shape = {
         text: {
           safeParse() {
             throw 'validator lookup failed';
-          }
-        }
+          },
+        },
       };
       expect(schema.safeParse({ text: 'ok' }).success).toBe(false);
 
@@ -966,13 +1052,15 @@ describe('VldObject Coverage Tests', () => {
     });
 
     it('should reject strict extra keys in the safeParse fallback path', () => {
-      const schema = v.object({
-        value: {
-          safeParse(input: unknown) {
-            return { success: true, data: input };
-          }
-        } as any
-      }).strict();
+      const schema = v
+        .object({
+          value: {
+            safeParse(input: unknown) {
+              return { success: true, data: input };
+            },
+          } as any,
+        })
+        .strict();
 
       expect(schema.safeParse({ value: 'ok', extra: true }).success).toBe(false);
     });
@@ -993,7 +1081,7 @@ describe('VldObject Coverage Tests', () => {
         parse() {
           throw new VldError([{ code: 'custom', message: 'no path' } as any]);
         },
-        validatorType: 'custom'
+        validatorType: 'custom',
       } as any;
       const schema = v.object({ field: mockValidator }) as any;
       schema._simpleFieldModes[0] = undefined;
@@ -1002,17 +1090,19 @@ describe('VldObject Coverage Tests', () => {
     });
 
     it('should allow strict objects without extra keys in the safeParse fallback path', () => {
-      const schema = v.object({
-        value: {
-          safeParse(input: unknown) {
-            return { success: true, data: input };
-          }
-        } as any
-      }).strict();
+      const schema = v
+        .object({
+          value: {
+            safeParse(input: unknown) {
+              return { success: true, data: input };
+            },
+          } as any,
+        })
+        .strict();
 
       expect(schema.safeParse({ value: 'ok' })).toEqual({
         success: true,
-        data: { value: 'ok' }
+        data: { value: 'ok' },
       });
     });
 
@@ -1021,13 +1111,15 @@ describe('VldObject Coverage Tests', () => {
       catchallValidator.parse = () => {
         throw 'plain catchall failure';
       };
-      const schema = v.object({
-        known: {
-          safeParse(input: unknown) {
-            return { success: true, data: input };
-          }
-        } as any
-      }).catchall(catchallValidator);
+      const schema = v
+        .object({
+          known: {
+            safeParse(input: unknown) {
+              return { success: true, data: input };
+            },
+          } as any,
+        })
+        .catchall(catchallValidator);
 
       const result = schema.safeParse({ known: 'ok', extra: 'bad' });
       expect(result.success).toBe(false);
@@ -1045,12 +1137,12 @@ describe('VldObject Coverage Tests', () => {
     it('should parse trusted literal objects without rechecking the discriminator', () => {
       const schema = v.object({
         type: v.literal('user'),
-        name: v.string()
+        name: v.string(),
       }) as any;
 
       expect(schema.parseTrustedKnownObject({ type: 'admin', name: 'Ada' }, 'type')).toEqual({
         type: 'user',
-        name: 'Ada'
+        name: 'Ada',
       });
     });
 
@@ -1058,13 +1150,15 @@ describe('VldObject Coverage Tests', () => {
       const schema = v.object({
         type: v.literal('user'),
         name: v.string(),
-        score: v.number()
+        score: v.number(),
       }) as any;
 
-      expect(schema.parseTrustedKnownObject({ type: 'admin', name: 'Ada', score: 42 }, 'type')).toEqual({
+      expect(
+        schema.parseTrustedKnownObject({ type: 'admin', name: 'Ada', score: 42 }, 'type')
+      ).toEqual({
         type: 'user',
         name: 'Ada',
-        score: 42
+        score: 42,
       });
     });
 
@@ -1072,40 +1166,48 @@ describe('VldObject Coverage Tests', () => {
       const base = v.object({
         name: v.string(),
         age: v.number().optional(),
-        nested: v.object({ flag: v.boolean() })
+        nested: v.object({ flag: v.boolean() }),
       });
 
       expect(base.partial().safeParse({}).success).toBe(true);
       expect(base.deepPartial().safeParse({ nested: {} }).success).toBe(true);
       expect(base.pick('name').parse({ name: 'Ada' })).toEqual({ name: 'Ada' });
-      expect(base.omit('age').safeParse({ name: 'Ada', nested: { flag: true } }).success).toBe(true);
-      expect(base.extend({ active: v.boolean() }).parse({
+      expect(base.omit('age').safeParse({ name: 'Ada', nested: { flag: true } }).success).toBe(
+        true
+      );
+      expect(
+        base.extend({ active: v.boolean() }).parse({
+          name: 'Ada',
+          age: 36,
+          nested: { flag: true },
+          active: true,
+        })
+      ).toEqual({
         name: 'Ada',
         age: 36,
         nested: { flag: true },
-        active: true
-      })).toEqual({
-        name: 'Ada',
-        age: 36,
-        nested: { flag: true },
-        active: true
+        active: true,
       });
-      expect(base.merge(v.object({ role: v.string() })).parse({
+      expect(
+        base.merge(v.object({ role: v.string() })).parse({
+          name: 'Ada',
+          age: 36,
+          nested: { flag: true },
+          role: 'admin',
+        })
+      ).toEqual({
         name: 'Ada',
         age: 36,
         nested: { flag: true },
-        role: 'admin'
-      })).toEqual({
-        name: 'Ada',
-        age: 36,
-        nested: { flag: true },
-        role: 'admin'
+        role: 'admin',
       });
-      expect(base.safeExtend({ active: v.boolean() }).safeParse({
-        name: 'Ada',
-        nested: { flag: true },
-        active: false
-      }).success).toBe(true);
+      expect(
+        base.safeExtend({ active: v.boolean() }).safeParse({
+          name: 'Ada',
+          nested: { flag: true },
+          active: false,
+        }).success
+      ).toBe(true);
       expect(() => base.safeExtend({ name: v.number() })).toThrow('safeExtend');
     });
   });
@@ -1114,7 +1216,7 @@ describe('VldObject Coverage Tests', () => {
     it('should create enum from object keys', () => {
       const schema = v.object({
         name: v.string(),
-        age: v.number()
+        age: v.number(),
       });
 
       const keysEnum = schema.keyof();
@@ -1134,7 +1236,7 @@ describe('VldObject Coverage Tests', () => {
     it('should make optional fields required', () => {
       const schema = v.object({
         name: v.string(),
-        age: v.number().optional()
+        age: v.number().optional(),
       });
 
       const requiredSchema = schema.required();
@@ -1151,7 +1253,7 @@ describe('VldObject Coverage Tests', () => {
       (optionalAge as any).baseValidator = null;
       const schema = v.object({
         name: v.string(),
-        age: optionalAge
+        age: optionalAge,
       });
 
       expect(() => schema.required()).toThrow(/Invalid VldOptional structure for field .*age/);
@@ -1161,7 +1263,7 @@ describe('VldObject Coverage Tests', () => {
   describe('parse with Date fields', () => {
     it('should validate Date fields in parse path', () => {
       const schema = v.object({
-        createdAt: v.date()
+        createdAt: v.date(),
       });
 
       // Should succeed with Date object
@@ -1171,7 +1273,7 @@ describe('VldObject Coverage Tests', () => {
 
     it('should fail with invalid Date in parse path', () => {
       const schema = v.object({
-        createdAt: v.date()
+        createdAt: v.date(),
       });
 
       expect(() => schema.parse({ createdAt: 'not-a-date' })).toThrow();

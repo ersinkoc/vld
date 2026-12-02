@@ -43,7 +43,10 @@ for (const file of listDeclarations(distDir)) {
   const rel = path.relative(distDir, file);
   const target = path.join(cjsDir, rel.replace(/\.d\.ts$/, '.d.cts'));
   const source = fs.readFileSync(file, 'utf8');
-  const converted = source.replace(relativeSpecifier, (_m, lead, quote, spec) => `${lead}${quote}${spec}.cjs${quote}`);
+  const converted = source.replace(
+    relativeSpecifier,
+    (_m, lead, quote, spec) => `${lead}${quote}${spec}.cjs${quote}`
+  );
   fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.writeFileSync(target, converted);
   count++;

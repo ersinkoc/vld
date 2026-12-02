@@ -6,9 +6,7 @@
 import * as reqLeafV2Module from '../src/validators/leaf-v2';
 import { v, vV2, VldError } from '../src';
 import { toZodError } from '../src/zod-error';
-import {
-  VldIntersectionV2, VldTupleV2
-} from '../src/validators/composite-v2';
+import { VldIntersectionV2, VldTupleV2 } from '../src/validators/composite-v2';
 import { VldUnionV2 } from '../src/validators/union-v2';
 import { VldLiteralV2, VldRecordV2 } from '../src/validators/leaf-v2';
 import { VldRefineV2 } from '../src/validators/wrapper-v2';
@@ -88,7 +86,9 @@ describe('union-v2 final branches', () => {
   });
   it('VldUnionV2 custom error message (line 127 explicit branch)', () => {
     const u = new VldUnionV2([vV2.string()], 'no union match');
-    try { u.parse(42); } catch (e) {
+    try {
+      u.parse(42);
+    } catch (e) {
       expect((e as Error).message).toContain('no union match');
     }
   });
@@ -115,17 +115,27 @@ describe('zod-error.ts final branches', () => {
   });
   it('received default ternary: raw.received undefined + raw.expected truthy -> unknown', () => {
     // raw.received is undefined (so we reach line 137) and raw.expected='string' (truthy) -> 'unknown'
-    const vldErr = new VldError([{
-      code: 'invalid_type', path: ['x'], message: 'm', expected: 'string'
-    }]);
+    const vldErr = new VldError([
+      {
+        code: 'invalid_type',
+        path: ['x'],
+        message: 'm',
+        expected: 'string',
+      },
+    ]);
     const zodErr = toZodError(vldErr);
     expect(zodErr.issues[0]!.received).toBe('unknown');
   });
   it('received default ternary: raw.received undefined + raw.expected falsy -> undefined', () => {
     // raw.received is undefined and raw.expected is '' (falsy string) -> undefined
-    const vldErr = new VldError([{
-      code: 'invalid_type', path: ['x'], message: 'm', expected: ''
-    }]);
+    const vldErr = new VldError([
+      {
+        code: 'invalid_type',
+        path: ['x'],
+        message: 'm',
+        expected: '',
+      },
+    ]);
     const zodErr = toZodError(vldErr);
     expect(zodErr.issues[0]!.received).toBeUndefined();
   });

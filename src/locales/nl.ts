@@ -62,10 +62,12 @@ export const nl: LocaleMessages = {
   intersectionError: (error: string) => `Intersection validatie mislukt: ${error}`,
 
   // Literal validation messages
-  literalExpected: (expected: string, received: string) => `Verwacht ${expected}, ontvangen ${received}`,
+  literalExpected: (expected: string, received: string) =>
+    `Verwacht ${expected}, ontvangen ${received}`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `Verwacht een van [${values.join(', ')}], ontvangen ${received}`,
+  enumExpected: (values: any[], received: string) =>
+    `Verwacht een van [${values.join(', ')}], ontvangen ${received}`,
 
   // Special type validation messages
   expectedUndefined: 'Verwacht undefined',
@@ -75,38 +77,42 @@ export const nl: LocaleMessages = {
   invalidBigint: 'Ongeldige bigint',
   invalidSymbol: 'Ongeldig symbool',
   invalidTuple: 'Ongeldige tuple',
-  tupleLength: (expected: number, received: number) => `Tuple moet precies ${expected} elementen hebben, ontvangen ${received}`,
+  tupleLength: (expected: number, received: number) =>
+    `Tuple moet precies ${expected} elementen hebben, ontvangen ${received}`,
   invalidRecord: 'Ongeldig record',
   invalidSet: 'Ongeldige set',
   invalidMap: 'Ongeldige map',
-  
+
   // Transformation and refinement messages
   transformError: (error: string) => `Transformatie mislukt: ${error}`,
   refinementError: (error: string) => `Verfijning mislukt: ${error}`,
   customValidationError: (error: string) => `Aangepaste validatie mislukt: ${error}`,
-  
+
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `Kan ${JSON.stringify(value)} niet omzetten naar ${type}`,
-  
+  coercionFailed: (type: string, value: unknown) =>
+    `Kan ${JSON.stringify(value)} niet omzetten naar ${type}`,
+
   // Codec messages
   codecDecodeFailed: 'Failed to decode value',
   codecEncodeFailed: 'Failed to encode value',
   codecAsyncNotSupported: 'Async codec operations require using parseAsync/encodeAsync methods',
-  
+
   // Base64/Hex messages
   invalidBase64: 'Invalid base64 string',
   invalidHex: 'Invalid hexadecimal string',
-  
+
   // Uint8Array messages
   expectedUint8Array: 'Expected Uint8Array',
   uint8ArrayMinLength: (min: number) => `Uint8Array must have at least ${min} bytes`,
   uint8ArrayMaxLength: (max: number) => `Uint8Array must have at most ${max} bytes`,
   uint8ArrayExactLength: (length: number) => `Uint8Array must have exactly ${length} bytes`,
-  
+
   // Generic type error messages
   expectedString: 'Expected string',
-  stringExpected: (received: string, expected: string) => `Verwacht ${expected}, ontvangen ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `Ongeldige boolean string. Een van de volgende verwacht: ${validValues}, ontvangen: "${received}"`,
+  stringExpected: (received: string, expected: string) =>
+    `Verwacht ${expected}, ontvangen ${received}`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `Ongeldige boolean string. Een van de volgende verwacht: ${validValues}, ontvangen: "${received}"`,
   invalidJson: 'Ongeldige JSON',
   stringPatternInvalid: 'Tekenreeks komt niet overeen met het vereiste patroon',
 
@@ -115,7 +121,7 @@ export const nl: LocaleMessages = {
   fileNotSupported: 'File API not supported in this environment',
   fileMinSize: (min: number) => `File size must be at least ${min} bytes`,
   fileMaxSize: (max: number) => `File size must not exceed ${max} bytes`,
-  fileMimeType: (allowed: string[]) => `Invalid file type. Expected: ${allowed.join(", ")}`,
+  fileMimeType: (allowed: string[]) => `Invalid file type. Expected: ${allowed.join(', ')}`,
   // Function validation messages
   invalidFunction: 'Een functie verwacht',
 
@@ -124,5 +130,6 @@ export const nl: LocaleMessages = {
   stringCidrv6: 'Ongeldig IPv6 CIDR-blok',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `Kan bestaande sleutels niet overschrijven: ${keys.join(', ')}. Gebruik extend() als je wilt overschrijven.`
+  safeExtendOverlap: (keys: string[]) =>
+    `Kan bestaande sleutels niet overschrijven: ${keys.join(', ')}. Gebruik extend() als je wilt overschrijven.`,
 };

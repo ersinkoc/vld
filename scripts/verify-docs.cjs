@@ -16,14 +16,8 @@ const websitePerformanceDoc = fs.readFileSync(
   path.join(rootDir, 'website-new/public/docs/PERFORMANCE.md'),
   'utf8'
 );
-const homePage = fs.readFileSync(
-  path.join(rootDir, 'website-new/src/pages/home.tsx'),
-  'utf8'
-);
-const docsPage = fs.readFileSync(
-  path.join(rootDir, 'website-new/src/pages/docs.tsx'),
-  'utf8'
-);
+const homePage = fs.readFileSync(path.join(rootDir, 'website-new/src/pages/home.tsx'), 'utf8');
+const docsPage = fs.readFileSync(path.join(rootDir, 'website-new/src/pages/docs.tsx'), 'utf8');
 const errors = [];
 
 const staleClaims = [
@@ -145,10 +139,13 @@ const GUARDED_TABLE_END = '<!-- guarded-table:end -->';
 
 function guardedTableBlock(filePath, content) {
   const start = content.indexOf(GUARDED_TABLE_START);
-  const end = start === -1 ? -1 : content.indexOf(GUARDED_TABLE_END, start + GUARDED_TABLE_START.length);
+  const end =
+    start === -1 ? -1 : content.indexOf(GUARDED_TABLE_END, start + GUARDED_TABLE_START.length);
 
   if (start === -1 || end === -1) {
-    errors.push(`${filePath} is missing the guarded-table markers (run npm run docs:guarded-table)`);
+    errors.push(
+      `${filePath} is missing the guarded-table markers (run npm run docs:guarded-table)`
+    );
     return null;
   }
 
@@ -164,7 +161,9 @@ for (const [filePath, content] of [
 ]) {
   const block = guardedTableBlock(filePath, content);
   if (readmeGuardedTable && block && block !== readmeGuardedTable) {
-    errors.push(`${filePath} guarded table drifted from README.md (run npm run docs:guarded-table)`);
+    errors.push(
+      `${filePath} guarded table drifted from README.md (run npm run docs:guarded-table)`
+    );
   }
 }
 
@@ -188,10 +187,12 @@ const namedImports = Object.fromEntries(
 
 if (Object.keys(namedImports).length > 0) {
   try {
-    execFileSync(process.execPath, [
-      '--input-type=module',
-      '-e',
-      `
+    execFileSync(
+      process.execPath,
+      [
+        '--input-type=module',
+        '-e',
+        `
 const imports = ${JSON.stringify(namedImports)};
 for (const [specifier, names] of Object.entries(imports)) {
   const mod = await import(specifier);
@@ -202,10 +203,12 @@ for (const [specifier, names] of Object.entries(imports)) {
   }
 }
 `,
-    ], {
-      cwd: rootDir,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
+      ],
+      {
+        cwd: rootDir,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      }
+    );
   } catch (error) {
     const stderr = error.stderr ? error.stderr.toString().trim() : '';
     errors.push(`README.md named import smoke test failed${stderr ? `: ${stderr}` : ''}`);

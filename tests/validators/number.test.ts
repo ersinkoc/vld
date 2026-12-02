@@ -199,11 +199,8 @@ describe('VldNumber - Comprehensive Tests', () => {
 
   describe('Complex Chains', () => {
     it('should handle multiple validations', () => {
-      const validator = VldNumber.create()
-        .min(0)
-        .max(100)
-        .int();
-      
+      const validator = VldNumber.create().min(0).max(100).int();
+
       expect(validator.parse(0)).toBe(0);
       expect(validator.parse(50)).toBe(50);
       expect(validator.parse(100)).toBe(100);
@@ -213,10 +210,8 @@ describe('VldNumber - Comprehensive Tests', () => {
     });
 
     it('should validate positive integers', () => {
-      const validator = VldNumber.create()
-        .positive()
-        .int();
-      
+      const validator = VldNumber.create().positive().int();
+
       expect(validator.parse(1)).toBe(1);
       expect(validator.parse(100)).toBe(100);
       expect(() => validator.parse(0)).toThrow();
@@ -225,10 +220,8 @@ describe('VldNumber - Comprehensive Tests', () => {
     });
 
     it('should validate safe positive integers', () => {
-      const validator = VldNumber.create()
-        .positive()
-        .safe();
-      
+      const validator = VldNumber.create().positive().safe();
+
       expect(validator.parse(1)).toBe(1);
       expect(validator.parse(Number.MAX_SAFE_INTEGER)).toBe(Number.MAX_SAFE_INTEGER);
       expect(() => validator.parse(0)).toThrow();
@@ -328,16 +321,16 @@ describe('VldNumber - Comprehensive Tests', () => {
       const min10 = base.min(10);
       const max10 = base.max(10);
       const int = base.int();
-      
+
       expect(base.parse(-100)).toBe(-100);
       expect(base.parse(3.14)).toBe(3.14);
-      
+
       expect(() => min10.parse(5)).toThrow();
       expect(min10.parse(15)).toBe(15);
-      
+
       expect(() => max10.parse(15)).toThrow();
       expect(max10.parse(5)).toBe(5);
-      
+
       expect(() => int.parse(3.14)).toThrow();
       expect(int.parse(3)).toBe(3);
     });

@@ -18,7 +18,7 @@ import type {
   TransformFactory,
   CodecFactory,
   HookContext,
-  PluginBuilder
+  PluginBuilder,
 } from './plugins/types';
 
 /**
@@ -34,7 +34,7 @@ export function createVldKernel(options: VldKernelOptions = {}): VldKernelInstan
     strict: false,
     debug: options.debug ?? false,
     custom: {},
-    ...options.context
+    ...options.context,
   };
 
   const plugins = new Map<string, VldPlugin>();
@@ -56,7 +56,12 @@ export function createVldKernel(options: VldKernelOptions = {}): VldKernelInstan
   }
   const registrations = new Map<string, Registration[]>();
 
-  const registerFor = (pluginName: string, registry: Map<string, unknown>, name: string, value: unknown): void => {
+  const registerFor = (
+    pluginName: string,
+    registry: Map<string, unknown>,
+    name: string,
+    value: unknown
+  ): void => {
     const records = registrations.get(pluginName) ?? [];
     records.push({ registry, name, value, had: registry.has(name), previous: registry.get(name) });
     registrations.set(pluginName, records);
@@ -72,7 +77,12 @@ export function createVldKernel(options: VldKernelOptions = {}): VldKernelInstan
       let heldByOther = false;
       for (const others of registrations.values()) {
         for (const other of others) {
-          if (other.registry === record.registry && other.name === record.name && other.value === record.value) heldByOther = true;
+          if (
+            other.registry === record.registry &&
+            other.name === record.name &&
+            other.value === record.value
+          )
+            heldByOther = true;
         }
       }
       if (!heldByOther && record.registry.get(record.name) === record.value) {
@@ -85,7 +95,12 @@ export function createVldKernel(options: VldKernelOptions = {}): VldKernelInstan
       // back to what we shadowed, not to our removed entry.
       for (const others of registrations.values()) {
         for (const other of others) {
-          if (other.registry === record.registry && other.name === record.name && other.had && other.previous === record.value) {
+          if (
+            other.registry === record.registry &&
+            other.name === record.name &&
+            other.had &&
+            other.previous === record.value
+          ) {
             other.had = record.had;
             other.previous = record.previous;
           }
@@ -112,7 +127,9 @@ export function createVldKernel(options: VldKernelOptions = {}): VldKernelInstan
     // A builder passed without .build() (or any nameless object) would be
     // registered under a function name and register nothing useful.
     if (!plugin || typeof plugin.name !== 'string' || plugin.name === '') {
-      throw new Error('Invalid plugin: a plugin object with a string "name" is required (call .build() on a plugin builder)');
+      throw new Error(
+        'Invalid plugin: a plugin object with a string "name" is required (call .build() on a plugin builder)'
+      );
     }
     if (plugins.has(plugin.name)) {
       if (errorStrategy === 'throw') {
@@ -174,7 +191,7 @@ export function createVldKernel(options: VldKernelOptions = {}): VldKernelInstan
     emitter.emit('vld:plugin:registered', {
       name: plugin.name,
       version: plugin.version,
-      timestamp: Date.now()
+      timestamp: Date.now(),
     });
 
     return kernel;
@@ -224,7 +241,7 @@ export function createVldKernel(options: VldKernelOptions = {}): VldKernelInstan
 
     emitter.emit('vld:validator:registered', {
       name,
-      timestamp: Date.now()
+      timestamp: Date.now(),
     });
 
     return kernel;
@@ -235,8 +252,7 @@ export function createVldKernel(options: VldKernelOptions = {}): VldKernelInstan
     return factory ? factory() : undefined;
   };
 
-  const getValidators = (): Record<string, ValidatorFactory> =>
-    Object.fromEntries(validators);
+  const getValidators = (): Record<string, ValidatorFactory> => Object.fromEntries(validators);
 
   // ============================================
   // Transform Registry
@@ -258,7 +274,7 @@ export function createVldKernel(options: VldKernelOptions = {}): VldKernelInstan
 
     emitter.emit('vld:codec:registered', {
       name,
-      timestamp: Date.now()
+      timestamp: Date.now(),
     });
 
     return kernel;
@@ -417,7 +433,7 @@ export function createVldKernel(options: VldKernelOptions = {}): VldKernelInstan
     executeOnSuccess,
 
     // Lifecycle
-    dispose
+    dispose,
   };
 
   // ============================================
@@ -509,7 +525,7 @@ export function definePlugin(plugin?: VldPlugin): PluginBuilder | VldPlugin {
         name: _name,
         version: _version,
         description: _description,
-        ..._hooks
+        ..._hooks,
       };
 
       // Copy the builder's registries so reusing the builder cannot mutate
@@ -520,7 +536,7 @@ export function definePlugin(plugin?: VldPlugin): PluginBuilder | VldPlugin {
       if (_install !== undefined) plugin.install = _install;
 
       return plugin;
-    }
+    },
   };
 
   return builder;
@@ -571,5 +587,5 @@ export type {
   HookContext,
   PluginBuilder,
   PluginMeta,
-  PluginHooks
+  PluginHooks,
 } from './plugins/types';

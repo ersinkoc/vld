@@ -45,8 +45,16 @@ const scenarios = [];
 
 // 1. String with chained checks
 {
-  const vSch = v.z.string().min(3).max(64).regex(/^[a-z0-9_-]+$/);
-  const zSch = z.string().min(3).max(64).regex(/^[a-z0-9_-]+$/);
+  const vSch = v.z
+    .string()
+    .min(3)
+    .max(64)
+    .regex(/^[a-z0-9_-]+$/);
+  const zSch = z
+    .string()
+    .min(3)
+    .max(64)
+    .regex(/^[a-z0-9_-]+$/);
   scenarios.push({
     name: 'string(min/max/regex)',
     input: 'user_name_42',
@@ -59,7 +67,7 @@ const scenarios = [];
 
 // 2. Wide flat object (12 fields) - the shape where result-object overhead dominates
 {
-  const fields = ['a','b','c','d','e','f','g','h','i','j','k','l'];
+  const fields = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l'];
   const vShape = {};
   const zShape = {};
   for (const f of fields) {

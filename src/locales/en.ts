@@ -66,7 +66,8 @@ export const en: LocaleMessages = {
   literalExpected: (expected: string, received: string) => `Expected ${expected}, got ${received}`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `Expected one of [${values.join(', ')}], got ${received}`,
+  enumExpected: (values: any[], received: string) =>
+    `Expected one of [${values.join(', ')}], got ${received}`,
 
   // Special type validation messages
   expectedUndefined: 'Expected undefined',
@@ -76,38 +77,41 @@ export const en: LocaleMessages = {
   invalidBigint: 'Invalid bigint',
   invalidSymbol: 'Invalid symbol',
   invalidTuple: 'Invalid tuple',
-  tupleLength: (expected: number, received: number) => `Tuple must have exactly ${expected} elements, got ${received}`,
+  tupleLength: (expected: number, received: number) =>
+    `Tuple must have exactly ${expected} elements, got ${received}`,
   invalidRecord: 'Invalid record',
   invalidSet: 'Invalid set',
   invalidMap: 'Invalid map',
-  
+
   // Transformation and refinement messages
   transformError: (error: string) => `Transform failed: ${error}`,
   refinementError: (error: string) => `Refinement failed: ${error}`,
   customValidationError: (error: string) => `Custom validation failed: ${error}`,
-  
+
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `Cannot coerce ${JSON.stringify(value)} to ${type}`,
-  
+  coercionFailed: (type: string, value: unknown) =>
+    `Cannot coerce ${JSON.stringify(value)} to ${type}`,
+
   // Codec messages
   codecDecodeFailed: 'Failed to decode value',
   codecEncodeFailed: 'Failed to encode value',
   codecAsyncNotSupported: 'Async codec operations require using parseAsync/encodeAsync methods',
-  
+
   // Base64/Hex messages
   invalidBase64: 'Invalid base64 string',
   invalidHex: 'Invalid hexadecimal string',
-  
+
   // Uint8Array messages
   expectedUint8Array: 'Expected Uint8Array',
   uint8ArrayMinLength: (min: number) => `Uint8Array must have at least ${min} bytes`,
   uint8ArrayMaxLength: (max: number) => `Uint8Array must have at most ${max} bytes`,
   uint8ArrayExactLength: (length: number) => `Uint8Array must have exactly ${length} bytes`,
-  
+
   // Generic type error messages
   expectedString: 'Expected string',
   stringExpected: (received: string, expected: string) => `Expected ${expected}, got ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `Invalid boolean string. Expected one of: ${validValues}, got "${received}"`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `Invalid boolean string. Expected one of: ${validValues}, got "${received}"`,
   invalidJson: 'Invalid JSON',
   stringPatternInvalid: 'String does not match the required pattern',
 
@@ -126,5 +130,6 @@ export const en: LocaleMessages = {
   stringCidrv6: 'Invalid IPv6 CIDR block',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `Cannot override existing keys: ${keys.join(', ')}. Use extend() if you want to override.`
+  safeExtendOverlap: (keys: string[]) =>
+    `Cannot override existing keys: ${keys.join(', ')}. Use extend() if you want to override.`,
 };

@@ -66,7 +66,8 @@ export const hu: LocaleMessages = {
   literalExpected: (expected: string, received: string) => `Várt: ${expected}, kapott: ${received}`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `Várt értékek egyike: [${values.join(', ')}], kapott: ${received}`,
+  enumExpected: (values: any[], received: string) =>
+    `Várt értékek egyike: [${values.join(', ')}], kapott: ${received}`,
 
   // Special type validation messages
   expectedUndefined: 'Várt érték: undefined',
@@ -76,7 +77,8 @@ export const hu: LocaleMessages = {
   invalidBigint: 'Érvénytelen bigint',
   invalidSymbol: 'Érvénytelen symbol',
   invalidTuple: 'Érvénytelen tuple',
-  tupleLength: (expected: number, received: number) => `A tuple pontosan ${expected} elemet tartalmazzon, kapott: ${received}`,
+  tupleLength: (expected: number, received: number) =>
+    `A tuple pontosan ${expected} elemet tartalmazzon, kapott: ${received}`,
   invalidRecord: 'Érvénytelen rekord',
   invalidSet: 'Érvénytelen halmaz',
   invalidMap: 'Érvénytelen map',
@@ -87,12 +89,14 @@ export const hu: LocaleMessages = {
   customValidationError: (error: string) => `Egyéni érvényesítési hiba: ${error}`,
 
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `A(z) ${JSON.stringify(value)} nem alakítható ${type} típussá`,
+  coercionFailed: (type: string, value: unknown) =>
+    `A(z) ${JSON.stringify(value)} nem alakítható ${type} típussá`,
 
   // Codec messages
   codecDecodeFailed: 'Az érték dekódolása sikertelen',
   codecEncodeFailed: 'Az érték kódolása sikertelen',
-  codecAsyncNotSupported: 'Az aszinkron kodekműveletek a parseAsync/encodeAsync metódusokat igénylik',
+  codecAsyncNotSupported:
+    'Az aszinkron kodekműveletek a parseAsync/encodeAsync metódusokat igénylik',
 
   // Base64/Hex messages
   invalidBase64: 'Érvénytelen base64 karakterlánc',
@@ -107,7 +111,8 @@ export const hu: LocaleMessages = {
   // Generic type error messages
   expectedString: 'Várt típus: karakterlánc',
   stringExpected: (received: string, expected: string) => `Várt: ${expected}, kapott: ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `Érvénytelen logikai karakterlánc. Várt értékek egyike: ${validValues}, kapott: "${received}"`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `Érvénytelen logikai karakterlánc. Várt értékek egyike: ${validValues}, kapott: "${received}"`,
   invalidJson: 'Érvénytelen JSON',
   stringPatternInvalid: 'A karakterlánc nem felel meg a követelményeknek',
 
@@ -126,5 +131,6 @@ export const hu: LocaleMessages = {
   stringCidrv6: 'Érvénytelen IPv6 CIDR blokk',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `A meglévő kulcsok nem írhatók felül: ${keys.join(', ')}. Felülíráshoz használja az extend() metódust.`,
+  safeExtendOverlap: (keys: string[]) =>
+    `A meglévő kulcsok nem írhatók felül: ${keys.join(', ')}. Felülíráshoz használja az extend() metódust.`,
 };

@@ -63,10 +63,12 @@ export const ms: LocaleMessages = {
   intersectionError: (error: string) => `Ralat pengesahan persilangan: ${error}`,
 
   // Literal validation messages
-  literalExpected: (expected: string, received: string) => `Dijangka ${expected}, diterima ${received}`,
+  literalExpected: (expected: string, received: string) =>
+    `Dijangka ${expected}, diterima ${received}`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `Dijangka salah satu daripada [${values.join(', ')}], diterima ${received}`,
+  enumExpected: (values: any[], received: string) =>
+    `Dijangka salah satu daripada [${values.join(', ')}], diterima ${received}`,
 
   // Special type validation messages
   expectedUndefined: 'Dijangka undefined',
@@ -76,7 +78,8 @@ export const ms: LocaleMessages = {
   invalidBigint: 'bigint tidak sah',
   invalidSymbol: 'symbol tidak sah',
   invalidTuple: 'Tuple tidak sah',
-  tupleLength: (expected: number, received: number) => `Tuple mesti mempunyai tepat ${expected} elemen, ${received} diterima`,
+  tupleLength: (expected: number, received: number) =>
+    `Tuple mesti mempunyai tepat ${expected} elemen, ${received} diterima`,
   invalidRecord: 'Rekod tidak sah',
   invalidSet: 'Set tidak sah',
   invalidMap: 'Peta tidak sah',
@@ -87,7 +90,8 @@ export const ms: LocaleMessages = {
   customValidationError: (error: string) => `Ralat pengesahan tersuai: ${error}`,
 
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `Tidak boleh menukar ${JSON.stringify(value)} kepada ${type}`,
+  coercionFailed: (type: string, value: unknown) =>
+    `Tidak boleh menukar ${JSON.stringify(value)} kepada ${type}`,
 
   // Codec messages
   codecDecodeFailed: 'Gagal menyahkod nilai',
@@ -106,8 +110,10 @@ export const ms: LocaleMessages = {
 
   // Generic type error messages
   expectedString: 'Dijangka rentetan',
-  stringExpected: (received: string, expected: string) => `Dijangka ${expected}, diterima ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `Rentetan boolean tidak sah. Dijangka salah satu daripada: ${validValues}, diterima "${received}"`,
+  stringExpected: (received: string, expected: string) =>
+    `Dijangka ${expected}, diterima ${received}`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `Rentetan boolean tidak sah. Dijangka salah satu daripada: ${validValues}, diterima "${received}"`,
   invalidJson: 'JSON tidak sah',
   stringPatternInvalid: 'Rentetan tidak sepadan dengan corak yang diperlukan',
 
@@ -126,5 +132,6 @@ export const ms: LocaleMessages = {
   stringCidrv6: 'Blok CIDR IPv6 tidak sah',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `Kunci sedia ada tidak boleh ditulis ganti: ${keys.join(', ')}. Gunakan extend() jika anda mahu menulis ganti.`,
+  safeExtendOverlap: (keys: string[]) =>
+    `Kunci sedia ada tidak boleh ditulis ganti: ${keys.join(', ')}. Gunakan extend() jika anda mahu menulis ganti.`,
 };

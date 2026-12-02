@@ -24,11 +24,12 @@ describe('string-v2 transform switch case 2 / default', () => {
   });
 
   it('parses with 4+ chained transforms (default loop)', () => {
-    const s = vV2.string()
+    const s = vV2
+      .string()
       .trim()
       .toLowerCase()
-      .toUpperCase()      // 3rd transform
-      .trim();            // 4th transform - triggers default
+      .toUpperCase() // 3rd transform
+      .trim(); // 4th transform - triggers default
     const r = s.safeParse('  hello  ');
     expect(r.success).toBe(true);
   });
@@ -46,7 +47,11 @@ describe('union-v2.ts', () => {
 
   it('VldUnionV2.safeParse catches non-VldError (line 117)', () => {
     // Create union with string and a custom validator that throws plain TypeError
-    const inner = { safeParse: () => { throw new TypeError('boom'); } } as any;
+    const inner = {
+      safeParse: () => {
+        throw new TypeError('boom');
+      },
+    } as any;
     const u = VldUnionV2.create(inner);
     const r = u.safeParse('x');
     expect(r.success).toBe(false);
@@ -127,7 +132,9 @@ describe('array-v2 VldArrayCheck default branches', () => {
     const a = vV2.array(vV2.string()).min(1).max(10);
     expect(a.safeParse(['a']).success).toBe(true);
     expect(a.safeParse([]).success).toBe(false);
-    expect(a.safeParse(['a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a']).success).toBe(false);
+    expect(a.safeParse(['a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a']).success).toBe(
+      false
+    );
   });
 
   it('VldArrayV2 custom message on min/max/length/unique (covers _msg truthy branch)', () => {
@@ -203,7 +210,11 @@ describe('date-v2 branches', () => {
   });
 
   it('VldDateV2.safeParse catches non-VldError', () => {
-    const inner = { safeParse: () => { throw new TypeError('bad date'); } } as any;
+    const inner = {
+      safeParse: () => {
+        throw new TypeError('bad date');
+      },
+    } as any;
     const d = VldDateV2.create();
     (d as any).__def = { ...d.__def, _innerFallback: inner };
     // Direct call to safeParse with valid Date - should not throw

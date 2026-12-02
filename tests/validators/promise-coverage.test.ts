@@ -41,7 +41,7 @@ describe('VldPromise Coverage Tests', () => {
       const thenable = {
         then: (resolve: (val: string) => void) => {
           resolve('hello');
-        }
+        },
       };
       const result = await schema.parse(thenable);
       expect(result).toBe('hello');
@@ -50,7 +50,7 @@ describe('VldPromise Coverage Tests', () => {
     it('should use sync inner parse when async parse is unavailable', async () => {
       const syncOnlySchema = {
         parse: (value: unknown) => String(value),
-        safeParse: (value: unknown) => ({ success: true as const, data: String(value) })
+        safeParse: (value: unknown) => ({ success: true as const, data: String(value) }),
       };
       const schema = v.promise(syncOnlySchema as any);
 
@@ -91,7 +91,9 @@ describe('VldPromise Coverage Tests', () => {
       const result = await schema.safeParse('not a promise');
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0] && result.error.issues[0].message).toBe('Expected a Promise value');
+        expect(result.error.issues[0] && result.error.issues[0].message).toBe(
+          'Expected a Promise value'
+        );
       }
     });
 
@@ -100,7 +102,9 @@ describe('VldPromise Coverage Tests', () => {
       const result = await schema.safeParse(null);
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0] && result.error.issues[0].message).toBe('Expected a Promise value');
+        expect(result.error.issues[0] && result.error.issues[0].message).toBe(
+          'Expected a Promise value'
+        );
       }
     });
 
@@ -110,7 +114,9 @@ describe('VldPromise Coverage Tests', () => {
       const result = await schema.safeParse({ hello: 'world' });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0] && result.error.issues[0].message).toBe('Expected a Promise value');
+        expect(result.error.issues[0] && result.error.issues[0].message).toBe(
+          'Expected a Promise value'
+        );
       }
     });
 
@@ -135,8 +141,10 @@ describe('VldPromise Coverage Tests', () => {
     it('should return failure with string error when inner validation throws string', async () => {
       // Create a validator that throws a string
       const throwingSchema = {
-        parse: () => { throw 'string error'; },
-        safeParse: () => ({ success: false as const, error: new Error('string error') })
+        parse: () => {
+          throw 'string error';
+        },
+        safeParse: () => ({ success: false as const, error: new Error('string error') }),
       };
       const schema = v.promise(throwingSchema as any);
       const result = await schema.safeParse(Promise.resolve('test'));
@@ -147,13 +155,13 @@ describe('VldPromise Coverage Tests', () => {
     it('should use sync inner safeParse when async safeParse is unavailable', async () => {
       const syncOnlySchema = {
         parse: (value: unknown) => String(value),
-        safeParse: (value: unknown) => ({ success: true as const, data: String(value) })
+        safeParse: (value: unknown) => ({ success: true as const, data: String(value) }),
       };
       const schema = v.promise(syncOnlySchema as any);
 
       await expect(schema.safeParse(Promise.resolve(123))).resolves.toEqual({
         success: true,
-        data: '123'
+        data: '123',
       });
     });
 
@@ -162,7 +170,7 @@ describe('VldPromise Coverage Tests', () => {
         parse: (value: unknown) => value,
         safeParse: () => {
           throw 'string failure';
-        }
+        },
       };
       const schema = v.promise(throwingSchema as any);
       const result = await schema.safeParse(Promise.resolve('test'));
@@ -190,7 +198,7 @@ describe('VldPromise Coverage Tests', () => {
       const thenable = {
         then: (resolve: (val: string) => void) => {
           resolve('hello');
-        }
+        },
       };
       const result = await schema.safeParse(thenable);
       expect(result.success).toBe(true);
@@ -255,18 +263,22 @@ describe('VldPromise Coverage Tests', () => {
     });
 
     it('should validate resolved values through async inner schemas', async () => {
-      const schema = v.promise(v.string().refine(async value => value.startsWith('v')));
+      const schema = v.promise(v.string().refine(async (value) => value.startsWith('v')));
 
       await expect(schema.parseAsync(Promise.resolve('vld'))).resolves.toBe('vld');
-      await expect(schema.safeParseAsync(Promise.resolve('zod'))).resolves.toMatchObject({ success: false });
+      await expect(schema.safeParseAsync(Promise.resolve('zod'))).resolves.toMatchObject({
+        success: false,
+      });
     });
 
     it('should support Standard Schema async validation', async () => {
       const schema = v.promise(v.string());
 
-      await expect(schema['~standard'].validate(Promise.resolve('vld'))).resolves.toEqual({ value: 'vld' });
+      await expect(schema['~standard'].validate(Promise.resolve('vld'))).resolves.toEqual({
+        value: 'vld',
+      });
       await expect(schema['~standard'].validate('vld')).resolves.toMatchObject({
-        issues: [{ message: 'Expected a Promise value' }]
+        issues: [{ message: 'Expected a Promise value' }],
       });
     });
   });

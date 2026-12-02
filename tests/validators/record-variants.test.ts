@@ -27,10 +27,9 @@ describe('v.partialRecord()', () => {
   });
 
   it('should work with method chaining', () => {
-    const schema = v.partialRecord(v.string()).refine(
-      (record) => Object.keys(record).length > 0,
-      'Record must have at least one key'
-    );
+    const schema = v
+      .partialRecord(v.string())
+      .refine((record) => Object.keys(record).length > 0, 'Record must have at least one key');
 
     expect(schema.parse({ name: 'John' })).toEqual({ name: 'John' });
     expect(() => schema.parse({})).toThrow();
@@ -38,12 +37,14 @@ describe('v.partialRecord()', () => {
 
   it('should work in object schemas', () => {
     const schema = v.object({
-      metadata: v.partialRecord(v.string())
+      metadata: v.partialRecord(v.string()),
     });
 
-    expect(schema.parse({
-      metadata: { key1: 'value1' }
-    })).toEqual({ metadata: { key1: 'value1' } });
+    expect(
+      schema.parse({
+        metadata: { key1: 'value1' },
+      })
+    ).toEqual({ metadata: { key1: 'value1' } });
   });
 });
 
@@ -54,12 +55,12 @@ describe('v.looseRecord()', () => {
     const result = schema.parse({
       valid: 123,
       invalid: 'not a number',
-      alsoValid: 456
+      alsoValid: 456,
     });
 
     expect(result).toEqual({
       valid: 123,
-      alsoValid: 456
+      alsoValid: 456,
     });
   });
 
@@ -68,11 +69,11 @@ describe('v.looseRecord()', () => {
 
     const result = schema.parse({
       longEnough: 'abcdef',
-      tooShort: 'xyz'
+      tooShort: 'xyz',
     });
 
     expect(result).toEqual({
-      longEnough: 'abcdef'
+      longEnough: 'abcdef',
     });
   });
 
@@ -82,11 +83,11 @@ describe('v.looseRecord()', () => {
     const result = schema.parse({
       __proto__: 'dangerous',
       constructor: 'also dangerous',
-      safe: 'value'
+      safe: 'value',
     });
 
     expect(result).toEqual({
-      safe: 'value'
+      safe: 'value',
     });
   });
 
@@ -112,11 +113,11 @@ describe('record variants integration', () => {
     const result = partialLoose.parse({
       valid: 'abc',
       tooShort: 'x',
-      invalid: 123
+      invalid: 123,
     });
 
     expect(result).toEqual({
-      valid: 'abc'
+      valid: 'abc',
     });
   });
 
@@ -140,16 +141,16 @@ describe('record variants integration', () => {
       config: v.partialRecord(
         v.object({
           enabled: v.boolean(),
-          value: v.number()
+          value: v.number(),
         })
-      )
+      ),
     });
 
     const result = schema.parse({
       config: {
         feature1: { enabled: true, value: 100 },
-        feature2: undefined
-      }
+        feature2: undefined,
+      },
     });
 
     expect(result.config['feature1']).toEqual({ enabled: true, value: 100 });

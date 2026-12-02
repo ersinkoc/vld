@@ -4,7 +4,7 @@ describe('Coverage Improvement Tests', () => {
   describe('Object Validator - Uncovered Paths', () => {
     it('should handle fast-path validation for VldDate with invalid values', () => {
       const schema = v.object({
-        date: v.date()
+        date: v.date(),
       });
 
       // Test the VldDate fast path with invalid input
@@ -15,7 +15,7 @@ describe('Coverage Improvement Tests', () => {
 
     it('should handle fast-path validation for VldBoolean', () => {
       const schema = v.object({
-        flag: v.boolean()
+        flag: v.boolean(),
       });
 
       // This should hit the fast path for boolean validation
@@ -30,15 +30,15 @@ describe('Coverage Improvement Tests', () => {
       const schema = v.object({
         nested: v.object({
           array: v.array(v.string()),
-          union: v.union(v.string(), v.number())
-        })
+          union: v.union(v.string(), v.number()),
+        }),
       });
 
       const validData = {
         nested: {
           array: ['test'],
-          union: 42
-        }
+          union: 42,
+        },
       };
 
       const result = schema.parse(validData);
@@ -48,25 +48,27 @@ describe('Coverage Improvement Tests', () => {
     it('should handle VldOptional baseValidator access in required()', () => {
       const schema = v.object({
         optionalField: v.string().optional(),
-        requiredField: v.number()
+        requiredField: v.number(),
       });
 
       // Make all fields required
       const requiredSchema = schema.required();
-      
+
       // Should reject undefined for previously optional field
-      expect(() => requiredSchema.parse({ 
-        requiredField: 42 
-      })).toThrow();
+      expect(() =>
+        requiredSchema.parse({
+          requiredField: 42,
+        })
+      ).toThrow();
 
       // Should accept when all fields are present
       const result = requiredSchema.parse({
         optionalField: 'test',
-        requiredField: 42
+        requiredField: 42,
       });
       expect(result).toEqual({
         optionalField: 'test',
-        requiredField: 42
+        requiredField: 42,
       });
     });
   });
@@ -74,20 +76,20 @@ describe('Coverage Improvement Tests', () => {
   describe('Union Validator - Type Checker Coverage', () => {
     it('should use type checkers for VldNull', () => {
       const schema = v.union(v.literal(null), v.string());
-      
+
       const result1 = schema.parse(null);
       expect(result1).toBe(null);
-      
+
       const result2 = schema.parse('test');
       expect(result2).toBe('test');
     });
 
     it('should use type checkers for VldUndefined', () => {
       const schema = v.union(v.void(), v.number());
-      
+
       const result1 = schema.parse(undefined);
       expect(result1).toBe(undefined);
-      
+
       const result2 = schema.parse(42);
       expect(result2).toBe(42);
     });
@@ -95,24 +97,24 @@ describe('Coverage Improvement Tests', () => {
     it('should use type checkers for VldSymbol', () => {
       const sym = Symbol('test');
       const schema = v.union(v.symbol(), v.string());
-      
+
       const result1 = schema.parse(sym);
       expect(result1).toBe(sym);
-      
+
       const result2 = schema.parse('test');
       expect(result2).toBe('test');
     });
 
     it('should handle unknown validator types in union', () => {
-      const customValidator = v.string().refine(s => s.length > 5);
+      const customValidator = v.string().refine((s) => s.length > 5);
       const schema = v.union(customValidator, v.number());
-      
+
       const result1 = schema.parse('long-string');
       expect(result1).toBe('long-string');
-      
+
       const result2 = schema.parse(42);
       expect(result2).toBe(42);
-      
+
       expect(() => schema.parse('short')).toThrow();
     });
   });
@@ -131,12 +133,12 @@ describe('Coverage Improvement Tests', () => {
         data: v.union(
           v.object({ type: v.literal('text'), content: v.string() }),
           v.object({ type: v.literal('number'), value: v.number() })
-        )
+        ),
       });
 
       const result = schema.parse({
         id: '123e4567-e89b-12d3-a456-426614174000',
-        data: { type: 'text', content: 'hello' }
+        data: { type: 'text', content: 'hello' },
       });
 
       expect(result).toBeDefined();
@@ -250,7 +252,9 @@ describe('Coverage Improvement Tests', () => {
 
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0] && result.error.issues[0].message).toBe('Value must be false');
+        expect(result.error.issues[0] && result.error.issues[0].message).toBe(
+          'Value must be false'
+        );
       }
     });
 
@@ -270,7 +274,9 @@ describe('Coverage Improvement Tests', () => {
 
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0] && result.error.issues[0].message).toBe('Custom true message');
+        expect(result.error.issues[0] && result.error.issues[0].message).toBe(
+          'Custom true message'
+        );
       }
     });
 
@@ -280,7 +286,9 @@ describe('Coverage Improvement Tests', () => {
 
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0] && result.error.issues[0].message).toBe('Custom false message');
+        expect(result.error.issues[0] && result.error.issues[0].message).toBe(
+          'Custom false message'
+        );
       }
     });
   });
@@ -288,7 +296,7 @@ describe('Coverage Improvement Tests', () => {
   describe('Number Validator - Uncovered Branch', () => {
     it('should handle min validation branch', () => {
       const schema = v.number().min(10);
-      
+
       expect(() => schema.parse(5)).toThrow();
       expect(schema.parse(10)).toBe(10);
       expect(schema.parse(15)).toBe(15);
@@ -298,7 +306,7 @@ describe('Coverage Improvement Tests', () => {
   describe('String Validator - Uncovered Branch', () => {
     it('should handle IPv4 validation branch', () => {
       const schema = v.string().ipv4();
-      
+
       expect(schema.parse('192.168.1.1')).toBe('192.168.1.1');
       expect(() => schema.parse('not-an-ip')).toThrow();
     });
@@ -308,7 +316,7 @@ describe('Coverage Improvement Tests', () => {
     it('should handle max validation branch', () => {
       const maxDate = new Date('2024-01-01');
       const schema = v.date().max(maxDate);
-      
+
       expect(() => schema.parse(new Date('2024-02-01'))).toThrow();
       expect(schema.parse(new Date('2023-12-01'))).toEqual(new Date('2023-12-01'));
     });
@@ -317,7 +325,7 @@ describe('Coverage Improvement Tests', () => {
   describe('Array Validator - Uncovered Line', () => {
     it('should handle unique validation properly', () => {
       const schema = v.array(v.number()).unique();
-      
+
       expect(() => schema.parse([1, 2, 2, 3])).toThrow();
       expect(schema.parse([1, 2, 3])).toEqual([1, 2, 3]);
     });
@@ -325,11 +333,8 @@ describe('Coverage Improvement Tests', () => {
 
   describe('Intersection Validator - Uncovered Line', () => {
     it('should handle second validator failure', () => {
-      const schema = v.intersection(
-        v.object({ a: v.string() }),
-        v.object({ b: v.number() })
-      );
-      
+      const schema = v.intersection(v.object({ a: v.string() }), v.object({ b: v.number() }));
+
       expect(() => schema.parse({ a: 'test' })).toThrow();
       expect(() => schema.parse({ b: 42 })).toThrow();
       expect(schema.parse({ a: 'test', b: 42 })).toEqual({ a: 'test', b: 42 });

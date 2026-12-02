@@ -3,7 +3,14 @@
  * he). Each catalog must be complete, register through the lazy builtin
  * registration, and produce localized messages end to end.
  */
-import { v, setLocale, getLocale, getSupportedLocales, isLocaleSupported, type Locale } from '../../src/index';
+import {
+  v,
+  setLocale,
+  getLocale,
+  getSupportedLocales,
+  isLocaleSupported,
+  type Locale,
+} from '../../src/index';
 import * as lazy from '../../src/locales/lazy';
 import { en } from '../../src/locales/en';
 import { uk } from '../../src/locales/uk';
@@ -56,8 +63,16 @@ describe('ported locales (2026-10-27)', () => {
 
   it('each ported catalog key set matches the en template', () => {
     const catalogs: Record<string, { [key: string]: unknown }> = {
-      uk: uk as never, be: be as never, bg: bg as never, cs: cs as never, el: el as never,
-      hu: hu as never, ro: ro as never, hr: hr as never, sl: sl as never, he: he as never
+      uk: uk as never,
+      be: be as never,
+      bg: bg as never,
+      cs: cs as never,
+      el: el as never,
+      hu: hu as never,
+      ro: ro as never,
+      hr: hr as never,
+      sl: sl as never,
+      he: he as never,
     };
     const enKeys = Object.keys(en).sort();
     for (const code of PORTED) {

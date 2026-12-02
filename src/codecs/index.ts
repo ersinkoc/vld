@@ -16,7 +16,7 @@ import {
   hexToUint8Array,
   uint8ArrayToHex,
   stringToUint8Array,
-  uint8ArrayToString
+  uint8ArrayToString,
 } from '../utils/codec-utils';
 
 /**
@@ -52,52 +52,40 @@ export function invertCodec<TInput, TOutput>(
 /**
  * String to number codec
  */
-export const stringToNumber = VldCodec.create(
-  VldString.create(),
-  VldNumber.create(),
-  {
-    decode: (str: string) => {
-      const num = Number(str);
-      if (isNaN(num)) throw new Error('Invalid number');
-      return num;
-    },
-    encode: (num: number) => num.toString()
-  }
-);
+export const stringToNumber = VldCodec.create(VldString.create(), VldNumber.create(), {
+  decode: (str: string) => {
+    const num = Number(str);
+    if (isNaN(num)) throw new Error('Invalid number');
+    return num;
+  },
+  encode: (num: number) => num.toString(),
+});
 
 /**
  * String to integer codec
  */
-export const stringToInt = VldCodec.create(
-  VldString.create(),
-  VldNumber.create().int(),
-  {
-    decode: (str: string) => {
-      // parseInt would accept "12abc" (12), "1.9" (1) and "1e+21" (1).
-      if (!/^-?\d+$/.test(str)) throw new Error('Invalid integer');
-      return Number(str);
-    },
-    encode: (num: number) => Math.floor(num).toString()
-  }
-);
+export const stringToInt = VldCodec.create(VldString.create(), VldNumber.create().int(), {
+  decode: (str: string) => {
+    // parseInt would accept "12abc" (12), "1.9" (1) and "1e+21" (1).
+    if (!/^-?\d+$/.test(str)) throw new Error('Invalid integer');
+    return Number(str);
+  },
+  encode: (num: number) => Math.floor(num).toString(),
+});
 
 /**
  * String to BigInt codec
  */
-export const stringToBigInt = VldCodec.create(
-  VldString.create(),
-  VldBigInt.create(),
-  {
-    decode: (str: string) => {
-      try {
-        return BigInt(str);
-      } catch {
-        throw new Error('Invalid BigInt');
-      }
-    },
-    encode: (bigint: bigint) => bigint.toString()
-  }
-);
+export const stringToBigInt = VldCodec.create(VldString.create(), VldBigInt.create(), {
+  decode: (str: string) => {
+    try {
+      return BigInt(str);
+    } catch {
+      throw new Error('Invalid BigInt');
+    }
+  },
+  encode: (bigint: bigint) => bigint.toString(),
+});
 
 /**
  * Number to BigInt codec
@@ -109,7 +97,7 @@ export const numberToBigInt = VldCodec.create(
   VldBigInt.create(),
   {
     decode: (num: number) => BigInt(Math.floor(num)),
-    encode: (bigint: bigint) => Number(bigint)
+    encode: (bigint: bigint) => Number(bigint),
   }
 );
 
@@ -126,7 +114,7 @@ export const isoDatetimeToDate = VldCodec.create(
   {
     // The datetime() input check guarantees a parseable, calendar-valid value.
     decode: (isoString: string) => new Date(isoString),
-    encode: (date: Date) => date.toISOString()
+    encode: (date: Date) => date.toISOString(),
   }
 );
 
@@ -139,21 +127,17 @@ export const epochSecondsToDate = VldCodec.create(
   VldDate.create(),
   {
     decode: (seconds: number) => new Date(seconds * 1000),
-    encode: (date: Date) => Math.floor(date.getTime() / 1000)
+    encode: (date: Date) => Math.floor(date.getTime() / 1000),
   }
 );
 
 /**
  * Epoch milliseconds to Date codec
  */
-export const epochMillisToDate = VldCodec.create(
-  VldNumber.create().int(),
-  VldDate.create(),
-  {
-    decode: (millis: number) => new Date(millis),
-    encode: (date: Date) => date.getTime()
-  }
-);
+export const epochMillisToDate = VldCodec.create(VldNumber.create().int(), VldDate.create(), {
+  decode: (millis: number) => new Date(millis),
+  encode: (date: Date) => date.getTime(),
+});
 
 // ===== JSON CODEC =====
 
@@ -162,21 +146,17 @@ export const epochMillisToDate = VldCodec.create(
  */
 export const jsonCodec = <T = any>(schema?: any) => {
   const outputSchema = schema || VldUnknown.create();
-  
-  return VldCodec.create(
-    VldString.create(),
-    outputSchema,
-    {
-      decode: (jsonString: string) => {
-        try {
-          return JSON.parse(jsonString);
-        } catch {
-          throw new Error('Invalid JSON');
-        }
-      },
-      encode: (data: T) => JSON.stringify(data)
-    }
-  );
+
+  return VldCodec.create(VldString.create(), outputSchema, {
+    decode: (jsonString: string) => {
+      try {
+        return JSON.parse(jsonString);
+      } catch {
+        throw new Error('Invalid JSON');
+      }
+    },
+    encode: (data: T) => JSON.stringify(data),
+  });
 };
 
 // ===== URL CODECS =====
@@ -198,7 +178,7 @@ export const stringToURL: VldCodec<string, VldUrl> = VldCodec.create(
         throw new Error('Invalid URL');
       }
     },
-    encode: (url: VldUrl) => url.toString()
+    encode: (url: VldUrl) => url.toString(),
   }
 );
 
@@ -221,58 +201,46 @@ export const stringToHttpURL: VldCodec<string, VldUrl> = VldCodec.create(
         throw new Error('Invalid HTTP URL');
       }
     },
-    encode: (url: VldUrl) => url.toString()
+    encode: (url: VldUrl) => url.toString(),
   }
 );
 
 /**
  * URI component encode/decode codec
  */
-export const uriComponent = VldCodec.create(
-  VldString.create(),
-  VldString.create(),
-  {
-    decode: (encoded: string) => {
-      try {
-        return decodeURIComponent(encoded);
-      } catch {
-        throw new Error('Invalid URI component');
-      }
-    },
-    encode: (decoded: string) => encodeURIComponent(decoded)
-  }
-);
+export const uriComponent = VldCodec.create(VldString.create(), VldString.create(), {
+  decode: (encoded: string) => {
+    try {
+      return decodeURIComponent(encoded);
+    } catch {
+      throw new Error('Invalid URI component');
+    }
+  },
+  encode: (decoded: string) => encodeURIComponent(decoded),
+});
 
 /**
  * String to boolean codec
  */
-export const stringToBoolean = VldCodec.create(
-  VldString.create(),
-  VldBoolean.create(),
-  {
-    decode: (str: string) => {
-      const lower = str.toLowerCase();
-      if (lower === 'true' || lower === '1' || lower === 'yes' || lower === 'on') return true;
-      if (lower === 'false' || lower === '0' || lower === 'no' || lower === 'off') return false;
-      throw new Error('Invalid boolean string');
-    },
-    encode: (bool: boolean) => bool.toString()
-  }
-);
+export const stringToBoolean = VldCodec.create(VldString.create(), VldBoolean.create(), {
+  decode: (str: string) => {
+    const lower = str.toLowerCase();
+    if (lower === 'true' || lower === '1' || lower === 'yes' || lower === 'on') return true;
+    if (lower === 'false' || lower === '0' || lower === 'no' || lower === 'off') return false;
+    throw new Error('Invalid boolean string');
+  },
+  encode: (bool: boolean) => bool.toString(),
+});
 
 // ===== EXISTING BYTE CODECS (updated) =====
 
 /**
  * Base64 to Uint8Array codec
  */
-export const base64ToBytes = VldCodec.create(
-  VldBase64.create(),
-  VldUint8Array.create(),
-  {
-    decode: base64ToUint8Array,
-    encode: uint8ArrayToBase64
-  }
-);
+export const base64ToBytes = VldCodec.create(VldBase64.create(), VldUint8Array.create(), {
+  decode: base64ToUint8Array,
+  encode: uint8ArrayToBase64,
+});
 
 /**
  * URL-safe Base64 to Uint8Array codec
@@ -282,21 +250,17 @@ export const base64UrlToBytes = VldCodec.create(
   VldUint8Array.create(),
   {
     decode: base64ToUint8Array,
-    encode: uint8ArrayToBase64Url
+    encode: uint8ArrayToBase64Url,
   }
 );
 
 /**
  * Hexadecimal to Uint8Array codec
  */
-export const hexToBytes = VldCodec.create(
-  VldHex.create(),
-  VldUint8Array.create(),
-  {
-    decode: hexToUint8Array,
-    encode: uint8ArrayToHex
-  }
-);
+export const hexToBytes = VldCodec.create(VldHex.create(), VldUint8Array.create(), {
+  decode: hexToUint8Array,
+  encode: uint8ArrayToHex,
+});
 
 /**
  * Lowercase hexadecimal to Uint8Array codec
@@ -306,33 +270,25 @@ export const hexLowerToBytes = VldCodec.create(
   VldUint8Array.create(),
   {
     decode: hexToUint8Array,
-    encode: (bytes) => uint8ArrayToHex(bytes).toLowerCase()
+    encode: (bytes) => uint8ArrayToHex(bytes).toLowerCase(),
   }
 );
 
 /**
  * UTF-8 string to Uint8Array codec
  */
-export const utf8ToBytes = VldCodec.create(
-  VldString.create(),
-  VldUint8Array.create(),
-  {
-    decode: stringToUint8Array,
-    encode: uint8ArrayToString
-  }
-);
+export const utf8ToBytes = VldCodec.create(VldString.create(), VldUint8Array.create(), {
+  decode: stringToUint8Array,
+  encode: uint8ArrayToString,
+});
 
 /**
  * Uint8Array to UTF-8 string codec (reverse of utf8ToBytes)
  */
-export const bytesToUtf8 = VldCodec.create(
-  VldUint8Array.create(),
-  VldString.create(),
-  {
-    decode: uint8ArrayToString,
-    encode: stringToUint8Array
-  }
-);
+export const bytesToUtf8 = VldCodec.create(VldUint8Array.create(), VldString.create(), {
+  decode: uint8ArrayToString,
+  encode: stringToUint8Array,
+});
 
 /**
  * Base64URL to Uint8Array codec (updated)
@@ -342,7 +298,7 @@ export const base64urlToBytes = VldCodec.create(
   VldUint8Array.create(),
   {
     decode: base64ToUint8Array,
-    encode: uint8ArrayToBase64Url
+    encode: uint8ArrayToBase64Url,
   }
 );
 
@@ -351,26 +307,22 @@ export const base64urlToBytes = VldCodec.create(
  */
 export const base64Json = <T = any>(schema?: any) => {
   const outputSchema = schema || VldUnknown.create();
-  
-  return VldCodec.create(
-    VldBase64.create(),
-    outputSchema,
-    {
-      decode: (base64: string) => {
-        // BUG-NPM-005 FIX: Add error handling for JSON parsing
-        try {
-          const jsonString = uint8ArrayToString(base64ToUint8Array(base64));
-          return JSON.parse(jsonString);
-        } catch (error) {
-          throw new Error(`Failed to parse base64 JSON: ${(error as Error).message}`);
-        }
-      },
-      encode: (data: T) => {
-        const jsonString = JSON.stringify(data);
-        return uint8ArrayToBase64(stringToUint8Array(jsonString));
+
+  return VldCodec.create(VldBase64.create(), outputSchema, {
+    decode: (base64: string) => {
+      // BUG-NPM-005 FIX: Add error handling for JSON parsing
+      try {
+        const jsonString = uint8ArrayToString(base64ToUint8Array(base64));
+        return JSON.parse(jsonString);
+      } catch (error) {
+        throw new Error(`Failed to parse base64 JSON: ${(error as Error).message}`);
       }
-    }
-  );
+    },
+    encode: (data: T) => {
+      const jsonString = JSON.stringify(data);
+      return uint8ArrayToBase64(stringToUint8Array(jsonString));
+    },
+  });
 };
 
 /**
@@ -378,9 +330,9 @@ export const base64Json = <T = any>(schema?: any) => {
  */
 export const jwtPayload = (schema?: any) => {
   const outputSchema = schema || VldUnknown.create();
-  
+
   return VldCodec.create(
-    VldString.create().refine(s => s.split('.').length === 3, 'Invalid JWT format'),
+    VldString.create().refine((s) => s.split('.').length === 3, 'Invalid JWT format'),
     outputSchema,
     {
       decode: (jwt: string) => {
@@ -400,7 +352,7 @@ export const jwtPayload = (schema?: any) => {
           const base64 = payloadBase64
             .replace(/-/g, '+')
             .replace(/_/g, '/')
-            .padEnd(payloadBase64.length + (4 - payloadBase64.length % 4) % 4, '=');
+            .padEnd(payloadBase64.length + ((4 - (payloadBase64.length % 4)) % 4), '=');
 
           const jsonString = uint8ArrayToString(base64ToUint8Array(base64));
           return JSON.parse(jsonString);
@@ -410,7 +362,7 @@ export const jwtPayload = (schema?: any) => {
       },
       encode: () => {
         throw new Error('JWT encoding not supported - use a proper JWT library');
-      }
+      },
     }
   );
 };

@@ -30,7 +30,7 @@ export {
   tryCatchAsync,
   all,
   fromNullable,
-  ResultUtils
+  ResultUtils,
 } from './result';
 
 // Event emitter type exports

@@ -26,7 +26,12 @@ export function itemShape(node: any, staticInput = false): ItemShape {
     case VLD_VALIDATOR_TYPES.NULLISH:
       return { optin: inner().optin === 'defaulted' ? 'defaulted' : 'optional', optout: true };
     case VLD_VALIDATOR_TYPES.CATCH:
-      return staticInput ? inner() : { optin: inner().optin === 'defaulted' ? 'defaulted' : 'optional', optout: inner().optout };
+      return staticInput
+        ? inner()
+        : {
+            optin: inner().optin === 'defaulted' ? 'defaulted' : 'optional',
+            optout: inner().optout,
+          };
     case VLD_VALIDATOR_TYPES.TRANSFORM:
       return { optin: inner().optin, optout: false };
     case VLD_VALIDATOR_TYPES.NULLABLE:
@@ -38,14 +43,21 @@ export function itemShape(node: any, staticInput = false): ItemShape {
     case VLD_VALIDATOR_TYPES.SUPER_REFINE:
       return itemShape(node._inner, staticInput);
     case VLD_VALIDATOR_TYPES.PIPE:
-      return { optin: itemShape(node.first, staticInput).optin, optout: itemShape(node.second, staticInput).optout };
-    case VLD_VALIDATOR_TYPES.UNION: {
-      const options: ItemShape[] = (node.validators ?? node.__def.validators).map((option: unknown) => itemShape(option, staticInput));
       return {
-        optin: options.some(option => option.optin === 'defaulted')
+        optin: itemShape(node.first, staticInput).optin,
+        optout: itemShape(node.second, staticInput).optout,
+      };
+    case VLD_VALIDATOR_TYPES.UNION: {
+      const options: ItemShape[] = (node.validators ?? node.__def.validators).map(
+        (option: unknown) => itemShape(option, staticInput)
+      );
+      return {
+        optin: options.some((option) => option.optin === 'defaulted')
           ? 'defaulted'
-          : options.some(option => option.optin !== undefined) ? 'optional' : undefined,
-        optout: options.some(option => option.optout)
+          : options.some((option) => option.optin !== undefined)
+            ? 'optional'
+            : undefined,
+        optout: options.some((option) => option.optout),
       };
     }
     default:

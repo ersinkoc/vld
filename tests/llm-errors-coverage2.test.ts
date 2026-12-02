@@ -57,19 +57,20 @@ describe('llm-errors final branches', () => {
   });
 });
 
-  it('bare named formats (lowercase) phrase themselves', () => {
-    const text = describeSchema(v.string().lowercase());
-    expect(text).toContain('lowercase format');
-  });
+it('bare named formats (lowercase) phrase themselves', () => {
+  const text = describeSchema(v.string().lowercase());
+  expect(text).toContain('lowercase format');
+});
 
-  it('cyclic literal values stringify safely', () => {
-    const cyclic: any = {}; cyclic.self = cyclic;
-    const text = describeSchema(v.literal([cyclic]) as never);
-    expect(text).toContain('exactly');
-  });
+it('cyclic literal values stringify safely', () => {
+  const cyclic: any = {};
+  cyclic.self = cyclic;
+  const text = describeSchema(v.literal([cyclic]) as never);
+  expect(text).toContain('exactly');
+});
 
-  it('positive/negative phrase greater/less than', () => {
-    const text = describeSchema(v.object({ p: v.number().positive(), n: v.number().negative() }));
-    expect(text).toContain('/p: number, greater than 0');
-    expect(text).toContain('/n: number, less than 0');
-  });
+it('positive/negative phrase greater/less than', () => {
+  const text = describeSchema(v.object({ p: v.number().positive(), n: v.number().negative() }));
+  expect(text).toContain('/p: number, greater than 0');
+  expect(text).toContain('/n: number, less than 0');
+});

@@ -22,11 +22,7 @@ interface BenchmarkResult {
 /**
  * Run a single benchmark
  */
-function runBenchmark(
-  name: string,
-  fn: () => void,
-  iterations: number
-): BenchmarkResult {
+function runBenchmark(name: string, fn: () => void, iterations: number): BenchmarkResult {
   // Warm up
   for (let i = 0; i < Math.min(100, iterations / 10); i++) {
     fn();
@@ -83,28 +79,28 @@ export const benchmarkCommand: CliCommand = {
       short: 'n',
       description: 'Number of iterations',
       type: 'number',
-      default: 10000
+      default: 10000,
     },
     {
       name: 'suite',
       short: 's',
       description: 'Benchmark suite to run (all, primitives, objects, arrays)',
       type: 'string',
-      default: 'all'
+      default: 'all',
     },
     {
       name: 'json',
       short: 'j',
       description: 'Output as JSON',
       type: 'boolean',
-      default: false
+      default: false,
     },
     {
       name: 'no-color',
       description: 'Disable colored output',
       type: 'boolean',
-      default: false
-    }
+      default: false,
+    },
   ],
   // eslint-disable-next-line @typescript-eslint/require-await -- async so that synchronous throws reach callers as rejections
   action: async (_args, options) => {
@@ -116,12 +112,18 @@ export const benchmarkCommand: CliCommand = {
 
     // A report built from a zero/negative/fractional iteration count or an unknown suite is meaningless.
     if (!Number.isInteger(iterations) || iterations < 1) {
-      console.error(pigment.red(`Option --iterations expects a positive integer, got "${String(iterations)}"`));
+      console.error(
+        pigment.red(`Option --iterations expects a positive integer, got "${String(iterations)}"`)
+      );
       process.exitCode = 1;
       return;
     }
     if (!BENCHMARK_SUITES.includes(suite)) {
-      console.error(pigment.red(`Option --suite expects one of ${BENCHMARK_SUITES.join(', ')}, got "${String(suite)}"`));
+      console.error(
+        pigment.red(
+          `Option --suite expects one of ${BENCHMARK_SUITES.join(', ')}, got "${String(suite)}"`
+        )
+      );
       process.exitCode = 1;
       return;
     }
@@ -139,7 +141,7 @@ export const benchmarkCommand: CliCommand = {
       name: v.string(),
       email: v.string(),
       age: v.number(),
-      active: v.boolean()
+      active: v.boolean(),
     });
 
     // Array validator
@@ -149,15 +151,15 @@ export const benchmarkCommand: CliCommand = {
     const nestedSchema = v.object({
       user: v.object({
         name: v.string(),
-        email: v.string()
+        email: v.string(),
       }),
       items: v.array(
         v.object({
           id: v.number(),
           name: v.string(),
-          price: v.number()
+          price: v.number(),
         })
-      )
+      ),
     });
 
     // Test data
@@ -172,8 +174,8 @@ export const benchmarkCommand: CliCommand = {
       items: [
         { id: 1, name: 'Item 1', price: 10.99 },
         { id: 2, name: 'Item 2', price: 20.99 },
-        { id: 3, name: 'Item 3', price: 30.99 }
-      ]
+        { id: 3, name: 'Item 3', price: 30.99 },
+      ],
     };
 
     if (!json) {
@@ -197,9 +199,7 @@ export const benchmarkCommand: CliCommand = {
       results.push(
         runBenchmark('boolean.parse()', () => booleanSchema.parse(testBoolean), iterations)
       );
-      results.push(
-        runBenchmark('date.parse()', () => dateSchema.parse(testDate), iterations)
-      );
+      results.push(runBenchmark('date.parse()', () => dateSchema.parse(testDate), iterations));
       results.push(
         runBenchmark('string.safeParse()', () => stringSchema.safeParse(testString), iterations)
       );
@@ -218,9 +218,7 @@ export const benchmarkCommand: CliCommand = {
         console.log(pigment.bold('Objects:'));
       }
 
-      results.push(
-        runBenchmark('object.parse()', () => userSchema.parse(testUser), iterations)
-      );
+      results.push(runBenchmark('object.parse()', () => userSchema.parse(testUser), iterations));
       results.push(
         runBenchmark('object.safeParse()', () => userSchema.safeParse(testUser), iterations)
       );
@@ -275,10 +273,10 @@ export const benchmarkCommand: CliCommand = {
             iterations: r.iterations,
             totalMs: r.totalMs,
             avgMs: r.avgMs,
-            opsPerSec: r.opsPerSec
-          }))
+            opsPerSec: r.opsPerSec,
+          })),
         })
       );
     }
-  }
+  },
 };

@@ -63,10 +63,12 @@ export const ca: LocaleMessages = {
   intersectionError: (error: string) => `Error de validació de la intersecció: ${error}`,
 
   // Literal validation messages
-  literalExpected: (expected: string, received: string) => `S'esperava ${expected}, s'ha rebut ${received}`,
+  literalExpected: (expected: string, received: string) =>
+    `S'esperava ${expected}, s'ha rebut ${received}`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `S'esperava un de [${values.join(', ')}], s'ha rebut ${received}`,
+  enumExpected: (values: any[], received: string) =>
+    `S'esperava un de [${values.join(', ')}], s'ha rebut ${received}`,
 
   // Special type validation messages
   expectedUndefined: "S'esperava undefined",
@@ -76,7 +78,8 @@ export const ca: LocaleMessages = {
   invalidBigint: 'bigint no vàlid',
   invalidSymbol: 'symbol no vàlid',
   invalidTuple: 'Tupla no vàlida',
-  tupleLength: (expected: number, received: number) => `La tupla ha de tenir exactament ${expected} elements, s'han rebut ${received}`,
+  tupleLength: (expected: number, received: number) =>
+    `La tupla ha de tenir exactament ${expected} elements, s'han rebut ${received}`,
   invalidRecord: 'Registre no vàlid',
   invalidSet: 'Conjunt no vàlid',
   invalidMap: 'Mapa no vàlid',
@@ -87,12 +90,14 @@ export const ca: LocaleMessages = {
   customValidationError: (error: string) => `Error de validació personalitzada: ${error}`,
 
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `No es pot convertir ${JSON.stringify(value)} a ${type}`,
+  coercionFailed: (type: string, value: unknown) =>
+    `No es pot convertir ${JSON.stringify(value)} a ${type}`,
 
   // Codec messages
   codecDecodeFailed: "No s'ha pogut descodificar el valor",
   codecEncodeFailed: "No s'ha pogut codificar el valor",
-  codecAsyncNotSupported: 'Les operacions asíncrones del còdec requereixen els mètodes parseAsync/encodeAsync',
+  codecAsyncNotSupported:
+    'Les operacions asíncrones del còdec requereixen els mètodes parseAsync/encodeAsync',
 
   // Base64/Hex messages
   invalidBase64: 'Cadena base64 no vàlida',
@@ -106,8 +111,10 @@ export const ca: LocaleMessages = {
 
   // Generic type error messages
   expectedString: "S'esperava una cadena",
-  stringExpected: (received: string, expected: string) => `S'esperava ${expected}, s'ha rebut ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `Cadena booleana no vàlida. S'esperava un de: ${validValues}, s'ha rebut "${received}"`,
+  stringExpected: (received: string, expected: string) =>
+    `S'esperava ${expected}, s'ha rebut ${received}`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `Cadena booleana no vàlida. S'esperava un de: ${validValues}, s'ha rebut "${received}"`,
   invalidJson: 'JSON no vàlid',
   stringPatternInvalid: 'La cadena no coincideix amb el patró requerit',
 
@@ -116,7 +123,8 @@ export const ca: LocaleMessages = {
   fileNotSupported: "L'API File no està suportada en aquest entorn",
   fileMinSize: (min: number) => `La mida del fitxer ha de ser com a mínim ${min} bytes`,
   fileMaxSize: (max: number) => `La mida del fitxer no pot superar ${max} bytes`,
-  fileMimeType: (allowed: string[]) => `Tipus de fitxer no vàlid. S'esperava: ${allowed.join(', ')}`,
+  fileMimeType: (allowed: string[]) =>
+    `Tipus de fitxer no vàlid. S'esperava: ${allowed.join(', ')}`,
 
   // Function validation messages
   invalidFunction: "S'esperava una funció",
@@ -126,5 +134,6 @@ export const ca: LocaleMessages = {
   stringCidrv6: 'Bloc CIDR IPv6 no vàlid',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `No es poden sobreescriure claus existents: ${keys.join(', ')}. Utilitzeu extend() si voleu sobreescriure-les.`,
+  safeExtendOverlap: (keys: string[]) =>
+    `No es poden sobreescriure claus existents: ${keys.join(', ')}. Utilitzeu extend() si voleu sobreescriure-les.`,
 };

@@ -128,25 +128,39 @@ function writeProject(projectName, packageName, packageTarget) {
   const projectDir = path.join(tempDir, projectName);
   fs.mkdirSync(path.join(projectDir, 'src'), { recursive: true });
   fs.mkdirSync(path.join(projectDir, 'node_modules'), { recursive: true });
-  fs.writeFileSync(path.join(projectDir, 'package.json'), `${JSON.stringify({
-    private: true,
-    type: 'module',
-  }, null, 2)}\n`);
+  fs.writeFileSync(
+    path.join(projectDir, 'package.json'),
+    `${JSON.stringify(
+      {
+        private: true,
+        type: 'module',
+      },
+      null,
+      2
+    )}\n`
+  );
   fs.writeFileSync(path.join(projectDir, 'src', 'app.ts'), appSource(packageName));
-  fs.writeFileSync(path.join(projectDir, 'tsconfig.json'), `${JSON.stringify({
-    compilerOptions: {
-      target: 'ES2022',
-      module: 'NodeNext',
-      moduleResolution: 'NodeNext',
-      strict: true,
-      outDir: 'dist',
-      skipLibCheck: false,
-      esModuleInterop: true,
-      forceConsistentCasingInFileNames: true,
-      types: []
-    },
-    include: ['src/app.ts']
-  }, null, 2)}\n`);
+  fs.writeFileSync(
+    path.join(projectDir, 'tsconfig.json'),
+    `${JSON.stringify(
+      {
+        compilerOptions: {
+          target: 'ES2022',
+          module: 'NodeNext',
+          moduleResolution: 'NodeNext',
+          strict: true,
+          outDir: 'dist',
+          skipLibCheck: false,
+          esModuleInterop: true,
+          forceConsistentCasingInFileNames: true,
+          types: [],
+        },
+        include: ['src/app.ts'],
+      },
+      null,
+      2
+    )}\n`
+  );
 
   if (packageName.startsWith('@')) {
     const [scope, name] = packageName.split('/');
@@ -159,13 +173,18 @@ function writeProject(projectName, packageName, packageTarget) {
 }
 
 function runProject(label, projectDir) {
-  run(`${label} TypeScript compile`, process.execPath, [
-    require.resolve('typescript/bin/tsc'),
-    '-p',
-    path.join(projectDir, 'tsconfig.json'),
-    '--pretty',
-    'false'
-  ], { cwd: projectDir });
+  run(
+    `${label} TypeScript compile`,
+    process.execPath,
+    [
+      require.resolve('typescript/bin/tsc'),
+      '-p',
+      path.join(projectDir, 'tsconfig.json'),
+      '--pretty',
+      'false',
+    ],
+    { cwd: projectDir }
+  );
 
   if (errors.length > 0) {
     return '';
@@ -210,7 +229,9 @@ function verifyBuiltCjsJsonSchema() {
     try {
       const out = vld.toJSONSchema(check.schema);
       if (!check.verify(out)) {
-        errors.push(`Built CJS toJSONSchema regression: ${check.label}, got ${JSON.stringify(out)}`);
+        errors.push(
+          `Built CJS toJSONSchema regression: ${check.label}, got ${JSON.stringify(out)}`
+        );
       }
     } catch (error) {
       errors.push(`Built CJS toJSONSchema threw for ${check.label}: ${error && error.message}`);
@@ -249,4 +270,6 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log('Drop-in app verification passed: same TypeScript fixture matches Zod and built VLD output');
+console.log(
+  'Drop-in app verification passed: same TypeScript fixture matches Zod and built VLD output'
+);

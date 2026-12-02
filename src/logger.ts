@@ -20,7 +20,7 @@ const LOG_LEVEL_PRIORITY: Record<LogLevel, number> = {
   info: 1,
   warn: 2,
   error: 3,
-  silent: 4
+  silent: 4,
 };
 
 /**
@@ -87,7 +87,7 @@ const COLORS = {
   yellow: '\x1b[33m',
   blue: '\x1b[34m',
   cyan: '\x1b[36m',
-  gray: '\x1b[90m'
+  gray: '\x1b[90m',
 };
 
 /**
@@ -97,7 +97,7 @@ const LEVEL_COLORS: Record<Exclude<LogLevel, 'silent'>, string> = {
   debug: COLORS.gray,
   info: COLORS.blue,
   warn: COLORS.yellow,
-  error: COLORS.red
+  error: COLORS.red,
 };
 
 /**
@@ -107,7 +107,7 @@ const LEVEL_LABELS: Record<Exclude<LogLevel, 'silent'>, string> = {
   debug: 'DEBUG',
   info: 'INFO ',
   warn: 'WARN ',
-  error: 'ERROR'
+  error: 'ERROR',
 };
 
 /**
@@ -177,7 +177,7 @@ export function createLogger(options: LoggerOptions = {}): Logger {
       message,
       data,
       timestamp: new Date(),
-      name
+      name,
     };
 
     handler(entry);
@@ -189,8 +189,7 @@ export function createLogger(options: LoggerOptions = {}): Logger {
     warn: (message, data) => log('warn', message, data),
     error: (message, data) => log('error', message, data),
 
-    isLevelEnabled: (checkLevel) =>
-      LOG_LEVEL_PRIORITY[checkLevel] >= LOG_LEVEL_PRIORITY[level],
+    isLevelEnabled: (checkLevel) => LOG_LEVEL_PRIORITY[checkLevel] >= LOG_LEVEL_PRIORITY[level],
 
     setLevel: (newLevel) => {
       level = newLevel;
@@ -204,8 +203,8 @@ export function createLogger(options: LoggerOptions = {}): Logger {
         // Inherit the parent's current level (setLevel/enableDebug), not the
         // level it was created with.
         level,
-        name: `${name}:${childName}`
-      })
+        name: `${name}:${childName}`,
+      }),
   };
 
   return logger;
@@ -223,7 +222,7 @@ let globalLogger: Logger | null = null;
 export function initLogger(options?: LoggerOptions): Logger {
   globalLogger = createLogger({
     name: 'vld',
-    ...options
+    ...options,
   });
   return globalLogger;
 }

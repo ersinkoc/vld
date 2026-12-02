@@ -48,7 +48,10 @@ describe('Collection validator fast paths', () => {
     const set = v.set(v.string());
     const schema = v.object({ tags: set });
 
-    expect([...((set as any).parseKnownSet(new Set(['a', 'b'])) as Set<string>)]).toEqual(['a', 'b']);
+    expect([...((set as any).parseKnownSet(new Set(['a', 'b'])) as Set<string>)]).toEqual([
+      'a',
+      'b',
+    ]);
     expect(schema.parse({ tags: new Set(['a', 'b']) })).toEqual({ tags: new Set(['a', 'b']) });
     expect(schema.safeParse({ tags: new Set(['a', 1]) }).success).toBe(false);
   });
@@ -88,26 +91,51 @@ describe('Collection validator fast paths', () => {
     expect(nullSet.safeParse(new Set([undefined])).success).toBe(false);
     expect(undefinedSet.parse(new Set([undefined]))).toEqual(new Set([undefined]));
     expect(undefinedSet.safeParse(new Set([null])).success).toBe(false);
-    expect(anySet.parse(new Set([value, null, undefined]))).toEqual(new Set([value, null, undefined]));
+    expect(anySet.parse(new Set([value, null, undefined]))).toEqual(
+      new Set([value, null, undefined])
+    );
   });
 
   it('should keep unsupported simple-like set validators on the generic path', () => {
     const set = v.set(v.array(v.string()));
 
-    expect((set as any).getSimpleItemMode({ isSimple: true, validatorType: 'unsupported' })).toBeUndefined();
+    expect(
+      (set as any).getSimpleItemMode({ isSimple: true, validatorType: 'unsupported' })
+    ).toBeUndefined();
     // Members of a non-simple item schema still report root-path issues (Zod).
     const r = set.safeParse(new Set([1]));
     expect(r.success).toBe(false);
     if (!r.success) {
-      expect(r.error.issues[0]).toEqual(expect.objectContaining({ code: 'invalid_type', path: [] }));
+      expect(r.error.issues[0]).toEqual(
+        expect.objectContaining({ code: 'invalid_type', path: [] })
+      );
     }
   });
 
   it('should keep complex set items on the generic validator path', () => {
     const set = v.set(v.array(v.number()));
 
-    expect(set.parse(new Set([[1, 2], [3, 4]]))).toEqual(new Set([[1, 2], [3, 4]]));
-    expect(set.safeParse(new Set([[1, 2], [3, Number.NaN]])).success).toBe(false);
+    expect(
+      set.parse(
+        new Set([
+          [1, 2],
+          [3, 4],
+        ])
+      )
+    ).toEqual(
+      new Set([
+        [1, 2],
+        [3, 4],
+      ])
+    );
+    expect(
+      set.safeParse(
+        new Set([
+          [1, 2],
+          [3, Number.NaN],
+        ])
+      ).success
+    ).toBe(false);
   });
 
   it('should parse simple map keys and values through the known-map fast path', () => {
@@ -115,8 +143,18 @@ describe('Collection validator fast paths', () => {
     const schema = v.object({ counts: map });
 
     expect((map as any).parseKnownMap(new Map([['a', 1]])).get('a')).toBe(1);
-    expect(schema.parse({ counts: new Map([['a', 1], ['b', 2]]) })).toEqual({
-      counts: new Map([['a', 1], ['b', 2]])
+    expect(
+      schema.parse({
+        counts: new Map([
+          ['a', 1],
+          ['b', 2],
+        ]),
+      })
+    ).toEqual({
+      counts: new Map([
+        ['a', 1],
+        ['b', 2],
+      ]),
     });
     expect(schema.safeParse({ counts: new Map([['a', Number.NaN]]) }).success).toBe(false);
   });
@@ -134,9 +172,13 @@ describe('Collection validator fast paths', () => {
     const simpleValueMap = v.map(v.array(v.number()), v.string());
     const arrayKey = [1, 2];
 
-    expect(simpleKeyMap.parse(new Map([['scores', [1, 2]]]))).toEqual(new Map([['scores', [1, 2]]]));
+    expect(simpleKeyMap.parse(new Map([['scores', [1, 2]]]))).toEqual(
+      new Map([['scores', [1, 2]]])
+    );
     expect(simpleKeyMap.safeParse(new Map([['scores', [1, Number.NaN]]])).success).toBe(false);
-    expect(simpleValueMap.parse(new Map([[arrayKey, 'scores']]))).toEqual(new Map([[[1, 2], 'scores']]));
+    expect(simpleValueMap.parse(new Map([[arrayKey, 'scores']]))).toEqual(
+      new Map([[[1, 2], 'scores']])
+    );
     expect(simpleValueMap.safeParse(new Map([[[1, Number.NaN], 'scores']])).success).toBe(false);
   });
 
@@ -198,7 +240,9 @@ describe('Collection validator fast paths', () => {
     const numberBooleanMap = v.map(v.number(), v.boolean());
     const booleanBooleanMap = v.map(v.boolean(), v.boolean());
 
-    expect(stringBooleanMap.parse(new Map([['enabled', true]]))).toEqual(new Map([['enabled', true]]));
+    expect(stringBooleanMap.parse(new Map([['enabled', true]]))).toEqual(
+      new Map([['enabled', true]])
+    );
     expect(stringBooleanMap.safeParse(new Map([[1, true]])).success).toBe(false);
     expect(numberBooleanMap.parse(new Map([[1, true]]))).toEqual(new Map([[1, true]]));
     expect(numberBooleanMap.safeParse(new Map([[Number.NaN, true]])).success).toBe(false);
@@ -209,7 +253,9 @@ describe('Collection validator fast paths', () => {
   it('should keep unsupported simple-like map validators on the generic path', () => {
     const map = v.map(v.string(), v.string());
 
-    expect((map as any).getSimpleItemMode({ isSimple: true, validatorType: 'unsupported' })).toBeUndefined();
+    expect(
+      (map as any).getSimpleItemMode({ isSimple: true, validatorType: 'unsupported' })
+    ).toBeUndefined();
     expect((map as any).getSimpleItemError(undefined, undefined, 'value')).toBe('Invalid map');
   });
 });

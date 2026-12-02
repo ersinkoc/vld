@@ -18,17 +18,14 @@ describe('VldLazy Coverage Tests', () => {
       const treeSchema: any = v.lazy(() =>
         v.object({
           value: v.string(),
-          children: v.array(treeSchema).optional()
+          children: v.array(treeSchema).optional(),
         })
       );
 
       // Test parse (not safeParse)
       const result = treeSchema.parse({
         value: 'root',
-        children: [
-          { value: 'child1' },
-          { value: 'child2', children: [{ value: 'grandchild' }] }
-        ]
+        children: [{ value: 'child1' }, { value: 'child2', children: [{ value: 'grandchild' }] }],
       }) as TreeNode;
 
       expect(result.value).toBe('root');

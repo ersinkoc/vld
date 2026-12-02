@@ -1,0 +1,22 @@
+# Prettier formats source code only (TS/JS). Repo-specific entries go below.
+*.md
+*.mdx
+*.json
+*.jsonc
+*.yml
+*.yaml
+*.html
+*.css
+*.scss
+*.svg
+*.txt
+*.d.ts
+dist/
+coverage/
+website/
+website-*/
+docs/
+examples/
+**/fixtures/
+test-fixtures/
+.temp_files/

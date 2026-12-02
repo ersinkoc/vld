@@ -5,7 +5,9 @@ import { VldError, createInvalidTypeIssue } from '../errors-core';
 
 /** Zod: a value that does not coerce fails the type check (invalid_type). */
 function coercionError(value: unknown, received: string): VldError {
-  return new VldError([createInvalidTypeIssue('date', received, getMessages().coercionFailed('date', value))]);
+  return new VldError([
+    createInvalidTypeIssue('date', received, getMessages().coercionFailed('date', value)),
+  ]);
 }
 
 /**
@@ -23,7 +25,7 @@ export class VldCoerceDate extends VldDate {
     // Accepts a config so chain methods (min/max/...) keep the coerce subclass.
     super({ ...config, validatorType: VLD_VALIDATOR_TYPES.COERCE_DATE });
   }
-  
+
   /**
    * Parse and coerce a value to date
    */
@@ -50,7 +52,7 @@ export class VldCoerceDate extends VldDate {
       throw coercionError(value, 'Invalid Date');
     }
   }
-  
+
   /**
    * Safely parse and coerce a value to date
    */

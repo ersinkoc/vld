@@ -20,7 +20,22 @@ import { uz } from '../../src/locales/uz';
 import { zhCN } from '../../src/locales/zh-CN';
 import { zhTW } from '../../src/locales/zh-TW';
 
-const PORTED: Locale[] = ['az', 'ca', 'eo', 'fa', 'fr-CA', 'is', 'lt', 'mk', 'ms', 'nn', 'ur', 'uz', 'zh-CN', 'zh-TW'];
+const PORTED: Locale[] = [
+  'az',
+  'ca',
+  'eo',
+  'fa',
+  'fr-CA',
+  'is',
+  'lt',
+  'mk',
+  'ms',
+  'nn',
+  'ur',
+  'uz',
+  'zh-CN',
+  'zh-TW',
+];
 const ORIGINAL_LOCALE = getLocale();
 
 describe('ported locales round 2 (2026-10-27)', () => {
@@ -51,9 +66,20 @@ describe('ported locales round 2 (2026-10-27)', () => {
 
   it('each ported catalog key set matches the en template', () => {
     const catalogs: Record<string, { [key: string]: unknown }> = {
-      az: az as never, ca: ca as never, eo: eo as never, fa: fa as never, 'fr-CA': frCA as never,
-      is: is as never, lt: lt as never, mk: mk as never, ms: ms as never, nn: nn as never,
-      ur: ur as never, uz: uz as never, 'zh-CN': zhCN as never, 'zh-TW': zhTW as never
+      az: az as never,
+      ca: ca as never,
+      eo: eo as never,
+      fa: fa as never,
+      'fr-CA': frCA as never,
+      is: is as never,
+      lt: lt as never,
+      mk: mk as never,
+      ms: ms as never,
+      nn: nn as never,
+      ur: ur as never,
+      uz: uz as never,
+      'zh-CN': zhCN as never,
+      'zh-TW': zhTW as never,
     };
     const enKeys = Object.keys(en).sort();
     for (const code of PORTED) {

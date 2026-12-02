@@ -1,4 +1,10 @@
-import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES, applyTypeError, type TypeErrorParam } from './base';
+import {
+  VldBase,
+  type ParseResult,
+  VLD_VALIDATOR_TYPES,
+  applyTypeError,
+  type TypeErrorParam,
+} from './base';
 import { getMessages } from '../locales/runtime';
 import { VldError, type VldIssue, stringifyForMessage } from '../errors-core';
 
@@ -7,7 +13,10 @@ import { VldError, type VldIssue, stringifyForMessage } from '../errors-core';
  */
 type EnumValue = string | number;
 
-export class VldEnum<T extends readonly [EnumValue, ...EnumValue[]]> extends VldBase<EnumValue, T[number]> {
+export class VldEnum<T extends readonly [EnumValue, ...EnumValue[]]> extends VldBase<
+  EnumValue,
+  T[number]
+> {
   private readonly _valueSet: ReadonlySet<EnumValue> | undefined;
 
   /**
@@ -26,7 +35,7 @@ export class VldEnum<T extends readonly [EnumValue, ...EnumValue[]]> extends Vld
       code: 'invalid_value',
       path: [],
       values: [...this._values],
-      message: getMessages().enumExpected([...this._values], stringifyForMessage(value))
+      message: getMessages().enumExpected([...this._values], stringifyForMessage(value)),
     };
     // Schema-level error param (`v.enum(values, { error })`), per issue with the input.
     return new VldError([applyTypeError(issue, this.errorMessage || undefined, value)]);
@@ -50,14 +59,17 @@ export class VldEnum<T extends readonly [EnumValue, ...EnumValue[]]> extends Vld
     }
     return res;
   }
-  
+
   /**
    * Create a new enum validator
    */
-  static create<T extends readonly [EnumValue, ...EnumValue[]]>(values: T, params?: TypeErrorParam): VldEnum<T> {
+  static create<T extends readonly [EnumValue, ...EnumValue[]]>(
+    values: T,
+    params?: TypeErrorParam
+  ): VldEnum<T> {
     return new VldEnum(values, params);
   }
-  
+
   /**
    * Parse and validate an enum value
    */
@@ -79,17 +91,35 @@ export class VldEnum<T extends readonly [EnumValue, ...EnumValue[]]> extends Vld
         if (value === values[0] || value === values[1] || value === values[2]) return value;
         break;
       case 4:
-        if (value === values[0] || value === values[1] || value === values[2] || value === values[3]) {
+        if (
+          value === values[0] ||
+          value === values[1] ||
+          value === values[2] ||
+          value === values[3]
+        ) {
           return value;
         }
         break;
       case 5:
-        if (value === values[0] || value === values[1] || value === values[2] || value === values[3] || value === values[4]) {
+        if (
+          value === values[0] ||
+          value === values[1] ||
+          value === values[2] ||
+          value === values[3] ||
+          value === values[4]
+        ) {
           return value;
         }
         break;
       case 6:
-        if (value === values[0] || value === values[1] || value === values[2] || value === values[3] || value === values[4] || value === values[5]) {
+        if (
+          value === values[0] ||
+          value === values[1] ||
+          value === values[2] ||
+          value === values[3] ||
+          value === values[4] ||
+          value === values[5]
+        ) {
           return value;
         }
         break;
@@ -109,7 +139,7 @@ export class VldEnum<T extends readonly [EnumValue, ...EnumValue[]]> extends Vld
     if (typeof value !== 'string' && typeof value !== 'number') {
       return {
         success: false,
-        error: this.createError(value)
+        error: this.createError(value),
       };
     }
 
@@ -122,20 +152,39 @@ export class VldEnum<T extends readonly [EnumValue, ...EnumValue[]]> extends Vld
         if (value === values[0] || value === values[1]) return { success: true, data: value };
         break;
       case 3:
-        if (value === values[0] || value === values[1] || value === values[2]) return { success: true, data: value };
+        if (value === values[0] || value === values[1] || value === values[2])
+          return { success: true, data: value };
         break;
       case 4:
-        if (value === values[0] || value === values[1] || value === values[2] || value === values[3]) {
+        if (
+          value === values[0] ||
+          value === values[1] ||
+          value === values[2] ||
+          value === values[3]
+        ) {
           return { success: true, data: value };
         }
         break;
       case 5:
-        if (value === values[0] || value === values[1] || value === values[2] || value === values[3] || value === values[4]) {
+        if (
+          value === values[0] ||
+          value === values[1] ||
+          value === values[2] ||
+          value === values[3] ||
+          value === values[4]
+        ) {
           return { success: true, data: value };
         }
         break;
       case 6:
-        if (value === values[0] || value === values[1] || value === values[2] || value === values[3] || value === values[4] || value === values[5]) {
+        if (
+          value === values[0] ||
+          value === values[1] ||
+          value === values[2] ||
+          value === values[3] ||
+          value === values[4] ||
+          value === values[5]
+        ) {
           return { success: true, data: value };
         }
         break;
@@ -146,7 +195,7 @@ export class VldEnum<T extends readonly [EnumValue, ...EnumValue[]]> extends Vld
 
     return {
       success: false,
-      error: this.createError(value)
+      error: this.createError(value),
     };
   }
 
@@ -157,8 +206,8 @@ export class VldEnum<T extends readonly [EnumValue, ...EnumValue[]]> extends Vld
   exclude<const E extends readonly EnumValue[]>(values: E): VldEnum<any>;
   exclude<const E extends readonly EnumValue[]>(...values: E): VldEnum<any>;
   exclude(...args: any[]): any {
-    const excludeList = (args.length === 1 && Array.isArray(args[0])) ? args[0] : args;
-    const filtered = this._values.filter(v => !excludeList.includes(v));
+    const excludeList = args.length === 1 && Array.isArray(args[0]) ? args[0] : args;
+    const filtered = this._values.filter((v) => !excludeList.includes(v));
     if (filtered.length === 0) {
       throw new Error('Cannot exclude all enum values');
     }
@@ -172,8 +221,8 @@ export class VldEnum<T extends readonly [EnumValue, ...EnumValue[]]> extends Vld
   extract<const E extends readonly EnumValue[]>(values: E): VldEnum<any>;
   extract<const E extends readonly EnumValue[]>(...values: E): VldEnum<any>;
   extract(...args: any[]): any {
-    const extractList = (args.length === 1 && Array.isArray(args[0])) ? args[0] : args;
-    const extracted = this._values.filter(v => extractList.includes(v));
+    const extractList = args.length === 1 && Array.isArray(args[0]) ? args[0] : args;
+    const extracted = this._values.filter((v) => extractList.includes(v));
     if (extracted.length === 0) {
       throw new Error('Cannot extract non-existent enum values');
     }

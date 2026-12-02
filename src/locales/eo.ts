@@ -63,10 +63,12 @@ export const eo: LocaleMessages = {
   intersectionError: (error: string) => `Eraro pri validaĵo de komunaĵo: ${error}`,
 
   // Literal validation messages
-  literalExpected: (expected: string, received: string) => `Atendata ${expected}, ricevita ${received}`,
+  literalExpected: (expected: string, received: string) =>
+    `Atendata ${expected}, ricevita ${received}`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `Atendata unu el [${values.join(', ')}], ricevita ${received}`,
+  enumExpected: (values: any[], received: string) =>
+    `Atendata unu el [${values.join(', ')}], ricevita ${received}`,
 
   // Special type validation messages
   expectedUndefined: 'Atendata undefined',
@@ -76,7 +78,8 @@ export const eo: LocaleMessages = {
   invalidBigint: 'Nevalida bigint',
   invalidSymbol: 'Nevalida symbol',
   invalidTuple: 'Nevalida opo',
-  tupleLength: (expected: number, received: number) => `La opo devas havi ĝuste ${expected} elementojn, ricevitaj ${received}`,
+  tupleLength: (expected: number, received: number) =>
+    `La opo devas havi ĝuste ${expected} elementojn, ricevitaj ${received}`,
   invalidRecord: 'Nevalida registro',
   invalidSet: 'Nevalida aro',
   invalidMap: 'Nevalida mapo',
@@ -87,7 +90,8 @@ export const eo: LocaleMessages = {
   customValidationError: (error: string) => `Eraro pri propra validado: ${error}`,
 
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `Ne eblas konverti ${JSON.stringify(value)} al ${type}`,
+  coercionFailed: (type: string, value: unknown) =>
+    `Ne eblas konverti ${JSON.stringify(value)} al ${type}`,
 
   // Codec messages
   codecDecodeFailed: 'Malsukcesis malkodi la valoron',
@@ -106,8 +110,10 @@ export const eo: LocaleMessages = {
 
   // Generic type error messages
   expectedString: 'Atendata ĉeno',
-  stringExpected: (received: string, expected: string) => `Atendata ${expected}, ricevita ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `Nevalida bulea ĉeno. Atendata unu el: ${validValues}, ricevita "${received}"`,
+  stringExpected: (received: string, expected: string) =>
+    `Atendata ${expected}, ricevita ${received}`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `Nevalida bulea ĉeno. Atendata unu el: ${validValues}, ricevita "${received}"`,
   invalidJson: 'Nevalida JSON',
   stringPatternInvalid: 'La ĉeno ne kongruas kun la bezonata ŝablono',
 
@@ -126,5 +132,6 @@ export const eo: LocaleMessages = {
   stringCidrv6: 'Nevalida IPv6-CIDR-bloko',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `Ne eblas anstataŭigi ekzistantajn ŝlosilojn: ${keys.join(', ')}. Uzu extend() se vi volas anstataŭigi ilin.`,
+  safeExtendOverlap: (keys: string[]) =>
+    `Ne eblas anstataŭigi ekzistantajn ŝlosilojn: ${keys.join(', ')}. Uzu extend() se vi volas anstataŭigi ilin.`,
 };

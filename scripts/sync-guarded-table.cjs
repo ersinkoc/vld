@@ -80,7 +80,9 @@ function runGuard() {
 
 function zodVersion() {
   try {
-    return JSON.parse(fs.readFileSync(path.join(rootDir, 'node_modules', 'zod', 'package.json'), 'utf8')).version;
+    return JSON.parse(
+      fs.readFileSync(path.join(rootDir, 'node_modules', 'zod', 'package.json'), 'utf8')
+    ).version;
   } catch {
     return null;
   }
@@ -98,7 +100,9 @@ function replaceBlock(source, block, target) {
 function main() {
   const runs = Number(process.env.VLD_GUARDED_TABLE_RUNS ?? 3);
   if (!Number.isInteger(runs) || runs < 1) {
-    throw new Error(`VLD_GUARDED_TABLE_RUNS must be a positive integer, got "${process.env.VLD_GUARDED_TABLE_RUNS}"`);
+    throw new Error(
+      `VLD_GUARDED_TABLE_RUNS must be a positive integer, got "${process.env.VLD_GUARDED_TABLE_RUNS}"`
+    );
   }
   if (!fs.existsSync(guardScript)) {
     throw new Error(`missing ${path.relative(rootDir, guardScript)}`);
@@ -134,7 +138,9 @@ function main() {
 
   const widest = rows
     .map((row, index) => {
-      const ratios = measurements[index].vld.map((vld, sample) => vld / measurements[index].zod[sample]);
+      const ratios = measurements[index].vld.map(
+        (vld, sample) => vld / measurements[index].zod[sample]
+      );
       return { label: row.label, low: Math.min(...ratios), high: Math.max(...ratios) };
     })
     .reduce((a, b) => (b.high - b.low > a.high - a.low ? b : a));
@@ -169,7 +175,10 @@ function main() {
     START,
     `| Benchmark Case (guarded) | VLD Throughput | vs ${zodLabel} |`,
     '|----------------|----------------|------------------|',
-    ...rows.map((row) => `| ${row.label} | ~${Math.round(row.vld)}M ops/sec | **${row.ratio.toFixed(1)}x faster** |`),
+    ...rows.map(
+      (row) =>
+        `| ${row.label} | ~${Math.round(row.vld)}M ops/sec | **${row.ratio.toFixed(1)}x faster** |`
+    ),
     '',
     note.join(' '),
     END,

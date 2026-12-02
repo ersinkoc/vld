@@ -191,7 +191,7 @@ describe('All Validators - Comprehensive Tests', () => {
     const shape = {
       name: VldString.create(),
       age: VldNumber.create(),
-      active: VldBoolean.create()
+      active: VldBoolean.create(),
     };
 
     it('should validate objects', () => {
@@ -247,7 +247,7 @@ describe('All Validators - Comprehensive Tests', () => {
 
     it('should extend shape', () => {
       const validator = VldObject.create(shape).extend({
-        email: VldString.create().email()
+        email: VldString.create().email(),
       });
       const data = { name: 'John', age: 30, active: true, email: 'john@example.com' };
       expect(validator.parse(data)).toEqual(data);
@@ -273,9 +273,9 @@ describe('All Validators - Comprehensive Tests', () => {
         user: VldObject.create({
           name: VldString.create(),
           profile: VldObject.create({
-            age: VldNumber.create()
-          })
-        })
+            age: VldNumber.create(),
+          }),
+        }),
       };
       const validator = VldObject.create(nestedShape).deepPartial();
       expect(validator.parse({})).toEqual({});
@@ -286,20 +286,14 @@ describe('All Validators - Comprehensive Tests', () => {
 
   describe('VldUnion', () => {
     it('should validate union types', () => {
-      const validator = VldUnion.create(
-        VldString.create(),
-        VldNumber.create()
-      );
+      const validator = VldUnion.create(VldString.create(), VldNumber.create());
       expect(validator.parse('test')).toBe('test');
       expect(validator.parse(42)).toBe(42);
       expect(() => validator.parse(true)).toThrow();
     });
 
     it('should try validators in order', () => {
-      const validator = VldUnion.create(
-        VldString.create().min(5),
-        VldString.create()
-      );
+      const validator = VldUnion.create(VldString.create().min(5), VldString.create());
       expect(validator.parse('hello')).toBe('hello');
       expect(validator.parse('hi')).toBe('hi');
     });
@@ -381,7 +375,7 @@ describe('All Validators - Comprehensive Tests', () => {
       const a = VldObject.create({ name: VldString.create() });
       const b = VldObject.create({ age: VldNumber.create() });
       const validator = VldIntersection.create(a, b);
-      
+
       const data = { name: 'John', age: 30 };
       expect(validator.parse(data)).toEqual(data);
     });
@@ -390,7 +384,7 @@ describe('All Validators - Comprehensive Tests', () => {
       const a = VldNumber.create().min(0);
       const b = VldNumber.create().max(10);
       const validator = VldIntersection.create(a, b);
-      
+
       expect(validator.parse(5)).toBe(5);
       expect(() => validator.parse(-1)).toThrow();
       expect(() => validator.parse(11)).toThrow();
@@ -417,7 +411,7 @@ describe('All Validators - Comprehensive Tests', () => {
       const positive = VldBigInt.create().positive();
       expect(positive.parse(1n)).toBe(1n);
       expect(() => positive.parse(0n)).toThrow();
-      
+
       const negative = VldBigInt.create().negative();
       expect(negative.parse(-1n)).toBe(-1n);
       expect(() => negative.parse(0n)).toThrow();
@@ -428,7 +422,7 @@ describe('All Validators - Comprehensive Tests', () => {
       expect(nonnegative.parse(0n)).toBe(0n);
       expect(nonnegative.parse(1n)).toBe(1n);
       expect(() => nonnegative.parse(-1n)).toThrow();
-      
+
       const nonpositive = VldBigInt.create().nonpositive();
       expect(nonpositive.parse(0n)).toBe(0n);
       expect(nonpositive.parse(-1n)).toBe(-1n);
@@ -463,11 +457,11 @@ describe('All Validators - Comprehensive Tests', () => {
 
   describe('VldMap', () => {
     it('should validate Map objects', () => {
-      const validator = VldMap.create(
-        VldString.create(),
-        VldNumber.create()
-      );
-      const map = new Map([['a', 1], ['b', 2]]);
+      const validator = VldMap.create(VldString.create(), VldNumber.create());
+      const map = new Map([
+        ['a', 1],
+        ['b', 2],
+      ]);
       const result = validator.parse(map);
       expect(result).toBeInstanceOf(Map);
       expect(result.get('a')).toBe(1);
@@ -475,10 +469,7 @@ describe('All Validators - Comprehensive Tests', () => {
     });
 
     it('should validate key and value types', () => {
-      const validator = VldMap.create(
-        VldString.create(),
-        VldNumber.create()
-      );
+      const validator = VldMap.create(VldString.create(), VldNumber.create());
       const map = new Map([[1, 'value']]);
       expect(() => validator.parse(map)).toThrow();
     });

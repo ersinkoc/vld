@@ -4,17 +4,24 @@ import { v, type z } from '../src/index';
 describe('Method Chaining after .refine(), .superRefine(), and .check()', () => {
   describe('VldString chaining', () => {
     it('should support .refine().max() chaining', () => {
-      const schema = v.string().refine(s => s.startsWith('a'), 'Must start with a').max(5);
-      
+      const schema = v
+        .string()
+        .refine((s) => s.startsWith('a'), 'Must start with a')
+        .max(5);
+
       expect(schema.parse('abc')).toBe('abc');
       expect(schema.parse('a1234')).toBe('a1234');
-      
+
       expect(() => schema.parse('bbc')).toThrow('Must start with a');
       expect(() => schema.parse('a123456')).toThrow();
     });
 
     it('should support .refine().min().email() chaining', () => {
-      const schema = v.string().refine(s => !s.includes('admin'), 'Cannot be admin').min(5).email();
+      const schema = v
+        .string()
+        .refine((s) => !s.includes('admin'), 'Cannot be admin')
+        .min(5)
+        .email();
 
       expect(schema.parse('user@example.com')).toBe('user@example.com');
       expect(() => schema.parse('admin@example.com')).toThrow('Cannot be admin');
@@ -22,34 +29,41 @@ describe('Method Chaining after .refine(), .superRefine(), and .check()', () => 
     });
 
     it('should cover custom and default error messages for sync and async refinements', async () => {
-      const noMsgSync = v.string().refine(s => s === 'valid');
+      const noMsgSync = v.string().refine((s) => s === 'valid');
       expect(() => noMsgSync.parse('bad')).toThrow('Refinement check failed');
 
-      const customMsgSync = v.string().refine(s => s === 'valid', 'Custom fail');
+      const customMsgSync = v.string().refine((s) => s === 'valid', 'Custom fail');
       expect(() => customMsgSync.parse('bad')).toThrow('Custom fail');
 
-      const noMsgAsync = v.string().refine(async s => s === 'valid');
+      const noMsgAsync = v.string().refine(async (s) => s === 'valid');
       await expect(noMsgAsync.parseAsync('bad')).rejects.toThrow('Refinement check failed');
 
-      const customMsgAsync = v.string().refine(async s => s === 'valid', 'Custom async fail');
+      const customMsgAsync = v.string().refine(async (s) => s === 'valid', 'Custom async fail');
       await expect(customMsgAsync.parseAsync('bad')).rejects.toThrow('Custom async fail');
 
-      const directRefine = new (v.string().refine(() => false).constructor as any)(v.string(), () => false);
+      const directRefine = new (v.string().refine(() => false).constructor as any)(
+        v.string(),
+        () => false
+      );
       expect(() => directRefine.parse('a')).toThrow('Refinement check failed');
     });
 
     it('should support all string delegated methods on .refine()', () => {
-      const base = v.string().refine(s => s.length > 0);
+      const base = v.string().refine((s) => s.length > 0);
       expect(base.length(4).parse('test')).toBe('test');
       expect(base.url().parse('https://example.com')).toBe('https://example.com');
-      expect(base.uuid().parse('123e4567-e89b-12d3-a456-426614174000')).toBe('123e4567-e89b-12d3-a456-426614174000');
+      expect(base.uuid().parse('123e4567-e89b-12d3-a456-426614174000')).toBe(
+        '123e4567-e89b-12d3-a456-426614174000'
+      );
       expect(base.regex(/^[a-z]+$/).parse('abc')).toBe('abc');
       expect(base.startsWith('foo').parse('foobar')).toBe('foobar');
       expect(base.endsWith('bar').parse('foobar')).toBe('foobar');
       expect(base.includes('oo').parse('foobar')).toBe('foobar');
       expect(base.ip().parse('192.168.1.1')).toBe('192.168.1.1');
       expect(base.ipv4().parse('10.0.0.1')).toBe('10.0.0.1');
-      expect(base.ipv6().parse('2001:0db8:85a3:0000:0000:8a2e:0370:7334')).toBe('2001:0db8:85a3:0000:0000:8a2e:0370:7334');
+      expect(base.ipv6().parse('2001:0db8:85a3:0000:0000:8a2e:0370:7334')).toBe(
+        '2001:0db8:85a3:0000:0000:8a2e:0370:7334'
+      );
       expect(base.nonempty().parse('ok')).toBe('ok');
       expect(base.trim().parse('  ok  ')).toBe('ok');
       expect(base.toLowerCase().parse('ABC')).toBe('abc');
@@ -70,7 +84,9 @@ describe('Method Chaining after .refine(), .superRefine(), and .check()', () => 
       expect(base.length(4).parse('test')).toBe('test');
       expect(base.email().parse('a@b.com')).toBe('a@b.com');
       expect(base.url().parse('http://a.b')).toBe('http://a.b');
-      expect(base.uuid().parse('123e4567-e89b-12d3-a456-426614174000')).toBe('123e4567-e89b-12d3-a456-426614174000');
+      expect(base.uuid().parse('123e4567-e89b-12d3-a456-426614174000')).toBe(
+        '123e4567-e89b-12d3-a456-426614174000'
+      );
       expect(base.regex(/^[a-z]+$/).parse('abc')).toBe('abc');
       expect(base.startsWith('foo').parse('foobar')).toBe('foobar');
       expect(base.endsWith('bar').parse('foobar')).toBe('foobar');
@@ -90,8 +106,11 @@ describe('Method Chaining after .refine(), .superRefine(), and .check()', () => 
     });
 
     it('should support .check().max() Zod 4 API chaining', () => {
-      const schema = v.string().refine(s => s.endsWith('.com')).max(15);
-      
+      const schema = v
+        .string()
+        .refine((s) => s.endsWith('.com'))
+        .max(15);
+
       expect(schema.parse('test.com')).toBe('test.com');
       expect(() => schema.parse('test.org')).toThrow();
       expect(() => schema.parse('extremelylongdomain.com')).toThrow();
@@ -100,7 +119,10 @@ describe('Method Chaining after .refine(), .superRefine(), and .check()', () => 
 
   describe('VldNumber chaining', () => {
     it('should support .refine().positive() chaining', () => {
-      const schema = v.number().refine(n => n % 2 === 0, 'Must be even').positive();
+      const schema = v
+        .number()
+        .refine((n) => n % 2 === 0, 'Must be even')
+        .positive();
 
       expect(schema.parse(4)).toBe(4);
       expect(schema.parse(100)).toBe(100);
@@ -110,7 +132,7 @@ describe('Method Chaining after .refine(), .superRefine(), and .check()', () => 
     });
 
     it('should support all number delegated methods on .refine()', () => {
-      const base = v.number().refine(n => n !== 0);
+      const base = v.number().refine((n) => n !== 0);
       expect(base.negative().parse(-5)).toBe(-5);
       expect(base.nonnegative().parse(5)).toBe(5);
       expect(base.nonpositive().parse(-5)).toBe(-5);
@@ -154,12 +176,28 @@ describe('Method Chaining after .refine(), .superRefine(), and .check()', () => 
       expect(base.omit('b').parse({ a: 'hi' })).toEqual({ a: 'hi' });
       expect(base.partial().parse({})).toEqual({});
       expect(base.required().parse({ a: 'hi', b: 1 })).toEqual({ a: 'hi', b: 1 });
-      expect(base.extend({ c: v.boolean() }).parse({ a: 'hi', b: 1, c: true })).toEqual({ a: 'hi', b: 1, c: true });
-      expect(base.merge(v.object({ c: v.boolean() })).parse({ a: 'hi', b: 1, c: true })).toEqual({ a: 'hi', b: 1, c: true });
+      expect(base.extend({ c: v.boolean() }).parse({ a: 'hi', b: 1, c: true })).toEqual({
+        a: 'hi',
+        b: 1,
+        c: true,
+      });
+      expect(base.merge(v.object({ c: v.boolean() })).parse({ a: 'hi', b: 1, c: true })).toEqual({
+        a: 'hi',
+        b: 1,
+        c: true,
+      });
       expect(base.strict().parse({ a: 'hi', b: 1 })).toEqual({ a: 'hi', b: 1 });
-      expect(base.passthrough().parse({ a: 'hi', b: 1, extra: 2 })).toEqual({ a: 'hi', b: 1, extra: 2 });
+      expect(base.passthrough().parse({ a: 'hi', b: 1, extra: 2 })).toEqual({
+        a: 'hi',
+        b: 1,
+        extra: 2,
+      });
       expect(base.strip().parse({ a: 'hi', b: 1, extra: 2 })).toEqual({ a: 'hi', b: 1 });
-      expect(base.catchall(v.number()).parse({ a: 'hi', b: 1, extra: 2 })).toEqual({ a: 'hi', b: 1, extra: 2 });
+      expect(base.catchall(v.number()).parse({ a: 'hi', b: 1, extra: 2 })).toEqual({
+        a: 'hi',
+        b: 1,
+        extra: 2,
+      });
     });
 
     it('should support all object delegated methods on .superRefine()', () => {
@@ -170,18 +208,34 @@ describe('Method Chaining after .refine(), .superRefine(), and .check()', () => 
       expect(base.omit('b').parse({ a: 'hi' })).toEqual({ a: 'hi' });
       expect(base.partial().parse({})).toEqual({});
       expect(base.required().parse({ a: 'hi', b: 1 })).toEqual({ a: 'hi', b: 1 });
-      expect(base.extend({ c: v.boolean() }).parse({ a: 'hi', b: 1, c: true })).toEqual({ a: 'hi', b: 1, c: true });
-      expect(base.merge(v.object({ c: v.boolean() })).parse({ a: 'hi', b: 1, c: true })).toEqual({ a: 'hi', b: 1, c: true });
+      expect(base.extend({ c: v.boolean() }).parse({ a: 'hi', b: 1, c: true })).toEqual({
+        a: 'hi',
+        b: 1,
+        c: true,
+      });
+      expect(base.merge(v.object({ c: v.boolean() })).parse({ a: 'hi', b: 1, c: true })).toEqual({
+        a: 'hi',
+        b: 1,
+        c: true,
+      });
       expect(base.strict().parse({ a: 'hi', b: 1 })).toEqual({ a: 'hi', b: 1 });
-      expect(base.passthrough().parse({ a: 'hi', b: 1, extra: 2 })).toEqual({ a: 'hi', b: 1, extra: 2 });
+      expect(base.passthrough().parse({ a: 'hi', b: 1, extra: 2 })).toEqual({
+        a: 'hi',
+        b: 1,
+        extra: 2,
+      });
       expect(base.strip().parse({ a: 'hi', b: 1, extra: 2 })).toEqual({ a: 'hi', b: 1 });
-      expect(base.catchall(v.number()).parse({ a: 'hi', b: 1, extra: 2 })).toEqual({ a: 'hi', b: 1, extra: 2 });
+      expect(base.catchall(v.number()).parse({ a: 'hi', b: 1, extra: 2 })).toEqual({
+        a: 'hi',
+        b: 1,
+        extra: 2,
+      });
     });
   });
 
   describe('VldArray chaining', () => {
     it('should support array methods on .refine() and .superRefine()', () => {
-      const baseRefine = v.array(v.string()).refine(arr => arr.length > 0);
+      const baseRefine = v.array(v.string()).refine((arr) => arr.length > 0);
       expect(baseRefine.element).toBeDefined();
       expect(baseRefine.unwrap()).toBeDefined();
 
@@ -283,7 +337,10 @@ describe('Method Chaining after .refine(), .superRefine(), and .check()', () => 
 
   describe('VldBigInt and VldDate chaining', () => {
     it('should support .refine().positive() on BigInt', () => {
-      const schema = v.bigint().refine(b => b % 2n === 0n, 'Must be even bigint').positive();
+      const schema = v
+        .bigint()
+        .refine((b) => b % 2n === 0n, 'Must be even bigint')
+        .positive();
 
       expect(schema.parse(4n)).toBe(4n);
       expect(() => schema.parse(3n)).toThrow('Must be even bigint');
@@ -292,7 +349,10 @@ describe('Method Chaining after .refine(), .superRefine(), and .check()', () => 
 
     it('should support .refine().min() on Date', () => {
       const past = new Date(2018, 0, 1);
-      const schema = v.date().refine(d => d.getFullYear() >= 2020, 'Must be 2020+').min(past);
+      const schema = v
+        .date()
+        .refine((d) => d.getFullYear() >= 2020, 'Must be 2020+')
+        .min(past);
 
       const validDate = new Date(2022, 5, 1);
       expect(schema.parse(validDate)).toBe(validDate);
@@ -303,13 +363,15 @@ describe('Method Chaining after .refine(), .superRefine(), and .check()', () => 
 
   describe('Zod Parity - refine with object params, path, and issues structure', () => {
     it('should support refine(fn, { message, path }) object form with issues accessible', () => {
-      const schema = v.object({
-        password: v.string(),
-        confirm: v.string()
-      }).refine(data => data.password === data.confirm, {
-        message: 'Passwords do not match',
-        path: ['confirm']
-      });
+      const schema = v
+        .object({
+          password: v.string(),
+          confirm: v.string(),
+        })
+        .refine((data) => data.password === data.confirm, {
+          message: 'Passwords do not match',
+          path: ['confirm'],
+        });
 
       const res = schema.safeParse({ password: '123', confirm: '456' });
       expect(res.success).toBe(false);
@@ -317,7 +379,7 @@ describe('Method Chaining after .refine(), .superRefine(), and .check()', () => 
         expect(res.error.issues).toHaveLength(1);
         expect(res.error.issues[0]!.message).toBe('Passwords do not match');
         expect(res.error.issues[0]!.path).toEqual(['confirm']);
-        expect(res.error.issues.map(i => i.message)).toEqual(['Passwords do not match']);
+        expect(res.error.issues.map((i) => i.message)).toEqual(['Passwords do not match']);
         expect(res.error.format()).toBeDefined();
         expect(res.error.flatten()).toBeDefined();
         expect(res.error.errors).toBe(res.error.issues);
@@ -325,19 +387,21 @@ describe('Method Chaining after .refine(), .superRefine(), and .check()', () => 
     });
 
     it('should support superRefine with custom code, path, and message in issues', () => {
-      const schema = v.object({
-        user: v.object({
-          email: v.string()
+      const schema = v
+        .object({
+          user: v.object({
+            email: v.string(),
+          }),
         })
-      }).superRefine((data, ctx) => {
-        if (!data.user.email.includes('@')) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['user', 'email'],
-            message: 'Invalid email in user object'
-          });
-        }
-      });
+        .superRefine((data, ctx) => {
+          if (!data.user.email.includes('@')) {
+            ctx.addIssue({
+              code: 'custom',
+              path: ['user', 'email'],
+              message: 'Invalid email in user object',
+            });
+          }
+        });
 
       const res = schema.safeParse({ user: { email: 'bad' } });
       expect(res.success).toBe(false);
@@ -352,7 +416,7 @@ describe('Method Chaining after .refine(), .superRefine(), and .check()', () => 
     it('should support z.infer, z.input, z.output type derivations and ZodSchema types', () => {
       const mySchema = v.object({
         name: v.string(),
-        age: v.number()
+        age: v.number(),
       });
 
       type MyInferred = z.infer<typeof mySchema>;
@@ -368,10 +432,13 @@ describe('Method Chaining after .refine(), .superRefine(), and .check()', () => 
     });
 
     it('should support custom function returning message/path in refine', () => {
-      const schema = v.string().refine(s => s.length > 5, (val: string) => ({
-        message: `Value ${val} is too short`,
-        path: ['field']
-      }));
+      const schema = v.string().refine(
+        (s) => s.length > 5,
+        (val: string) => ({
+          message: `Value ${val} is too short`,
+          path: ['field'],
+        })
+      );
 
       const res = schema.safeParse('abc');
       expect(res.success).toBe(false);
@@ -380,10 +447,13 @@ describe('Method Chaining after .refine(), .superRefine(), and .check()', () => 
         expect(res.error.issues[0]!.path).toEqual(['field']);
       }
 
-      const stringFnSchema = v.string().refine(s => s === 'ok', () => 'Must be ok exactly');
+      const stringFnSchema = v.string().refine(
+        (s) => s === 'ok',
+        () => 'Must be ok exactly'
+      );
       expect(() => stringFnSchema.parse('bad')).toThrow('Must be ok exactly');
 
-      const fallbackFnSchema = v.string().refine(s => s === 'ok', (() => ({})) as any);
+      const fallbackFnSchema = v.string().refine((s) => s === 'ok', (() => ({})) as any);
       expect(() => fallbackFnSchema.parse('bad')).toThrow('Refinement check failed');
 
       const objFnSchema = v.string().min(5, (() => 'Min 5 chars') as any);
@@ -395,13 +465,15 @@ describe('Method Chaining after .refine(), .superRefine(), and .check()', () => 
       const objEmptyFnSchema = v.string().min(5, (() => ({})) as any);
       expect(() => objEmptyFnSchema.parse('a')).toThrow();
 
-      const refineErrorObj = v.string().refine(s => s === 'ok', { error: 'Custom error obj' });
+      const refineErrorObj = v.string().refine((s) => s === 'ok', { error: 'Custom error obj' });
       expect(() => refineErrorObj.parse('bad')).toThrow('Custom error obj');
 
-      const refineErrorFn = v.string().refine(s => s === 'ok', { error: () => 'Custom fn error obj' });
+      const refineErrorFn = v
+        .string()
+        .refine((s) => s === 'ok', { error: () => 'Custom fn error obj' });
       expect(() => refineErrorFn.parse('bad')).toThrow('Custom fn error obj');
 
-      const refineErrorEmpty = v.string().refine(s => s === 'ok', { error: {} as any });
+      const refineErrorEmpty = v.string().refine((s) => s === 'ok', { error: {} as any });
       expect(() => refineErrorEmpty.parse('bad')).toThrow('Refinement check failed');
 
       const resolveMsgObj = v.string().min(5, { message: 'Min 5 msg' });
@@ -416,7 +488,7 @@ describe('Method Chaining after .refine(), .superRefine(), and .check()', () => 
       const resolveEmptyObj = v.string().min(5, {} as any);
       expect(() => resolveEmptyObj.parse('a')).toThrow();
 
-      const refinePrimitive = v.string().refine(s => s === 'ok', 123 as any);
+      const refinePrimitive = v.string().refine((s) => s === 'ok', 123 as any);
       expect(() => refinePrimitive.parse('bad')).toThrow('Refinement check failed');
     });
 

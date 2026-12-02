@@ -6,12 +6,14 @@ import { v, toRetryMessage, describeSchema } from '../src/index';
 
 describe('describeSchema remaining branches', () => {
   it('covers gt/gte/lt/lte range phrases', () => {
-    const text = describeSchema(v.object({
-      a: v.number().gt(0),
-      b: v.number().gte(1),
-      c: v.number().lt(10),
-      d: v.number().lte(9),
-    }));
+    const text = describeSchema(
+      v.object({
+        a: v.number().gt(0),
+        b: v.number().gte(1),
+        c: v.number().lt(10),
+        d: v.number().lte(9),
+      })
+    );
     expect(text).toContain('/a: number, greater than 0');
     expect(text).toContain('/b: number, at least 1');
     expect(text).toContain('/c: number, less than 10');
@@ -30,16 +32,18 @@ describe('describeSchema remaining branches', () => {
   });
 
   it('covers leaf kinds and catch', () => {
-    const text = describeSchema(v.object({
-      b: v.boolean(),
-      g: v.bigint(),
-      d: v.date(),
-      n: v.null(),
-      u: v.undefined(),
-      a: v.any(),
-      k: v.unknown(),
-      c: v.string().catch('x'),
-    }));
+    const text = describeSchema(
+      v.object({
+        b: v.boolean(),
+        g: v.bigint(),
+        d: v.date(),
+        n: v.null(),
+        u: v.undefined(),
+        a: v.any(),
+        k: v.unknown(),
+        c: v.string().catch('x'),
+      })
+    );
     expect(text).toContain('/b: boolean');
     expect(text).toContain('/g: bigint');
     expect(text).toContain('/d: date (ISO 8601)');

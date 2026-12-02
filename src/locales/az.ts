@@ -63,10 +63,12 @@ export const az: LocaleMessages = {
   intersectionError: (error: string) => `Kəsişmə yoxlama xətası: ${error}`,
 
   // Literal validation messages
-  literalExpected: (expected: string, received: string) => `Gözlənilən ${expected}, alınan ${received}`,
+  literalExpected: (expected: string, received: string) =>
+    `Gözlənilən ${expected}, alınan ${received}`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `[${values.join(', ')}] dəyərlərindən biri gözlənilirdi, alınan ${received}`,
+  enumExpected: (values: any[], received: string) =>
+    `[${values.join(', ')}] dəyərlərindən biri gözlənilirdi, alınan ${received}`,
 
   // Special type validation messages
   expectedUndefined: 'undefined gözlənilirdi',
@@ -76,7 +78,8 @@ export const az: LocaleMessages = {
   invalidBigint: 'Yanlış bigint',
   invalidSymbol: 'Yanlış symbol',
   invalidTuple: 'Yanlış kortej',
-  tupleLength: (expected: number, received: number) => `Kortej tam olaraq ${expected} element daşımalıdır, alınan ${received}`,
+  tupleLength: (expected: number, received: number) =>
+    `Kortej tam olaraq ${expected} element daşımalıdır, alınan ${received}`,
   invalidRecord: 'Yanlış qeyd',
   invalidSet: 'Yanlış çoxluq',
   invalidMap: 'Yanlış xəritə',
@@ -87,12 +90,14 @@ export const az: LocaleMessages = {
   customValidationError: (error: string) => `Xüsusi yoxlama xətası: ${error}`,
 
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `${JSON.stringify(value)} dəyəri ${type} tipinə çevrilə bilmədi`,
+  coercionFailed: (type: string, value: unknown) =>
+    `${JSON.stringify(value)} dəyəri ${type} tipinə çevrilə bilmədi`,
 
   // Codec messages
   codecDecodeFailed: 'Dəyərin dekodlanması alınmadı',
   codecEncodeFailed: 'Dəyərin kodlanması alınmadı',
-  codecAsyncNotSupported: 'Asinxron kodek əməliyyatları parseAsync/encodeAsync metodlarını tələb edir',
+  codecAsyncNotSupported:
+    'Asinxron kodek əməliyyatları parseAsync/encodeAsync metodlarını tələb edir',
 
   // Base64/Hex messages
   invalidBase64: 'Yanlış base64 sətri',
@@ -106,8 +111,10 @@ export const az: LocaleMessages = {
 
   // Generic type error messages
   expectedString: 'Sətir gözlənilirdi',
-  stringExpected: (received: string, expected: string) => `Gözlənilən ${expected}, alınan ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `Yanlış məntiqi sətir. Gözlənilən dəyərlərdən biri: ${validValues}, alınan "${received}"`,
+  stringExpected: (received: string, expected: string) =>
+    `Gözlənilən ${expected}, alınan ${received}`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `Yanlış məntiqi sətir. Gözlənilən dəyərlərdən biri: ${validValues}, alınan "${received}"`,
   invalidJson: 'Yanlış JSON',
   stringPatternInvalid: 'Sətir tələb olunan naxışa uyğun gəlmir',
 
@@ -126,5 +133,6 @@ export const az: LocaleMessages = {
   stringCidrv6: 'Yanlış IPv6 CIDR bloku',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `Mövcud açarları ləğv etmək olmaz: ${keys.join(', ')}. Ləğv etmək istəyirsinizsə extend() istifadə edin.`,
+  safeExtendOverlap: (keys: string[]) =>
+    `Mövcud açarları ləğv etmək olmaz: ${keys.join(', ')}. Ləğv etmək istəyirsinizsə extend() istifadə edin.`,
 };

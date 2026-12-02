@@ -9,20 +9,39 @@ const User = v.object({
   age: v.number().int().positive().optional(),
   role: v.enum(['admin', 'user']).default('user'),
 });
-assert.deepEqual(User.parse({ name: 'Ada', email: 'ada@example.com' }), { name: 'Ada', email: 'ada@example.com', role: 'user' });
+assert.deepEqual(User.parse({ name: 'Ada', email: 'ada@example.com' }), {
+  name: 'Ada',
+  email: 'ada@example.com',
+  role: 'user',
+});
 
 const bad = User.safeParse({ name: 'A', email: 'nope', age: -1, extra: 1 });
 assert.equal(bad.success, false);
-assert.deepEqual(bad.error.issues.map(issue => issue.path.join('.')), ['name', 'email', 'age']);
+assert.deepEqual(
+  bad.error.issues.map((issue) => issue.path.join('.')),
+  ['name', 'email', 'age']
+);
 assert.ok(bad.error instanceof VldError);
 
 // Unknown keys are stripped and never pollute the prototype.
-const parsed = v.object({ a: v.string() }).passthrough().parse(JSON.parse('{"a":"x","__proto__":{"polluted":true}}'));
+const parsed = v
+  .object({ a: v.string() })
+  .passthrough()
+  .parse(JSON.parse('{"a":"x","__proto__":{"polluted":true}}'));
 assert.equal(Object.getPrototypeOf(parsed), Object.prototype);
-assert.equal(({}).polluted, undefined);
+assert.equal({}.polluted, undefined);
 
 // A deeply nested invalid value is rejected promptly (linear time).
-const Json = v.lazy(() => v.union([v.string(), v.number(), v.boolean(), v.null(), v.array(Json), v.record(v.string(), Json)]));
+const Json = v.lazy(() =>
+  v.union([
+    v.string(),
+    v.number(),
+    v.boolean(),
+    v.null(),
+    v.array(Json),
+    v.record(v.string(), Json),
+  ])
+);
 let deep = undefined;
 for (let i = 0; i < 60; i++) deep = i % 2 ? [deep] : { k: deep };
 const started = Date.now();

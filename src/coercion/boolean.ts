@@ -15,14 +15,14 @@ export class VldCoerceBoolean extends VldBoolean {
   constructor() {
     super(undefined, VLD_VALIDATOR_TYPES.COERCE_BOOLEAN);
   }
-  
+
   /**
    * Parse and coerce a value to boolean
    */
   override parse(value: unknown): boolean {
     return Boolean(value);
   }
-  
+
   /**
    * Safely parse and coerce a value to boolean
    */

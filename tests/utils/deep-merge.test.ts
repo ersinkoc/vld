@@ -35,7 +35,7 @@ describe('Deep Merge Utilities', () => {
       const target = { a: 1, b: 2 };
       const source = { b: 3, c: 4 };
       const result = deepMerge(target, source);
-      
+
       expect(result).toEqual({ a: 1, b: 3, c: 4 });
       expect(result).not.toBe(target); // New object
       expect(target).toEqual({ a: 1, b: 2 }); // Original unchanged
@@ -46,24 +46,24 @@ describe('Deep Merge Utilities', () => {
         a: 1,
         nested: {
           x: 10,
-          y: 20
-        }
+          y: 20,
+        },
       };
       const source = {
         nested: {
           y: 30,
-          z: 40
-        }
+          z: 40,
+        },
       } as any;
-      
+
       const result = deepMerge(target, source as any);
       expect(result).toEqual({
         a: 1,
         nested: {
           x: 10,
           y: 30,
-          z: 40
-        }
+          z: 40,
+        },
       });
     });
 
@@ -71,7 +71,7 @@ describe('Deep Merge Utilities', () => {
       const target = { arr: [1, 2, 3] };
       const source = { arr: [4, 5] };
       const result = deepMerge(target, source);
-      
+
       expect(result).toEqual({ arr: [4, 5] }); // Arrays are replaced, not merged
     });
 
@@ -79,20 +79,20 @@ describe('Deep Merge Utilities', () => {
       const target = { a: 1, b: 2, c: 3 };
       const source = { b: null, c: undefined } as any;
       const result = deepMerge(target, source as any);
-      
+
       expect(result).toEqual({ a: 1, b: null, c: undefined });
     });
 
     it('should prevent prototype pollution', () => {
       const maliciousPayload = {
-        '__proto__': { polluted: true },
-        'constructor': { polluted: true },
-        'prototype': { polluted: true }
+        __proto__: { polluted: true },
+        constructor: { polluted: true },
+        prototype: { polluted: true },
       } as any;
-      
+
       const target = { safe: true };
       const result = deepMerge(target, maliciousPayload as any);
-      
+
       // Check that prototype wasn't polluted
       expect(({} as any).polluted).toBeUndefined();
       expect(Object.prototype.hasOwnProperty.call(Object.prototype, 'polluted')).toBe(false);
@@ -103,10 +103,10 @@ describe('Deep Merge Utilities', () => {
       const parent = { inherited: true };
       const source = Object.create(parent);
       source.own = true;
-      
+
       const target = { existing: true };
       const result = deepMerge(target, source);
-      
+
       expect(result).toEqual({ existing: true, own: true });
       expect(Object.prototype.hasOwnProperty.call(result, 'inherited')).toBe(false);
     });
@@ -130,27 +130,27 @@ describe('Deep Merge Utilities', () => {
         level1: {
           level2: {
             level3: {
-              value: 'original'
-            }
-          }
-        }
+              value: 'original',
+            },
+          },
+        },
       };
-      
+
       const source = {
         level1: {
           level2: {
             level3: {
               value: 'updated',
-              newValue: 'added'
-            }
-          }
-        }
+              newValue: 'added',
+            },
+          },
+        },
       };
-      
+
       const result = deepMerge(target, source);
       expect(result.level1.level2.level3).toEqual({
         value: 'updated',
-        newValue: 'added'
+        newValue: 'added',
       });
     });
 
@@ -159,22 +159,22 @@ describe('Deep Merge Utilities', () => {
         str: 'string',
         num: 42,
         bool: true,
-        obj: { nested: true }
+        obj: { nested: true },
       };
-      
+
       const source = {
         str: 123, // Type change
         num: 'string', // Type change
         bool: false,
-        obj: 'not an object' // Type change
+        obj: 'not an object', // Type change
       } as any;
-      
+
       const result = deepMerge(target, source as any);
       expect(result).toEqual({
         str: 123,
         num: 'string',
         bool: false,
-        obj: 'not an object'
+        obj: 'not an object',
       });
     });
   });
@@ -183,10 +183,10 @@ describe('Deep Merge Utilities', () => {
     it('should freeze simple objects', () => {
       const obj = { a: 1, b: 2 };
       const frozen = deepFreeze(obj);
-      
+
       expect(frozen).toBe(obj); // Same reference
       expect(Object.isFrozen(frozen)).toBe(true);
-      
+
       // Attempt to modify should fail silently in non-strict mode
       expect(() => {
         'use strict';
@@ -198,13 +198,13 @@ describe('Deep Merge Utilities', () => {
       const obj = {
         level1: {
           level2: {
-            value: 'test'
-          }
-        }
+            value: 'test',
+          },
+        },
       };
-      
+
       const frozen = deepFreeze(obj);
-      
+
       expect(Object.isFrozen(frozen)).toBe(true);
       expect(Object.isFrozen(frozen.level1)).toBe(true);
       expect(Object.isFrozen(frozen.level1.level2)).toBe(true);
@@ -212,11 +212,11 @@ describe('Deep Merge Utilities', () => {
 
     it('should freeze arrays', () => {
       const obj = {
-        arr: [1, 2, { nested: true }]
+        arr: [1, 2, { nested: true }],
       };
-      
+
       const frozen = deepFreeze(obj);
-      
+
       expect(Object.isFrozen(frozen)).toBe(true);
       expect(Object.isFrozen(frozen.arr)).toBe(true);
       expect(Object.isFrozen(frozen.arr[2])).toBe(true);
@@ -225,7 +225,7 @@ describe('Deep Merge Utilities', () => {
     it('should handle already frozen objects', () => {
       const obj = Object.freeze({ a: 1 });
       const result = deepFreeze(obj);
-      
+
       expect(result).toBe(obj);
       expect(Object.isFrozen(result)).toBe(true);
     });
@@ -240,11 +240,13 @@ describe('Deep Merge Utilities', () => {
 
     it('should freeze functions', () => {
       const obj = {
-        fn: function() { return 42; }
+        fn: function () {
+          return 42;
+        },
       };
-      
+
       const frozen = deepFreeze(obj);
-      
+
       expect(Object.isFrozen(frozen)).toBe(true);
       expect(Object.isFrozen(frozen.fn)).toBe(true);
       expect(frozen.fn()).toBe(42); // Still callable
@@ -253,10 +255,10 @@ describe('Deep Merge Utilities', () => {
     it('should handle circular references', () => {
       const obj: any = { a: 1 };
       obj['circular'] = obj; // Create circular reference
-      
+
       // deepFreeze should handle this without infinite recursion
       const frozen = deepFreeze(obj);
-      
+
       expect(Object.isFrozen(frozen)).toBe(true);
       expect(frozen['circular']).toBe(frozen);
     });
@@ -267,38 +269,38 @@ describe('Deep Merge Utilities', () => {
       const baseConfig = deepFreeze({
         api: {
           url: 'https://api.example.com',
-          timeout: 5000
+          timeout: 5000,
         },
         features: {
           auth: true,
-          logging: true
-        }
+          logging: true,
+        },
       });
-      
+
       const userConfig = {
         api: {
-          timeout: 10000
+          timeout: 10000,
         },
         features: {
           logging: false,
-          analytics: true
-        }
+          analytics: true,
+        },
       } as any;
-      
+
       const merged = deepMerge(baseConfig, userConfig as any);
-      
+
       expect(merged).toEqual({
         api: {
           url: 'https://api.example.com',
-          timeout: 10000
+          timeout: 10000,
         },
         features: {
           auth: true,
           logging: false,
-          analytics: true
-        }
+          analytics: true,
+        },
       });
-      
+
       // Original should be unchanged (frozen)
       expect(baseConfig.api.timeout).toBe(5000);
     });
@@ -306,9 +308,9 @@ describe('Deep Merge Utilities', () => {
     it('should prevent prototype pollution in real scenario', () => {
       const userInput = JSON.parse('{"__proto__": {"isAdmin": true}, "name": "hacker"}');
       const defaults = { name: 'guest', role: 'user' };
-      
+
       const result = deepMerge(defaults, userInput);
-      
+
       // Check that prototype wasn't polluted
       const testObj = {};
       expect((testObj as any).isAdmin).toBeUndefined();

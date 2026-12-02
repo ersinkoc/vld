@@ -1,6 +1,12 @@
 import { globalRegistry } from '../registry';
 import type { SchemaRegistry } from '../registry';
-import { VldError, getTypeName, createInvalidTypeIssue, nestIssues, type VldIssue } from '../errors-core';
+import {
+  VldError,
+  getTypeName,
+  createInvalidTypeIssue,
+  nestIssues,
+  type VldIssue,
+} from '../errors-core';
 import { getMessages, localized, messageText, type Message } from '../locales/runtime';
 import { isPlainObject } from '../utils/deep-merge';
 import { isDangerousKey } from '../utils/security';
@@ -13,7 +19,9 @@ import { walkerValidator } from '../validate-walker';
  * imports base (VLD_VALIDATOR_TYPES), and the resulting module cycle breaks
  * ts-jest's ESM coverage attribution (statements execute but never count).
  */
-let toJSONSchemaImpl: ((schema: VldBase<unknown, unknown>, options?: unknown) => unknown) | undefined;
+let toJSONSchemaImpl:
+  | ((schema: VldBase<unknown, unknown>, options?: unknown) => unknown)
+  | undefined;
 
 export function configureToJSONSchema(
   impl: (schema: VldBase<unknown, unknown>, options?: unknown) => unknown
@@ -28,8 +36,16 @@ export type ParseResult<T> =
   | { readonly success: true; readonly data: T; readonly error?: undefined }
   | { readonly success: false; readonly error: VldError; readonly data?: undefined };
 
-export type SafeParseSuccess<T> = { readonly success: true; readonly data: T; readonly error?: undefined };
-export type SafeParseError<_T = unknown> = { readonly success: false; readonly error: VldError; readonly data?: undefined };
+export type SafeParseSuccess<T> = {
+  readonly success: true;
+  readonly data: T;
+  readonly error?: undefined;
+};
+export type SafeParseError<_T = unknown> = {
+  readonly success: false;
+  readonly error: VldError;
+  readonly data?: undefined;
+};
 export type SafeParseReturnType<_Input, Output> = SafeParseSuccess<Output> | SafeParseError<_Input>;
 
 export function ensureVldError(error: unknown): VldError {
@@ -77,7 +93,10 @@ const TRANSPARENT_SCHEMAS = new WeakMap<object, () => unknown>();
  * @internal Declare that `ctor.prototype.safeParse(value)` is exactly
  * `{ success: false, error: map(e) }` for any `e` its parse(value) throws.
  */
-export function registerParseFailureMapper(ctor: { prototype: object }, map: (thrown: unknown) => VldError): void {
+export function registerParseFailureMapper(
+  ctor: { prototype: object },
+  map: (thrown: unknown) => VldError
+): void {
   PARSE_FAILURE_MAPPERS.set(ctor.prototype, map);
 }
 
@@ -140,7 +159,11 @@ function passThroughOf(schema: unknown, value: unknown): unknown {
  * `schema.parse(value)` just threw `thrown`, without validating `value` again
  * when the thrown error already determines it.
  */
-export function failureOf<T>(schema: VldBase<any, T>, value: unknown, thrown: unknown): ParseResult<T> {
+export function failureOf<T>(
+  schema: VldBase<any, T>,
+  value: unknown,
+  thrown: unknown
+): ParseResult<T> {
   const target = delegateFor(schema, value);
   // A lazy getter may resolve to a non-schema (even null): Object(target)
   // keeps getPrototypeOf from throwing, and the lookup then simply misses.
@@ -152,9 +175,9 @@ export function failureOf<T>(schema: VldBase<any, T>, value: unknown, thrown: un
   if (entries !== undefined) {
     for (const settled of entries) {
       if (settled.value === value && settled.schema === target) {
-        return (settled.resolve
-          ? settled.resolve()
-          : { success: false, error: thrown as VldError }) as ParseResult<T>;
+        return (
+          settled.resolve ? settled.resolve() : { success: false, error: thrown as VldError }
+        ) as ParseResult<T>;
       }
     }
   }
@@ -223,11 +246,17 @@ export interface StandardTypedV1Types<Input = unknown, Output = Input> {
   readonly output: Output;
 }
 
-export interface StandardSchemaV1<Input = unknown, Output = Input> extends StandardTypedV1<Input, Output> {
+export interface StandardSchemaV1<Input = unknown, Output = Input> extends StandardTypedV1<
+  Input,
+  Output
+> {
   readonly '~standard': StandardSchemaV1Props<Input, Output>;
 }
 
-export interface StandardSchemaV1Props<Input = unknown, Output = Input> extends StandardTypedV1Props<Input, Output> {
+export interface StandardSchemaV1Props<
+  Input = unknown,
+  Output = Input,
+> extends StandardTypedV1Props<Input, Output> {
   readonly validate: (
     value: unknown,
     options?: StandardSchemaV1Options
@@ -341,7 +370,7 @@ export const VLD_VALIDATOR_TYPES = {
   CODEC: 'codec',
 } as const;
 
-export type ValidatorType = typeof VLD_VALIDATOR_TYPES[keyof typeof VLD_VALIDATOR_TYPES];
+export type ValidatorType = (typeof VLD_VALIDATOR_TYPES)[keyof typeof VLD_VALIDATOR_TYPES];
 
 /**
  * Zod v4 core introspection compatibility.
@@ -402,7 +431,7 @@ const ZOD_DEF_TYPES: Record<string, string> = {
   preprocess: 'transform',
   readonly: 'readonly',
   prefault: 'prefault',
-  codec: 'pipe'
+  codec: 'pipe',
 };
 
 const zodCompatCache = new WeakMap<object, any>();
@@ -417,7 +446,7 @@ function buildZodCompat(schema: VldBase<any, any>): any {
   const def: any = {
     type: defType,
     typeName: 'Zod' + pascal(validatorType),
-    ...((schema as any).config || {})
+    ...((schema as any).config || {}),
   };
 
   // Coercing factories report the coerced base type plus zod's coerce flag.
@@ -481,7 +510,7 @@ function buildZodCompat(schema: VldBase<any, any>): any {
     'Zod' + pascal(defType),
     '$Zod' + pascal(defType),
     'ZodType',
-    '$ZodType'
+    '$ZodType',
   ]);
 
   return {
@@ -489,7 +518,7 @@ function buildZodCompat(schema: VldBase<any, any>): any {
     traits,
     version: ZOD_COMPAT_VERSION,
     bag: {},
-    ...def
+    ...def,
   };
 }
 
@@ -497,7 +526,17 @@ function buildZodCompat(schema: VldBase<any, any>): any {
  * Context for superRefine - allows adding multiple issues with path and code
  */
 export interface SuperRefineContext {
-  addIssue(issue: string | { message?: string; code?: string; path?: PropertyKey[]; fatal?: boolean; [key: string]: any }): void;
+  addIssue(
+    issue:
+      | string
+      | {
+          message?: string;
+          code?: string;
+          path?: PropertyKey[];
+          fatal?: boolean;
+          [key: string]: any;
+        }
+  ): void;
   path: (string | number)[];
   /** The value being refined / transformed (Zod's `ctx.value`). */
   value?: unknown;
@@ -509,7 +548,10 @@ export interface SuperRefineContext {
  * origin, params, ...) as Zod does.
  * @internal
  */
-export function createIssueContext(value: unknown): { ctx: SuperRefineContext; issues: VldIssue[] } {
+export function createIssueContext(value: unknown): {
+  ctx: SuperRefineContext;
+  issues: VldIssue[];
+} {
   const issues: VldIssue[] = [];
   const ctx: SuperRefineContext = {
     addIssue: (issue) => {
@@ -524,14 +566,14 @@ export function createIssueContext(value: unknown): { ctx: SuperRefineContext; i
         ...extra,
         code: (issue.code as any) || 'custom',
         path: issue.path ? [...issue.path] : [],
-        message: issue.message || 'Validation error'
+        message: issue.message || 'Validation error',
       } as VldIssue;
       // Zod: a fatal issue stops every check that would run after it.
       if (issue.fatal === true) ABORTED_ISSUES.add(stored);
       issues.push(stored);
     },
     path: [],
-    value
+    value,
   };
   return { ctx, issues };
 }
@@ -583,7 +625,11 @@ export type ErrorParam =
   | string
   | CustomErrorParams
   | ((issue: any) => CustomErrorParams | string | undefined)
-  | { error?: string | ErrorMap; message?: string; /** Zod: a failure stops the checks after this one. */ abort?: boolean };
+  | {
+      error?: string | ErrorMap;
+      message?: string;
+      /** Zod: a failure stops the checks after this one. */ abort?: boolean;
+    };
 
 /**
  * Schema-level error param of the primitive factories (Zod's
@@ -592,7 +638,16 @@ export type ErrorParam =
  */
 export type TypeErrorParam = string | { error?: string | ErrorMap; message?: string };
 
-const FATAL_ISSUE_CODES = new Set(['invalid_type', 'invalid_union', 'invalid_key', 'invalid_element', 'unrecognized_keys', 'invalid_object', 'invalid_array', 'invalid_date']);
+const FATAL_ISSUE_CODES = new Set([
+  'invalid_type',
+  'invalid_union',
+  'invalid_key',
+  'invalid_element',
+  'unrecognized_keys',
+  'invalid_object',
+  'invalid_array',
+  'invalid_date',
+]);
 const CONTINUABLE_BASE_TYPES = new Set<string>(['string', 'number', 'bigint', 'boolean', 'date']);
 
 /**
@@ -602,14 +657,22 @@ const CONTINUABLE_BASE_TYPES = new Set<string>(['string', 'number', 'bigint', 'b
  * is exactly the value the refinement would have received. @internal
  */
 export function canContinueAfter(schema: VldBase<any, any>, error: VldError): boolean {
-  if (error.issues.length === 0 || error.issues.some(issue => FATAL_ISSUE_CODES.has(issue.code) || ABORTED_ISSUES.has(issue) || /Use (?:safeParseAsync|parseAsync) for async/.test(issue.message))) {
+  if (
+    error.issues.length === 0 ||
+    error.issues.some(
+      (issue) =>
+        FATAL_ISSUE_CODES.has(issue.code) ||
+        ABORTED_ISSUES.has(issue) ||
+        /Use (?:safeParseAsync|parseAsync) for async/.test(issue.message)
+    )
+  ) {
     return false;
   }
   let node: any = schema;
   while (node instanceof VldRefine || node instanceof VldSuperRefine) {
     node = node instanceof VldRefine ? node.baseValidator : node._inner;
   }
-  return CONTINUABLE_BASE_TYPES.has(node?.validatorType) && !(node?._transforms?.length);
+  return CONTINUABLE_BASE_TYPES.has(node?.validatorType) && !node?._transforms?.length;
 }
 
 /** Issues of a refinement created with `abort: true` (Zod) or `fatal: true`: nothing after them runs. */
@@ -620,7 +683,11 @@ export function schemaParams(params: unknown): TypeErrorParam | undefined {
   if (typeof params === 'string') return params;
   if (params !== null && typeof params === 'object' && !(params instanceof VldBase)) {
     const param = params as { error?: unknown; message?: unknown };
-    if (typeof param.error === 'string' || typeof param.error === 'function' || typeof param.message === 'string') {
+    if (
+      typeof param.error === 'string' ||
+      typeof param.error === 'function' ||
+      typeof param.message === 'string'
+    ) {
       return param as TypeErrorParam;
     }
   }
@@ -629,7 +696,9 @@ export function schemaParams(params: unknown): TypeErrorParam | undefined {
 
 /** @internal True when a check's error param asks Zod's `abort: true` (no later check or refinement runs). */
 export function abortOf(param: unknown): boolean {
-  return typeof param === 'object' && param !== null && (param as { abort?: unknown }).abort === true;
+  return (
+    typeof param === 'object' && param !== null && (param as { abort?: unknown }).abort === true
+  );
 }
 
 /** @internal True when `issue` came from an aborting check or refinement. */
@@ -645,11 +714,16 @@ export function markAborted<I extends VldIssue>(issue: I): I {
 
 /** True when a failure only means "this schema needs parseAsync" (async refine / transform). @internal */
 export function isAsyncRequiredError(error: VldError): boolean {
-  return error.issues.some(issue => /Use (?:safeParseAsync|parseAsync) for async/.test(issue.message));
+  return error.issues.some((issue) =>
+    /Use (?:safeParseAsync|parseAsync) for async/.test(issue.message)
+  );
 }
 
 /** safeEncode() for wrappers that override encode(). @internal */
-export function safeEncodeVia(schema: { encode(value: any): any }, value: unknown): ParseResult<any> {
+export function safeEncodeVia(
+  schema: { encode(value: any): any },
+  value: unknown
+): ParseResult<any> {
   try {
     return { success: true, data: schema.encode(value) };
   } catch (error) {
@@ -658,7 +732,10 @@ export function safeEncodeVia(schema: { encode(value: any): any }, value: unknow
 }
 
 /** safeEncodeAsync() for wrappers that override encodeAsync(). @internal */
-export async function safeEncodeAsyncVia(schema: { encodeAsync(value: any): Promise<any> }, value: unknown): Promise<ParseResult<any>> {
+export async function safeEncodeAsyncVia(
+  schema: { encodeAsync(value: any): Promise<any> },
+  value: unknown
+): Promise<ParseResult<any>> {
   try {
     return { success: true, data: await schema.encodeAsync(value) };
   } catch (error) {
@@ -672,7 +749,11 @@ export type IssueMessageFn = (issue: ErrorMapIssue) => unknown;
 /** @internal The message function of an error param, if it has one. */
 export function messageFnOf(error: ErrorParam | undefined): IssueMessageFn | undefined {
   if (typeof error === 'function') return error as IssueMessageFn;
-  if (typeof error === 'object' && error !== null && typeof (error as { error?: unknown }).error === 'function') {
+  if (
+    typeof error === 'object' &&
+    error !== null &&
+    typeof (error as { error?: unknown }).error === 'function'
+  ) {
     return (error as { error: IssueMessageFn }).error;
   }
   return undefined;
@@ -682,11 +763,19 @@ export function messageFnOf(error: ErrorParam | undefined): IssueMessageFn | und
  * Calls a message function. A throwing function, or one that returns no
  * message, keeps `fallback`: a message function must never make parsing throw.
  */
-function callMessageFn<F extends Message>(fn: IssueMessageFn, issue: ErrorMapIssue, fallback: F): string | F {
+function callMessageFn<F extends Message>(
+  fn: IssueMessageFn,
+  issue: ErrorMapIssue,
+  fallback: F
+): string | F {
   try {
     const result = fn(issue);
     if (typeof result === 'string' && result !== '') return result;
-    if (typeof result === 'object' && result !== null && typeof (result as { message?: unknown }).message === 'string') {
+    if (
+      typeof result === 'object' &&
+      result !== null &&
+      typeof (result as { message?: unknown }).message === 'string'
+    ) {
       return (result as { message: string }).message;
     }
   } catch {
@@ -700,7 +789,11 @@ function callMessageFn<F extends Message>(fn: IssueMessageFn, issue: ErrorMapIss
  * the failing value is known (Zod calls error maps per issue, with `input`).
  * @internal
  */
-export function applyIssueMessage<I extends VldIssue>(issue: I, fn: IssueMessageFn | undefined, input: unknown): I {
+export function applyIssueMessage<I extends VldIssue>(
+  issue: I,
+  fn: IssueMessageFn | undefined,
+  input: unknown
+): I {
   if (fn !== undefined) {
     const { message, ...fields } = issue;
     issue.message = callMessageFn(fn, { ...fields, input }, message);
@@ -718,12 +811,18 @@ export function optionalErrorMessage(error: ErrorParam | undefined): string | un
  * `{ message }`, `{ error }` or a message function (called with the check's
  * static issue fields) - or `fallback` when it gives none.
  */
-export function checkMessage(error: ErrorParam | undefined, fallback: Message, issue?: ErrorMapIssue): Message {
+export function checkMessage(
+  error: ErrorParam | undefined,
+  fallback: Message,
+  issue?: ErrorMapIssue
+): Message {
   return (error === undefined ? '' : resolveErrorMessage(error, fallback, issue)) || fallback;
 }
 
 /** @internal Attach an error param's message function to a V2 check object; the validator applies it per issue. */
-export function withMessageFn<C extends { messageFn?: IssueMessageFn | undefined; abort?: boolean }>(check: C, error: unknown): C {
+export function withMessageFn<
+  C extends { messageFn?: IssueMessageFn | undefined; abort?: boolean },
+>(check: C, error: unknown): C {
   const fn = messageFnOf(error as ErrorParam | undefined);
   if (fn !== undefined) check.messageFn = fn;
   if (abortOf(error)) check.abort = true;
@@ -736,7 +835,11 @@ export function withMessageFn<C extends { messageFn?: IssueMessageFn | undefined
  * issues stop the rest. Null when all pass.
  */
 export function runV2Checks<V>(
-  checks: ReadonlyArray<{ check(value: V): VldIssue | null; messageFn?: IssueMessageFn | undefined; abort?: boolean }>,
+  checks: ReadonlyArray<{
+    check(value: V): VldIssue | null;
+    messageFn?: IssueMessageFn | undefined;
+    abort?: boolean;
+  }>,
   value: V
 ): VldIssue[] | null {
   let issues: VldIssue[] | null = null;
@@ -762,9 +865,21 @@ export function runV2Checks<V>(
  * is undefined here) - checks that know the failing value re-resolve it per
  * issue with applyIssueMessage().
  */
-export function resolveErrorMessage(error: ErrorParam | undefined, fallback: string, issue?: ErrorMapIssue): string;
-export function resolveErrorMessage(error: ErrorParam | undefined, fallback: Message, issue?: ErrorMapIssue): Message;
-export function resolveErrorMessage(error: ErrorParam | undefined, fallback: Message, issue?: ErrorMapIssue): Message {
+export function resolveErrorMessage(
+  error: ErrorParam | undefined,
+  fallback: string,
+  issue?: ErrorMapIssue
+): string;
+export function resolveErrorMessage(
+  error: ErrorParam | undefined,
+  fallback: Message,
+  issue?: ErrorMapIssue
+): Message;
+export function resolveErrorMessage(
+  error: ErrorParam | undefined,
+  fallback: Message,
+  issue?: ErrorMapIssue
+): Message {
   if (typeof error === 'string') {
     return error;
   }
@@ -784,12 +899,25 @@ export function resolveErrorMessage(error: ErrorParam | undefined, fallback: Mes
  * param (`v.string({ error })`); a message function receives the issue with
  * `input`. @internal
  */
-export function createTypeIssue(expected: string, value: unknown, typeError: TypeErrorParam | undefined, message?: string): VldIssue {
-  return applyTypeError(createInvalidTypeIssue(expected, getTypeName(value), message), typeError, value);
+export function createTypeIssue(
+  expected: string,
+  value: unknown,
+  typeError: TypeErrorParam | undefined,
+  message?: string
+): VldIssue {
+  return applyTypeError(
+    createInvalidTypeIssue(expected, getTypeName(value), message),
+    typeError,
+    value
+  );
 }
 
 /** Apply a factory-level error param to a schema's own invalid_type issue. @internal */
-export function applyTypeError(issue: VldIssue, typeError: TypeErrorParam | undefined, value: unknown): VldIssue {
+export function applyTypeError(
+  issue: VldIssue,
+  typeError: TypeErrorParam | undefined,
+  value: unknown
+): VldIssue {
   if (typeError === undefined) return issue;
   const fn = messageFnOf(typeError);
   if (fn !== undefined) return applyIssueMessage(issue, fn, value);
@@ -798,9 +926,11 @@ export function applyTypeError(issue: VldIssue, typeError: TypeErrorParam | unde
 }
 
 export function isPromiseLike<T = unknown>(value: unknown): value is PromiseLike<T> {
-  return value !== null &&
+  return (
+    value !== null &&
     (typeof value === 'object' || typeof value === 'function') &&
-    typeof (value as { then?: unknown }).then === 'function';
+    typeof (value as { then?: unknown }).then === 'function'
+  );
 }
 
 function shallowClone<T>(value: T): T {
@@ -825,9 +955,7 @@ function shallowClone<T>(value: T): T {
 type ValueOrFactory<T> = T | (() => T);
 
 function resolveValue<T>(value: ValueOrFactory<T>): T {
-  return typeof value === 'function'
-    ? (value as () => T)()
-    : shallowClone(value);
+  return typeof value === 'function' ? (value as () => T)() : shallowClone(value);
 }
 
 type SimpleWrappedMode = 'string' | 'number' | 'boolean' | 'bigint' | 'symbol' | undefined;
@@ -853,18 +981,21 @@ function getSimpleWrappedMode(baseValidator: VldBase<unknown, unknown>): SimpleW
   }
 }
 
-function parseSimpleWrappedValue<TOutput>(mode: SimpleWrappedMode, value: unknown): TOutput | undefined {
+function parseSimpleWrappedValue<TOutput>(
+  mode: SimpleWrappedMode,
+  value: unknown
+): TOutput | undefined {
   switch (mode) {
     case 'string':
-      return typeof value === 'string' ? value as TOutput : undefined;
+      return typeof value === 'string' ? (value as TOutput) : undefined;
     case 'number':
-      return typeof value === 'number' && Number.isFinite(value) ? value as TOutput : undefined;
+      return typeof value === 'number' && Number.isFinite(value) ? (value as TOutput) : undefined;
     case 'boolean':
-      return typeof value === 'boolean' ? value as TOutput : undefined;
+      return typeof value === 'boolean' ? (value as TOutput) : undefined;
     case 'bigint':
-      return typeof value === 'bigint' ? value as TOutput : undefined;
+      return typeof value === 'bigint' ? (value as TOutput) : undefined;
     case 'symbol':
-      return typeof value === 'symbol' ? value as TOutput : undefined;
+      return typeof value === 'symbol' ? (value as TOutput) : undefined;
     default:
       return undefined;
   }
@@ -896,7 +1027,7 @@ export abstract class VldBase<TInput, TOutput = TInput> {
   get _def(): any {
     return {
       typeName: 'Zod' + this.validatorType.charAt(0).toUpperCase() + this.validatorType.slice(1),
-      ...((this as any).config || {})
+      ...((this as any).config || {}),
     };
   }
 
@@ -926,7 +1057,7 @@ export abstract class VldBase<TInput, TOutput = TInput> {
         // Standard Schema surface - consumers may read more than `.message`.
         return { issues: result.error.issues };
       },
-      types: undefined
+      types: undefined,
     };
   }
 
@@ -937,7 +1068,7 @@ export abstract class VldBase<TInput, TOutput = TInput> {
    * @throws {Error} If validation fails
    */
   abstract parse(value: unknown): TOutput;
-  
+
   /**
    * Safely parse and validate a value, returning a result object
    * @param value The value to validate
@@ -985,9 +1116,7 @@ export abstract class VldBase<TInput, TOutput = TInput> {
 
   safeEncode(value: TOutput): ParseResult<TInput> {
     const result = this.safeParse(value);
-    return result.success
-      ? { success: true, data: result.data as unknown as TInput }
-      : result;
+    return result.success ? { success: true, data: result.data as unknown as TInput } : result;
   }
 
   async encodeAsync(value: TOutput): Promise<TInput> {
@@ -996,9 +1125,7 @@ export abstract class VldBase<TInput, TOutput = TInput> {
 
   async safeEncodeAsync(value: TOutput): Promise<ParseResult<TInput>> {
     const result = await this.safeParseAsync(value);
-    return result.success
-      ? { success: true, data: result.data as unknown as TInput }
-      : result;
+    return result.success ? { success: true, data: result.data as unknown as TInput } : result;
   }
 
   /** Zod's short alias for safeParseAsync. */
@@ -1098,7 +1225,7 @@ export abstract class VldBase<TInput, TOutput = TInput> {
   clone(): this {
     return this;
   }
-  
+
   /**
    * Check if a value is valid according to this validator
    * @param value The value to check
@@ -1107,7 +1234,7 @@ export abstract class VldBase<TInput, TOutput = TInput> {
   isValid(value: unknown): boolean {
     return this.validate(value);
   }
-  
+
   /**
    * Parse a value or return a default if validation fails
    * BUG-NEW-017 FIX: Validate default value to ensure type safety
@@ -1129,7 +1256,7 @@ export abstract class VldBase<TInput, TOutput = TInput> {
 
     return defaultResult.data;
   }
-  
+
   /**
    * Create a new validator that refines this one with a custom predicate
    * @param predicate The refinement predicate
@@ -1169,10 +1296,10 @@ export abstract class VldBase<TInput, TOutput = TInput> {
    */
   transform<TTransformed>(
     transformer: (value: TOutput, ctx: SuperRefineContext) => TTransformed | Promise<TTransformed>
-): VldTransform<TInput, TOutput, TTransformed> {
+  ): VldTransform<TInput, TOutput, TTransformed> {
     return new VldTransform(this, transformer);
   }
-  
+
   /**
    * Create a new validator with a default value for undefined inputs
    * @param defaultValue The default value
@@ -1242,11 +1369,13 @@ export abstract class VldBase<TInput, TOutput = TInput> {
 
   toJSONSchema(options?: unknown): unknown {
     if (toJSONSchemaImpl === undefined) {
-      throw new Error('toJSONSchema is not configured; import the full @oxog/vld entry point first');
+      throw new Error(
+        'toJSONSchema is not configured; import the full @oxog/vld entry point first'
+      );
     }
     return toJSONSchemaImpl(this as VldBase<unknown, unknown>, options);
   }
-  
+
   /**
    * Create a new validator that catches errors and returns a fallback
    * @param fallbackValue The fallback value
@@ -1255,7 +1384,7 @@ export abstract class VldBase<TInput, TOutput = TInput> {
   catch(fallbackValue: TOutput | ((ctx: CatchContext) => TOutput)): VldCatch<TInput, TOutput> {
     return new VldCatch(this, fallbackValue);
   }
-  
+
   /**
    * Make this validator optional (allows undefined)
    * @returns A new optional validator
@@ -1263,7 +1392,7 @@ export abstract class VldBase<TInput, TOutput = TInput> {
   optional(): VldOptional<TInput, TOutput> {
     return new VldOptional(this);
   }
-  
+
   /**
    * Make this validator nullable (allows null)
    * @returns A new nullable validator
@@ -1271,7 +1400,7 @@ export abstract class VldBase<TInput, TOutput = TInput> {
   nullable(): VldNullable<TInput, TOutput> {
     return new VldNullable(this);
   }
-  
+
   /**
    * Make this validator nullish (allows null or undefined)
    * @returns A new nullish validator
@@ -1353,18 +1482,22 @@ export abstract class VldBase<TInput, TOutput = TInput> {
    * the output value directly - one or several.
    */
   check(...checks: Array<VldCheck<TOutput> | VldBase<any, any>>): VldSuperRefine<TInput, TOutput> {
-    const plain = checks.filter((c): c is VldCheck<TOutput> => typeof c === 'function' || (c as any)?._zod?.check !== undefined);
+    const plain = checks.filter(
+      (c): c is VldCheck<TOutput> =>
+        typeof c === 'function' || (c as any)?._zod?.check !== undefined
+    );
     const schemas = checks.filter((c): c is VldBase<any, any> => (c as unknown) instanceof VldBase);
-    const schemaRunner: VldCheck<TOutput> = schemas.length > 0
-      ? payload => {
-        for (const checkSchema of schemas) {
-          const result = checkSchema.safeParse(payload.value);
-          if (!result.success) {
-            for (const issue of result.error.issues) payload.issues.push({ ...issue });
+    const schemaRunner: VldCheck<TOutput> =
+      schemas.length > 0
+        ? (payload) => {
+            for (const checkSchema of schemas) {
+              const result = checkSchema.safeParse(payload.value);
+              if (!result.success) {
+                for (const issue of result.error.issues) payload.issues.push({ ...issue });
+              }
+            }
           }
-        }
-      }
-      : () => undefined;
+        : () => undefined;
     return this.with(schemaRunner, ...plain);
   }
 
@@ -1392,9 +1525,9 @@ export abstract class VldBase<TInput, TOutput = TInput> {
     if (data === undefined) {
       return (
         globalRegistry.get(this) ??
-        ((this as any).baseValidator?.meta?.()) ??
-        ((this as any).schema?.meta?.()) ??
-        ((this as any).inner?.meta?.())
+        (this as any).baseValidator?.meta?.() ??
+        (this as any).schema?.meta?.() ??
+        (this as any).inner?.meta?.()
       );
     }
     const schema = new VldMeta(this, data);
@@ -1428,9 +1561,9 @@ export abstract class VldBase<TInput, TOutput = TInput> {
   get description(): string | undefined {
     return (
       this.meta()?.description ??
-      ((this as any).baseValidator?.description) ??
-      ((this as any).schema?.description) ??
-      ((this as any).inner?.description)
+      (this as any).baseValidator?.description ??
+      (this as any).schema?.description ??
+      (this as any).inner?.description
     );
   }
 }
@@ -1502,7 +1635,9 @@ export class VldMeta<TInput, TOutput> extends VldBase<TInput, TOutput> {
 
   override meta(): SchemaMetadata | undefined;
   override meta(data: Partial<SchemaMetadata>): VldMeta<TInput, TOutput>;
-  override meta(data?: Partial<SchemaMetadata>): SchemaMetadata | undefined | VldMeta<TInput, TOutput> {
+  override meta(
+    data?: Partial<SchemaMetadata>
+  ): SchemaMetadata | undefined | VldMeta<TInput, TOutput> {
     if (data === undefined) {
       return { ...this.metadata, ...globalRegistry.get(this) };
     }
@@ -1574,9 +1709,7 @@ export class VldBrand<TInput, TOutput, TBrand extends string> extends VldBase<
   TInput,
   TOutput & { readonly __brand: TBrand }
 > {
-  constructor(
-    private readonly baseValidator: VldBase<TInput, TOutput>
-  ) {
+  constructor(private readonly baseValidator: VldBase<TInput, TOutput>) {
     super(VLD_VALIDATOR_TYPES.BRAND);
     // parse() delegates unchanged and safeParse() passes failures through (see failureOf).
     markTransparentSchema(this, () => this.baseValidator);
@@ -1616,7 +1749,7 @@ export class VldBrand<TInput, TOutput, TBrand extends string> extends VldBase<
     if (result.success) {
       return {
         success: true,
-        data: result.data as TOutput & { readonly __brand: TBrand }
+        data: result.data as TOutput & { readonly __brand: TBrand },
       };
     }
     return { success: false, error: result.error };
@@ -1630,23 +1763,126 @@ export class VldBrand<TInput, TOutput, TBrand extends string> extends VldBase<
  * check; v.object({...}).describe('x').extend({...}) and .shape keep working.
  */
 const WRAPPER_FORWARDED_METHODS = [
-  'base64', 'base64url', 'between', 'catchall', 'cidrv4', 'cidrv6', 'cuid', 'cuid2', 'date', 'datetime', 'deepPartial',
-  'duration', 'e164', 'email', 'emoji', 'endsWith', 'even', 'exactPartial', 'exclude', 'extend', 'extract', 'finite',
-  'float32', 'float64', 'future', 'gt', 'gte', 'guid', 'includes', 'int', 'int32', 'int64', 'ip', 'ipv4', 'ipv6', 'jwt',
-  'keyof', 'ksuid', 'length', 'loose', 'lowercase', 'lt', 'lte', 'max', 'merge', 'mime', 'min', 'multipleOf', 'nanoid',
-  'negative', 'nonempty', 'nonnegative', 'nonpositive', 'normalize', 'odd', 'omit', 'partial', 'passthrough', 'past',
-  'pick', 'positive', 'regex', 'required', 'rest', 'size', 'slugify', 'startsWith', 'step', 'strict', 'strip', 'time',
-  'toLowerCase', 'toUpperCase', 'today', 'trim', 'uint32', 'uint64', 'ulid', 'unique', 'uppercase', 'url', 'uuid',
-  'uuidv4', 'uuidv6', 'uuidv7', 'weekday', 'weekend', 'xid'
+  'base64',
+  'base64url',
+  'between',
+  'catchall',
+  'cidrv4',
+  'cidrv6',
+  'cuid',
+  'cuid2',
+  'date',
+  'datetime',
+  'deepPartial',
+  'duration',
+  'e164',
+  'email',
+  'emoji',
+  'endsWith',
+  'even',
+  'exactPartial',
+  'exclude',
+  'extend',
+  'extract',
+  'finite',
+  'float32',
+  'float64',
+  'future',
+  'gt',
+  'gte',
+  'guid',
+  'includes',
+  'int',
+  'int32',
+  'int64',
+  'ip',
+  'ipv4',
+  'ipv6',
+  'jwt',
+  'keyof',
+  'ksuid',
+  'length',
+  'loose',
+  'lowercase',
+  'lt',
+  'lte',
+  'max',
+  'merge',
+  'mime',
+  'min',
+  'multipleOf',
+  'nanoid',
+  'negative',
+  'nonempty',
+  'nonnegative',
+  'nonpositive',
+  'normalize',
+  'odd',
+  'omit',
+  'partial',
+  'passthrough',
+  'past',
+  'pick',
+  'positive',
+  'regex',
+  'required',
+  'rest',
+  'size',
+  'slugify',
+  'startsWith',
+  'step',
+  'strict',
+  'strip',
+  'time',
+  'toLowerCase',
+  'toUpperCase',
+  'today',
+  'trim',
+  'uint32',
+  'uint64',
+  'ulid',
+  'unique',
+  'uppercase',
+  'url',
+  'uuid',
+  'uuidv4',
+  'uuidv6',
+  'uuidv7',
+  'weekday',
+  'weekend',
+  'xid',
 ] as const;
 const WRAPPER_FORWARDED_GETTERS = [
-  'element', 'enum', 'format', 'isFinite', 'isInt', 'itemSchema', 'items', 'keySchema', 'keyType', 'literal', 'maxDate',
-  'maxLength', 'maxValue', 'minDate', 'minLength', 'minValue', 'options', 'shape', 'value', 'valueSchema', 'valueType', 'values'
+  'element',
+  'enum',
+  'format',
+  'isFinite',
+  'isInt',
+  'itemSchema',
+  'items',
+  'keySchema',
+  'keyType',
+  'literal',
+  'maxDate',
+  'maxLength',
+  'maxValue',
+  'minDate',
+  'minLength',
+  'minValue',
+  'options',
+  'shape',
+  'value',
+  'valueSchema',
+  'valueType',
+  'values',
 ] as const;
 
-function forwardWrappedSchemaApi(cls: { prototype: object }, rewrap: (self: any, next: VldBase<any, any>) => unknown): void {
+function forwardWrappedSchemaApi(
+  cls: { prototype: object },
+  rewrap: (self: any, next: VldBase<any, any>) => unknown
+): void {
   const has = (name: string) => name in cls.prototype;
-  for (const name of WRAPPER_FORWARDED_METHODS.filter(name => !has(name))) {
+  for (const name of WRAPPER_FORWARDED_METHODS.filter((name) => !has(name))) {
     Object.defineProperty(cls.prototype, name, {
       configurable: true,
       writable: true,
@@ -1657,15 +1893,15 @@ function forwardWrappedSchemaApi(cls: { prototype: object }, rewrap: (self: any,
         }
         const next = method.apply(this.baseValidator, args);
         return next instanceof VldBase ? rewrap(this, next) : next;
-      }
+      },
     });
   }
-  for (const name of WRAPPER_FORWARDED_GETTERS.filter(name => !has(name))) {
+  for (const name of WRAPPER_FORWARDED_GETTERS.filter((name) => !has(name))) {
     Object.defineProperty(cls.prototype, name, {
       configurable: true,
       get(this: any) {
         return this.baseValidator[name];
-      }
+      },
     });
   }
 }
@@ -1673,8 +1909,14 @@ function forwardWrappedSchemaApi(cls: { prototype: object }, rewrap: (self: any,
 /**
  * Refine validator - adds custom validation
  */
-export class VldRefine<TInput, TBase, TOutput extends TBase = TBase> extends VldBase<TInput, TOutput> {
-  private readonly customMessage: ErrorParam | CustomErrorParams | ((val: TBase) => CustomErrorParams | string);
+export class VldRefine<TInput, TBase, TOutput extends TBase = TBase> extends VldBase<
+  TInput,
+  TOutput
+> {
+  private readonly customMessage:
+    | ErrorParam
+    | CustomErrorParams
+    | ((val: TBase) => CustomErrorParams | string);
   private readonly refinePath?: PropertyKey[];
 
   constructor(
@@ -1686,7 +1928,12 @@ export class VldRefine<TInput, TBase, TOutput extends TBase = TBase> extends Vld
   ) {
     super(VLD_VALIDATOR_TYPES.REFINE);
     this.customMessage = customMessage ?? 'Refinement check failed';
-    if (typeof customMessage === 'object' && customMessage !== null && 'path' in customMessage && Array.isArray(customMessage.path)) {
+    if (
+      typeof customMessage === 'object' &&
+      customMessage !== null &&
+      'path' in customMessage &&
+      Array.isArray(customMessage.path)
+    ) {
       this.refinePath = customMessage.path;
     }
   }
@@ -1695,7 +1942,11 @@ export class VldRefine<TInput, TBase, TOutput extends TBase = TBase> extends Vld
     const issue = this._createRefineIssue(val);
     const result = this.issueFields ? { ...issue, ...this.issueFields } : issue;
     const options = this.customMessage as { abort?: unknown; fatal?: unknown } | null;
-    if (typeof options === 'object' && options !== null && (options.abort === true || options.fatal === true)) {
+    if (
+      typeof options === 'object' &&
+      options !== null &&
+      (options.abort === true || options.fatal === true)
+    ) {
       ABORTED_ISSUES.add(result);
     }
     return result;
@@ -1705,7 +1956,7 @@ export class VldRefine<TInput, TBase, TOutput extends TBase = TBase> extends Vld
   private get _when(): ((payload: { value: unknown; issues: VldIssue[] }) => boolean) | undefined {
     const options = this.customMessage as { when?: unknown } | null;
     return typeof options === 'object' && options !== null && typeof options.when === 'function'
-      ? options.when as (payload: { value: unknown; issues: VldIssue[] }) => boolean
+      ? (options.when as (payload: { value: unknown; issues: VldIssue[] }) => boolean)
       : undefined;
   }
 
@@ -1720,17 +1971,23 @@ export class VldRefine<TInput, TBase, TOutput extends TBase = TBase> extends Vld
       return {
         code: 'custom',
         path: [...(res?.path ?? this.refinePath ?? [])],
-        message: res?.message ?? 'Refinement check failed'
+        message: res?.message ?? 'Refinement check failed',
       };
     }
     if (typeof this.customMessage === 'object' && this.customMessage !== null) {
       const msg = (this.customMessage as any).message ?? (this.customMessage as any).error;
       const path = [...((this.customMessage as any).path ?? this.refinePath ?? [])];
       // Zod calls an `error` function with the issue context and keeps `params`.
-      const fromFn = typeof msg === 'function' ? msg({ code: 'custom', input: val, path }) : undefined;
-      const resolvedMsg = typeof msg === 'function'
-        ? (typeof fromFn === 'string' ? fromFn : fromFn?.message ?? 'Refinement check failed')
-        : (typeof msg === 'string' ? msg : 'Refinement check failed');
+      const fromFn =
+        typeof msg === 'function' ? msg({ code: 'custom', input: val, path }) : undefined;
+      const resolvedMsg =
+        typeof msg === 'function'
+          ? typeof fromFn === 'string'
+            ? fromFn
+            : (fromFn?.message ?? 'Refinement check failed')
+          : typeof msg === 'string'
+            ? msg
+            : 'Refinement check failed';
       const issue: VldIssue = { code: 'custom', path, message: resolvedMsg };
       const params = (this.customMessage as any).params;
       if (params !== undefined) {
@@ -1741,7 +1998,8 @@ export class VldRefine<TInput, TBase, TOutput extends TBase = TBase> extends Vld
     return {
       code: 'custom',
       path: [...(this.refinePath ?? [])],
-      message: typeof this.customMessage === 'string' ? this.customMessage : 'Refinement check failed'
+      message:
+        typeof this.customMessage === 'string' ? this.customMessage : 'Refinement check failed',
     };
   }
 
@@ -1776,7 +2034,8 @@ export class VldRefine<TInput, TBase, TOutput extends TBase = TBase> extends Vld
     const when = this._when;
     if (when !== undefined) {
       // An explicit `when` replaces the default "only after non-fatal issues" rule.
-      if (isAsyncRequiredError(baseError) || !when({ value, issues: baseError.issues })) return error;
+      if (isAsyncRequiredError(baseError) || !when({ value, issues: baseError.issues }))
+        return error;
     } else if (!canContinueAfter(this.baseValidator, baseError)) {
       return error;
     }
@@ -1789,7 +2048,7 @@ export class VldRefine<TInput, TBase, TOutput extends TBase = TBase> extends Vld
     if (isPromiseLike(passed) || passed) return error;
     return new VldError([...baseError.issues, this._createIssue(value as TBase)]);
   }
-  
+
   safeParse(value: unknown): ParseResult<TOutput> {
     try {
       return { success: true, data: this.parse(value) };
@@ -1835,7 +2094,7 @@ export class VldRefine<TInput, TBase, TOutput extends TBase = TBase> extends Vld
     }
     const when = this._when;
     if (when !== undefined && !when({ value, issues: [] })) return encoded;
-    if (!await this.predicate(value)) {
+    if (!(await this.predicate(value))) {
       throw new VldError([this._createIssue(value)]);
     }
     return encoded;
@@ -1856,7 +2115,7 @@ export class VldRefine<TInput, TBase, TOutput extends TBase = TBase> extends Vld
     if (when !== undefined && !when({ value: baseResult, issues: [] })) {
       return baseResult as TOutput;
     }
-    if (!await this.predicate(baseResult)) {
+    if (!(await this.predicate(baseResult))) {
       throw new VldError([this._createIssue(baseResult)]);
     }
     return baseResult as TOutput;
@@ -1977,7 +2236,9 @@ export class VldRefine<TInput, TBase, TOutput extends TBase = TBase> extends Vld
     return this._wrap((this.baseValidator as any).safe?.(message) ?? this.baseValidator);
   }
   multipleOf(value: number, message?: ErrorParam): this {
-    return this._wrap((this.baseValidator as any).multipleOf?.(value, message) ?? this.baseValidator);
+    return this._wrap(
+      (this.baseValidator as any).multipleOf?.(value, message) ?? this.baseValidator
+    );
   }
   step(value: number, message?: ErrorParam): this {
     return this._wrap((this.baseValidator as any).step?.(value, message) ?? this.baseValidator);
@@ -1996,7 +2257,9 @@ export class VldRefine<TInput, TBase, TOutput extends TBase = TBase> extends Vld
   }
 
   // Object methods
-  extend<U extends Record<string, any>>(extension: { [K in keyof U]: VldBase<unknown, U[K]> }): any {
+  extend<U extends Record<string, any>>(extension: {
+    [K in keyof U]: VldBase<unknown, U[K]>;
+  }): any {
     return this._wrap((this.baseValidator as any).extend?.(extension) ?? this.baseValidator);
   }
   merge(other: any): any {
@@ -2035,7 +2298,9 @@ export class VldRefine<TInput, TBase, TOutput extends TBase = TBase> extends Vld
 
   // Array methods
   unwrap(): any {
-    return (this.baseValidator as any).unwrap ? (this.baseValidator as any).unwrap() : this.baseValidator;
+    return (this.baseValidator as any).unwrap
+      ? (this.baseValidator as any).unwrap()
+      : this.baseValidator;
   }
   get element(): any {
     return (this.baseValidator as any).element;
@@ -2048,7 +2313,10 @@ export class VldRefine<TInput, TBase, TOutput extends TBase = TBase> extends Vld
 export class VldTransform<TInput, TBase, TOutput> extends VldBase<TInput, TOutput> {
   constructor(
     private readonly baseValidator: VldBase<TInput, TBase>,
-    private readonly transformer: (value: TBase, ctx: SuperRefineContext) => TOutput | Promise<TOutput>
+    private readonly transformer: (
+      value: TBase,
+      ctx: SuperRefineContext
+    ) => TOutput | Promise<TOutput>
   ) {
     super(VLD_VALIDATOR_TYPES.TRANSFORM);
   }
@@ -2067,7 +2335,7 @@ export class VldTransform<TInput, TBase, TOutput> extends VldBase<TInput, TOutpu
     }
     // Issues reported through ctx.addIssue fail the parse (Zod semantics).
     if (issues.length > 0) {
-      throw new VldError(issues, issues.map(i => i.message).join('; '));
+      throw new VldError(issues, issues.map((i) => i.message).join('; '));
     }
     return transformed;
   }
@@ -2090,10 +2358,10 @@ export class VldTransform<TInput, TBase, TOutput> extends VldBase<TInput, TOutpu
       throw new Error(`Transform failed: ${(error as Error).message}`);
     }
     if (issues.length > 0) {
-      throw new VldError(issues, issues.map(i => i.message).join('; '));
+      throw new VldError(issues, issues.map((i) => i.message).join('; '));
     }
     return transformed;
-}
+  }
 }
 
 /**
@@ -2118,7 +2386,9 @@ export class VldDefault<TInput, TOutput> extends VldBase<TInput | undefined, TOu
 
   // Async: the inner schema's parseAsync runs (async refinements / transforms).
   override async parseAsync(value: unknown): Promise<TOutput> {
-    return value === undefined ? resolveValue(this.defaultValue) : this.baseValidator.parseAsync(value);
+    return value === undefined
+      ? resolveValue(this.defaultValue)
+      : this.baseValidator.parseAsync(value);
   }
 
   // Encode through the wrapper, so a codec inside it runs its encoder.
@@ -2153,11 +2423,10 @@ export class VldDefault<TInput, TOutput> extends VldBase<TInput | undefined, TOu
     return new VldPrefault(
       this.baseValidator,
       defaultValue === undefined
-        ? this.defaultValue as unknown as ValueOrFactory<TInput>
+        ? (this.defaultValue as unknown as ValueOrFactory<TInput>)
         : defaultValue
     );
   }
-
 
   unwrap(): VldBase<TInput, TOutput> {
     return this.baseValidator;
@@ -2210,7 +2479,9 @@ export class VldPrefault<TInput, TOutput> extends VldBase<TInput | undefined, TO
 
   // Async: the inner schema's parseAsync runs (async refinements / transforms).
   override async parseAsync(value: unknown): Promise<TOutput> {
-    return this.baseValidator.parseAsync(value === undefined ? resolveValue(this.defaultValue) : value);
+    return this.baseValidator.parseAsync(
+      value === undefined ? resolveValue(this.defaultValue) : value
+    );
   }
 
   safeParse(value: unknown): ParseResult<TOutput> {
@@ -2249,7 +2520,7 @@ const OUTPUT_CHANGING_TYPES = new Set<string>([
   VLD_VALIDATOR_TYPES.PIPE,
   VLD_VALIDATOR_TYPES.PREPROCESS,
   VLD_VALIDATOR_TYPES.CODEC,
-  VLD_VALIDATOR_TYPES.STRING_BOOL
+  VLD_VALIDATOR_TYPES.STRING_BOOL,
 ]);
 
 /**
@@ -2261,8 +2532,11 @@ function changesOutputType(node: unknown, seen: Set<unknown> = new Set()): boole
   if (node === null || typeof node !== 'object' || seen.has(node)) return false;
   seen.add(node);
   if (node instanceof VldBase && OUTPUT_CHANGING_TYPES.has(node.validatorType)) return true;
-  const isContainer = node instanceof VldBase || Array.isArray(node) || Object.getPrototypeOf(node) === Object.prototype;
-  return isContainer && Object.values(node).some(child => changesOutputType(child, seen));
+  const isContainer =
+    node instanceof VldBase ||
+    Array.isArray(node) ||
+    Object.getPrototypeOf(node) === Object.prototype;
+  return isContainer && Object.values(node).some((child) => changesOutputType(child, seen));
 }
 
 export class VldCatch<TInput, TOutput> extends VldBase<TInput, TOutput> {
@@ -2277,9 +2551,11 @@ export class VldCatch<TInput, TOutput> extends VldBase<TInput, TOutput> {
     this.simpleMode = getSimpleWrappedMode(baseValidator as unknown as VldBase<unknown, unknown>);
     // Like Zod, a function fallback is called per failure with the error
     // context - unless the schema itself validates functions.
-    this.fallbackFn = typeof fallbackValue === 'function' && baseValidator.validatorType !== VLD_VALIDATOR_TYPES.FUNCTION
-      ? fallbackValue as (ctx: CatchContext) => TOutput
-      : undefined;
+    this.fallbackFn =
+      typeof fallbackValue === 'function' &&
+      baseValidator.validatorType !== VLD_VALIDATOR_TYPES.FUNCTION
+        ? (fallbackValue as (ctx: CatchContext) => TOutput)
+        : undefined;
     if (this.fallbackFn === undefined && !changesOutputType(baseValidator)) {
       // BUG-NPM-003 FIX: Validate the fallback value to ensure type safety.
       // A schema with async refinements cannot be checked synchronously; its
@@ -2323,9 +2599,10 @@ export class VldCatch<TInput, TOutput> extends VldBase<TInput, TOutput> {
     if (this.fallbackFn === undefined) {
       return this.fallbackValue as TOutput;
     }
-    const failure = error === undefined
-      ? (this.baseValidator.safeParse(input) as { error?: unknown }).error
-      : error;
+    const failure =
+      error === undefined
+        ? (this.baseValidator.safeParse(input) as { error?: unknown }).error
+        : error;
     const vldError = ensureVldError(failure);
     return this.fallbackFn({ error: vldError, issues: vldError.issues, input });
   }
@@ -2378,14 +2655,20 @@ function reachesDefault(schema: unknown): boolean {
     } else if (node instanceof VldSuperRefine) {
       node = node._inner;
     } else if (
-      node instanceof VldOptional || node instanceof VldNullable || node instanceof VldNullish ||
-      node instanceof VldCatch || node instanceof VldRefine || node instanceof VldTransform ||
-      node instanceof VldMeta || node instanceof VldReadonly || node instanceof VldBrand
+      node instanceof VldOptional ||
+      node instanceof VldNullable ||
+      node instanceof VldNullish ||
+      node instanceof VldCatch ||
+      node instanceof VldRefine ||
+      node instanceof VldTransform ||
+      node instanceof VldMeta ||
+      node instanceof VldReadonly ||
+      node instanceof VldBrand
     ) {
       node = (node as any).baseValidator;
-    } else if (node.validatorType === VLD_VALIDATOR_TYPES.UNION && Array.isArray((node).validators)) {
+    } else if (node.validatorType === VLD_VALIDATOR_TYPES.UNION && Array.isArray(node.validators)) {
       // Zod's union is optional-in when any option is; VldUnion lives in union.ts (which imports this file).
-      return ((node).validators as unknown[]).some(reachesDefault);
+      return (node.validators as unknown[]).some(reachesDefault);
     } else {
       return false;
     }
@@ -2447,7 +2730,9 @@ export class VldOptional<TInput, TOutput> extends VldBase<TInput | undefined, TO
     return parseSimpleWrappedValue(this.simpleMode, value);
   }
 
-  static create<TInput, TOutput>(baseValidator: VldBase<TInput, TOutput>): VldOptional<TInput, TOutput> {
+  static create<TInput, TOutput>(
+    baseValidator: VldBase<TInput, TOutput>
+  ): VldOptional<TInput, TOutput> {
     return new VldOptional(baseValidator);
   }
 
@@ -2467,7 +2752,9 @@ export class VldOptional<TInput, TOutput> extends VldBase<TInput | undefined, TO
 
   safeParse(value: unknown): ParseResult<TOutput | undefined> {
     if (value === undefined) {
-      return this.defaultInside ? settleUndefined(this.baseValidator.safeParse(value)) : { success: true, data: undefined };
+      return this.defaultInside
+        ? settleUndefined(this.baseValidator.safeParse(value))
+        : { success: true, data: undefined };
     }
     const simpleValue = this.parseSimpleValue(value);
     if (simpleValue !== undefined) {
@@ -2487,7 +2774,10 @@ export class VldOptional<TInput, TOutput> extends VldBase<TInput | undefined, TO
  * requires the key to be present (not missing from object) but allows undefined
  * Zod 4 API parity
  */
-export class VldExactOptional<TInput, TOutput> extends VldBase<TInput | undefined, TOutput | undefined> {
+export class VldExactOptional<TInput, TOutput> extends VldBase<
+  TInput | undefined,
+  TOutput | undefined
+> {
   private readonly simpleMode: SimpleWrappedMode;
 
   constructor(private readonly baseValidator: VldBase<TInput, TOutput>) {
@@ -2517,7 +2807,9 @@ export class VldExactOptional<TInput, TOutput> extends VldBase<TInput | undefine
     return safeEncodeAsyncVia(this, value);
   }
 
-  static create<TInput, TOutput>(baseValidator: VldBase<TInput, TOutput>): VldExactOptional<TInput, TOutput> {
+  static create<TInput, TOutput>(
+    baseValidator: VldBase<TInput, TOutput>
+  ): VldExactOptional<TInput, TOutput> {
     return new VldExactOptional(baseValidator);
   }
 
@@ -2578,7 +2870,9 @@ export class VldNullable<TInput, TOutput> extends VldBase<TInput | null, TOutput
     return safeEncodeAsyncVia(this, value);
   }
 
-  static create<TInput, TOutput>(baseValidator: VldBase<TInput, TOutput>): VldNullable<TInput, TOutput> {
+  static create<TInput, TOutput>(
+    baseValidator: VldBase<TInput, TOutput>
+  ): VldNullable<TInput, TOutput> {
     return new VldNullable(baseValidator);
   }
 
@@ -2612,7 +2906,10 @@ export class VldNullable<TInput, TOutput> extends VldBase<TInput | null, TOutput
 /**
  * Nullish validator - allows null or undefined
  */
-export class VldNullish<TInput, TOutput> extends VldBase<TInput | null | undefined, TOutput | null | undefined> {
+export class VldNullish<TInput, TOutput> extends VldBase<
+  TInput | null | undefined,
+  TOutput | null | undefined
+> {
   private readonly simpleMode: SimpleWrappedMode;
 
   // As in VldOptional: `undefined` reaches an inner default.
@@ -2651,7 +2948,9 @@ export class VldNullish<TInput, TOutput> extends VldBase<TInput | null | undefin
     return safeEncodeAsyncVia(this, value);
   }
 
-  static create<TInput, TOutput>(baseValidator: VldBase<TInput, TOutput>): VldNullish<TInput, TOutput> {
+  static create<TInput, TOutput>(
+    baseValidator: VldBase<TInput, TOutput>
+  ): VldNullish<TInput, TOutput> {
     return new VldNullish(baseValidator);
   }
 
@@ -2766,11 +3065,14 @@ export class VldSuperRefine<TInput, TOutput> extends VldBase<TInput, TOutput> {
       // safeParse() applies the same continuation to the inner failure.
       throw reported === error
         ? settleFailure(error, this, value, () => {
-          const inner = failureOf(this._inner, value, error);
-          return inner.success
-            ? this.safeParse(value)
-            : { success: false, error: ensureVldError(this.continueAfterInnerFailure(value, inner.error)) };
-        })
+            const inner = failureOf(this._inner, value, error);
+            return inner.success
+              ? this.safeParse(value)
+              : {
+                  success: false,
+                  error: ensureVldError(this.continueAfterInnerFailure(value, inner.error)),
+                };
+          })
         : reported;
     }
 
@@ -2782,7 +3084,7 @@ export class VldSuperRefine<TInput, TOutput> extends VldBase<TInput, TOutput> {
     }
 
     if (issues.length > 0) {
-      throw new VldError(issues, issues.map(i => i.message).join('; '));
+      throw new VldError(issues, issues.map((i) => i.message).join('; '));
     }
 
     return result;
@@ -2807,7 +3109,11 @@ export class VldSuperRefine<TInput, TOutput> extends VldBase<TInput, TOutput> {
 
   safeParse(value: unknown): ParseResult<TOutput> {
     const result = this._inner.safeParse(value);
-    if (!result.success) return { success: false, error: ensureVldError(this.continueAfterInnerFailure(value, result.error)) };
+    if (!result.success)
+      return {
+        success: false,
+        error: ensureVldError(this.continueAfterInnerFailure(value, result.error)),
+      };
 
     const { ctx, issues } = createIssueContext(result.data);
 
@@ -2819,7 +3125,7 @@ export class VldSuperRefine<TInput, TOutput> extends VldBase<TInput, TOutput> {
     if (issues.length > 0) {
       return {
         success: false,
-        error: new VldError(issues, issues.map(i => i.message).join('; '))
+        error: new VldError(issues, issues.map((i) => i.message).join('; ')),
       };
     }
 
@@ -2840,7 +3146,7 @@ export class VldSuperRefine<TInput, TOutput> extends VldBase<TInput, TOutput> {
       throw new Error('Use encodeAsync for async refinements');
     }
     if (issues.length > 0) {
-      throw new VldError(issues, issues.map(i => i.message).join('; '));
+      throw new VldError(issues, issues.map((i) => i.message).join('; '));
     }
     return encoded;
   }
@@ -2859,7 +3165,7 @@ export class VldSuperRefine<TInput, TOutput> extends VldBase<TInput, TOutput> {
     const { ctx, issues } = createIssueContext(value);
     await this._refinement(value, ctx);
     if (issues.length > 0) {
-      throw new VldError(issues, issues.map(i => i.message).join('; '));
+      throw new VldError(issues, issues.map((i) => i.message).join('; '));
     }
     return encoded;
   }
@@ -2881,7 +3187,7 @@ export class VldSuperRefine<TInput, TOutput> extends VldBase<TInput, TOutput> {
     await this._refinement(result, ctx);
 
     if (issues.length > 0) {
-      throw new VldError(issues, issues.map(i => i.message).join('; '));
+      throw new VldError(issues, issues.map((i) => i.message).join('; '));
     }
 
     return result;
@@ -3015,7 +3321,9 @@ export class VldSuperRefine<TInput, TOutput> extends VldBase<TInput, TOutput> {
   }
 
   // Object methods
-  extend<U extends Record<string, any>>(extension: { [K in keyof U]: VldBase<unknown, U[K]> }): any {
+  extend<U extends Record<string, any>>(extension: {
+    [K in keyof U]: VldBase<unknown, U[K]>;
+  }): any {
     return this._wrap((this._inner as any).extend?.(extension) ?? this._inner);
   }
   merge(other: any): any {
@@ -3099,7 +3407,7 @@ export class VldPreprocess<TInput, TOutput> extends VldBase<unknown, TOutput> {
     const { ctx, issues } = createIssueContext(value);
     const preprocessed = this._preprocessor(value, ctx);
     if (issues.length > 0) {
-      throw new VldError(issues, issues.map(i => i.message).join('; '));
+      throw new VldError(issues, issues.map((i) => i.message).join('; '));
     }
     return preprocessed;
   }
@@ -3111,7 +3419,7 @@ export class VldPreprocess<TInput, TOutput> extends VldBase<unknown, TOutput> {
     } catch (error) {
       return {
         success: false,
-        error: ensureVldError(error)
+        error: ensureVldError(error),
       };
     }
   }
@@ -3123,7 +3431,6 @@ forwardWrappedSchemaApi(VldMeta, (self, next) => {
   return schema;
 });
 forwardWrappedSchemaApi(VldBrand, (_self, next) => new VldBrand(next));
-
 
 // ============================================
 // Composition validators (array / union / intersection)
@@ -3138,10 +3445,32 @@ function createArrayError(message: string): VldError {
 }
 
 /** A failed array size check (Zod: `exact: true` for length()), its message function applied per issue. */
-function arraySizeIssue(code: 'too_small' | 'too_big', bound: number, message: Message, fn: IssueMessageFn | undefined, input: unknown, exact?: boolean): VldIssue {
-  const issue: VldIssue = code === 'too_small'
-    ? { code, path: [], origin: 'array', minimum: bound, inclusive: true, message: messageText(message) }
-    : { code, path: [], origin: 'array', maximum: bound, inclusive: true, message: messageText(message) };
+function arraySizeIssue(
+  code: 'too_small' | 'too_big',
+  bound: number,
+  message: Message,
+  fn: IssueMessageFn | undefined,
+  input: unknown,
+  exact?: boolean
+): VldIssue {
+  const issue: VldIssue =
+    code === 'too_small'
+      ? {
+          code,
+          path: [],
+          origin: 'array',
+          minimum: bound,
+          inclusive: true,
+          message: messageText(message),
+        }
+      : {
+          code,
+          path: [],
+          origin: 'array',
+          maximum: bound,
+          inclusive: true,
+          message: messageText(message),
+        };
   if (exact) issue.exact = true;
   return applyIssueMessage(issue, fn, input);
 }
@@ -3175,7 +3504,7 @@ interface ArrayValidatorConfig<T> {
 export class VldArray<T> extends VldBase<unknown[], T[]> {
   private readonly config: ArrayValidatorConfig<T>;
   private readonly _simpleItemMode: SimpleItemMode;
-  
+
   /**
    * Private constructor to enforce immutability
    */
@@ -3201,12 +3530,14 @@ export class VldArray<T> extends VldBase<unknown[], T[]> {
         return undefined;
     }
   }
-  
+
   /**
    * Create a new array validator
    */
   static create<T>(itemValidator: VldBase<unknown, T>, params?: TypeErrorParam): VldArray<T> {
-    return new VldArray(params === undefined ? { itemValidator } : { itemValidator, typeError: params });
+    return new VldArray(
+      params === undefined ? { itemValidator } : { itemValidator, typeError: params }
+    );
   }
 
   get element(): VldBase<unknown, T> {
@@ -3216,13 +3547,19 @@ export class VldArray<T> extends VldBase<unknown[], T[]> {
   unwrap(): VldBase<unknown, T> {
     return this.config.itemValidator;
   }
-  
+
   /**
    * Parse and validate an array value
    */
   parse(value: unknown): T[] {
     if (!Array.isArray(value)) {
-      throw new VldError([applyTypeError(createInvalidTypeIssue('array', getTypeName(value), getMessages().invalidArray), this.config.typeError, value)]);
+      throw new VldError([
+        applyTypeError(
+          createInvalidTypeIssue('array', getTypeName(value), getMessages().invalidArray),
+          this.config.typeError,
+          value
+        ),
+      ]);
     }
 
     return this.parseArrayValue(value);
@@ -3242,10 +3579,27 @@ export class VldArray<T> extends VldBase<unknown[], T[]> {
     // Zod 4.6.6+: an array over its upper size bound fails before any element is
     // parsed, so no element issue is reported alongside the size issue.
     if (exactLength !== undefined && value.length > exactLength) {
-      throw new VldError([arraySizeIssue('too_big', exactLength, this.config.lengthMessage || getMessages().arrayLength(exactLength), this.config.lengthMessageFn, value, true)]);
+      throw new VldError([
+        arraySizeIssue(
+          'too_big',
+          exactLength,
+          this.config.lengthMessage || getMessages().arrayLength(exactLength),
+          this.config.lengthMessageFn,
+          value,
+          true
+        ),
+      ]);
     }
     if (maxLength !== undefined && value.length > maxLength) {
-      throw new VldError([arraySizeIssue('too_big', maxLength, this.config.maxMessage || getMessages().arrayMax(maxLength), this.config.maxMessageFn, value)]);
+      throw new VldError([
+        arraySizeIssue(
+          'too_big',
+          maxLength,
+          this.config.maxMessage || getMessages().arrayMax(maxLength),
+          this.config.maxMessageFn,
+          value
+        ),
+      ]);
     }
 
     const length = value.length;
@@ -3291,10 +3645,27 @@ export class VldArray<T> extends VldBase<unknown[], T[]> {
     // Lower bounds run after element parsing (Zod): an undersized array reports
     // its size issue alongside (not instead of) any element issue.
     if (exactLength !== undefined && length < exactLength) {
-      throw new VldError([arraySizeIssue('too_small', exactLength, this.config.lengthMessage || getMessages().arrayLength(exactLength), this.config.lengthMessageFn, value, true)]);
+      throw new VldError([
+        arraySizeIssue(
+          'too_small',
+          exactLength,
+          this.config.lengthMessage || getMessages().arrayLength(exactLength),
+          this.config.lengthMessageFn,
+          value,
+          true
+        ),
+      ]);
     }
     if (minLength !== undefined && length < minLength) {
-      throw new VldError([arraySizeIssue('too_small', minLength, this.config.minMessage || getMessages().arrayMin(minLength), this.config.minMessageFn, value)]);
+      throw new VldError([
+        arraySizeIssue(
+          'too_small',
+          minLength,
+          this.config.minMessage || getMessages().arrayMin(minLength),
+          this.config.minMessageFn,
+          value
+        ),
+      ]);
     }
 
     // Check uniqueness if required - optimized with Map-based approach
@@ -3315,22 +3686,40 @@ export class VldArray<T> extends VldBase<unknown[], T[]> {
     for (let i = startIndex; i < value.length; i++) {
       // The element at startIndex already failed: report it from that failure
       // rather than validating it again (see settleFailure).
-      const item = i === startIndex && thrown !== undefined
-        ? failureOf(this.config.itemValidator, value[i], thrown)
-        : this.config.itemValidator.safeParse(value[i]);
+      const item =
+        i === startIndex && thrown !== undefined
+          ? failureOf(this.config.itemValidator, value[i], thrown)
+          : this.config.itemValidator.safeParse(value[i]);
       if (!item.success) {
-        issues.push(...nestIssues(item.error, i, message => message));
+        issues.push(...nestIssues(item.error, i, (message) => message));
       }
     }
     const { exactLength, minLength } = this.config;
     if (exactLength !== undefined && value.length < exactLength) {
-      issues.push(arraySizeIssue('too_small', exactLength, this.config.lengthMessage || getMessages().arrayLength(exactLength), this.config.lengthMessageFn, value, true));
+      issues.push(
+        arraySizeIssue(
+          'too_small',
+          exactLength,
+          this.config.lengthMessage || getMessages().arrayLength(exactLength),
+          this.config.lengthMessageFn,
+          value,
+          true
+        )
+      );
     } else if (minLength !== undefined && value.length < minLength) {
-      issues.push(arraySizeIssue('too_small', minLength, this.config.minMessage || getMessages().arrayMin(minLength), this.config.minMessageFn, value));
+      issues.push(
+        arraySizeIssue(
+          'too_small',
+          minLength,
+          this.config.minMessage || getMessages().arrayMin(minLength),
+          this.config.minMessageFn,
+          value
+        )
+      );
     }
     throw new VldError(issues);
   }
-  
+
   /**
    * Safely parse and validate an array value
    */
@@ -3353,23 +3742,57 @@ export class VldArray<T> extends VldBase<unknown[], T[]> {
     const { exactLength, minLength, maxLength } = this.config;
     // Zod 4.6.6+: upper bounds gate before any element is parsed.
     if (exactLength !== undefined && value.length > exactLength) {
-      throw new VldError([arraySizeIssue('too_big', exactLength, this.config.lengthMessage!, this.config.lengthMessageFn, value, true)]);
+      throw new VldError([
+        arraySizeIssue(
+          'too_big',
+          exactLength,
+          this.config.lengthMessage!,
+          this.config.lengthMessageFn,
+          value,
+          true
+        ),
+      ]);
     }
     if (maxLength !== undefined && value.length > maxLength) {
-      throw new VldError([arraySizeIssue('too_big', maxLength, this.config.maxMessage!, this.config.maxMessageFn, value)]);
+      throw new VldError([
+        arraySizeIssue(
+          'too_big',
+          maxLength,
+          this.config.maxMessage!,
+          this.config.maxMessageFn,
+          value
+        ),
+      ]);
     }
     const result = new Array<T>(value.length);
     const issues: VldIssue[] = [];
     for (let i = 0; i < value.length; i++) {
       const item = await this.config.itemValidator.safeParseAsync(value[i]);
       if (item.success) result[i] = item.data;
-      else issues.push(...nestIssues(item.error, i, message => message));
+      else issues.push(...nestIssues(item.error, i, (message) => message));
     }
     // Lower bounds run after element parsing (Zod): appended alongside element issues.
     if (exactLength !== undefined && value.length < exactLength) {
-      issues.push(arraySizeIssue('too_small', exactLength, this.config.lengthMessage!, this.config.lengthMessageFn, value, true));
+      issues.push(
+        arraySizeIssue(
+          'too_small',
+          exactLength,
+          this.config.lengthMessage!,
+          this.config.lengthMessageFn,
+          value,
+          true
+        )
+      );
     } else if (minLength !== undefined && value.length < minLength) {
-      issues.push(arraySizeIssue('too_small', minLength, this.config.minMessage!, this.config.minMessageFn, value));
+      issues.push(
+        arraySizeIssue(
+          'too_small',
+          minLength,
+          this.config.minMessage!,
+          this.config.minMessageFn,
+          value
+        )
+      );
     }
     if (issues.length > 0) throw new VldError(issues);
     if (this.config.unique) this.checkUnique(result);
@@ -3500,23 +3923,26 @@ export class VldArray<T> extends VldBase<unknown[], T[]> {
       try {
         // Handle arrays
         if (Array.isArray(value)) {
-          const items = value.map(item => sortedStringify(item, depth + 1));
+          const items = value.map((item) => sortedStringify(item, depth + 1));
           return `[${items.join(',')}]`;
         }
 
         if (value instanceof Map) {
-          const entries = Array.from(value, ([k, v]) => `${sortedStringify(k, depth + 1)}=>${sortedStringify(v, depth + 1)}`).sort();
+          const entries = Array.from(
+            value,
+            ([k, v]) => `${sortedStringify(k, depth + 1)}=>${sortedStringify(v, depth + 1)}`
+          ).sort();
           return `Map{${entries.join(',')}}`;
         }
 
         if (value instanceof Set) {
-          const entries = Array.from(value, item => sortedStringify(item, depth + 1)).sort();
+          const entries = Array.from(value, (item) => sortedStringify(item, depth + 1)).sort();
           return `Set{${entries.join(',')}}`;
         }
 
         // Handle objects - sort keys for stability
         const keys = Object.keys(value).sort();
-        const pairs = keys.map(key => {
+        const pairs = keys.map((key) => {
           const serializedKey = JSON.stringify(key);
           const serializedValue = sortedStringify(value[key], depth + 1);
           return `${serializedKey}:${serializedValue}`;
@@ -3536,7 +3962,7 @@ export class VldArray<T> extends VldBase<unknown[], T[]> {
       return String(obj);
     }
   }
-  
+
   /**
    * Create a new validator with minimum length constraint
    */
@@ -3544,11 +3970,16 @@ export class VldArray<T> extends VldBase<unknown[], T[]> {
     return new VldArray({
       ...this.config,
       minLength: length,
-      minMessage: checkMessage(message, localized.arrayMin(length), { code: 'too_small', origin: 'array', minimum: length, inclusive: true }),
-      minMessageFn: messageFnOf(message)
+      minMessage: checkMessage(message, localized.arrayMin(length), {
+        code: 'too_small',
+        origin: 'array',
+        minimum: length,
+        inclusive: true,
+      }),
+      minMessageFn: messageFnOf(message),
     });
   }
-  
+
   /**
    * Create a new validator with maximum length constraint
    */
@@ -3556,11 +3987,16 @@ export class VldArray<T> extends VldBase<unknown[], T[]> {
     return new VldArray({
       ...this.config,
       maxLength: length,
-      maxMessage: checkMessage(message, localized.arrayMax(length), { code: 'too_big', origin: 'array', maximum: length, inclusive: true }),
-      maxMessageFn: messageFnOf(message)
+      maxMessage: checkMessage(message, localized.arrayMax(length), {
+        code: 'too_big',
+        origin: 'array',
+        maximum: length,
+        inclusive: true,
+      }),
+      maxMessageFn: messageFnOf(message),
     });
   }
-  
+
   /**
    * Create a new validator with exact length constraint
    */
@@ -3570,11 +4006,17 @@ export class VldArray<T> extends VldBase<unknown[], T[]> {
       exactLength: length,
       minLength: undefined,
       maxLength: undefined,
-      lengthMessage: checkMessage(message, localized.arrayLength(length), { origin: 'array', minimum: length, maximum: length, inclusive: true, exact: true }),
-      lengthMessageFn: messageFnOf(message)
+      lengthMessage: checkMessage(message, localized.arrayLength(length), {
+        origin: 'array',
+        minimum: length,
+        maximum: length,
+        inclusive: true,
+        exact: true,
+      }),
+      lengthMessageFn: messageFnOf(message),
     });
   }
-  
+
   /**
    * Create a new validator that ensures array is not empty
    */
@@ -3582,11 +4024,16 @@ export class VldArray<T> extends VldBase<unknown[], T[]> {
     return new VldArray({
       ...this.config,
       minLength: 1,
-      minMessage: checkMessage(message, localized.arrayEmpty, { code: 'too_small', origin: 'array', minimum: 1, inclusive: true }),
-      minMessageFn: messageFnOf(message)
+      minMessage: checkMessage(message, localized.arrayEmpty, {
+        code: 'too_small',
+        origin: 'array',
+        minimum: 1,
+        inclusive: true,
+      }),
+      minMessageFn: messageFnOf(message),
     });
   }
-  
+
   /**
    * Create a new validator that ensures array contains unique items
    */
@@ -3594,10 +4041,10 @@ export class VldArray<T> extends VldBase<unknown[], T[]> {
     return new VldArray({
       ...this.config,
       unique: true,
-      uniqueMessage: optionalErrorMessage(message)
+      uniqueMessage: optionalErrorMessage(message),
     });
   }
-  
+
   /**
    * Create a new validator with a range constraint for length
    */
@@ -3606,21 +4053,36 @@ export class VldArray<T> extends VldBase<unknown[], T[]> {
       ...this.config,
       minLength: min,
       maxLength: max,
-      minMessage: checkMessage(message, `Array length must be between ${min} and ${max}`, { code: 'too_small', origin: 'array', minimum: min, inclusive: true }),
-      maxMessage: checkMessage(message, `Array length must be between ${min} and ${max}`, { code: 'too_big', origin: 'array', maximum: max, inclusive: true }),
+      minMessage: checkMessage(message, `Array length must be between ${min} and ${max}`, {
+        code: 'too_small',
+        origin: 'array',
+        minimum: min,
+        inclusive: true,
+      }),
+      maxMessage: checkMessage(message, `Array length must be between ${min} and ${max}`, {
+        code: 'too_big',
+        origin: 'array',
+        maximum: max,
+        inclusive: true,
+      }),
       minMessageFn: messageFnOf(message),
-      maxMessageFn: messageFnOf(message)
+      maxMessageFn: messageFnOf(message),
     });
   }
 }
-
 
 /**
  * Zod: check-family failures continue past the failed check, type mismatches
  * abort the option. `custom` refinements and leaf bounds/format/key issues
  * continue; `invalid_type` / `invalid_value` abort.
  */
-const NON_ABORTING_UNION_CODES = new Set(['custom', 'too_small', 'too_big', 'invalid_format', 'unrecognized_keys']);
+const NON_ABORTING_UNION_CODES = new Set([
+  'custom',
+  'too_small',
+  'too_big',
+  'invalid_format',
+  'unrecognized_keys',
+]);
 
 function isNonAbortedUnionError(error: unknown): boolean {
   // A non-VldError throw is a refinement/custom failure (type failures and
@@ -3628,8 +4090,10 @@ function isNonAbortedUnionError(error: unknown): boolean {
   if (!(error instanceof VldError)) {
     return true;
   }
-  return error.issues.length > 0
-    && error.issues.every(issue => NON_ABORTING_UNION_CODES.has(issue.code));
+  return (
+    error.issues.length > 0 &&
+    error.issues.every((issue) => NON_ABORTING_UNION_CODES.has(issue.code))
+  );
 }
 
 /**
@@ -3639,30 +4103,55 @@ function isNonAbortedUnionError(error: unknown): boolean {
  * every other option but a refinement failed - that option's issues surface
  * directly, without the invalid_union wrapper (Zod's handleUnionResults).
  */
-export function createUnionError(customMessage: TypeErrorParam | undefined, optionErrors: unknown[] = [], input?: unknown): VldError {
+export function createUnionError(
+  customMessage: TypeErrorParam | undefined,
+  optionErrors: unknown[] = [],
+  input?: unknown
+): VldError {
   const nonAborted = optionErrors.filter(isNonAbortedUnionError);
   if (nonAborted.length === 1 && nonAborted[0] !== undefined) {
     const survivor = nonAborted[0];
     return survivor instanceof VldError
       ? survivor
-      // eslint-disable-next-line @typescript-eslint/no-base-to-string -- input of any type is coerced, as String() does
-      : new VldError([{ code: 'custom', path: [], message: survivor instanceof Error ? survivor.message : String(survivor) }]);
+      : new VldError([
+          {
+            code: 'custom',
+            path: [],
+            // eslint-disable-next-line @typescript-eslint/no-base-to-string -- input of any type is coerced, as String() does
+            message: survivor instanceof Error ? survivor.message : String(survivor),
+          },
+        ]);
   }
   const unionNoMatch = getMessages().unionNoMatch;
   // Reading each option's message serializes its whole issue tree; skip that
   // when the locale's template takes no arguments (English: "Invalid input").
-  const message = typeof customMessage === 'string' && customMessage !== '' ? customMessage : unionNoMatch(
-    unionNoMatch.length === 0
-      ? []
-      : optionErrors.map(error => (error instanceof Error ? error.message : String(error)))
-  );
-  const errors: VldIssue[][] = optionErrors.map(error =>
+  const message =
+    typeof customMessage === 'string' && customMessage !== ''
+      ? customMessage
+      : unionNoMatch(
+          unionNoMatch.length === 0
+            ? []
+            : optionErrors.map((error) => (error instanceof Error ? error.message : String(error)))
+        );
+  const errors: VldIssue[][] = optionErrors.map((error) =>
     error instanceof VldError
       ? error.issues
-      : [{ code: 'custom', path: [], message: error instanceof Error ? error.message : String(error) }]
+      : [
+          {
+            code: 'custom',
+            path: [],
+            message: error instanceof Error ? error.message : String(error),
+          },
+        ]
   );
   // A schema-level error param (`v.union(options, { error })`) is resolved per issue with the input.
-  return new VldError([applyTypeError({ code: 'invalid_union', path: [], message, errors }, customMessage || undefined, input)]);
+  return new VldError([
+    applyTypeError(
+      { code: 'invalid_union', path: [], message, errors },
+      customMessage || undefined,
+      input
+    ),
+  ]);
 }
 
 type SimpleUnionMode =
@@ -3696,19 +4185,16 @@ export class VldUnion<T extends readonly VldBase<any, any>[]> extends VldBase<
   private readonly typeCheckers: Array<(value: unknown) => boolean>;
   private readonly simpleModes: SimpleUnionMode[];
   private readonly simpleValues: unknown[];
-  
+
   /**
    * Private constructor to enforce immutability
    */
-  private constructor(
-    validators: T,
-    errorMessage?: TypeErrorParam
-  ) {
+  private constructor(validators: T, errorMessage?: TypeErrorParam) {
     super(VLD_VALIDATOR_TYPES.UNION);
     this.validators = validators;
     this.errorMessage = errorMessage;
-    this.typeCheckers = validators.map(validator => this.createTypeChecker(validator));
-    this.simpleModes = validators.map(validator => this.createSimpleMode(validator));
+    this.typeCheckers = validators.map((validator) => this.createTypeChecker(validator));
+    this.simpleModes = validators.map((validator) => this.createSimpleMode(validator));
     this.simpleValues = validators.map((validator, i) =>
       this.simpleModes[i] === 'literal' ? (validator as { literal?: unknown }).literal : undefined
     );
@@ -3769,7 +4255,7 @@ export class VldUnion<T extends readonly VldBase<any, any>[]> extends VldBase<
         return undefined;
     }
   }
-  
+
   /**
    * Create type checker based on validator type for fast path optimization
    * Uses a safer approach that's less prone to spoofing
@@ -3801,7 +4287,9 @@ export class VldUnion<T extends readonly VldBase<any, any>[]> extends VldBase<
         return (v) => typeof v === 'string' || typeof v === 'number';
       case VLD_VALIDATOR_TYPES.LITERAL: {
         // v.literal(['a', 'b']) holds several values; test them all.
-        const values = (validator as { values?: readonly unknown[] }).values ?? [(validator as { literal?: unknown }).literal];
+        const values = (validator as { values?: readonly unknown[] }).values ?? [
+          (validator as { literal?: unknown }).literal,
+        ];
         return (v) => values.includes(v);
       }
       case VLD_VALIDATOR_TYPES.NEVER:
@@ -3813,7 +4301,7 @@ export class VldUnion<T extends readonly VldBase<any, any>[]> extends VldBase<
         return () => true;
     }
   }
-  
+
   /**
    * Create a new union validator
    */
@@ -3823,9 +4311,9 @@ export class VldUnion<T extends readonly VldBase<any, any>[]> extends VldBase<
 
   /** @internal The same union with a schema-level error param (`v.union(options, { error })`). */
   withSchemaError(params: TypeErrorParam | undefined): this {
-    return params === undefined ? this : new VldUnion(this.validators, params) as unknown as this;
+    return params === undefined ? this : (new VldUnion(this.validators, params) as unknown as this);
   }
-  
+
   /**
    * Parse and validate a value against union options
    * Optimized with type checking and direct parsing to avoid success-result allocations
@@ -3858,9 +4346,13 @@ export class VldUnion<T extends readonly VldBase<any, any>[]> extends VldBase<
 
     // All validators failed - throw with collected errors. safeParse() runs the
     // same option loop and reports this same error (see failureOf).
-    throw settleFailure(createUnionError(this.errorMessage, this.collectOptionErrors(value, optionErrors), value), this, value);
+    throw settleFailure(
+      createUnionError(this.errorMessage, this.collectOptionErrors(value, optionErrors), value),
+      this,
+      value
+    );
   }
-  
+
   /**
    * Safely parse and validate a value against union options
    * Optimized version using type checking shortcuts
@@ -3883,7 +4375,7 @@ export class VldUnion<T extends readonly VldBase<any, any>[]> extends VldBase<
       if (simpleMode !== undefined) {
         return {
           success: true,
-          data: this.parseSimpleValue(simpleMode, i, value) as UnionMemberOutput<T[number]>
+          data: this.parseSimpleValue(simpleMode, i, value) as UnionMemberOutput<T[number]>,
         };
       }
 
@@ -3897,7 +4389,11 @@ export class VldUnion<T extends readonly VldBase<any, any>[]> extends VldBase<
     // All validators failed - return error with collected messages
     return {
       success: false,
-      error: createUnionError(this.errorMessage, this.collectOptionErrors(value, optionErrors), value)
+      error: createUnionError(
+        this.errorMessage,
+        this.collectOptionErrors(value, optionErrors),
+        value
+      ),
     };
   }
 
@@ -3948,7 +4444,6 @@ export class VldUnion<T extends readonly VldBase<any, any>[]> extends VldBase<
   }
 }
 
-
 /**
  * Merge the two parsed sides of an intersection. Plain objects merge
  * key-by-key and same-length arrays element-by-element (both recursively), so
@@ -3961,7 +4456,9 @@ function mergeIntersection(a: unknown, b: unknown): unknown {
     const result: Record<string, unknown> = { ...a };
     for (const key of Object.keys(b)) {
       if (isDangerousKey(key)) continue;
-      result[key] = Object.prototype.hasOwnProperty.call(a, key) ? mergeIntersection(a[key], b[key]) : b[key];
+      result[key] = Object.prototype.hasOwnProperty.call(a, key)
+        ? mergeIntersection(a[key], b[key])
+        : b[key];
     }
     return result;
   }
@@ -3997,7 +4494,11 @@ export function intersectResults(resultA: unknown, resultB: unknown): unknown {
   }
 
   // Both are Dates: equal instants are the same value.
-  if (resultA instanceof Date && resultB instanceof Date && resultA.getTime() === resultB.getTime()) {
+  if (
+    resultA instanceof Date &&
+    resultB instanceof Date &&
+    resultA.getTime() === resultB.getTime()
+  ) {
     return resultA;
   }
 
@@ -4012,7 +4513,7 @@ export function intersectResults(resultA: unknown, resultB: unknown): unknown {
   // One is object, one is primitive - invalid intersection
   throw new Error(
     'Cannot create intersection of object and primitive types. ' +
-    'Both validators must produce the same type category.'
+      'Both validators must produce the same type category.'
   );
 }
 
@@ -4024,8 +4525,16 @@ export type IntersectionSide =
 export function intersectionSide(result: ParseResult<unknown>): IntersectionSide {
   if (result.success) return { ok: true, data: result.data };
   const issues = result.error.issues;
-  const onlyUnrecognized = issues.length > 0 && issues.every(issue => issue.code === 'unrecognized_keys' && (issue.path?.length ?? 0) === 0);
-  return { ok: false, error: result.error, keys: onlyUnrecognized ? issues.flatMap(issue => (issue as { keys?: string[] }).keys ?? []) : undefined };
+  const onlyUnrecognized =
+    issues.length > 0 &&
+    issues.every((issue) => issue.code === 'unrecognized_keys' && (issue.path?.length ?? 0) === 0);
+  return {
+    ok: false,
+    error: result.error,
+    keys: onlyUnrecognized
+      ? issues.flatMap((issue) => (issue as { keys?: string[] }).keys ?? [])
+      : undefined,
+  };
 }
 
 /**
@@ -4034,15 +4543,25 @@ export function intersectionSide(result: ParseResult<unknown>): IntersectionSide
  * or throws when the intersection really fails.
  * @internal
  */
-export function planIntersection(left: IntersectionSide, right: IntersectionSide): { left: string[]; right: string[] } | undefined {
+export function planIntersection(
+  left: IntersectionSide,
+  right: IntersectionSide
+): { left: string[]; right: string[] } | undefined {
   if (left.ok && right.ok) return undefined;
   if (!left.ok && !left.keys) throw left.error;
   if (!right.ok && !right.keys) throw right.error;
   const rejectedLeft = left.ok ? [] : left.keys!;
   const rejectedRight = right.ok ? [] : right.keys!;
-  const both = rejectedLeft.filter(key => rejectedRight.includes(key));
+  const both = rejectedLeft.filter((key) => rejectedRight.includes(key));
   if (both.length > 0) {
-    throw new VldError([{ code: 'unrecognized_keys', path: [], keys: both, message: getMessages().unexpectedKeys(both) }]);
+    throw new VldError([
+      {
+        code: 'unrecognized_keys',
+        path: [],
+        keys: both,
+        message: getMessages().unexpectedKeys(both),
+      },
+    ]);
   }
   return { left: rejectedLeft, right: rejectedRight };
 }
@@ -4071,7 +4590,7 @@ export class VldIntersection<A, B> extends VldBase<unknown, A & B> {
   ) {
     super(VLD_VALIDATOR_TYPES.INTERSECTION);
   }
-  
+
   /**
    * Create a new intersection validator
    */
@@ -4081,7 +4600,7 @@ export class VldIntersection<A, B> extends VldBase<unknown, A & B> {
   ): VldIntersection<A, B> {
     return new VldIntersection(validatorA, validatorB);
   }
-  
+
   /**
    * Parse and validate a value against both validators
    */
@@ -4096,7 +4615,10 @@ export class VldIntersection<A, B> extends VldBase<unknown, A & B> {
     }
     const plan = planIntersection(left, right);
     if (plan === undefined) {
-      return intersectResults((left as { data: unknown }).data, (right as { data: unknown }).data) as A & B;
+      return intersectResults(
+        (left as { data: unknown }).data,
+        (right as { data: unknown }).data
+      ) as A & B;
     }
     try {
       const resultA = left.ok ? left.data : this.validatorA.parse(withoutKeys(value, plan.left));
@@ -4107,7 +4629,7 @@ export class VldIntersection<A, B> extends VldBase<unknown, A & B> {
       throw new Error(getMessages().intersectionError((error as Error).message));
     }
   }
-  
+
   /** Async parse: both sides run their parseAsync, then the outputs are combined. */
   override async parseAsync(value: unknown): Promise<A & B> {
     const left = intersectionSide(await this.validatorA.safeParseAsync(value));
@@ -4118,11 +4640,18 @@ export class VldIntersection<A, B> extends VldBase<unknown, A & B> {
     }
     const plan = planIntersection(left, right);
     if (plan === undefined) {
-      return intersectResults((left as { data: unknown }).data, (right as { data: unknown }).data) as A & B;
+      return intersectResults(
+        (left as { data: unknown }).data,
+        (right as { data: unknown }).data
+      ) as A & B;
     }
     try {
-      const resultA = left.ok ? left.data : await this.validatorA.parseAsync(withoutKeys(value, plan.left));
-      const resultB = right.ok ? right.data : await this.validatorB.parseAsync(withoutKeys(value, plan.right));
+      const resultA = left.ok
+        ? left.data
+        : await this.validatorA.parseAsync(withoutKeys(value, plan.left));
+      const resultB = right.ok
+        ? right.data
+        : await this.validatorB.parseAsync(withoutKeys(value, plan.right));
       return intersectResults(resultA, resultB) as A & B;
     } catch (error) {
       if (error instanceof VldError) throw error;
@@ -4143,13 +4672,14 @@ export class VldIntersection<A, B> extends VldBase<unknown, A & B> {
   }
 }
 
-
 // safeParse() of these schemas is `try { parse() } catch (e) { map(e) }`, so a
 // failure their parse() threw already is their safeParse() result (failureOf).
 const mapToVldError = (thrown: unknown): VldError => ensureVldError(thrown);
-registerParseFailureMapper(VldArray, thrown =>
-  thrown instanceof VldError ? thrown : createArrayError((thrown as Error).message));
-registerParseFailureMapper(VldIntersection, thrown =>
-  thrown instanceof VldError ? thrown : createIntersectionError((thrown as Error).message));
+registerParseFailureMapper(VldArray, (thrown) =>
+  thrown instanceof VldError ? thrown : createArrayError((thrown as Error).message)
+);
+registerParseFailureMapper(VldIntersection, (thrown) =>
+  thrown instanceof VldError ? thrown : createIntersectionError((thrown as Error).message)
+);
 registerParseFailureMapper(VldRefine, mapToVldError);
 registerParseFailureMapper(VldTransform, mapToVldError);

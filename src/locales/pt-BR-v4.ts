@@ -46,21 +46,25 @@ export const ptBR: LocaleMessages = {
   objectField: (field: string, error: string) => `Campo "${field}": ${error}`,
   unionNoMatch: (errors: string[]) => `Nenhuma opção da união corresponde: ${errors.join('; ')}`,
   intersectionError: (error: string) => `Erro de interseção: ${error}`,
-  literalExpected: (expected: string, received: string) => `Esperado ${expected}, recebido ${received}`,
-  enumExpected: (values: unknown[], received: string) => `Esperado valor de enum ${values.join(', ')}, recebido ${received}`,
+  literalExpected: (expected: string, received: string) =>
+    `Esperado ${expected}, recebido ${received}`,
+  enumExpected: (values: unknown[], received: string) =>
+    `Esperado valor de enum ${values.join(', ')}, recebido ${received}`,
   expectedUndefined: 'Esperado undefined',
   neverType: 'Nunca corresponde',
   invalidBigint: 'BigInt inválido',
   invalidSymbol: 'Símbolo inválido',
   invalidTuple: 'Tupla inválida',
-  tupleLength: (expected: number, received: number) => `Esperado ${expected} elementos, recebido ${received}`,
+  tupleLength: (expected: number, received: number) =>
+    `Esperado ${expected} elementos, recebido ${received}`,
   invalidRecord: 'Registro inválido',
   invalidSet: 'Conjunto inválido',
   invalidMap: 'Mapa inválido',
   transformError: (error: string) => `Erro de transformação: ${error}`,
   refinementError: (error: string) => `Erro de refinamento: ${error}`,
   customValidationError: (error: string) => `Validação personalizada: ${error}`,
-  coercionFailed: (type: string, value: unknown) => `Conversão para ${type} falhou: ${String(value)}`,
+  coercionFailed: (type: string, value: unknown) =>
+    `Conversão para ${type} falhou: ${String(value)}`,
   codecDecodeFailed: 'Decodificação do codec falhou',
   codecEncodeFailed: 'Codificação do codec falhou',
   codecAsyncNotSupported: 'Codec síncrono não suporta async',
@@ -69,10 +73,13 @@ export const ptBR: LocaleMessages = {
   expectedUint8Array: 'Esperado Uint8Array',
   uint8ArrayMinLength: (min: number) => `Uint8Array deve ter no mínimo ${min} de comprimento`,
   uint8ArrayMaxLength: (max: number) => `Uint8Array deve ter no máximo ${max} de comprimento`,
-  uint8ArrayExactLength: (length: number) => `Uint8Array deve ter exatamente ${length} de comprimento`,
+  uint8ArrayExactLength: (length: number) =>
+    `Uint8Array deve ter exatamente ${length} de comprimento`,
   expectedString: 'String esperada',
-  stringExpected: (received: string, expected: string) => `Esperado ${expected}, recebido ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `O valor de string-bool deve estar em ${validValues}, recebido ${received}`,
+  stringExpected: (received: string, expected: string) =>
+    `Esperado ${expected}, recebido ${received}`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `O valor de string-bool deve estar em ${validValues}, recebido ${received}`,
   invalidJson: 'JSON inválido',
   stringPatternInvalid: 'O padrão da string não corresponde',
   invalidFile: 'Arquivo inválido',
@@ -83,5 +90,5 @@ export const ptBR: LocaleMessages = {
   invalidFunction: 'Função inválida',
   stringCidrv4: 'IPv4 CIDR inválido',
   stringCidrv6: 'IPv6 CIDR inválido',
-  safeExtendOverlap: (keys: string[]) => `sobreposição safeExtend: ${keys.join(', ')}`
+  safeExtendOverlap: (keys: string[]) => `sobreposição safeExtend: ${keys.join(', ')}`,
 };

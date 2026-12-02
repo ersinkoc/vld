@@ -20,7 +20,15 @@ import { createLogger } from '../src/logger';
 import { supportsColor, pigment, strip } from '../src/pigment';
 import { setLocaleAsync, setLocale, getLocale, registerLocale } from '../src/locales/lazy';
 import { de } from '../src/locales/de';
-import { stringToInt, epochSecondsToDate, epochMillisToDate, numberToBigInt, isoDatetimeToDate, stringToURL, base64Json } from '../src/codecs/index';
+import {
+  stringToInt,
+  epochSecondsToDate,
+  epochMillisToDate,
+  numberToBigInt,
+  isoDatetimeToDate,
+  stringToURL,
+  base64Json,
+} from '../src/codecs/index';
 import * as v4 from '../src/v4';
 import * as v4mini from '../src/v4-mini';
 import * as core from '../src/v4/core';
@@ -47,14 +55,19 @@ describe('audit regressions: object validator', () => {
 
   it('F02 strict().catchall() validates extra keys with the catchall', () => {
     const s = v.object({ id: v.number() }).strict().catchall(v.string());
-    expect(s.safeParse({ id: 1, extra: 'ok' })).toEqual({ success: true, data: { id: 1, extra: 'ok' } });
+    expect(s.safeParse({ id: 1, extra: 'ok' })).toEqual({
+      success: true,
+      data: { id: 1, extra: 'ok' },
+    });
     expect(s.safeParse({ id: 1, extra: 5 }).success).toBe(false);
   });
 
   it('F03 strict()/passthrough() replace an earlier catchall', () => {
     const base = v.object({}).catchall(v.string());
     expect(base.passthrough().parse({ n: 1 })).toEqual({ n: 1 });
-    expect(issuesOf(base.strict().safeParse({ n: 1 })).map((i: any) => i.code)).toEqual(['unrecognized_keys']);
+    expect(issuesOf(base.strict().safeParse({ n: 1 })).map((i: any) => i.code)).toEqual([
+      'unrecognized_keys',
+    ]);
   });
 
   it('F04 merge() takes the argument unknown-key policy', () => {
@@ -73,7 +86,10 @@ describe('audit regressions: object validator', () => {
   });
 
   it('F06 a __proto__ shape key becomes an own property', () => {
-    const nested = v.object({ ['__proto__']: v.object({ isAdmin: v.boolean() }), name: v.string() } as any);
+    const nested = v.object({
+      ['__proto__']: v.object({ isAdmin: v.boolean() }),
+      name: v.string(),
+    } as any);
     const input = JSON.parse('{"__proto__":{"isAdmin":true},"name":"n"}');
     for (const out of [nested.parse(input) as any, (nested.safeParse(input) as any).data]) {
       expect(Object.getPrototypeOf(out)).toBe(Object.prototype);
@@ -81,18 +97,24 @@ describe('audit regressions: object validator', () => {
       expect(out.isAdmin).toBeUndefined();
     }
     const simple = v.object({ ['__proto__']: v.string() } as any);
-    expect(Object.getOwnPropertyDescriptor(simple.parse(JSON.parse('{"__proto__":"x"}')), '__proto__')?.value).toBe('x');
+    expect(
+      Object.getOwnPropertyDescriptor(simple.parse(JSON.parse('{"__proto__":"x"}')), '__proto__')
+        ?.value
+    ).toBe('x');
   });
 
   it('F07/F08 nested issues keep full paths and are all collected', () => {
     const s = v.object({ addr: v.object({ street: v.string(), zip: v.string() }), id: v.number() });
-    expect(issuesOf(s.safeParse({ addr: { street: 1, zip: 2 }, id: 'x' })).map((i: any) => i.path))
-      .toEqual([['addr', 'street'], ['addr', 'zip'], ['id']]);
+    expect(
+      issuesOf(s.safeParse({ addr: { street: 1, zip: 2 }, id: 'x' })).map((i: any) => i.path)
+    ).toEqual([['addr', 'street'], ['addr', 'zip'], ['id']]);
   });
 
   it('F09 container fast paths reject Infinity like v.number()', () => {
     expect(v.object({ n: v.number() }).safeParse({ n: Infinity }).success).toBe(false);
-    expect(v.object({ s: v.string(), n: v.number() }).safeParse({ s: 'a', n: -Infinity }).success).toBe(false);
+    expect(
+      v.object({ s: v.string(), n: v.number() }).safeParse({ s: 'a', n: -Infinity }).success
+    ).toBe(false);
     expect(v.array(v.number()).safeParse([Infinity]).success).toBe(false);
     expect(v.tuple([v.number()]).safeParse([Infinity]).success).toBe(false);
     expect(v.set(v.number()).safeParse(new Set([Infinity])).success).toBe(false);
@@ -110,10 +132,19 @@ describe('audit regressions: AOT compiler', () => {
   it('F10 never splices schema data into generated code', () => {
     (globalThis as any).__auditPwned = 0;
     const payload = '(globalThis.__auditPwned = 1, 0)';
-    v.number().min(payload as any).validate(5);
-    v.string().max(payload as any).validate('a');
-    v.bigint().min(payload as any).validate(1n);
-    v.fromJSONSchema({ type: 'object', properties: { a: { type: 'number', minimum: payload } } } as any).validate({ a: 1 });
+    v.number()
+      .min(payload as any)
+      .validate(5);
+    v.string()
+      .max(payload as any)
+      .validate('a');
+    v.bigint()
+      .min(payload as any)
+      .validate(1n);
+    v.fromJSONSchema({
+      type: 'object',
+      properties: { a: { type: 'number', minimum: payload } },
+    } as any).validate({ a: 1 });
     expect((globalThis as any).__auditPwned).toBe(0);
     expect(v.number().min(3).validate(2)).toBe(false);
     expect(v.bigint().max(5n).validate(6n)).toBe(false);
@@ -124,7 +155,10 @@ describe('audit regressions: AOT compiler', () => {
     expectCompiledAgrees(() => v.array(v.union([v.array(v.string()), v.null()])), ['a']);
     expectCompiledAgrees(() => v.union([v.string().min(5), v.number().positive()]), 'a');
     expectCompiledAgrees(() => v.union([v.string(), v.object({ a: v.number() })]), 'hello');
-    expectCompiledAgrees(() => v.union([v.boolean(), v.undefined(), v.literal('x'), v.object({ k: v.string() })]), undefined);
+    expectCompiledAgrees(
+      () => v.union([v.boolean(), v.undefined(), v.literal('x'), v.object({ k: v.string() })]),
+      undefined
+    );
   });
 
   it('F14/F15 compiled numbers reject Infinity and dates keep their checks', () => {
@@ -135,7 +169,11 @@ describe('audit regressions: AOT compiler', () => {
   it('F16 compiled parse applies defaults', () => {
     const s = v.compile(v.object({ role: v.string().default('user'), n: v.number() }));
     expect(s.parse({ n: 1 })).toEqual({ role: 'user', n: 1 });
-    expect((v.compile(v.union([v.object({ d: v.string().default('x') }), v.null()]) as any) as any).parse({})).toEqual({ d: 'x' });
+    expect(
+      (
+        v.compile(v.union([v.object({ d: v.string().default('x') }), v.null()]) as any) as any
+      ).parse({})
+    ).toEqual({ d: 'x' });
   });
 
   it('F17-F20 presence, literals and record keys match the interpreter', () => {
@@ -145,7 +183,10 @@ describe('audit regressions: AOT compiler', () => {
     expectCompiledAgrees(() => v.literal(5n), 5n);
     expectCompiledAgrees(() => (v.literal as any)([null, 'a', true, undefined]), undefined);
     expectCompiledAgrees(() => (v.literal as any)(Symbol('s')), 's');
-    expectCompiledAgrees(() => v.record(v.string(), v.number()), JSON.parse('{"__proto__":"x","b":2}'));
+    expectCompiledAgrees(
+      () => v.record(v.string(), v.number()),
+      JSON.parse('{"__proto__":"x","b":2}')
+    );
   });
 });
 
@@ -163,7 +204,9 @@ describe('audit regressions: error formatting', () => {
     }
     expect(mk(['_errors']).format()).toEqual({ _errors: ['bad'] });
     expect(toZodError(mk(['_errors'])).format()).toEqual({ _errors: ['bad'] });
-    expect(Object.getPrototypeOf(treeifyError(mk(['__proto__'])).properties)).toBe(Object.prototype);
+    expect(Object.getPrototypeOf(treeifyError(mk(['__proto__'])).properties)).toBe(
+      Object.prototype
+    );
   });
 
   it('F24-F26 prettifyError quotes paths, sorts by depth and handles symbols', () => {
@@ -182,10 +225,29 @@ describe('audit regressions: error formatting', () => {
   });
 
   it('F27/F28 toZodError keeps keys/values/exact and JSON handles bigint', () => {
-    const zi: any = toZodError(new VldError([{ code: 'unrecognized_keys', path: [], message: 'm', keys: ['b'], values: ['a'], exact: 2 }])).issues[0];
+    const zi: any = toZodError(
+      new VldError([
+        { code: 'unrecognized_keys', path: [], message: 'm', keys: ['b'], values: ['a'], exact: 2 },
+      ])
+    ).issues[0];
     expect([zi.keys, zi.values, zi.exact]).toEqual([['b'], ['a'], 2]);
-    const big = new VldError([{ code: 'too_small', path: [], message: 'm', minimum: 10n as any, maximum: 20n as any, exact: 3n as any, values: [1n] }]);
-    expect(JSON.parse(big.message)[0]).toMatchObject({ minimum: '10', maximum: '20', exact: '3', values: ['1'] });
+    const big = new VldError([
+      {
+        code: 'too_small',
+        path: [],
+        message: 'm',
+        minimum: 10n as any,
+        maximum: 20n as any,
+        exact: 3n as any,
+        values: [1n],
+      },
+    ]);
+    expect(JSON.parse(big.message)[0]).toMatchObject({
+      minimum: '10',
+      maximum: '20',
+      exact: '3',
+      values: ['1'],
+    });
   });
 
   it('F52 errors can be inspected / logged', () => {
@@ -198,7 +260,11 @@ describe('audit regressions: error formatting', () => {
 
 describe('audit regressions: primitives', () => {
   it('F29 global/sticky regexes are stateless', () => {
-    for (const s of [v.string().regex(/^abc/g), v.coerce.string().regex(/abc/y), vV2.string().regex(/abc/g)] as any[]) {
+    for (const s of [
+      v.string().regex(/^abc/g),
+      v.coerce.string().regex(/abc/y),
+      vV2.string().regex(/abc/g),
+    ] as any[]) {
       expect([1, 2, 3].map(() => s.safeParse('abc').success)).toEqual([true, true, true]);
     }
   });
@@ -206,7 +272,11 @@ describe('audit regressions: primitives', () => {
   it('F30 email rejection is linear time', () => {
     const input = 'a@' + 'a.'.repeat(20000) + ' ';
     const start = Date.now();
-    for (const s of [v.string().email(), v.coerce.string().email(), vV2.string().email()] as any[]) {
+    for (const s of [
+      v.string().email(),
+      v.coerce.string().email(),
+      vV2.string().email(),
+    ] as any[]) {
       expect(s.safeParse(input).success).toBe(false);
     }
     expect(Date.now() - start).toBeLessThan(200);
@@ -215,14 +285,23 @@ describe('audit regressions: primitives', () => {
 
   it('F31 positive() does not skip sibling checks', () => {
     expect(() => v.number().even().positive().parse(3)).toThrow();
-    expect(() => v.number().safe().positive().parse(2 ** 60)).toThrow();
+    expect(() =>
+      v
+        .number()
+        .safe()
+        .positive()
+        .parse(2 ** 60)
+    ).toThrow();
     expect(v.number().gt(0).lt(5).parse(3)).toBe(3);
     try {
       v.number().int().positive().parse(-5);
     } catch (e: any) {
       expect(e.issues[0].code).toBe('too_small');
     }
-    const internal = new (VldNumber as any)({ checks: [() => true, () => true, () => true], jsonSchema: { exclusiveMinimum: 0 } });
+    const internal = new (VldNumber as any)({
+      checks: [() => true, () => true, () => true],
+      jsonSchema: { exclusiveMinimum: 0 },
+    });
     expect(internal.parse(1)).toBe(1);
   });
 
@@ -230,7 +309,11 @@ describe('audit regressions: primitives', () => {
     expect(v.float32().safeParse(3.4028234663852886e38).success).toBe(true);
     expect(vV2.number().float32().safeParse(-3.4028234663852886e38).success).toBe(true);
     expect(issuesOf(v.string().length(5).safeParse('ab'))[0].code).toBe('too_small');
-    for (const s of [v.number().multipleOf(0.1), v.coerce.number().multipleOf(0.1), vV2.number().multipleOf(0.1)] as any[]) {
+    for (const s of [
+      v.number().multipleOf(0.1),
+      v.coerce.number().multipleOf(0.1),
+      vV2.number().multipleOf(0.1),
+    ] as any[]) {
       expect(s.safeParse(2.3).success).toBe(true);
       expect(s.safeParse(0.15).success).toBe(false);
     }
@@ -239,7 +322,11 @@ describe('audit regressions: primitives', () => {
   });
 
   it('F42 nativeEnum drops negative and fractional reverse mappings', () => {
-    enum Temp { Cold = -1, Hot = 1, Half = 0.5 }
+    enum Temp {
+      Cold = -1,
+      Hot = 1,
+      Half = 0.5,
+    }
     expect(v.nativeEnum(Temp).safeParse('Cold').success).toBe(false);
     expect(v.nativeEnum(Temp).safeParse(-1).success).toBe(true);
   });
@@ -261,7 +348,10 @@ describe('audit regressions: composition and async', () => {
     const s = v.string().refine((x) => x === 'ok', { message: 'no', path: ['p'] });
     (s.safeParse('x') as any).error.issues[0].path.push('mutated');
     expect((s.safeParse('x') as any).error.issues[0].path).toEqual(['p']);
-    const fn = v.string().refine((x) => x === 'ok', () => 'msg');
+    const fn = v.string().refine(
+      (x) => x === 'ok',
+      () => 'msg'
+    );
     expect((fn.safeParse('x') as any).error.issues[0].path).toEqual([]);
   });
 
@@ -270,7 +360,9 @@ describe('audit regressions: composition and async', () => {
     expect((await s.safeParseAsync('ab')).success).toBe(false);
     expect((await s.safeParseAsync('abcd')).success).toBe(true);
     expect(s.safeParse('abcd').success).toBe(false);
-    const rejecting = v.custom(async () => { throw new Error('db down'); });
+    const rejecting = v.custom(async () => {
+      throw new Error('db down');
+    });
     expect(rejecting.safeParse('x').success).toBe(false);
     await new Promise((r) => setTimeout(r, 0));
     expect((await rejecting.safeParseAsync('x')).success).toBe(false);
@@ -278,8 +370,12 @@ describe('audit regressions: composition and async', () => {
 
   it('F47 sync codec calls do not leak async rejections', () => {
     const codec = VldCodec.create(v.string(), v.number(), {
-      decode: async () => { throw new Error('d'); },
-      encode: async () => { throw new Error('e'); },
+      decode: async () => {
+        throw new Error('d');
+      },
+      encode: async () => {
+        throw new Error('e');
+      },
     } as any);
     expect(codec.safeParse('a').success).toBe(false);
     expect((codec as any).safeEncode(1).success).toBe(false);
@@ -296,7 +392,9 @@ describe('audit regressions: composition and async', () => {
 describe('audit regressions: infrastructure', () => {
   it('F35 once/unsubscribe remove only their own registration', () => {
     const calls: string[] = [];
-    const h = (p: string): void => { calls.push(p); };
+    const h = (p: string): void => {
+      calls.push(p);
+    };
     const e = createEmitter<{ ev: string }>();
     e.on('ev', h);
     const off = e.once('ev', h);
@@ -321,10 +419,14 @@ describe('audit regressions: infrastructure', () => {
   it('F36 async handler rejections are isolated', async () => {
     const logged: unknown[] = [];
     const orig = console.error;
-    console.error = (...args: unknown[]) => { logged.push(args[1]); };
+    console.error = (...args: unknown[]) => {
+      logged.push(args[1]);
+    };
     try {
       const e = createEmitter<{ ev: number }>();
-      e.on('ev', async () => { throw new Error('boom'); });
+      e.on('ev', async () => {
+        throw new Error('boom');
+      });
       e.emit('ev', 1);
       await new Promise((r) => setTimeout(r, 10));
       expect((logged[0] as Error).message).toBe('boom');
@@ -334,7 +436,9 @@ describe('audit regressions: infrastructure', () => {
   });
 
   it('F37 built plugins do not share builder registries', () => {
-    const b = definePlugin().name('p').validator('a', () => v.string() as any);
+    const b = definePlugin()
+      .name('p')
+      .validator('a', () => v.string() as any);
     const p1 = b.build();
     b.validator('b', () => v.number() as any);
     expect(Object.keys(p1.validators ?? {})).toEqual(['a']);
@@ -366,10 +470,18 @@ describe('audit regressions: infrastructure', () => {
 
   it('F41 tryCatch never throws for exotic thrown values', async () => {
     const nullProto = Object.create(null);
-    const r: any = tryCatch(() => { throw nullProto; });
+    const r: any = tryCatch(() => {
+      throw nullProto;
+    });
     expect(r.success).toBe(false);
     expect(r.error.message).toBe('[object Object]');
-    expect(((await tryCatchAsync(async () => { throw nullProto; })) as any).success).toBe(false);
+    expect(
+      (
+        (await tryCatchAsync(async () => {
+          throw nullProto;
+        })) as any
+      ).success
+    ).toBe(false);
   });
 
   it('F48/F49 lazy locales: last request wins and fallback is real', async () => {
@@ -396,7 +508,12 @@ describe('audit regressions: infrastructure', () => {
     const d4 = v4._default(v4.number(), () => ++n) as any;
     const dm = v4mini._default(v4mini.number(), () => ++n) as any;
     const dc = (core._default as any)(core.$ZodDefault, core.number(), () => ++n);
-    expect([d4.parse(undefined), d4.parse(undefined), dm.parse(undefined), dc.parse(undefined)]).toEqual([1, 2, 3, 4]);
+    expect([
+      d4.parse(undefined),
+      d4.parse(undefined),
+      dm.parse(undefined),
+      dc.parse(undefined),
+    ]).toEqual([1, 2, 3, 4]);
     const rec = (core._record as any)(core.$ZodRecord, core.string().min(3), core.number());
     expect(rec.safeParse({ ab: 1 }).success).toBe(false);
     expect(rec.safeParse({ abc: 1 }).success).toBe(true);
@@ -419,11 +536,20 @@ describe('audit regressions round 2: JSON Schema', () => {
   });
 
   it('F56/F57 nullable and nullish keep keywords and the null branch', () => {
-    expect(js(v.string().min(3).nullable())).toMatchObject({ type: ['string', 'null'], minLength: 3 });
-    expect(js(v.literal('a').nullable())).toEqual({ anyOf: [{ type: 'string', const: 'a' }, { type: 'null' }] });
+    expect(js(v.string().min(3).nullable())).toMatchObject({
+      type: ['string', 'null'],
+      minLength: 3,
+    });
+    expect(js(v.literal('a').nullable())).toEqual({
+      anyOf: [{ type: 'string', const: 'a' }, { type: 'null' }],
+    });
     expect(js(v.nullable(v.nullable(v.string()))).type).toEqual(['string', 'null']);
     expect(js(v.enum(['a', 'b']).nullish()).anyOf).toHaveLength(2);
-    expect(js(v.union([v.string(), v.number()]).nullish()).type).toEqual(['string', 'number', 'null']);
+    expect(js(v.union([v.string(), v.number()]).nullish()).type).toEqual([
+      'string',
+      'number',
+      'null',
+    ]);
   });
 
   it('F58/F59 literals: every value; undefined / bigint are unrepresentable', () => {
@@ -436,25 +562,51 @@ describe('audit regressions round 2: JSON Schema', () => {
   });
 
   it('F60 draft-04 uses boolean exclusive bounds', () => {
-    expect(js(v.number().gt(5).lt(10), { target: 'draft-04' })).toMatchObject({ minimum: 5, exclusiveMinimum: true, maximum: 10, exclusiveMaximum: true });
+    expect(js(v.number().gt(5).lt(10), { target: 'draft-04' })).toMatchObject({
+      minimum: 5,
+      exclusiveMinimum: true,
+      maximum: 10,
+      exclusiveMaximum: true,
+    });
   });
 
   it('F61 tuples: rest element and closed tuples per draft', () => {
     const rest = js((v.tuple as any)([v.string()], v.number()));
-    expect(rest).toMatchObject({ prefixItems: [{ type: 'string' }], items: { type: 'number' }, minItems: 1 });
+    expect(rest).toMatchObject({
+      prefixItems: [{ type: 'string' }],
+      items: { type: 'number' },
+      minItems: 1,
+    });
     expect(rest.maxItems).toBeUndefined();
-    expect(js(v.tuple([v.string()]), { target: 'draft-07' })).toMatchObject({ additionalItems: false, maxItems: 1 });
-    expect(js((v.tuple as any)([v.string()], v.number()), { target: 'draft-07' }).additionalItems).toEqual({ type: 'number' });
+    expect(js(v.tuple([v.string()]), { target: 'draft-07' })).toMatchObject({
+      additionalItems: false,
+      maxItems: 1,
+    });
+    expect(
+      js((v.tuple as any)([v.string()], v.number()), { target: 'draft-07' }).additionalItems
+    ).toEqual({ type: 'number' });
   });
 
   it('F62 intersection / discriminated union / template literal are not {}', () => {
     expect(js(v.intersection(v.object({ a: v.string() }), v.object({ b: v.string() })))).toEqual({
-      type: 'object', properties: { a: { type: 'string' }, b: { type: 'string' } }, required: ['a', 'b'], additionalProperties: false
+      type: 'object',
+      properties: { a: { type: 'string' }, b: { type: 'string' } },
+      required: ['a', 'b'],
+      additionalProperties: false,
     });
     // Zod drops permissive additionalProperties when merging intersections.
-    expect(js(v.intersection(v.object({ a: v.string() }).passthrough(), v.object({ b: v.string() })))).not.toHaveProperty('additionalProperties');
+    expect(
+      js(v.intersection(v.object({ a: v.string() }).passthrough(), v.object({ b: v.string() })))
+    ).not.toHaveProperty('additionalProperties');
     expect(js(v.intersection(v.string().min(2), v.string().max(4))).allOf).toHaveLength(2);
-    expect(js(v.discriminatedUnion('t', [v.object({ t: v.literal('a') }), v.object({ t: v.literal('b') })])).oneOf).toHaveLength(2);
+    expect(
+      js(
+        v.discriminatedUnion('t', [
+          v.object({ t: v.literal('a') }),
+          v.object({ t: v.literal('b') }),
+        ])
+      ).oneOf
+    ).toHaveLength(2);
     expect(js((v as any).templateLiteral(['id-', v.number()]))).toMatchObject({ type: 'string' });
   });
 
@@ -463,30 +615,53 @@ describe('audit regressions round 2: JSON Schema', () => {
     expect(js(v.string().datetime()).format).toBe('date-time');
     const s = v.object({ name: v.string(), role: v.string().default('user') });
     expect(js(s, { io: 'input' })).toEqual({
-      type: 'object', properties: { name: { type: 'string' }, role: { type: 'string', default: 'user' } }, required: ['name']
+      type: 'object',
+      properties: { name: { type: 'string' }, role: { type: 'string', default: 'user' } },
+      required: ['name'],
     });
     expect(js(s.strict(), { io: 'input' }).additionalProperties).toBe(false);
     expect(js(v.number().default(() => 3)).default).toBe(3);
     expect(js(v.bigint().default(1n), { unrepresentable: 'vld' }).default).toBeUndefined();
-    expect(js(v.record(v.string().min(2), v.number())).propertyNames).toEqual({ type: 'string', minLength: 2 });
-    expect(js((v.string() as any).meta({ title: 'T', 'x-order': 3 }))).toMatchObject({ title: 'T', 'x-order': 3 });
-    expect(js(v.string().startsWith('a.b'))).toMatchObject({ format: 'starts_with', pattern: '^a\\.b.*' });
-    expect(js(v.string().regex(/x$/).endsWith('.json').includes('@'))).toMatchObject({ pattern: 'x$', allOf: [{ pattern: '.*\\.json$' }, { pattern: '@' }] });
+    expect(js(v.record(v.string().min(2), v.number())).propertyNames).toEqual({
+      type: 'string',
+      minLength: 2,
+    });
+    expect(js((v.string() as any).meta({ title: 'T', 'x-order': 3 }))).toMatchObject({
+      title: 'T',
+      'x-order': 3,
+    });
+    expect(js(v.string().startsWith('a.b'))).toMatchObject({
+      format: 'starts_with',
+      pattern: '^a\\.b.*',
+    });
+    expect(js(v.string().regex(/x$/).endsWith('.json').includes('@'))).toMatchObject({
+      pattern: 'x$',
+      allOf: [{ pattern: '.*\\.json$' }, { pattern: '@' }],
+    });
   });
 });
 
 describe('audit regressions round 2: strings and formats', () => {
   it('F68 transforms keep earlier check metadata', () => {
     expect(issuesOf(v.string().min(5).trim().safeParse('  ab  '))[0].code).toBe('too_small');
-    for (const s of [v.string().min(3).toLowerCase(), v.string().min(3).toUpperCase(), v.string().min(3).normalize(), v.string().min(3).slugify()]) {
+    for (const s of [
+      v.string().min(3).toLowerCase(),
+      v.string().min(3).toUpperCase(),
+      v.string().min(3).normalize(),
+      v.string().min(3).slugify(),
+    ]) {
       expect(issuesOf(s.safeParse('a'))[0].code).toBe('too_small');
     }
   });
 
   it('F69-F72 uuid / xid / ulid / date / datetime sources', () => {
     expect(v.string().uuid().safeParse('017f22e2-79b0-7cc3-98c4-dc0c0c07398f').success).toBe(true);
-    expect(v.coerce.string().uuid().safeParse('00000000-0000-0000-0000-000000000000').success).toBe(true);
-    expect(vV2.string().uuid().safeParse('ffffffff-ffff-ffff-ffff-ffffffffffff').success).toBe(true);
+    expect(v.coerce.string().uuid().safeParse('00000000-0000-0000-0000-000000000000').success).toBe(
+      true
+    );
+    expect(vV2.string().uuid().safeParse('ffffffff-ffff-ffff-ffff-ffffffffffff').success).toBe(
+      true
+    );
     expect(v.string().xid().safeParse('9m4e2mr0ui3e8a215n4g').success).toBe(true);
     expect(v.string().ulid().safeParse('81ARZ3NDEKTSV4RRFFQ69G5FAV').success).toBe(false);
     expect(v.string().date().safeParse('2023-02-29').success).toBe(false);
@@ -519,8 +694,12 @@ describe('audit regressions round 2: strings and formats', () => {
     expect(v.file().safeParse({ size: 1, type: 'a' }).success).toBe(true);
     expect(vV2.string().emoji().safeParse('\u{1F44D}\u{1F3FD}').success).toBe(true);
     expect(vV2.string().base64url().safeParse('abcde').success).toBe(false);
-    expect(issuesOf(vV2.coerce.number().safeParse('abc'))[0].message.startsWith('Error:')).toBe(false);
-    expect(issuesOf(vV2.coerce.string().safeParse(null))[0].message.startsWith('Error:')).toBe(false);
+    expect(issuesOf(vV2.coerce.number().safeParse('abc'))[0].message.startsWith('Error:')).toBe(
+      false
+    );
+    expect(issuesOf(vV2.coerce.string().safeParse(null))[0].message.startsWith('Error:')).toBe(
+      false
+    );
   });
 });
 
@@ -550,8 +729,13 @@ describe('audit regressions round 2: kernel, pigment, logger, v4', () => {
     const kernel = createVldKernel();
     let attempts = 0;
     const plugin: any = {
-      name: 'flaky', version: '1', validators: { fv: () => v.string() },
-      install: () => { attempts++; if (attempts === 1) throw new Error('boom'); },
+      name: 'flaky',
+      version: '1',
+      validators: { fv: () => v.string() },
+      install: () => {
+        attempts++;
+        if (attempts === 1) throw new Error('boom');
+      },
     };
     expect(() => kernel.use(plugin)).toThrow('boom');
     expect(kernel.hasPlugin('flaky')).toBe(false);
@@ -566,7 +750,13 @@ describe('audit regressions round 2: kernel, pigment, logger, v4', () => {
     k.use({ name: 'temp', version: '1', validators: { email: lit('temp') } } as any);
     k.remove('temp');
     expect((k.getValidator('email') as any).value).toBe('user');
-    k.use({ name: 'C', version: '1', validators: { x: lit('C') }, transforms: { t: () => (x: unknown) => x }, codecs: { c: { decode: (x: unknown) => x } } } as any);
+    k.use({
+      name: 'C',
+      version: '1',
+      validators: { x: lit('C') },
+      transforms: { t: () => (x: unknown) => x },
+      codecs: { c: { decode: (x: unknown) => x } },
+    } as any);
     k.use({ name: 'D', version: '1', validators: { x: lit('D') } } as any);
     k.use({ name: 'F', version: '1', validators: { other: lit('F') } } as any);
     k.remove('C');
@@ -581,7 +771,9 @@ describe('audit regressions round 2: kernel, pigment, logger, v4', () => {
     const saved = { FORCE_COLOR: process.env['FORCE_COLOR'], NO_COLOR: process.env['NO_COLOR'] };
     const out: string[] = [];
     const orig = console.warn;
-    console.warn = (...a: unknown[]) => { out.push(a.map(String).join(' ')); };
+    console.warn = (...a: unknown[]) => {
+      out.push(a.map(String).join(' '));
+    };
     try {
       process.env['NO_COLOR'] = '1';
       createLogger({ level: 'info', timestamps: false } as any).warn('hello');
@@ -598,17 +790,30 @@ describe('audit regressions round 2: kernel, pigment, logger, v4', () => {
   it('F87-F90 v4-mini masks/bounds and v4/core isValidJWT', () => {
     const s = v4mini.object({ name: v4mini.string(), age: v4mini.number() });
     expect(() => v4mini.pick(s, { nmae: true })).toThrow('Unrecognized key: "nmae"');
-    const part = (v4mini.partial as any)(v4mini.object({ a: v4mini.string(), b: v4mini.string() }), { a: true });
+    const part = (v4mini.partial as any)(
+      v4mini.object({ a: v4mini.string(), b: v4mini.string() }),
+      { a: true }
+    );
     expect(part.safeParse({ b: 'x' }).success).toBe(true);
     expect(part.safeParse({}).success).toBe(false);
-    const req = (v4mini.required as any)(v4mini.object({ a: v4mini.string().optional(), b: v4mini.string().optional() }), { a: true });
+    const req = (v4mini.required as any)(
+      v4mini.object({ a: v4mini.string().optional(), b: v4mini.string().optional() }),
+      { a: true }
+    );
     expect(req.safeParse({}).success).toBe(false);
     expect((v4mini.minimum(5n as any) as any).safeParse(7n).success).toBe(true);
-    expect((v4mini.maximum(new Date('2030-01-01') as any) as any).safeParse(new Date('2031-01-01')).success).toBe(false);
+    expect(
+      (v4mini.maximum(new Date('2030-01-01') as any) as any).safeParse(new Date('2031-01-01'))
+        .success
+    ).toBe(false);
     expect((core._gt(5n as any) as any).safeParse(5n).success).toBe(false);
     const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
-    expect((core.isValidJWT as any)(`${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({})}.s`, 'RS256')).toBe(false);
-    expect((core.isValidJWT as any)(`${b64({ alg: 'RS256', typ: 'JWT' })}.${b64({})}.s`, 'RS256')).toBe(true);
+    expect(
+      (core.isValidJWT as any)(`${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({})}.s`, 'RS256')
+    ).toBe(false);
+    expect(
+      (core.isValidJWT as any)(`${b64({ alg: 'RS256', typ: 'JWT' })}.${b64({})}.s`, 'RS256')
+    ).toBe(true);
   });
 });
 
@@ -622,11 +827,36 @@ describe('audit regressions round 2: collections and composition', () => {
 
   it('F96 length / size issue codes', () => {
     expect(issuesOf(v.array(v.number()).length(1).safeParse([1, 2]))[0].code).toBe('too_big');
-    expect(issuesOf((vV2 as any).array(vV2.number()).length(3).safeParse([1]))[0].code).toBe('too_small');
-    expect(issuesOf(v.map(v.string(), v.number()).min(2).safeParse(new Map()))[0].code).toBe('too_small');
-    expect(issuesOf(v.map(v.string(), v.number()).max(0).safeParse(new Map([['a', 1]])))[0].code).toBe('too_big');
-    expect(issuesOf(v.set(v.number()).size(1).safeParse(new Set([1, 2])))[0].code).toBe('too_big');
-    expect(issuesOf(v.set(v.number()).size(2).safeParse(new Set([1])))[0].code).toBe('too_small');
+    expect(issuesOf((vV2 as any).array(vV2.number()).length(3).safeParse([1]))[0].code).toBe(
+      'too_small'
+    );
+    expect(issuesOf(v.map(v.string(), v.number()).min(2).safeParse(new Map()))[0].code).toBe(
+      'too_small'
+    );
+    expect(
+      issuesOf(
+        v
+          .map(v.string(), v.number())
+          .max(0)
+          .safeParse(new Map([['a', 1]]))
+      )[0].code
+    ).toBe('too_big');
+    expect(
+      issuesOf(
+        v
+          .set(v.number())
+          .size(1)
+          .safeParse(new Set([1, 2]))
+      )[0].code
+    ).toBe('too_big');
+    expect(
+      issuesOf(
+        v
+          .set(v.number())
+          .size(2)
+          .safeParse(new Set([1]))
+      )[0].code
+    ).toBe('too_small');
   });
 
   it('F97 unique() handles Dates, Maps, Sets, bigints and its message', () => {
@@ -640,40 +870,76 @@ describe('audit regressions round 2: collections and composition', () => {
 
   it('F98 catch((ctx) => value)', () => {
     const seen: any[] = [];
-    const s = v.string().min(3).catch((ctx: any) => { seen.push(ctx); return 'fb'; });
+    const s = v
+      .string()
+      .min(3)
+      .catch((ctx: any) => {
+        seen.push(ctx);
+        return 'fb';
+      });
     expect(s.parse('a')).toBe('fb');
     expect(s.safeParse(5)).toEqual({ success: true, data: 'fb' });
-    expect(v.number().catch(() => -1).parse('x')).toBe(-1);
+    expect(
+      v
+        .number()
+        .catch(() => -1)
+        .parse('x')
+    ).toBe(-1);
     expect(seen[0].issues.length).toBeGreaterThan(0);
     expect(() => v.string().min(5).catch('no')).toThrow('Invalid fallback value');
   });
 
   it('F99/F100 intersections merge arrays, Dates and nested arrays', () => {
-    expect(v.intersection(v.array(v.string()), v.array(v.string())).safeParse(['a']).success).toBe(true);
-    expect(v.intersection(v.array(v.string()), v.array(v.string()).transform((a) => [...a, 'x']) as any).safeParse(['a']).success).toBe(false);
+    expect(v.intersection(v.array(v.string()), v.array(v.string())).safeParse(['a']).success).toBe(
+      true
+    );
+    expect(
+      v
+        .intersection(v.array(v.string()), v.array(v.string()).transform((a) => [...a, 'x']) as any)
+        .safeParse(['a']).success
+    ).toBe(false);
     expect(v.intersection(v.date(), v.date()).safeParse(new Date(0)).success).toBe(true);
     const nested = v.intersection(v.object({ d: v.date() }), v.object({ d: v.date() }));
     expect((nested.safeParse({ d: new Date(5) }) as any).data.d.getTime()).toBe(5);
     const A = v.object({ tags: v.array(v.object({ a: v.string() }).passthrough()) });
-    const B = v.object({ tags: v.array(v.object({ b: v.number() }).passthrough()), extra: v.string().optional() });
-    expect((v.intersection(A, B).safeParse({ tags: [{ a: 'x', b: 1 }] }) as any).data).toEqual({ tags: [{ a: 'x', b: 1 }] });
+    const B = v.object({
+      tags: v.array(v.object({ b: v.number() }).passthrough()),
+      extra: v.string().optional(),
+    });
+    expect((v.intersection(A, B).safeParse({ tags: [{ a: 'x', b: 1 }] }) as any).data).toEqual({
+      tags: [{ a: 'x', b: 1 }],
+    });
     const P = v.object({}).passthrough();
-    expect(Object.getPrototypeOf((v.intersection(P, P).safeParse(JSON.parse('{"__proto__":{"e":1}}')) as any).data)).toBe(Object.prototype);
+    expect(
+      Object.getPrototypeOf(
+        (v.intersection(P, P).safeParse(JSON.parse('{"__proto__":{"e":1}}')) as any).data
+      )
+    ).toBe(Object.prototype);
     const R = v.any();
-    const merged: any = (v.intersection(R, R).safeParse(JSON.parse('{"__proto__":{"e":1},"k":1}')) as any).data;
+    const merged: any = (
+      v.intersection(R, R).safeParse(JSON.parse('{"__proto__":{"e":1},"k":1}')) as any
+    ).data;
     expect(merged.k).toBe(1);
     expect(Object.getPrototypeOf(merged)).toBe(Object.prototype);
     expect(({} as any).e).toBeUndefined();
-    const conflict = v.intersection(v.object({ n: v.array(v.number()) }), v.object({ n: v.array(v.number()).transform(() => [9, 9]) }) as any);
+    const conflict = v.intersection(
+      v.object({ n: v.array(v.number()) }),
+      v.object({ n: v.array(v.number()).transform(() => [9, 9]) }) as any
+    );
     expect((conflict.safeParse({ n: [1] }) as any).data).toEqual({ n: [9, 9] });
   });
 
   it('F101 refine error function gets the issue context and keeps params', () => {
-    const s = v.number().refine((n) => n > 10, { error: (iss: any) => `got ${iss.input}`, params: { min: 10 } } as any);
+    const s = v.number().refine((n) => n > 10, {
+      error: (iss: any) => `got ${iss.input}`,
+      params: { min: 10 },
+    } as any);
     const issue = issuesOf(s.safeParse(3))[0];
     expect(issue.message).toBe('got 3');
     expect(issue.params).toEqual({ min: 10 });
-    const objMsg = v.string().refine((x) => x === 'ok', { error: () => ({ message: 'obj' }) } as any);
+    const objMsg = v
+      .string()
+      .refine((x) => x === 'ok', { error: () => ({ message: 'obj' }) } as any);
     expect(issuesOf(objMsg.safeParse('no'))[0].message).toBe('obj');
     const noMsg = v.string().refine((x) => x === 'ok', { error: () => ({}) } as any);
     expect(issuesOf(noMsg.safeParse('no'))[0].message).toBe('Refinement check failed');
@@ -687,7 +953,11 @@ describe('audit regressions round 2: collections and composition', () => {
 describe('audit regressions round 3: primitives and messages', () => {
   it('F102 base64 filter only rejects code-shaped payloads', () => {
     const codec: any = base64Json(v.any());
-    for (const value of [{ type: 'function' }, { model: 'prototype-2' }, { scope: 'data-retrieval' }]) {
+    for (const value of [
+      { type: 'function' },
+      { model: 'prototype-2' },
+      { scope: 'data-retrieval' },
+    ]) {
       expect(codec.parse(codec.encode(value))).toEqual(value);
     }
     expect(() => safeAtob(btoa('function x() { return 1; }'))).toThrow();
@@ -697,7 +967,9 @@ describe('audit regressions round 3: primitives and messages', () => {
   it('F103 array constraints keep their own messages', () => {
     const m = (r: any) => issuesOf(r)[0].message;
     expect(m(v.array(v.number()).min(2).max(5).safeParse([1]))).toMatch(/least 2/);
-    expect(m(v.array(v.number()).max(3, 'too many').min(1).safeParse([1, 2, 3, 4]))).toBe('too many');
+    expect(m(v.array(v.number()).max(3, 'too many').min(1).safeParse([1, 2, 3, 4]))).toBe(
+      'too many'
+    );
     expect(m(v.array(v.number()).nonempty().safeParse('x'))).toBe('Invalid array');
     const enc: any = v.array(v.number()).min(2, 'need 2').max(3, 'max 3');
     expect(enc.safeEncode([1]).error.message).toContain('need 2');
@@ -709,24 +981,47 @@ describe('audit regressions round 3: primitives and messages', () => {
   it('F104-F107 V2 message prefix, unique, set/map elements, tuple extras, intersection', () => {
     const V: any = v;
     // 3.6.0: element issues carry their index in the path (Zod) instead of a message prefix.
-    expect(issuesOf(V.arrayV2(v.number()).safeParse([1, 'x']))[0]).toMatchObject({ path: [1], message: 'Invalid input: expected number, received string' });
-    expect(V.arrayV2(v.object({ a: v.number() })).unique().safeParse([{ a: 1 }, { a: 1 }]).success).toBe(false);
+    expect(issuesOf(V.arrayV2(v.number()).safeParse([1, 'x']))[0]).toMatchObject({
+      path: [1],
+      message: 'Invalid input: expected number, received string',
+    });
+    expect(
+      V.arrayV2(v.object({ a: v.number() }))
+        .unique()
+        .safeParse([{ a: 1 }, { a: 1 }]).success
+    ).toBe(false);
     expect(V.setV2(v.string()).safeParse(new Set([1])).success).toBe(false);
     expect(V.mapV2(v.string(), v.number()).safeParse(new Map([['a', 'x']])).success).toBe(false);
     expect(issuesOf(V.tupleV2(v.string()).safeParse(['a', 'b']))[0].message).toMatch(/at most 1/);
     expect(V.intersectionV2(v.string(), v.string()).parse('ab')).toBe('ab');
-    expect(issuesOf(V.recordV2(v.number()).safeParse({ a: 'x' }))[0].message.startsWith('Error:')).toBe(false);
+    expect(
+      issuesOf(V.recordV2(v.number()).safeParse({ a: 'x' }))[0].message.startsWith('Error:')
+    ).toBe(false);
   });
 
   it('F114-F117 check metadata, type messages, bigint issues', () => {
-    expect(issuesOf(v.string().startsWith('ab').min(10).safeParse('xyz'))[0].message).toMatch(/start with/);
-    expect(issuesOf(v.number().multipleOf(5).min(10).safeParse(12))[0]).toMatchObject({ code: 'not_multiple_of', divisor: 5 });
-    expect(issuesOf(v.number().min(10).safe().max(100).safeParse(5))[0]).toMatchObject({ code: 'too_small', minimum: 10 });
-    expect(issuesOf(v.string().min(5).safeParse(123))[0].message).toBe('Invalid input: expected string, received number');
+    expect(issuesOf(v.string().startsWith('ab').min(10).safeParse('xyz'))[0].message).toMatch(
+      /start with/
+    );
+    expect(issuesOf(v.number().multipleOf(5).min(10).safeParse(12))[0]).toMatchObject({
+      code: 'not_multiple_of',
+      divisor: 5,
+    });
+    expect(issuesOf(v.number().min(10).safe().max(100).safeParse(5))[0]).toMatchObject({
+      code: 'too_small',
+      minimum: 10,
+    });
+    expect(issuesOf(v.string().min(5).safeParse(123))[0].message).toBe(
+      'Invalid input: expected string, received number'
+    );
     expect(issuesOf(v.number().max(10).safeParse('x'))[0].message).toMatch(/expected number/);
     expect(issuesOf(v.string().length(3).safeParse('ab'))[0].code).toBe('too_small');
     const b = v.bigint();
-    expect(issuesOf(b.min(5n).max(10n).safeParse(1n))[0]).toMatchObject({ code: 'too_small', minimum: 5n, message: 'BigInt must be at least 5' });
+    expect(issuesOf(b.min(5n).max(10n).safeParse(1n))[0]).toMatchObject({
+      code: 'too_small',
+      minimum: 5n,
+      message: 'BigInt must be at least 5',
+    });
     expect(issuesOf(b.max(1n).safeParse(2n))[0].code).toBe('too_big');
     expect(issuesOf(b.gt(1n).safeParse(1n))[0].inclusive).toBe(false);
     expect(issuesOf(b.lt(1n).safeParse(1n))[0].code).toBe('too_big');
@@ -734,12 +1029,20 @@ describe('audit regressions round 3: primitives and messages', () => {
     expect(issuesOf(b.negative().safeParse(0n))[0].code).toBe('too_big');
     expect(issuesOf(b.nonnegative().safeParse(-1n))[0].code).toBe('too_small');
     expect(issuesOf(b.nonpositive().safeParse(1n))[0].code).toBe('too_big');
-    expect(issuesOf(b.multipleOf(5n).safeParse(7n))[0]).toMatchObject({ code: 'not_multiple_of', divisor: 5n });
+    expect(issuesOf(b.multipleOf(5n).safeParse(7n))[0]).toMatchObject({
+      code: 'not_multiple_of',
+      divisor: 5n,
+    });
     expect(() => b.max(1n).parse('x')).toThrow(VldError);
     expect(b.multipleOf(0n).safeParse(1n).success).toBe(false);
-    const legacy = new (VldBigInt as any)({ checks: [(x: bigint) => x > 0n], errorMessage: 'legacy' });
+    const legacy = new (VldBigInt as any)({
+      checks: [(x: bigint) => x > 0n],
+      errorMessage: 'legacy',
+    });
     expect(issuesOf(legacy.safeParse(0n))[0].message).toBe('legacy');
-    expect(issuesOf(new (VldBigInt as any)({ checks: [(x: bigint) => x > 0n] }).safeParse(0n))[0].code).toBe('invalid_type');
+    expect(
+      issuesOf(new (VldBigInt as any)({ checks: [(x: bigint) => x > 0n] }).safeParse(0n))[0].code
+    ).toBe('invalid_type');
   });
 
   it('F118-F121 coercion keeps its class, rejects Infinity, keeps newlines, has a JSON schema', () => {
@@ -758,15 +1061,33 @@ describe('audit regressions round 3: primitives and messages', () => {
     expect(V.coerce.string().ip().ipv4().safeParse('1.2.3.4').success).toBe(true);
     expect(V.coerce.string().ipv6().nonempty().safeParse('::1').success).toBe(true);
     const n = V.coerce.number();
-    for (const [m, arg, input] of [['min', 1, '2'], ['max', 5, '2'], ['int', undefined, '2'], ['positive', undefined, '2'], ['negative', undefined, '-2'],
-      ['nonnegative', undefined, '0'], ['nonpositive', undefined, '0'], ['finite', undefined, '2'], ['safe', undefined, '2'], ['multipleOf', 2, '2'],
-      ['step', 2, '2'], ['even', undefined, '2'], ['odd', undefined, '3']] as const) {
+    for (const [m, arg, input] of [
+      ['min', 1, '2'],
+      ['max', 5, '2'],
+      ['int', undefined, '2'],
+      ['positive', undefined, '2'],
+      ['negative', undefined, '-2'],
+      ['nonnegative', undefined, '0'],
+      ['nonpositive', undefined, '0'],
+      ['finite', undefined, '2'],
+      ['safe', undefined, '2'],
+      ['multipleOf', 2, '2'],
+      ['step', 2, '2'],
+      ['even', undefined, '2'],
+      ['odd', undefined, '3'],
+    ] as const) {
       expect(arg === undefined ? n[m]().parse(input) : n[m](arg).parse(input)).toBe(Number(input));
     }
     expect(n.between(1, 3).parse('2')).toBe(2);
     const bi = V.coerce.bigint();
     for (const m of ['min', 'max']) expect(bi[m](1n).parse('1')).toBe(1n);
-    for (const [m, input] of [['positive', '1'], ['negative', '-1'], ['nonnegative', '0'], ['nonpositive', '0']] as const) expect(bi[m]().parse(input)).toBe(BigInt(input));
+    for (const [m, input] of [
+      ['positive', '1'],
+      ['negative', '-1'],
+      ['nonnegative', '0'],
+      ['nonpositive', '0'],
+    ] as const)
+      expect(bi[m]().parse(input)).toBe(BigInt(input));
     expect(v.coerce.number().safeParse('Infinity').success).toBe(false);
     expect(v.coerce.number().safeParse(Infinity).success).toBe(false);
     expect(v.coerce.string().parse('a\nb\tc')).toBe('a\nb\tc');
@@ -775,8 +1096,12 @@ describe('audit regressions round 3: primitives and messages', () => {
 
   it('F122/F144 template literal component patterns and array form', () => {
     const V: any = v;
-    expect(V.templateLiteral(v.enum(['red', 'blue']), '-car').safeParse('purple-car').success).toBe(false);
-    expect(V.templateLiteral(v.union(v.literal('a'), v.literal('b')), '!').safeParse('b!').success).toBe(true);
+    expect(V.templateLiteral(v.enum(['red', 'blue']), '-car').safeParse('purple-car').success).toBe(
+      false
+    );
+    expect(
+      V.templateLiteral(v.union(v.literal('a'), v.literal('b')), '!').safeParse('b!').success
+    ).toBe(true);
     expect(V.templateLiteral('x', v.literal('y').optional()).safeParse('x').success).toBe(true);
     expect(V.templateLiteral('x', v.literal('y').nullable()).safeParse('xnull').success).toBe(true);
     expect(V.templateLiteral('x', v.literal('y').nullish()).safeParse('x').success).toBe(true);
@@ -788,14 +1113,50 @@ describe('audit regressions round 3: primitives and messages', () => {
   });
 
   it('F123/F149 int() is limited to safe integers', () => {
-    expect(issuesOf(v.number().int().safeParse(2 ** 53))[0]).toMatchObject({ code: 'too_big', origin: 'int' });
-    expect(issuesOf(v.number().int().safeParse(-(2 ** 60)))[0].code).toBe('too_small');
-    expect(issuesOf(v.number().positive().int().safeParse(2 ** 60))[0].code).toBe('too_big');
+    expect(
+      issuesOf(
+        v
+          .number()
+          .int()
+          .safeParse(2 ** 53)
+      )[0]
+    ).toMatchObject({ code: 'too_big', origin: 'int' });
+    expect(
+      issuesOf(
+        v
+          .number()
+          .int()
+          .safeParse(-(2 ** 60))
+      )[0].code
+    ).toBe('too_small');
+    expect(
+      issuesOf(
+        v
+          .number()
+          .positive()
+          .int()
+          .safeParse(2 ** 60)
+      )[0].code
+    ).toBe('too_big');
     expect(issuesOf(v.number().int().safeParse(1.5))[0].code).toBe('invalid_type');
-    expect(vV2.number().int().safeParse(2 ** 60).success).toBe(false);
-    expect(vV2.number().int().safeParse(-(2 ** 60)).success).toBe(false);
+    expect(
+      vV2
+        .number()
+        .int()
+        .safeParse(2 ** 60).success
+    ).toBe(false);
+    expect(
+      vV2
+        .number()
+        .int()
+        .safeParse(-(2 ** 60)).success
+    ).toBe(false);
     expect((v.toJSONSchema(v.number().min(5).int()) as any).minimum).toBe(5);
-    const numeric = new (VldNumber as any)({ checks: [(x: number) => x > 0], checkMetas: [], jsonSchema: {} });
+    const numeric = new (VldNumber as any)({
+      checks: [(x: number) => x > 0],
+      checkMetas: [],
+      jsonSchema: {},
+    });
     expect(numeric.safeParse(-1).success).toBe(false);
   });
 
@@ -818,7 +1179,9 @@ describe('audit regressions round 3: primitives and messages', () => {
   it('F136 bigint inputs do not crash error messages', () => {
     expect(v.enum(['a']).safeParse(1n).success).toBe(false);
     expect(v.object({ t: v.literal('x') }).safeParse({ t: 1n }).success).toBe(false);
-    expect(v.discriminatedUnion('t', [v.object({ t: v.literal('a') })]).safeParse({ t: 1n }).success).toBe(false);
+    expect(
+      v.discriminatedUnion('t', [v.object({ t: v.literal('a') })]).safeParse({ t: 1n }).success
+    ).toBe(false);
     expect((v as any).literalV2('x').safeParse(1n).success).toBe(false);
     expect((v as any).enumV2(['a']).safeParse(1n).success).toBe(false);
     const cyclic: any = Object.create(null);
@@ -831,15 +1194,28 @@ describe('audit regressions round 3: primitives and messages', () => {
 
 describe('audit regressions round 3: composition', () => {
   it('F108/F109 transform / preprocess / superRefine context', async () => {
-    const toNum = (v.string() as any).transform((s: string, ctx: any) => { if (s === 'x') ctx.addIssue('bad'); return s.length; });
+    const toNum = (v.string() as any).transform((s: string, ctx: any) => {
+      if (s === 'x') ctx.addIssue('bad');
+      return s.length;
+    });
     expect(issuesOf(toNum.safeParse('x'))[0].message).toBe('bad');
     expect(() => toNum.parse('x')).toThrow('bad');
     expect((await toNum.safeParseAsync('x')).success).toBe(false);
     expect(await toNum.parseAsync('ab')).toBe(2);
-    const pre = (v as any).preprocess((val: any, ctx: any) => { if (val === 'bad') ctx.addIssue({ message: 'pre' }); return val; }, v.string());
+    const pre = (v as any).preprocess((val: any, ctx: any) => {
+      if (val === 'bad') ctx.addIssue({ message: 'pre' });
+      return val;
+    }, v.string());
     expect(issuesOf(pre.safeParse('bad'))[0].message).toBe('pre');
     expect(() => pre.parse('bad')).toThrow('pre');
-    const extra = issuesOf(v.string().superRefine((_s, ctx: any) => ctx.addIssue({ code: 'too_small', minimum: 5, message: 'm', fatal: true })).safeParse('x'))[0];
+    const extra = issuesOf(
+      v
+        .string()
+        .superRefine((_s, ctx: any) =>
+          ctx.addIssue({ code: 'too_small', minimum: 5, message: 'm', fatal: true })
+        )
+        .safeParse('x')
+    )[0];
     expect(extra).toMatchObject({ code: 'too_small', minimum: 5 });
     expect('fatal' in extra).toBe(false);
   });
@@ -854,10 +1230,20 @@ describe('audit regressions round 3: composition', () => {
     expect(u.code).toBe('invalid_union');
     expect(u.errors).toHaveLength(2);
     expect(() => v.union(v.string(), v.number()).parse(true)).toThrow(VldError);
-    const c = v.union(v.custom((x) => { if (x !== 1) throw new Error('nope'); return true; }) as any, v.number().min(5));
+    const c = v.union(
+      v.custom((x) => {
+        if (x !== 1) throw new Error('nope');
+        return true;
+      }) as any,
+      v.number().min(5)
+    );
     expect(issuesOf(c.safeParse(0))[0].errors).toHaveLength(2);
     const x = (v as any).xor([v.string(), v.string().min(1)]);
-    expect(issuesOf(x.safeParse('ab'))[0]).toMatchObject({ code: 'invalid_union', inclusive: false, matches: [0, 1] });
+    expect(issuesOf(x.safeParse('ab'))[0]).toMatchObject({
+      code: 'invalid_union',
+      inclusive: false,
+      matches: [0, 1],
+    });
     expect(issuesOf(x.safeParse(5))[0].errors).toHaveLength(2);
   });
 
@@ -874,35 +1260,63 @@ describe('audit regressions round 3: composition', () => {
     expect(u.safeParse({ t: null, n: 1 }).success).toBe(true);
     expect(issuesOf(u.safeParse({ t: null, n: -1 }))[0].message).toContain('n>0');
     expect(u.safeParse({}).success).toBe(true);
-    expect(issuesOf(u.safeParse({ t: 'zzz' }))[0]).toMatchObject({ code: 'invalid_union', path: ['t'] });
+    expect(issuesOf(u.safeParse({ t: 'zzz' }))[0]).toMatchObject({
+      code: 'invalid_union',
+      path: ['t'],
+    });
     expect(issuesOf(u.safeParse('x'))[0].code).toBe('invalid_type');
     expect(() => u.parse('x')).toThrow(VldError);
     expect(() => u.parse({ t: 'zzz' })).toThrow(VldError);
-    expect(() => v.discriminatedUnion('t', [v.object({ t: v.string() })])).toThrow('Discriminator must be a literal or enum schema');
+    expect(() => v.discriminatedUnion('t', [v.object({ t: v.string() })])).toThrow(
+      'Discriminator must be a literal or enum schema'
+    );
     expect(() => v.discriminatedUnion('t', [v.string() as any])).toThrow('must be objects');
     const plain = v.discriminatedUnion('t', [v.object({ t: v.literal('a'), s: v.string() })]);
     expect(issuesOf(plain.safeParse({ t: 'a', s: 1 }))[0].path).toEqual(['s']);
-    const flaky = v.discriminatedUnion('t', [v.object({ t: v.literal('a'), s: v.string().transform(() => { calls++; if (calls === 1) throw new Error('once'); return 'ok'; }) })]);
+    const flaky = v.discriminatedUnion('t', [
+      v.object({
+        t: v.literal('a'),
+        s: v.string().transform(() => {
+          calls++;
+          if (calls === 1) throw new Error('once');
+          return 'ok';
+        }),
+      }),
+    ]);
     let calls = 0;
     expect(flaky.safeParse({ t: 'a', s: 'x' }).success).toBe(false);
   });
 
   it('F131 check() with check schemas', () => {
-    const M: any = v4mini; const C: any = core;
+    const M: any = v4mini;
+    const C: any = core;
     expect(M.number().check(M.minimum(5)).safeParse(3).success).toBe(false);
     expect(M.number().check(M.minimum(5), M.maximum(10)).safeParse(7).success).toBe(true);
-    const pc = M.string().check(C._check((p: any) => { if (p.value.length < 3) p.issues.push({ code: 'custom', input: p.value }); }));
+    const pc = M.string().check(
+      C._check((p: any) => {
+        if (p.value.length < 3) p.issues.push({ code: 'custom', input: p.value });
+      })
+    );
     expect(issuesOf(pc.safeParse('ab'))[0].message).toBe('Invalid input');
     expect(pc.safeParse('abc').success).toBe(true);
   });
 
   it('F134/F137 records: exhaustive enum keys, plain objects only', () => {
     expect(v.record(v.enum(['a', 'b']), v.string()).safeParse({ a: 'x' }).success).toBe(false);
-    expect(v.record(v.enum(['a', 'b']), v.number().default(0)).parse({ a: 1 })).toEqual({ a: 1, b: 0 });
-    expect(v.record(v.enum(['a', 'b']), v.string().optional()).parse({ a: 'x' })).toEqual({ a: 'x' });
-    expect(v.partialRecord(v.enum(['a', 'b']), v.string()).safeParse({ a: 'x' }).success).toBe(true);
+    expect(v.record(v.enum(['a', 'b']), v.number().default(0)).parse({ a: 1 })).toEqual({
+      a: 1,
+      b: 0,
+    });
+    expect(v.record(v.enum(['a', 'b']), v.string().optional()).parse({ a: 'x' })).toEqual({
+      a: 'x',
+    });
+    expect(v.partialRecord(v.enum(['a', 'b']), v.string()).safeParse({ a: 'x' }).success).toBe(
+      true
+    );
     expect(v.record(v.string(), v.number()).safeParse(new Date(0)).success).toBe(false);
-    expect(v.object({ r: v.record(v.string(), v.number()) }).safeParse({ r: new Map() }).success).toBe(false);
+    expect(
+      v.object({ r: v.record(v.string(), v.number()) }).safeParse({ r: new Map() }).success
+    ).toBe(false);
     expect((v as any).recordV2(v.number()).safeParse(new Set()).success).toBe(false);
     // A literal key that is not a property key (null) is never required.
     expect(v.record(v.literal(null as any), v.number()).safeParse({}).success).toBe(true);
@@ -910,16 +1324,35 @@ describe('audit regressions round 3: composition', () => {
 
   it('F135 object safeParse runs valid fields once', () => {
     let calls = 0;
-    const s = v.object({ id: v.string().transform((x) => { calls++; return x; }), age: v.number() });
+    const s = v.object({
+      id: v.string().transform((x) => {
+        calls++;
+        return x;
+      }),
+      age: v.number(),
+    });
     expect(s.safeParse({ id: 'u', age: 'x' }).success).toBe(false);
     expect(calls).toBe(1);
     calls = 0;
-    expect(v.object({ a: v.string().transform((x) => { calls++; return x; }) }).strict().safeParse({ a: 'x', b: 1 }).success).toBe(false);
+    expect(
+      v
+        .object({
+          a: v.string().transform((x) => {
+            calls++;
+            return x;
+          }),
+        })
+        .strict()
+        .safeParse({ a: 'x', b: 1 }).success
+    ).toBe(false);
     expect(calls).toBe(1);
   });
 
   it('F150 encode runs through wrappers', () => {
-    const c = v.codec(v.string(), v.number(), { decode: (s: string) => Number(s), encode: (n: number) => String(n) });
+    const c = v.codec(v.string(), v.number(), {
+      decode: (s: string) => Number(s),
+      encode: (n: number) => String(n),
+    });
     expect(c.optional().encode(4)).toBe('4');
     expect(c.optional().encode(undefined as any)).toBeUndefined();
     expect((c as any).exactOptional?.().encode?.(4) ?? '4').toBe('4');
@@ -940,27 +1373,69 @@ describe('audit regressions round 3: composition', () => {
     expect((c as any).exactOptional().encode(undefined)).toBeUndefined();
     expect(c.nullish().encode(null as any)).toBeNull();
     expect(c.nullish().encode(undefined as any)).toBeUndefined();
-    for (const wrapped of [c.describe('d'), c.readonly(), c.brand<'X'>(), c.default(1), (c as any).exactOptional(), c.nullish()]) {
+    for (const wrapped of [
+      c.describe('d'),
+      c.readonly(),
+      c.brand<'X'>(),
+      c.default(1),
+      (c as any).exactOptional(),
+      c.nullish(),
+    ]) {
       expect((wrapped as any).safeEncode(4)).toEqual({ success: true, data: '4' });
       expect((wrapped as any).safeEncode('x').success).toBe(false);
     }
   });
 
   it('number issue fallbacks for metadata-less construction', () => {
-    const multiple = new (VldNumber as any)({ checks: [(x: number) => x % 3 === 0], checkMetas: [{ kind: 'multiple_of', value: 3, message: undefined }] });
-    expect(issuesOf(multiple.safeParse(4))[0].message).toBe('Invalid number: must be a multiple of 3');
-    const heuristic = new (VldNumber as any)({ checks: [(x: number) => x > 0, (x: number) => Number.isSafeInteger(x)], jsonSchema: { exclusiveMinimum: 0, type: 'integer' } });
+    const multiple = new (VldNumber as any)({
+      checks: [(x: number) => x % 3 === 0],
+      checkMetas: [{ kind: 'multiple_of', value: 3, message: undefined }],
+    });
+    expect(issuesOf(multiple.safeParse(4))[0].message).toBe(
+      'Invalid number: must be a multiple of 3'
+    );
+    const heuristic = new (VldNumber as any)({
+      checks: [(x: number) => x > 0, (x: number) => Number.isSafeInteger(x)],
+      jsonSchema: { exclusiveMinimum: 0, type: 'integer' },
+    });
     // parse() takes the positive()+int() fast path, which has no metadata here.
-    expect(() => heuristic.parse(2 ** 60)).toThrow(`Too big: expected int to be <=${Number.MAX_SAFE_INTEGER}`);
+    expect(() => heuristic.parse(2 ** 60)).toThrow(
+      `Too big: expected int to be <=${Number.MAX_SAFE_INTEGER}`
+    );
     expect(() => heuristic.parse(1.5)).toThrow('Invalid input: expected int, received number');
     expect(() => heuristic.parse(-1)).toThrow(VldError);
-    expect(issuesOf(v.number().int('whole').safeParse(2 ** 60))[0].message).toBe('whole');
-    expect(issuesOf(v.number().positive('pos').int('whole').safeParse(2 ** 60))[0].message).toBe('whole');
-    const bareInt = new (VldNumber as any)({ checks: [(x: number) => Number.isSafeInteger(x)], checkMetas: [{ kind: 'int', message: undefined }] });
-    expect(issuesOf(bareInt.safeParse(2 ** 60))[0].message).toBe(`Too big: expected int to be <=${Number.MAX_SAFE_INTEGER}`);
-    expect(issuesOf(bareInt.safeParse(-(2 ** 60)))[0].message).toBe(`Too small: expected int to be >=${Number.MIN_SAFE_INTEGER}`);
+    expect(
+      issuesOf(
+        v
+          .number()
+          .int('whole')
+          .safeParse(2 ** 60)
+      )[0].message
+    ).toBe('whole');
+    expect(
+      issuesOf(
+        v
+          .number()
+          .positive('pos')
+          .int('whole')
+          .safeParse(2 ** 60)
+      )[0].message
+    ).toBe('whole');
+    const bareInt = new (VldNumber as any)({
+      checks: [(x: number) => Number.isSafeInteger(x)],
+      checkMetas: [{ kind: 'int', message: undefined }],
+    });
+    expect(issuesOf(bareInt.safeParse(2 ** 60))[0].message).toBe(
+      `Too big: expected int to be <=${Number.MAX_SAFE_INTEGER}`
+    );
+    expect(issuesOf(bareInt.safeParse(-(2 ** 60)))[0].message).toBe(
+      `Too small: expected int to be >=${Number.MIN_SAFE_INTEGER}`
+    );
     // A metadata-less instance gets padded metas when a check is added.
-    const padded = new (VldNumber as any)({ checks: [(x: number) => x > 0], errorMessage: 'legacy' }).max(10);
+    const padded = new (VldNumber as any)({
+      checks: [(x: number) => x > 0],
+      errorMessage: 'legacy',
+    }).max(10);
     expect(issuesOf(padded.safeParse(0))[0].message).toBe('legacy');
     expect(issuesOf(padded.safeParse(11))[0].code).toBe('too_big');
   });
@@ -970,7 +1445,9 @@ describe('audit regressions round 3: infrastructure', () => {
   it('F125-F130 v4/core helpers', () => {
     const C: any = core;
     expect(C.version).toEqual({ major: 4, minor: 6, patch: 5 });
-    expect(C.toDotPath(['users', 0, 'name', { key: 'k' }, 'a b', Symbol('s')])).toBe('users[0].name.k["a b"]["Symbol(s)"]');
+    expect(C.toDotPath(['users', 0, 'name', { key: 'k' }, 'a b', Symbol('s')])).toBe(
+      'users[0].name.k["a b"]["Symbol(s)"]'
+    );
     expect(C.mergeValues({ a: 1 }, { a: 2 })).toEqual({ valid: false, mergeErrorPath: ['a'] });
     expect(C.mergeValues([{ a: 1 }], [{ b: 2 }])).toEqual({ valid: true, data: [{ a: 1, b: 2 }] });
     expect(C.mergeValues([1], [2])).toEqual({ valid: false, mergeErrorPath: [0] });
@@ -983,25 +1460,43 @@ describe('audit regressions round 3: infrastructure', () => {
     expect(C.parseURLObject('::', { protocol: /x/ })).toBe(2);
     expect(C.urlHostnameOk(new URL('https://example.com'), /^example\.com$/)).toBe(true);
     expect(C.urlProtocolOk(new URL('https://example.com'), /^https$/)).toBe(true);
-    expect(C._tuple(C.$ZodTuple, [C.string()], C.number()).safeParse(['a', 1, 2]).success).toBe(true);
+    expect(C._tuple(C.$ZodTuple, [C.string()], C.number()).safeParse(['a', 1, 2]).success).toBe(
+      true
+    );
     expect(C._tuple([C.string()]).safeParse(['a']).success).toBe(true);
-    expect(C._stringbool({ Codec: 1, Boolean: 1, String: 1 }, { truthy: ['si'], falsy: ['no'] }).parse('si')).toBe(true);
+    expect(
+      C._stringbool({ Codec: 1, Boolean: 1, String: 1 }, { truthy: ['si'], falsy: ['no'] }).parse(
+        'si'
+      )
+    ).toBe(true);
     expect(C._stringbool({ truthy: ['y'], falsy: ['n'] }).parse('y')).toBe(true);
-    expect(C._custom(C.$ZodCustom, () => false, 'my msg').safeParse(1).error.issues[0].message).toBe('my msg');
+    expect(
+      C._custom(C.$ZodCustom, () => false, 'my msg').safeParse(1).error.issues[0].message
+    ).toBe('my msg');
     const Node: any = v.object({ c: v.lazy(() => v.array(Node)) });
     expect(C.isRecursiveSchema(Node)).toBe(true);
     expect(C.isRecursiveSchema(v.lazy(() => v.string()))).toBe(false);
-    expect(C.isRecursiveSchema(v.lazy(() => { throw new Error('x'); }))).toBe(true);
+    expect(
+      C.isRecursiveSchema(
+        v.lazy(() => {
+          throw new Error('x');
+        })
+      )
+    ).toBe(true);
     expect(C.isRecursiveSchema(42)).toBe(false);
     const shared = v.string();
-    expect(C.isRecursiveSchema(v.object({ a: shared, b: shared, c: v.tuple([v.number()]) }))).toBe(false);
+    expect(C.isRecursiveSchema(v.object({ a: shared, b: shared, c: v.tuple([v.number()]) }))).toBe(
+      false
+    );
   });
 
   it('F132 pigment re-opens the outer style after a nested reset', () => {
     const saved = process.env['FORCE_COLOR'];
     process.env['FORCE_COLOR'] = '1';
     try {
-      expect(pigment.red('a' + pigment.bold('b') + 'c')).toBe('\x1b[31ma\x1b[1mb\x1b[0m\x1b[31mc\x1b[0m');
+      expect(pigment.red('a' + pigment.bold('b') + 'c')).toBe(
+        '\x1b[31ma\x1b[1mb\x1b[0m\x1b[31mc\x1b[0m'
+      );
     } finally {
       if (saved === undefined) delete process.env['FORCE_COLOR'];
       else process.env['FORCE_COLOR'] = saved;
@@ -1009,7 +1504,11 @@ describe('audit regressions round 3: infrastructure', () => {
   });
 
   it('F133 definePlugin object form; kernel rejects nameless plugins', () => {
-    const plugin = definePlugin({ name: 'obj', version: '1', validators: { phone: () => v.string() } });
+    const plugin = definePlugin({
+      name: 'obj',
+      version: '1',
+      validators: { phone: () => v.string() },
+    });
     const k = createVldKernel();
     k.use(plugin);
     expect(k.hasPlugin('obj')).toBe(true);
@@ -1021,19 +1520,78 @@ describe('audit regressions round 3: infrastructure', () => {
     const f = (json: any) => (v as any).fromJSONSchema(json);
     expect(f({ type: 'string', format: 'date-time' }).safeParse('x').success).toBe(false);
     expect(f({ type: 'string', format: 'time' }).safeParse('10:00:00Z').success).toBe(true);
-    for (const format of ['uri', 'uri-reference', 'uuid', 'guid', 'date', 'duration', 'hostname', 'ipv4', 'ipv6', 'mac', 'cidr', 'cidr-v6', 'base64', 'base64url', 'e164', 'credit_card', 'iban', 'jwt', 'emoji', 'nanoid', 'cuid', 'cuid2', 'ulid', 'xid', 'ksuid', 'email']) {
+    for (const format of [
+      'uri',
+      'uri-reference',
+      'uuid',
+      'guid',
+      'date',
+      'duration',
+      'hostname',
+      'ipv4',
+      'ipv6',
+      'mac',
+      'cidr',
+      'cidr-v6',
+      'base64',
+      'base64url',
+      'e164',
+      'credit_card',
+      'iban',
+      'jwt',
+      'emoji',
+      'nanoid',
+      'cuid',
+      'cuid2',
+      'ulid',
+      'xid',
+      'ksuid',
+      'email',
+    ]) {
       expect(f({ type: 'string', format }).safeParse(42).success).toBe(false);
     }
     expect(f({ enum: [1, 'a', null] }).safeParse(null).success).toBe(true);
     expect(f({ enum: [null] }).safeParse(null).success).toBe(true);
-    expect(f({ type: 'array', prefixItems: [{ type: 'string' }, { type: 'number' }], items: false }).safeParse([]).success).toBe(true);
-    expect(f({ type: 'array', prefixItems: [{ type: 'string' }], items: { type: 'number' } }).safeParse(['a', 'x']).success).toBe(false);
-    expect(f({ type: 'array', items: [{ type: 'string' }], additionalItems: true, maxItems: 1 }).safeParse(['a', 1]).success).toBe(false);
-    expect(f({ type: 'object', properties: { n: { type: 'string' } }, additionalProperties: { type: 'number' } }).safeParse({ n: 'x', e: 'y' }).success).toBe(false);
-    expect(f({ type: 'object', additionalProperties: { type: 'number' } }).safeParse({ a: 'x' }).success).toBe(false);
-    expect(f({ type: 'object', additionalProperties: false }).safeParse({ a: 1 }).success).toBe(false);
-    expect(f({ type: 'object', properties: { r: { type: 'string', default: 'u' } } }).parse({})).toEqual({ r: 'u' });
-    expect(f({ type: 'object', propertyNames: { pattern: '^x' } }).safeParse({ a: 1 }).success).toBe(false);
+    expect(
+      f({
+        type: 'array',
+        prefixItems: [{ type: 'string' }, { type: 'number' }],
+        items: false,
+      }).safeParse([]).success
+    ).toBe(true);
+    expect(
+      f({ type: 'array', prefixItems: [{ type: 'string' }], items: { type: 'number' } }).safeParse([
+        'a',
+        'x',
+      ]).success
+    ).toBe(false);
+    expect(
+      f({
+        type: 'array',
+        items: [{ type: 'string' }],
+        additionalItems: true,
+        maxItems: 1,
+      }).safeParse(['a', 1]).success
+    ).toBe(false);
+    expect(
+      f({
+        type: 'object',
+        properties: { n: { type: 'string' } },
+        additionalProperties: { type: 'number' },
+      }).safeParse({ n: 'x', e: 'y' }).success
+    ).toBe(false);
+    expect(
+      f({ type: 'object', additionalProperties: { type: 'number' } }).safeParse({ a: 'x' }).success
+    ).toBe(false);
+    expect(f({ type: 'object', additionalProperties: false }).safeParse({ a: 1 }).success).toBe(
+      false
+    );
+    expect(
+      f({ type: 'object', properties: { r: { type: 'string', default: 'u' } } }).parse({})
+    ).toEqual({ r: 'u' });
+    expect(
+      f({ type: 'object', propertyNames: { pattern: '^x' } }).safeParse({ a: 1 }).success
+    ).toBe(false);
   });
 
   it('F145-F148 toJSONSchema output', () => {
@@ -1069,11 +1627,21 @@ describe('audit regressions round 4: async parsing, wrappers and refinements', (
     const missing = await V.object({ u: V.undefined(), p: V.any() }).safeParseAsync({});
     expect(issuesOf(missing).map((i: any) => i.path)).toEqual([['u'], ['p']]);
     expect(issuesOf(await V.object({ a: 5 }).safeParseAsync({ a: 1 }))[0].path).toEqual(['a']);
-    expect(issuesOf(await V.object({ a: asyncStr }).safeParseAsync({ a: 'x' }))[0].path).toEqual(['a']);
-    const strict = await V.object({ a: V.string() }).strict().safeParseAsync({ a: 'x', b: 1, c: 2 });
-    expect(issuesOf(strict)).toEqual([expect.objectContaining({ code: 'unrecognized_keys', path: [], keys: ['b', 'c'] })]);
-    expect(await V.object({ a: V.string() }).passthrough().parseAsync({ a: 'x', b: 1, __proto__x: 2 })).toEqual({ a: 'x', b: 1, __proto__x: 2 });
-    const catchall = V.object({ a: V.string() }).catchall(V.number().refine(async (n: number) => n > 0, 'pos'));
+    expect(issuesOf(await V.object({ a: asyncStr }).safeParseAsync({ a: 'x' }))[0].path).toEqual([
+      'a',
+    ]);
+    const strict = await V.object({ a: V.string() })
+      .strict()
+      .safeParseAsync({ a: 'x', b: 1, c: 2 });
+    expect(issuesOf(strict)).toEqual([
+      expect.objectContaining({ code: 'unrecognized_keys', path: [], keys: ['b', 'c'] }),
+    ]);
+    expect(
+      await V.object({ a: V.string() }).passthrough().parseAsync({ a: 'x', b: 1, __proto__x: 2 })
+    ).toEqual({ a: 'x', b: 1, __proto__x: 2 });
+    const catchall = V.object({ a: V.string() }).catchall(
+      V.number().refine(async (n: number) => n > 0, 'pos')
+    );
     expect(await catchall.parseAsync({ a: 'x', n: 1 })).toEqual({ a: 'x', n: 1 });
     expect(issuesOf(await catchall.safeParseAsync({ a: 'x', n: -1 }))[0].path).toEqual(['n']);
 
@@ -1089,48 +1657,114 @@ describe('audit regressions round 4: async parsing, wrappers and refinements', (
 
     const tup = V.tuple([asyncStr], V.number());
     expect(await tup.parseAsync(['ab', 1, 2])).toEqual(['ab', 1, 2]);
-    expect(issuesOf(await tup.safeParseAsync(['x', 'y'])).map((i: any) => i.path)).toEqual([[0], [1]]);
+    expect(issuesOf(await tup.safeParseAsync(['x', 'y'])).map((i: any) => i.path)).toEqual([
+      [0],
+      [1],
+    ]);
     expect(issuesOf(await V.tuple([asyncStr]).safeParseAsync([]))[0].code).toBe('too_small');
     expect(await V.tuple([asyncStr, V.number().optional()]).parseAsync(['ab'])).toEqual(['ab']);
 
-    const map = V.map(V.string().refine(async () => true), asyncStr);
+    const map = V.map(
+      V.string().refine(async () => true),
+      asyncStr
+    );
     expect(await map.parseAsync(new Map([['k', 'ab']]))).toEqual(new Map([['k', 'ab']]));
     await expect(map.parseAsync({})).rejects.toThrow();
-    const badMap = issuesOf(await V.map(V.string(), asyncStr).safeParseAsync(new Map<any, any>([[1, 'ab'], ['k', 'x'], [{}, 'ab']])));
+    const badMap = issuesOf(
+      await V.map(V.string(), asyncStr).safeParseAsync(
+        new Map<any, any>([
+          [1, 'ab'],
+          ['k', 'x'],
+          [{}, 'ab'],
+        ])
+      )
+    );
     // Zod: a primitive bad key nests its issues at [key]; a non-primitive key
     // collapses into one invalid_key issue at the map root.
-    expect(badMap.map((i: any) => [i.code, i.path])).toEqual([['invalid_type', [1]], ['custom', ['k']], ['invalid_key', []]]);
-    expect(issuesOf(await V.map(V.string(), V.string()).min(2).safeParseAsync(new Map([['a', 'b']])))[0].code).toBe('too_small');
+    expect(badMap.map((i: any) => [i.code, i.path])).toEqual([
+      ['invalid_type', [1]],
+      ['custom', ['k']],
+      ['invalid_key', []],
+    ]);
+    expect(
+      issuesOf(
+        await V.map(V.string(), V.string())
+          .min(2)
+          .safeParseAsync(new Map([['a', 'b']]))
+      )[0].code
+    ).toBe('too_small');
 
     const set = V.set(asyncStr);
     expect(await set.parseAsync(new Set(['ab']))).toEqual(new Set(['ab']));
     await expect(set.parseAsync([])).rejects.toThrow();
     // Zod: set member issues carry no index segment.
     expect(issuesOf(await set.safeParseAsync(new Set(['ab', 'x'])))[0].path).toEqual([]);
-    expect(issuesOf(await V.set(V.string()).max(1).safeParseAsync(new Set(['a', 'b'])))[0].code).toBe('too_big');
+    expect(
+      issuesOf(
+        await V.set(V.string())
+          .max(1)
+          .safeParseAsync(new Set(['a', 'b']))
+      )[0].code
+    ).toBe('too_big');
 
     const rec = V.record(V.string(), asyncStr);
     expect(await rec.parseAsync({ a: 'ab', __proto__: 'x' })).toEqual({ a: 'ab' });
     await expect(rec.parseAsync([])).rejects.toThrow();
     expect(issuesOf(await rec.safeParseAsync({ a: 'x' }))[0].path).toEqual(['a']);
     expect(await V.record(V.number(), V.string()).parseAsync({ 1: 'a' })).toEqual({ 1: 'a' });
-    expect(issuesOf(await V.record(V.string().min(2), V.string()).safeParseAsync({ x: 'a' }))[0].code).toBe('invalid_key');
-    expect(await V.record(V.string().transform(() => '__proto__'), V.number()).parseAsync({ x: 1 })).toEqual({});
-    expect(await V.record(V.enum(['a', 'b']), V.number().default(0)).parseAsync({ a: 1 })).toEqual({ a: 1, b: 0 });
-    expect(await V.record(V.enum(['a', 'b']), V.number().optional()).parseAsync({ a: 1 })).toEqual({ a: 1 });
-    expect(issuesOf(await V.record(V.enum(['a', 'b']), V.number()).safeParseAsync({ a: 1, c: 2 })).map((i: any) => i.code)).toEqual(['invalid_type', 'unrecognized_keys']);
+    expect(
+      issuesOf(await V.record(V.string().min(2), V.string()).safeParseAsync({ x: 'a' }))[0].code
+    ).toBe('invalid_key');
+    expect(
+      await V.record(
+        V.string().transform(() => '__proto__'),
+        V.number()
+      ).parseAsync({ x: 1 })
+    ).toEqual({});
+    expect(await V.record(V.enum(['a', 'b']), V.number().default(0)).parseAsync({ a: 1 })).toEqual({
+      a: 1,
+      b: 0,
+    });
+    expect(await V.record(V.enum(['a', 'b']), V.number().optional()).parseAsync({ a: 1 })).toEqual({
+      a: 1,
+    });
+    expect(
+      issuesOf(await V.record(V.enum(['a', 'b']), V.number()).safeParseAsync({ a: 1, c: 2 })).map(
+        (i: any) => i.code
+      )
+    ).toEqual(['invalid_type', 'unrecognized_keys']);
     const sym = Symbol('s');
-    expect(issuesOf(await V.record(V.literal('a'), V.number()).safeParseAsync({ a: 1, [sym]: 1 }))[0].code).toBe('invalid_key');
+    expect(
+      issuesOf(await V.record(V.literal('a'), V.number()).safeParseAsync({ a: 1, [sym]: 1 }))[0]
+        .code
+    ).toBe('invalid_key');
 
     expect(await V.union([asyncStr, V.number()]).parseAsync(1)).toBe(1);
     await expect(V.union([asyncStr, V.number()]).parseAsync(true)).rejects.toThrow();
     expect(await V.xor([asyncStr, V.number()]).parseAsync('ab')).toBe('ab');
-    expect(issuesOf(await V.xor([asyncStr, V.number()]).safeParseAsync(true))[0].message).toMatch(/No schema matched/);
-    expect(issuesOf(await V.xor([V.string(), asyncStr]).safeParseAsync('ab'))[0].matches).toEqual([0, 1]);
-    expect(await V.intersection(V.object({ a: asyncStr }), V.object({ b: V.number() })).parseAsync({ a: 'ab', b: 1 })).toEqual({ a: 'ab', b: 1 });
-    await expect(V.intersection(V.object({ a: asyncStr }), V.object({ b: V.number() })).parseAsync({ a: 'x', b: 1 })).rejects.toThrow();
+    expect(issuesOf(await V.xor([asyncStr, V.number()]).safeParseAsync(true))[0].message).toMatch(
+      /No schema matched/
+    );
+    expect(issuesOf(await V.xor([V.string(), asyncStr]).safeParseAsync('ab'))[0].matches).toEqual([
+      0, 1,
+    ]);
+    expect(
+      await V.intersection(V.object({ a: asyncStr }), V.object({ b: V.number() })).parseAsync({
+        a: 'ab',
+        b: 1,
+      })
+    ).toEqual({ a: 'ab', b: 1 });
+    await expect(
+      V.intersection(V.object({ a: asyncStr }), V.object({ b: V.number() })).parseAsync({
+        a: 'x',
+        b: 1,
+      })
+    ).rejects.toThrow();
     expect(await V.lazy(() => asyncStr).parseAsync('ab')).toBe('ab');
-    const du = V.discriminatedUnion('t', [V.object({ t: V.literal('a'), s: asyncStr }), V.object({ t: V.literal(1) })]);
+    const du = V.discriminatedUnion('t', [
+      V.object({ t: V.literal('a'), s: asyncStr }),
+      V.object({ t: V.literal(1) }),
+    ]);
     expect(await du.parseAsync({ t: 'a', s: 'ab' })).toEqual({ t: 'a', s: 'ab' });
     expect(await du.parseAsync({ t: 1 })).toEqual({ t: 1 });
     expect(issuesOf(await du.safeParseAsync([]))[0].code).toBe('invalid_type');
@@ -1157,52 +1791,175 @@ describe('audit regressions round 4: async parsing, wrappers and refinements', (
     expect(await V.string().default('x').nullish().parseAsync(undefined)).toBe('x');
     expect(await V.string().pipe(asyncStr).parseAsync('ab')).toBe('ab');
     expect(await V.preprocess((x: unknown) => String(x), asyncStr).parseAsync(12)).toBe('12');
-    expect(V.string().refine(async () => true).catch('fb')).toBeDefined();
+    expect(
+      V.string()
+        .refine(async () => true)
+        .catch('fb')
+    ).toBeDefined();
   });
 
   it('F156 refinements continue after non-fatal failures; abort / when', () => {
-    const chained = V.string().min(5).refine(() => false, 'r1').refine(() => false, 'r2');
-    expect(issuesOf(chained.safeParse('x')).map((i: any) => i.message)).toEqual(expect.arrayContaining(['r1', 'r2']));
-    expect(issuesOf(V.string().min(5).refine(() => false, { message: 'a', abort: true }).refine(() => false, 'b').safeParse('x')).length).toBe(2);
-    expect(issuesOf(V.string().refine(() => false, { message: 'a', abort: true }).refine(() => false, 'b').safeParse('x')).length).toBe(1);
-    const sr = V.string().min(5).superRefine((_: string, ctx: any) => ctx.addIssue({ code: 'custom', message: 'sr' }));
+    const chained = V.string()
+      .min(5)
+      .refine(() => false, 'r1')
+      .refine(() => false, 'r2');
+    expect(issuesOf(chained.safeParse('x')).map((i: any) => i.message)).toEqual(
+      expect.arrayContaining(['r1', 'r2'])
+    );
+    expect(
+      issuesOf(
+        V.string()
+          .min(5)
+          .refine(() => false, { message: 'a', abort: true })
+          .refine(() => false, 'b')
+          .safeParse('x')
+      ).length
+    ).toBe(2);
+    expect(
+      issuesOf(
+        V.string()
+          .refine(() => false, { message: 'a', abort: true })
+          .refine(() => false, 'b')
+          .safeParse('x')
+      ).length
+    ).toBe(1);
+    const sr = V.string()
+      .min(5)
+      .superRefine((_: string, ctx: any) => ctx.addIssue({ code: 'custom', message: 'sr' }));
     expect(issuesOf(sr.safeParse('x')).map((i: any) => i.message)).toContain('sr');
-    expect(issuesOf(V.string().min(5).superRefine(async () => undefined).safeParse('x')).length).toBe(1);
-    expect(issuesOf(V.string().min(5).superRefine(() => { throw new Error('boom'); }).safeParse('x')).length).toBe(1);
-    expect(issuesOf(V.string().min(5).superRefine(() => undefined).safeParse('x')).length).toBe(1);
+    expect(
+      issuesOf(
+        V.string()
+          .min(5)
+          .superRefine(async () => undefined)
+          .safeParse('x')
+      ).length
+    ).toBe(1);
+    expect(
+      issuesOf(
+        V.string()
+          .min(5)
+          .superRefine(() => {
+            throw new Error('boom');
+          })
+          .safeParse('x')
+      ).length
+    ).toBe(1);
+    expect(
+      issuesOf(
+        V.string()
+          .min(5)
+          .superRefine(() => undefined)
+          .safeParse('x')
+      ).length
+    ).toBe(1);
   });
 
   it('F155-F156 continuation edge cases', async () => {
-    expect(issuesOf(V.string().min(5).refine(() => { throw new Error('x'); }).safeParse('a')).length).toBe(1);
-    expect(() => V.lazy(() => { throw new Error('boom'); }).catch('x')).toThrow('Invalid fallback value');
-    expect(() => V.string().min(5).superRefine(() => undefined).parse('a')).toThrow(VldError);
-    expect(issuesOf(V.string().min(5).superRefine(async () => { throw new Error('x'); }).safeParse('a')).length).toBe(1);
-    await new Promise(resolve => setTimeout(resolve, 0));
-    expect(await V.record(V.string(), V.string()).parseAsync(JSON.parse('{"__proto__": "x", "a": "b"}'))).toEqual({ a: 'b' });
+    expect(
+      issuesOf(
+        V.string()
+          .min(5)
+          .refine(() => {
+            throw new Error('x');
+          })
+          .safeParse('a')
+      ).length
+    ).toBe(1);
+    expect(() =>
+      V.lazy(() => {
+        throw new Error('boom');
+      }).catch('x')
+    ).toThrow('Invalid fallback value');
+    expect(() =>
+      V.string()
+        .min(5)
+        .superRefine(() => undefined)
+        .parse('a')
+    ).toThrow(VldError);
+    expect(
+      issuesOf(
+        V.string()
+          .min(5)
+          .superRefine(async () => {
+            throw new Error('x');
+          })
+          .safeParse('a')
+      ).length
+    ).toBe(1);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(
+      await V.record(V.string(), V.string()).parseAsync(JSON.parse('{"__proto__": "x", "a": "b"}'))
+    ).toEqual({ a: 'b' });
   });
 
   it('round 4 branch edges', async () => {
     const asyncStr = V.string().refine(async (s: string) => s.length > 1, 'short');
-    expect(issuesOf(V.string().min(5).superRefine(() => undefined).refine(() => false, 'r').safeParse('a')).map((i: any) => i.message)).toContain('r');
-    expect(V.object({ a: V.string() }).describe('d').safeExtend?.({ b: V.number() }) ?? true).toBeTruthy();
+    expect(
+      issuesOf(
+        V.string()
+          .min(5)
+          .superRefine(() => undefined)
+          .refine(() => false, 'r')
+          .safeParse('a')
+      ).map((i: any) => i.message)
+    ).toContain('r');
+    expect(
+      V.object({ a: V.string() }).describe('d').safeExtend?.({ b: V.number() }) ?? true
+    ).toBeTruthy();
     expect(V.string().describe('d').isOptional?.() ?? false).toBe(false);
     expect(await asyncStr.prefault('pp').parseAsync('ab')).toBe('ab');
-    expect(V.string().default('x').optional().safeParse(undefined)).toEqual({ success: true, data: 'x' });
+    expect(V.string().default('x').optional().safeParse(undefined)).toEqual({
+      success: true,
+      data: 'x',
+    });
     const Anon = (() => class {})();
     expect(issuesOf(V.instanceof(Anon).safeParse(1))[0].expected).toBe('provided constructor');
-    expect(issuesOf(V.instanceof(Anon).properties({}).safeParse(1))[0].expected).toBe('provided constructor');
-    expect(issuesOf(V.instanceof(Date).properties({}, { message: 'pm' }).safeParse(1))[0].message).toBe('pm');
-    expect(await V.map(V.string(), asyncStr).min(1).parseAsync(new Map([['k', 'ab']]))).toEqual(new Map([['k', 'ab']]));
-    expect(await V.set(asyncStr).min(1).parseAsync(new Set(['ab']))).toEqual(new Set(['ab']));
+    expect(issuesOf(V.instanceof(Anon).properties({}).safeParse(1))[0].expected).toBe(
+      'provided constructor'
+    );
+    expect(
+      issuesOf(V.instanceof(Date).properties({}, { message: 'pm' }).safeParse(1))[0].message
+    ).toBe('pm');
+    expect(
+      await V.map(V.string(), asyncStr)
+        .min(1)
+        .parseAsync(new Map([['k', 'ab']]))
+    ).toEqual(new Map([['k', 'ab']]));
+    expect(
+      await V.set(asyncStr)
+        .min(1)
+        .parseAsync(new Set(['ab']))
+    ).toEqual(new Set(['ab']));
     expect(await V.object({ a: asyncStr.optional() }).parseAsync({})).toEqual({});
-    expect(await V.object({ a: asyncStr.optional() }).parseAsync({ a: undefined })).toEqual({ a: undefined });
-    expect(await V.object({}).passthrough().parseAsync(JSON.parse('{"__proto__": 1, "b": 2}'))).toEqual({ b: 2 });
-    expect(Object.keys(V.object({ a: V.string(), b: V.number() }).partial({ a: false, b: true }).safeParse({ a: 'x' }).data ?? {})).toEqual(['a']);
-    expect(await V.record(V.number().refine(async () => true)).parseAsync({ a: 1 })).toEqual({ a: 1 });
-    expect(issuesOf(V.record(V.number().int(), V.string()).safeParse({ '1.5': 'a' }))[0].code).toBe('invalid_key');
-    expect(issuesOf(await V.record(V.number().int(), asyncStr).safeParseAsync({ '1.5': 'ab' }))[0].code).toBe('invalid_key');
-    expect(issuesOf(await V.xor([asyncStr, V.number()]).safeParseAsync('x'))[0].message).toMatch(/No schema matched/);
-    await expect(V.xor([asyncStr, V.number()]).parseAsync('x')).rejects.toThrow(/No schema matched/);
+    expect(await V.object({ a: asyncStr.optional() }).parseAsync({ a: undefined })).toEqual({
+      a: undefined,
+    });
+    expect(
+      await V.object({}).passthrough().parseAsync(JSON.parse('{"__proto__": 1, "b": 2}'))
+    ).toEqual({ b: 2 });
+    expect(
+      Object.keys(
+        V.object({ a: V.string(), b: V.number() })
+          .partial({ a: false, b: true })
+          .safeParse({ a: 'x' }).data ?? {}
+      )
+    ).toEqual(['a']);
+    expect(await V.record(V.number().refine(async () => true)).parseAsync({ a: 1 })).toEqual({
+      a: 1,
+    });
+    expect(issuesOf(V.record(V.number().int(), V.string()).safeParse({ '1.5': 'a' }))[0].code).toBe(
+      'invalid_key'
+    );
+    expect(
+      issuesOf(await V.record(V.number().int(), asyncStr).safeParseAsync({ '1.5': 'ab' }))[0].code
+    ).toBe('invalid_key');
+    expect(issuesOf(await V.xor([asyncStr, V.number()]).safeParseAsync('x'))[0].message).toMatch(
+      /No schema matched/
+    );
+    await expect(V.xor([asyncStr, V.number()]).parseAsync('x')).rejects.toThrow(
+      /No schema matched/
+    );
     const inner = V.string();
     inner.email = () => 42;
     expect(inner.brand('B').email()).toBe(42);
@@ -1213,18 +1970,38 @@ describe('audit regressions round 4: async parsing, wrappers and refinements', (
 
   it('F198 refine `when` decides whether the check runs', () => {
     const when = (p: any) => typeof p.value?.a === 'string';
-    const s = V.object({ a: V.string(), n: V.number() }).refine((o: any) => o.a === 'ok', { message: 'bad a', when });
-    expect(issuesOf(s.safeParse({ a: 'no', n: 'x' })).map((i: any) => i.message)).toContain('bad a');
-    expect(issuesOf(s.safeParse({ a: 1, n: 'x' })).map((i: any) => i.message)).not.toContain('bad a');
-    expect(V.string().refine(() => false, { when: () => false }).safeParse('x').success).toBe(true);
-    expect(issuesOf(V.string().refine(async () => true).refine(() => false, { when: () => true }).safeParse('x')).length).toBe(1);
+    const s = V.object({ a: V.string(), n: V.number() }).refine((o: any) => o.a === 'ok', {
+      message: 'bad a',
+      when,
+    });
+    expect(issuesOf(s.safeParse({ a: 'no', n: 'x' })).map((i: any) => i.message)).toContain(
+      'bad a'
+    );
+    expect(issuesOf(s.safeParse({ a: 1, n: 'x' })).map((i: any) => i.message)).not.toContain(
+      'bad a'
+    );
+    expect(
+      V.string()
+        .refine(() => false, { when: () => false })
+        .safeParse('x').success
+    ).toBe(true);
+    expect(
+      issuesOf(
+        V.string()
+          .refine(async () => true)
+          .refine(() => false, { when: () => true })
+          .safeParse('x')
+      ).length
+    ).toBe(1);
   });
 
   it('F157 describe()/meta()/brand() keep the chain API', () => {
     expect(V.string().describe('d').email().safeParse('nope').success).toBe(false);
     expect(V.string().meta({ title: 'T' }).trim().parse(' a ')).toBe('a');
     expect(V.string().brand('X').nonempty().safeParse('').success).toBe(false);
-    expect(V.object({ a: V.string() }).describe('o').extend({ b: V.number() }).meta()?.description).toBe('o');
+    expect(
+      V.object({ a: V.string() }).describe('o').extend({ b: V.number() }).meta()?.description
+    ).toBe('o');
     expect(Object.keys(V.object({ a: V.string() }).describe('x').shape)).toEqual(['a']);
     expect(() => V.boolean().describe('b').min(1)).toThrow(TypeError);
     expect(V.number().brand('N').int().safeParse(1.5).success).toBe(false);
@@ -1235,7 +2012,14 @@ describe('audit regressions round 4: async parsing, wrappers and refinements', (
     const h = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
     expect(V.jwt().safeParse(`${h({ alg: 'HS256' })}.e30.s`).success).toBe(true);
     expect(V.jwt({ alg: 'RS256' }).safeParse(`${h({ alg: 'HS256' })}.e30.s`).success).toBe(false);
-    for (const t of ['a.b.c', `${h(null)}.e30.s`, `${h({ typ: 'JWT' })}.e30.s`, `${h({ alg: 'x', typ: 'jwt' })}.e30.s`, 'only.two', '.e30.s']) {
+    for (const t of [
+      'a.b.c',
+      `${h(null)}.e30.s`,
+      `${h({ typ: 'JWT' })}.e30.s`,
+      `${h({ alg: 'x', typ: 'jwt' })}.e30.s`,
+      'only.two',
+      '.e30.s',
+    ]) {
       expect(V.jwt().safeParse(t).success).toBe(false);
     }
     expect(core.isValidJWT(`${h({ alg: 'HS256' })}.e30.s`)).toBe(true);
@@ -1254,48 +2038,98 @@ describe('audit regressions round 4: async parsing, wrappers and refinements', (
     expect(V.cidrv6().safeParse('fe80::1%eth0/64').success).toBe(false);
     const c = V.stringV2().cidrv6('bad');
     expect(c.safeParse('2001:db8::1/64').success).toBe(true);
-    expect(issuesOf(c.safeParse('x'))[0]).toEqual(expect.objectContaining({ code: 'invalid_format', format: 'cidrv6', message: 'bad' }));
+    expect(issuesOf(c.safeParse('x'))[0]).toEqual(
+      expect.objectContaining({ code: 'invalid_format', format: 'cidrv6', message: 'bad' })
+    );
     const check = (c as any).__def.checks[0];
     expect([check.message, check.meta().format]).toEqual(['bad', 'cidrv6']);
     expect(issuesOf(V.stringV2().cidrv6().safeParse('x'))[0].message).toBe('Invalid cidrv6');
   });
 
   it('F165-F166 toJSONSchema: V2 schemas and recursive objects', () => {
-    expect(v.toJSONSchema(V.arrayV2(V.numberV2()).min(1).max(3).length(2).unique())).toEqual(expect.objectContaining({ minItems: 2, uniqueItems: true }));
-    expect(v.toJSONSchema(V.stringV2().min(2).startsWith('a').endsWith('z').includes('m'))).toEqual(expect.objectContaining({ minLength: 2, pattern: '^a.*' }));
-    expect(v.toJSONSchema(V.numberV2().int().min(1))).toEqual(expect.objectContaining({ type: 'integer', minimum: 1 }));
-    expect(v.toJSONSchema(V.recordV2(V.numberV2()))).toEqual(expect.objectContaining({ additionalProperties: { type: 'number' } }));
-    expect(v.toJSONSchema(V.unionV2(V.stringV2(), V.numberV2()))).toEqual(expect.objectContaining({ type: ['string', 'number'] }));
-    expect(v.toJSONSchema(V.intersectionV2(V.object({ a: V.string() }), V.object({ b: V.number() })))).toBeDefined();
+    expect(v.toJSONSchema(V.arrayV2(V.numberV2()).min(1).max(3).length(2).unique())).toEqual(
+      expect.objectContaining({ minItems: 2, uniqueItems: true })
+    );
+    expect(v.toJSONSchema(V.stringV2().min(2).startsWith('a').endsWith('z').includes('m'))).toEqual(
+      expect.objectContaining({ minLength: 2, pattern: '^a.*' })
+    );
+    expect(v.toJSONSchema(V.numberV2().int().min(1))).toEqual(
+      expect.objectContaining({ type: 'integer', minimum: 1 })
+    );
+    expect(v.toJSONSchema(V.recordV2(V.numberV2()))).toEqual(
+      expect.objectContaining({ additionalProperties: { type: 'number' } })
+    );
+    expect(v.toJSONSchema(V.unionV2(V.stringV2(), V.numberV2()))).toEqual(
+      expect.objectContaining({ type: ['string', 'number'] })
+    );
+    expect(
+      v.toJSONSchema(V.intersectionV2(V.object({ a: V.string() }), V.object({ b: V.number() })))
+    ).toBeDefined();
     expect(v.toJSONSchema(V.literalV2('x'))).toEqual(expect.objectContaining({ const: 'x' }));
-    expect(v.toJSONSchema(V.enumV2(['a']))).toEqual(expect.objectContaining({ type: 'string', enum: ['a'] }));
-    expect(v.toJSONSchema(V.object({ a: V.optionalV2(V.stringV2()) }))).toEqual(expect.objectContaining({ properties: { a: { type: 'string' } } }));
-    expect(v.toJSONSchema(V.nullableV2(V.stringV2()))).toEqual(expect.objectContaining({ type: ['string', 'null'] }));
-    expect(v.toJSONSchema(V.nullishV2(V.stringV2()))).toEqual(expect.objectContaining({ type: ['string', 'null'] }));
-    expect(v.toJSONSchema(V.refineV2(V.stringV2().min(1), () => true))).toEqual(expect.objectContaining({ minLength: 1 }));
-    expect(v.toJSONSchema(V.transformV2(V.stringV2(), (x: string) => x), { unrepresentable: 'any' })).toEqual(expect.objectContaining({}));
+    expect(v.toJSONSchema(V.enumV2(['a']))).toEqual(
+      expect.objectContaining({ type: 'string', enum: ['a'] })
+    );
+    expect(v.toJSONSchema(V.object({ a: V.optionalV2(V.stringV2()) }))).toEqual(
+      expect.objectContaining({ properties: { a: { type: 'string' } } })
+    );
+    expect(v.toJSONSchema(V.nullableV2(V.stringV2()))).toEqual(
+      expect.objectContaining({ type: ['string', 'null'] })
+    );
+    expect(v.toJSONSchema(V.nullishV2(V.stringV2()))).toEqual(
+      expect.objectContaining({ type: ['string', 'null'] })
+    );
+    expect(v.toJSONSchema(V.refineV2(V.stringV2().min(1), () => true))).toEqual(
+      expect.objectContaining({ minLength: 1 })
+    );
+    expect(
+      v.toJSONSchema(
+        V.transformV2(V.stringV2(), (x: string) => x),
+        { unrepresentable: 'any' }
+      )
+    ).toEqual(expect.objectContaining({}));
     expect(() => v.toJSONSchema(V.transformV2(V.stringV2(), (x: string) => x))).toThrow();
     expect(v.toJSONSchema(V.booleanV2())).toEqual(expect.objectContaining({ type: 'boolean' }));
-    const Tree: any = V.object({ name: V.string(), get children() { return V.array(Tree); } });
+    const Tree: any = V.object({
+      name: V.string(),
+      get children() {
+        return V.array(Tree);
+      },
+    });
     expect((v.toJSONSchema(Tree) as any).properties.children.items).toEqual({ $ref: '#' });
-    const Node: any = V.object({ value: V.number(), get next() { return Node.optional(); } });
+    const Node: any = V.object({
+      value: V.number(),
+      get next() {
+        return Node.optional();
+      },
+    });
     const outer: any = v.toJSONSchema(V.object({ head: Node, tail: Node }));
     expect(outer.properties.head).toEqual({ $ref: '#/$defs/__schema0' });
     expect(outer.$defs.__schema0.properties.next).toEqual({ $ref: '#/$defs/__schema0' });
-    expect((v.toJSONSchema(V.object({ head: Node }), { target: 'draft-07' }) as any).definitions.__schema0).toBeDefined();
+    expect(
+      (v.toJSONSchema(V.object({ head: Node }), { target: 'draft-07' }) as any).definitions
+        .__schema0
+    ).toBeDefined();
   });
 
   it('F167-F168 datetime / time options', () => {
-    expect(V.string().datetime({ offset: true }).safeParse('2024-01-01T00:00:00+02:00').success).toBe(true);
+    expect(
+      V.string().datetime({ offset: true }).safeParse('2024-01-01T00:00:00+02:00').success
+    ).toBe(true);
     expect(V.string().datetime({ local: true }).safeParse('2024-01-01T00:00').success).toBe(true);
-    expect(V.string().datetime({ precision: 3 }).safeParse('2024-01-01T00:00:00Z').success).toBe(false);
+    expect(V.string().datetime({ precision: 3 }).safeParse('2024-01-01T00:00:00Z').success).toBe(
+      false
+    );
     expect(V.string().time({ precision: 0 }).safeParse('10:00').success).toBe(false);
     expect(V.string().time().safeParse('10:00').success).toBe(true);
     expect(V.stringV2().time({ precision: 2 }).safeParse('10:00:00.12').success).toBe(true);
     expect(V.stringV2().time().safeParse('10:00').success).toBe(true);
-    expect(V.stringV2().datetime({ offset: true }).safeParse('2024-01-01T00:00:00+02:00').success).toBe(true);
+    expect(
+      V.stringV2().datetime({ offset: true }).safeParse('2024-01-01T00:00:00+02:00').success
+    ).toBe(true);
     expect(V.iso.datetime().safeParse('2024-01-01T10:30Z').success).toBe(false);
-    expect(V.iso.datetime({ precision: 2 }).safeParse('2024-01-01T10:30:00.12Z').success).toBe(true);
+    expect(V.iso.datetime({ precision: 2 }).safeParse('2024-01-01T10:30:00.12Z').success).toBe(
+      true
+    );
     expect(V.iso.dateTime().safeParse('2024-01-01T10:30').success).toBe(true);
     expect(issuesOf(V.string().datetime('dt!').safeParse('x'))[0].message).toBe('dt!');
   });
@@ -1309,7 +2143,9 @@ describe('audit regressions round 4: async parsing, wrappers and refinements', (
     expect(() => s.pick({ zz: true })).toThrow('Unrecognized key');
     expect(() => s.omit({ zz: true })).toThrow('Unrecognized key');
     expect(Object.keys(s.pick('toString', 'a').shape)).toEqual(['a']);
-    expect(V.object({ a: V.string().optional() }).partial().required().safeParse({}).success).toBe(false);
+    expect(V.object({ a: V.string().optional() }).partial().required().safeParse({}).success).toBe(
+      false
+    );
   });
 
   it('F172 string lengths count code points', () => {
@@ -1328,11 +2164,16 @@ describe('audit regressions round 4: async parsing, wrappers and refinements', (
   it('F173-F175 default inside optional, stringbool case and issues', () => {
     expect(V.string().default('x').optional().parse(undefined)).toBe('x');
     expect(V.string().default('x').nullish().parse(undefined)).toBe('x');
-    expect(V.string().default('x').nullish().safeParse(null)).toEqual({ success: true, data: null });
+    expect(V.string().default('x').nullish().safeParse(null)).toEqual({
+      success: true,
+      data: null,
+    });
     expect(V.stringbool({ case: 'sensitive' }).safeParse('TRUE').success).toBe(false);
     expect(V.stringbool({ case: 'insensitive' }).safeParse('TRUE').success).toBe(true);
     expect(issuesOf(V.stringbool().safeParse('maybe'))[0].code).toBe('invalid_value');
-    expect(issuesOf(V.stringbool().safeParse(5))[0]).toEqual(expect.objectContaining({ code: 'invalid_type', expected: 'string' }));
+    expect(issuesOf(V.stringbool().safeParse(5))[0]).toEqual(
+      expect.objectContaining({ code: 'invalid_type', expected: 'string' })
+    );
   });
 
   it('F176 numeric formats report too_big / too_small / int', () => {
@@ -1340,49 +2181,93 @@ describe('audit regressions round 4: async parsing, wrappers and refinements', (
     expect(issuesOf(V.uint32().safeParse(2 ** 32))[0].code).toBe('too_big');
     expect(issuesOf(V.float32().safeParse(3.5e38))[0].code).toBe('too_big');
     expect(issuesOf(V.number().int64().safeParse(1.5))[0].code).toBe('invalid_type');
-    expect(issuesOf(V.number().safe().safeParse(2 ** 53))[0].code).toBe('too_big');
+    expect(
+      issuesOf(
+        V.number()
+          .safe()
+          .safeParse(2 ** 53)
+      )[0].code
+    ).toBe('too_big');
   });
 
   it('F177-F178 strict / catchall issues and parse() errors', () => {
     const strict = V.object({ a: V.string() }).strict();
-    expect(issuesOf(strict.safeParse({ a: 'x', b: 1, c: 2 }))).toEqual([expect.objectContaining({ code: 'unrecognized_keys', path: [], keys: ['b', 'c'] })]);
+    expect(issuesOf(strict.safeParse({ a: 'x', b: 1, c: 2 }))).toEqual([
+      expect.objectContaining({ code: 'unrecognized_keys', path: [], keys: ['b', 'c'] }),
+    ]);
     expect(() => strict.parse({ a: 'x', b: 1 })).toThrow(VldError);
     expect(() => V.object({}).catchall(V.number()).parse({ n: 'x' })).toThrow(VldError);
   });
 
   it('F179-F181 date, coerce.date and tuple issue codes', () => {
-    expect(issuesOf(V.date().min(new Date(1000)).safeParse(new Date(1)))[0]).toEqual(expect.objectContaining({ code: 'too_small', minimum: 1000 }));
-    expect(issuesOf(V.date().max(new Date(1000)).safeParse(new Date(2000)))[0].code).toBe('too_big');
-    expect(issuesOf(V.date().between(new Date(10), new Date(20)).safeParse(new Date(30)))[0].code).toBe('too_big');
-    expect(issuesOf(V.date().between(new Date(10), new Date(20)).safeParse(new Date(1)))[0].code).toBe('too_small');
+    expect(issuesOf(V.date().min(new Date(1000)).safeParse(new Date(1)))[0]).toEqual(
+      expect.objectContaining({ code: 'too_small', minimum: 1000 })
+    );
+    expect(issuesOf(V.date().max(new Date(1000)).safeParse(new Date(2000)))[0].code).toBe(
+      'too_big'
+    );
+    expect(
+      issuesOf(V.date().between(new Date(10), new Date(20)).safeParse(new Date(30)))[0].code
+    ).toBe('too_big');
+    expect(
+      issuesOf(V.date().between(new Date(10), new Date(20)).safeParse(new Date(1)))[0].code
+    ).toBe('too_small');
     expect(issuesOf(V.date().safeParse(new Date(NaN)))[0].message).toContain('Invalid date');
     expect(issuesOf(V.date().safeParse({}))[0].expected).toBe('date');
-    expect(issuesOf(V.coerce.date().min(new Date('2024-01-01'), 'early').safeParse('2023-01-01'))[0].message).toBe('early');
+    expect(
+      issuesOf(V.coerce.date().min(new Date('2024-01-01'), 'early').safeParse('2023-01-01'))[0]
+        .message
+    ).toBe('early');
     expect(issuesOf(V.tuple([V.string()]).safeParse([]))[0].code).toBe('too_small');
     expect(issuesOf(V.tuple([V.string()]).safeParse(['a', 'b']))[0].code).toBe('too_big');
     expect(issuesOf(V.tuple([V.string()]).safeParse('x'))[0].expected).toBe('tuple');
   });
 
   it('F182-F186 type issues carry `expected`; file, nan, record, instanceof, nonoptional, templateLiteral', () => {
-    for (const [s, exp] of [[V.symbol(), 'symbol'], [V.null(), 'null'], [V.undefined(), 'undefined'], [V.void(), 'void'], [V.never(), 'never'], [V.function(), 'function'], [V.map(V.string(), V.string()), 'map'], [V.set(V.string()), 'set'], [V.object({}), 'object'], [V.nan(), 'nan'], [V.record(V.string(), V.string()), 'record'], [V.instanceof(Date), 'Date']] as Array<[any, string]>) {
+    for (const [s, exp] of [
+      [V.symbol(), 'symbol'],
+      [V.null(), 'null'],
+      [V.undefined(), 'undefined'],
+      [V.void(), 'void'],
+      [V.never(), 'never'],
+      [V.function(), 'function'],
+      [V.map(V.string(), V.string()), 'map'],
+      [V.set(V.string()), 'set'],
+      [V.object({}), 'object'],
+      [V.nan(), 'nan'],
+      [V.record(V.string(), V.string()), 'record'],
+      [V.instanceof(Date), 'Date'],
+    ] as Array<[any, string]>) {
       expect(issuesOf(s.safeParse(5))[0].expected).toBe(exp);
     }
-    expect(issuesOf(V.looseRecord(V.string(), V.number()).safeParse('x'))[0].code).toBe('invalid_type');
+    expect(issuesOf(V.looseRecord(V.string(), V.number()).safeParse('x'))[0].code).toBe(
+      'invalid_type'
+    );
     expect(issuesOf(V.instanceof(Date).properties({}).safeParse(1))[0].code).toBe('invalid_type');
     const f = new File(['ab'], 'a.txt', { type: 'text/plain' });
     expect(issuesOf(V.file().min(3).safeParse(f))[0].code).toBe('too_small');
     expect(issuesOf(V.file().max(1).safeParse(f))[0].code).toBe('too_big');
     expect(issuesOf(V.file().mime('image/png').safeParse(f))[0].code).toBe('invalid_value');
     expect(issuesOf(V.file().safeParse(1))[0].expected).toBe('file');
-    expect(issuesOf(V.string().optional().nonoptional().safeParse(undefined))[0].expected).toBe('nonoptional');
-    expect(issuesOf(V.string().optional().nonoptional().min(2).safeParse(undefined))[0].expected).toBe('nonoptional');
-    expect(issuesOf(V.nonoptional(V.string().optional()).safeParse(undefined))[0].code).toBe('invalid_type');
-    expect(issuesOf(V.templateLiteral(['a', V.number()]).safeParse('ab'))[0].code).toBe('invalid_format');
+    expect(issuesOf(V.string().optional().nonoptional().safeParse(undefined))[0].expected).toBe(
+      'nonoptional'
+    );
+    expect(
+      issuesOf(V.string().optional().nonoptional().min(2).safeParse(undefined))[0].expected
+    ).toBe('nonoptional');
+    expect(issuesOf(V.nonoptional(V.string().optional()).safeParse(undefined))[0].code).toBe(
+      'invalid_type'
+    );
+    expect(issuesOf(V.templateLiteral(['a', V.number()]).safeParse('ab'))[0].code).toBe(
+      'invalid_format'
+    );
     expect(issuesOf(V.templateLiteral(['a']).safeParse(1))[0].code).toBe('invalid_type');
   });
 
   it('F187-F192 coercion, literalV2, tupleV2, discriminated union and enum-keyed records', () => {
-    expect(issuesOf(V.coerce.number().safeParse('x'))[0]).toEqual(expect.objectContaining({ code: 'invalid_type', expected: 'number' }));
+    expect(issuesOf(V.coerce.number().safeParse('x'))[0]).toEqual(
+      expect.objectContaining({ code: 'invalid_type', expected: 'number' })
+    );
     expect(issuesOf(V.coerce.bigint().safeParse('x'))[0].expected).toBe('bigint');
     expect(issuesOf(V.coerce.bigint().safeParse(1.5))[0].expected).toBe('bigint');
     expect(issuesOf(V.coerce.bigint().safeParse(null))[0].expected).toBe('bigint');
@@ -1390,15 +2275,25 @@ describe('audit regressions round 4: async parsing, wrappers and refinements', (
     expect(issuesOf(V.coerce.bigint().min(5n, 'small').safeParse(true))[0].message).toBe('small');
     expect(issuesOf(V.coerce.bigint().min(5n, 'small').safeParse('3'))[0].message).toBe('small');
     expect(issuesOf(V.coerce.date().safeParse('x'))[0].expected).toBe('date');
-    expect(issuesOf(V.literalV2('a').safeParse('b'))[0]).toEqual(expect.objectContaining({ code: 'invalid_value', values: ['a'] }));
+    expect(issuesOf(V.literalV2('a').safeParse('b'))[0]).toEqual(
+      expect.objectContaining({ code: 'invalid_value', values: ['a'] })
+    );
     expect(() => V.literalV2('a').parse('b')).toThrow(VldError);
     expect(issuesOf(V.tupleV2(V.stringV2()).safeParse([]))[0].code).toBe('too_small');
     expect(issuesOf(V.tupleV2(V.stringV2()).safeParse(['a', 'b']))[0].code).toBe('too_big');
-    expect(issuesOf(V.discriminatedUnion('t', [V.object({ t: V.literal('a') })]).safeParse([]))[0].code).toBe('invalid_type');
-    expect(() => V.discriminatedUnion('t', [V.object({ t: V.literal('a') })]).parse([])).toThrow(VldError);
+    expect(
+      issuesOf(V.discriminatedUnion('t', [V.object({ t: V.literal('a') })]).safeParse([]))[0].code
+    ).toBe('invalid_type');
+    expect(() => V.discriminatedUnion('t', [V.object({ t: V.literal('a') })]).parse([])).toThrow(
+      VldError
+    );
     const rec = V.record(V.enum(['a', 'b']), V.number());
-    expect(issuesOf(rec.safeParse({ a: 1, b: 2, c: 3 }))).toEqual([expect.objectContaining({ code: 'unrecognized_keys', keys: ['c'] })]);
-    expect(issuesOf(rec.safeParse({ a: 1 }))[0]).toEqual(expect.objectContaining({ code: 'invalid_type', path: ['b'] }));
+    expect(issuesOf(rec.safeParse({ a: 1, b: 2, c: 3 }))).toEqual([
+      expect.objectContaining({ code: 'unrecognized_keys', keys: ['c'] }),
+    ]);
+    expect(issuesOf(rec.safeParse({ a: 1 }))[0]).toEqual(
+      expect.objectContaining({ code: 'invalid_type', path: ['b'] })
+    );
   });
 
   it('F193-F196 URL and email formats', () => {
@@ -1438,17 +2333,37 @@ describe('audit regressions round 4: async parsing, wrappers and refinements', (
     const err = s.safeParse({ u: { k: 'x' } }).error;
     expect((treeifyError(err) as any).properties.u.properties.k).toBeDefined();
     expect(V.formatError(err).u.k._errors.length).toBe(1);
-    const keyErr = new VldError([{ code: 'invalid_key', path: ['r'], message: 'k', issues: [{ code: 'custom', path: [], message: 'inner' }] } as any]);
+    const keyErr = new VldError([
+      {
+        code: 'invalid_key',
+        path: ['r'],
+        message: 'k',
+        issues: [{ code: 'custom', path: [], message: 'inner' }],
+      } as any,
+    ]);
     expect((treeifyError(keyErr) as any).properties.r.errors).toEqual(['inner']);
-    expect(expandNestedIssues([{ code: 'invalid_union', path: ['u'], message: 'm', errors: [null, [{ code: 'custom', path: [0], message: 'x' }]] } as any])).toEqual([expect.objectContaining({ path: ['u', 0] })]);
-    expect(nestIssues(new Error('plain'), 'k', (m: string) => `<${m}>`)).toEqual([{ code: 'custom', path: ['k'], message: '<plain>' }]);
+    expect(
+      expandNestedIssues([
+        {
+          code: 'invalid_union',
+          path: ['u'],
+          message: 'm',
+          errors: [null, [{ code: 'custom', path: [0], message: 'x' }]],
+        } as any,
+      ])
+    ).toEqual([expect.objectContaining({ path: ['u', 0] })]);
+    expect(nestIssues(new Error('plain'), 'k', (m: string) => `<${m}>`)).toEqual([
+      { code: 'custom', path: ['k'], message: '<plain>' },
+    ]);
     expect(nestIssues('text', 'k', (m: string) => m)[0]?.message).toBe('text');
   });
 
   it('F200-F201 includes position; multi-value literal .value', () => {
     expect(V.string().includes('a', { position: 2 }).safeParse('abc').success).toBe(false);
     expect(V.stringV2().includes('a', { position: 2 }).safeParse('aba').success).toBe(true);
-    expect(v.compile(V.stringV2().includes('a', { position: 2 })).safeParse('abc').success).toBe(false);
+    expect(v.compile(V.stringV2().includes('a', { position: 2 })).safeParse('abc').success).toBe(
+      false
+    );
     expect(v.compile(V.stringV2().includes('a')).safeParse('abc').success).toBe(true);
     expect(() => V.literal(['a', 'b']).value).toThrow('Use `.values` instead.');
     expect(V.literal('a').value).toBe('a');

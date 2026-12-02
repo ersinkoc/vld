@@ -1,4 +1,11 @@
-import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES, ensureVldError, type ErrorParam, resolveErrorMessage } from './base';
+import {
+  VldBase,
+  type ParseResult,
+  VLD_VALIDATOR_TYPES,
+  ensureVldError,
+  type ErrorParam,
+  resolveErrorMessage,
+} from './base';
 import { VldError, type VldIssue } from '../errors-core';
 
 /**
@@ -20,13 +27,19 @@ export interface CustomValidatorOptions<TOutput> {
    * Optional safeParse implementation
    * If not provided, will use try-catch around parse()
    */
-  safeParse?: (value: unknown) => ParseResult<TOutput> | { success: true; data: TOutput } | { success: false; error: Error };
+  safeParse?: (
+    value: unknown
+  ) => ParseResult<TOutput> | { success: true; data: TOutput } | { success: false; error: Error };
 
   /**
    * Optional async safeParse implementation
    * If not provided, will use try-catch around parseAsync()
    */
-  safeParseAsync?: (value: unknown) => Promise<ParseResult<TOutput> | { success: true; data: TOutput } | { success: false; error: Error }>;
+  safeParseAsync?: (
+    value: unknown
+  ) => Promise<
+    ParseResult<TOutput> | { success: true; data: TOutput } | { success: false; error: Error }
+  >;
 }
 
 /**
@@ -42,7 +55,8 @@ export class VldCustom<TOutput = unknown> extends VldBase<unknown, TOutput> {
   protected constructor(options: CustomValidatorOptions<TOutput>) {
     super(VLD_VALIDATOR_TYPES.CUSTOM);
     this._parseFn = options.parse;
-    this._parseAsyncFn = options.parseAsync || ((value: unknown) => Promise.resolve(this._parseFn(value)));
+    this._parseAsyncFn =
+      options.parseAsync || ((value: unknown) => Promise.resolve(this._parseFn(value)));
     this._safeParseFn = options.safeParse
       ? (value: unknown) => {
           const res = options.safeParse!(value);
@@ -74,9 +88,7 @@ export class VldCustom<TOutput = unknown> extends VldBase<unknown, TOutput> {
   /**
    * Create a new custom validator
    */
-  static create<TOutput>(
-    options: CustomValidatorOptions<TOutput>
-  ): VldCustom<TOutput> {
+  static create<TOutput>(options: CustomValidatorOptions<TOutput>): VldCustom<TOutput> {
     return new VldCustom(options);
   }
 
@@ -111,12 +123,20 @@ export class VldCustom<TOutput = unknown> extends VldBase<unknown, TOutput> {
  * - v.custom({ parse: (val) => ... })
  */
 export function custom<TOutput = unknown>(
-  optionsOrPredicate?: CustomValidatorOptions<TOutput> | ((data: unknown) => boolean | Promise<boolean>),
+  optionsOrPredicate?:
+    | CustomValidatorOptions<TOutput>
+    | ((data: unknown) => boolean | Promise<boolean>),
   errorParam?: ErrorParam
 ): VldCustom<TOutput> {
   if (typeof optionsOrPredicate === 'function') {
     const predicate = optionsOrPredicate;
-    const fail = (value: unknown) => ensureVldError(resolveErrorMessage(errorParam, 'Custom validation failed', { code: 'custom', input: value }));
+    const fail = (value: unknown) =>
+      ensureVldError(
+        resolveErrorMessage(errorParam, 'Custom validation failed', {
+          code: 'custom',
+          input: value,
+        })
+      );
     return VldCustom.create<TOutput>({
       parse: (value: unknown) => {
         const passed = predicate(value);
@@ -136,12 +156,12 @@ export function custom<TOutput = unknown>(
           throw fail(value);
         }
         return value as TOutput;
-      }
+      },
     });
   }
   if (!optionsOrPredicate) {
     return VldCustom.create<TOutput>({
-      parse: (value: unknown) => value as TOutput
+      parse: (value: unknown) => value as TOutput,
     });
   }
   return VldCustom.create(optionsOrPredicate);
@@ -161,15 +181,17 @@ export class VldInstance<T> extends VldCustom<T> {
     super({
       parse: (value: unknown) => {
         if (!(value instanceof cls)) {
-          throw new VldError([{
-            code: 'invalid_type',
-            path: [],
-            expected: cls.name || 'provided constructor',
-            message: message || `Expected instance of ${cls.name || 'provided constructor'}`
-          }]);
+          throw new VldError([
+            {
+              code: 'invalid_type',
+              path: [],
+              expected: cls.name || 'provided constructor',
+              message: message || `Expected instance of ${cls.name || 'provided constructor'}`,
+            },
+          ]);
         }
         return value;
-      }
+      },
     });
     this._cls = cls;
     this._instanceMessage = message;
@@ -191,17 +213,19 @@ export class VldInstance<T> extends VldCustom<T> {
     return VldCustom.create<T>({
       parse: (value: unknown) => {
         if (!(value instanceof cls)) {
-          throw new VldError([{
-            code: 'invalid_type',
-            path: [],
-            expected: cls.name || 'provided constructor',
-            message: failMessage || `Expected instance of ${cls.name || 'provided constructor'}`
-          }]);
+          throw new VldError([
+            {
+              code: 'invalid_type',
+              path: [],
+              expected: cls.name || 'provided constructor',
+              message: failMessage || `Expected instance of ${cls.name || 'provided constructor'}`,
+            },
+          ]);
         }
         for (const [key, fieldSchema] of entries) {
           const res = fieldSchema.safeParse((value as Record<string, unknown>)[key]);
           if (!res.success) {
-            const issues: VldIssue[] = (res.error).issues ?? [];
+            const issues: VldIssue[] = res.error.issues ?? [];
             throw new VldError(
               issues.length > 0
                 ? issues.map((issue) => ({ ...issue, path: [key, ...issue.path] }))
@@ -210,7 +234,7 @@ export class VldInstance<T> extends VldCustom<T> {
           }
         }
         return value;
-      }
+      },
     });
   }
 }

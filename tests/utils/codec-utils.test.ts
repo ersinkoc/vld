@@ -9,7 +9,7 @@ import {
   uint8ArrayToString,
   isNodeEnvironment,
   safeAtob,
-  safeBtoa
+  safeBtoa,
 } from '../../src/utils/codec-utils';
 
 describe('Codec Utilities', () => {
@@ -117,7 +117,7 @@ describe('Codec Utilities', () => {
     it('should handle empty string', () => {
       const bytes = stringToUint8Array('');
       expect(bytes.length).toBe(0);
-      
+
       const text = uint8ArrayToString(new Uint8Array(0));
       expect(text).toBe('');
     });
@@ -126,7 +126,7 @@ describe('Codec Utilities', () => {
       const text = 'Hello World 123!';
       const bytes = stringToUint8Array(text);
       expect(bytes.length).toBe(text.length); // ASCII is 1 byte per char
-      
+
       const result = uint8ArrayToString(bytes);
       expect(result).toBe(text);
     });
@@ -183,16 +183,16 @@ describe('Codec Utilities', () => {
       const originalBuffer = globalThis.Buffer;
       const originalProcess = globalThis.process;
       delete (global as any).atob;
-      
+
       // Mock Node.js environment
       const mockBuffer = {
         from: vi.fn().mockReturnValue({
-          toString: vi.fn().mockReturnValue('Hello')
-        })
+          toString: vi.fn().mockReturnValue('Hello'),
+        }),
       };
       (globalThis as any).Buffer = mockBuffer;
       (globalThis as any).process = { versions: { node: '16.0.0' } };
-      
+
       let result: string;
       try {
         result = safeAtob('SGVsbG8=');
@@ -211,16 +211,16 @@ describe('Codec Utilities', () => {
       const originalBuffer = globalThis.Buffer;
       const originalProcess = globalThis.process;
       delete (global as any).btoa;
-      
+
       // Mock Node.js environment
       const mockBuffer = {
         from: vi.fn().mockReturnValue({
-          toString: vi.fn().mockReturnValue('SGVsbG8=')
-        })
+          toString: vi.fn().mockReturnValue('SGVsbG8='),
+        }),
       };
       (globalThis as any).Buffer = mockBuffer;
       (globalThis as any).process = { versions: { node: '16.0.0' } };
-      
+
       let result: string;
       try {
         result = safeBtoa('Hello');
@@ -239,7 +239,7 @@ describe('Codec Utilities', () => {
       const originalProcess = globalThis.process;
       delete (global as any).atob;
       delete (globalThis as any).process;
-      
+
       let thrown: unknown;
       try {
         safeAtob('SGVsbG8=');
@@ -259,7 +259,7 @@ describe('Codec Utilities', () => {
       const originalProcess = globalThis.process;
       delete (global as any).btoa;
       delete (globalThis as any).process;
-      
+
       let thrown: unknown;
       try {
         safeBtoa('Hello');
@@ -282,7 +282,7 @@ describe('Codec Utilities', () => {
       const base64 = uint8ArrayToBase64(bytes);
       const decodedBytes = base64ToUint8Array(base64);
       const finalText = uint8ArrayToString(decodedBytes);
-      
+
       expect(finalText).toBe(originalText);
     });
 
@@ -292,7 +292,7 @@ describe('Codec Utilities', () => {
       const hex = uint8ArrayToHex(bytes);
       const decodedBytes = hexToUint8Array(hex);
       const finalText = uint8ArrayToString(decodedBytes);
-      
+
       expect(finalText).toBe(originalText);
     });
 
@@ -302,7 +302,7 @@ describe('Codec Utilities', () => {
       const base64Url = uint8ArrayToBase64Url(bytes);
       const decodedBytes = base64ToUint8Array(base64Url);
       const finalText = uint8ArrayToString(decodedBytes);
-      
+
       expect(finalText).toBe(originalText);
     });
   });
@@ -310,12 +310,12 @@ describe('Codec Utilities', () => {
   describe('Edge Cases', () => {
     it('should handle binary data', () => {
       const binaryData = new Uint8Array([0, 1, 2, 255, 254, 253]);
-      
+
       // Base64 round-trip
       const base64 = uint8ArrayToBase64(binaryData);
       const decodedBase64 = base64ToUint8Array(base64);
       expect(decodedBase64).toEqual(binaryData);
-      
+
       // Hex round-trip
       const hex = uint8ArrayToHex(binaryData);
       const decodedHex = hexToUint8Array(hex);
@@ -326,7 +326,7 @@ describe('Codec Utilities', () => {
       const largeText = 'x'.repeat(10000);
       const bytes = stringToUint8Array(largeText);
       expect(bytes.length).toBe(10000);
-      
+
       const base64 = uint8ArrayToBase64(bytes);
       const decoded = base64ToUint8Array(base64);
       const result = uint8ArrayToString(decoded);

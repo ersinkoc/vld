@@ -112,16 +112,15 @@ describe('VldUnion Coverage Tests', () => {
       expect(schema.safeParse('hello').success).toBe(true);
       expect(schema.safeParse(123).success).toBe(false);
       expect(() => schema.parse(123)).toThrow();
-      expect((schema as any).createTypeChecker({ validatorType: VLD_VALIDATOR_TYPES.NEVER })('anything')).toBe(false);
+      expect(
+        (schema as any).createTypeChecker({ validatorType: VLD_VALIDATOR_TYPES.NEVER })('anything')
+      ).toBe(false);
     });
   });
 
   describe('Error collection in safeParse', () => {
     it('should collect errors from all validators when all fail', () => {
-      const schema = v.union(
-        v.string().min(10),
-        v.number().positive()
-      );
+      const schema = v.union(v.string().min(10), v.number().positive());
 
       const result = schema.safeParse(-5);
 
@@ -134,10 +133,7 @@ describe('VldUnion Coverage Tests', () => {
 
     it('should skip validators based on type check', () => {
       // With type checkers, some validators are skipped entirely
-      const schema = v.union(
-        v.string().email(),
-        v.number().int()
-      );
+      const schema = v.union(v.string().email(), v.number().int());
 
       // Number input should skip string validator due to type check
       const result = schema.safeParse(42);
@@ -147,11 +143,7 @@ describe('VldUnion Coverage Tests', () => {
 
   describe('Union with multiple options', () => {
     it('should find first matching validator', () => {
-      const schema = v.union(
-        v.string(),
-        v.number(),
-        v.boolean()
-      );
+      const schema = v.union(v.string(), v.number(), v.boolean());
 
       expect(schema.safeParse('test').success).toBe(true);
       expect(schema.safeParse(42).success).toBe(true);
@@ -221,7 +213,7 @@ describe('VldUnion Coverage Tests', () => {
       const fakeSimpleValidator = {
         validatorType: 'customSimple',
         isSimple: true,
-        literal: 'ignored'
+        literal: 'ignored',
       };
 
       expect(schema.createSimpleMode(fakeSimpleValidator)).toBeUndefined();

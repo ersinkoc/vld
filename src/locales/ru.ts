@@ -62,10 +62,12 @@ export const ru: LocaleMessages = {
   intersectionError: (error: string) => `Не удалось выполнить валидацию пересечения: ${error}`,
 
   // Literal validation messages
-  literalExpected: (expected: string, received: string) => `Ожидалось ${expected}, получено ${received}`,
+  literalExpected: (expected: string, received: string) =>
+    `Ожидалось ${expected}, получено ${received}`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `Ожидалось одно из [${values.join(', ')}], получено ${received}`,
+  enumExpected: (values: any[], received: string) =>
+    `Ожидалось одно из [${values.join(', ')}], получено ${received}`,
 
   // Special type validation messages
   expectedUndefined: 'Ожидалось undefined',
@@ -75,38 +77,42 @@ export const ru: LocaleMessages = {
   invalidBigint: 'Некорректный bigint',
   invalidSymbol: 'Некорректный символ',
   invalidTuple: 'Некорректный кортеж',
-  tupleLength: (expected: number, received: number) => `Кортеж должен содержать ровно ${expected} элементов, получено ${received}`,
+  tupleLength: (expected: number, received: number) =>
+    `Кортеж должен содержать ровно ${expected} элементов, получено ${received}`,
   invalidRecord: 'Некорректная запись',
   invalidSet: 'Некорректный set',
   invalidMap: 'Некорректная map',
-  
+
   // Transformation and refinement messages
   transformError: (error: string) => `Преобразование не удалось: ${error}`,
   refinementError: (error: string) => `Уточнение не удалось: ${error}`,
   customValidationError: (error: string) => `Пользовательская проверка не удалась: ${error}`,
-  
+
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `Невозможно привести ${JSON.stringify(value)} к типу ${type}`,
-  
+  coercionFailed: (type: string, value: unknown) =>
+    `Невозможно привести ${JSON.stringify(value)} к типу ${type}`,
+
   // Codec messages
   codecDecodeFailed: 'Failed to decode value',
   codecEncodeFailed: 'Failed to encode value',
   codecAsyncNotSupported: 'Async codec operations require using parseAsync/encodeAsync methods',
-  
+
   // Base64/Hex messages
   invalidBase64: 'Invalid base64 string',
   invalidHex: 'Invalid hexadecimal string',
-  
+
   // Uint8Array messages
   expectedUint8Array: 'Expected Uint8Array',
   uint8ArrayMinLength: (min: number) => `Uint8Array must have at least ${min} bytes`,
   uint8ArrayMaxLength: (max: number) => `Uint8Array must have at most ${max} bytes`,
   uint8ArrayExactLength: (length: number) => `Uint8Array must have exactly ${length} bytes`,
-  
+
   // Generic type error messages
   expectedString: 'Expected string',
-  stringExpected: (received: string, expected: string) => `Ожидалось ${expected}, получено ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `Некорректная boolean строка. Ожидалось одно из: ${validValues}, получено: "${received}"`,
+  stringExpected: (received: string, expected: string) =>
+    `Ожидалось ${expected}, получено ${received}`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `Некорректная boolean строка. Ожидалось одно из: ${validValues}, получено: "${received}"`,
   invalidJson: 'Недопустимый JSON',
   stringPatternInvalid: 'Строка не соответствует требуемому шаблону',
 
@@ -115,7 +121,7 @@ export const ru: LocaleMessages = {
   fileNotSupported: 'File API not supported in this environment',
   fileMinSize: (min: number) => `File size must be at least ${min} bytes`,
   fileMaxSize: (max: number) => `File size must not exceed ${max} bytes`,
-  fileMimeType: (allowed: string[]) => `Invalid file type. Expected: ${allowed.join(", ")}`,
+  fileMimeType: (allowed: string[]) => `Invalid file type. Expected: ${allowed.join(', ')}`,
   // Function validation messages
   invalidFunction: 'Ожидалась функция',
 
@@ -124,5 +130,6 @@ export const ru: LocaleMessages = {
   stringCidrv6: 'Некорректный IPv6 CIDR блок',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `Невозможно переопределить существующие ключи: ${keys.join(', ')}. Используйте extend() для переопределения.`
+  safeExtendOverlap: (keys: string[]) =>
+    `Невозможно переопределить существующие ключи: ${keys.join(', ')}. Используйте extend() для переопределения.`,
 };

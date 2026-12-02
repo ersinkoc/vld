@@ -63,10 +63,12 @@ export const ka: LocaleMessages = {
   intersectionError: (error: string) => `გადაკვეთის ვალიდაციის შეცდომა: ${error}`,
 
   // Literal validation messages
-  literalExpected: (expected: string, received: string) => `მოსალოდნელი იყო ${expected}, მიღებულია ${received}`,
+  literalExpected: (expected: string, received: string) =>
+    `მოსალოდნელი იყო ${expected}, მიღებულია ${received}`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `მოსალოდნელი იყო ერთ-ერთი [${values.join(', ')}]-დან, მიღებულია ${received}`,
+  enumExpected: (values: any[], received: string) =>
+    `მოსალოდნელი იყო ერთ-ერთი [${values.join(', ')}]-დან, მიღებულია ${received}`,
 
   // Special type validation messages
   expectedUndefined: 'მოსალოდნელი იყო undefined',
@@ -76,7 +78,8 @@ export const ka: LocaleMessages = {
   invalidBigint: 'არასწორი bigint',
   invalidSymbol: 'არასწორი symbol',
   invalidTuple: 'არასწორი კორტეჟი',
-  tupleLength: (expected: number, received: number) => `კორტეჟი უნდა შეიცავდეს ზუსტად ${expected} ელემენტს, მიღებულია ${received}`,
+  tupleLength: (expected: number, received: number) =>
+    `კორტეჟი უნდა შეიცავდეს ზუსტად ${expected} ელემენტს, მიღებულია ${received}`,
   invalidRecord: 'არასწორი ჩანაწერი',
   invalidSet: 'არასწორი სეტი',
   invalidMap: 'არასწორი რუკა',
@@ -87,7 +90,8 @@ export const ka: LocaleMessages = {
   customValidationError: (error: string) => `განსაკუთრებული ვალიდაციის შეცდომა: ${error}`,
 
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `${JSON.stringify(value)}-ის ${type}-ად გადაყვანა შეუძლებელია`,
+  coercionFailed: (type: string, value: unknown) =>
+    `${JSON.stringify(value)}-ის ${type}-ად გადაყვანა შეუძლებელია`,
 
   // Codec messages
   codecDecodeFailed: 'მნიშვნელობის დეკოდირება ჩავარდა',
@@ -106,8 +110,10 @@ export const ka: LocaleMessages = {
 
   // Generic type error messages
   expectedString: 'მოსალოდნელი იყო სტრიქონი',
-  stringExpected: (received: string, expected: string) => `მოსალოდნელი იყო ${expected}, მიღებულია ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `არასწორი ბულევის სტრიქონი: მოსალოდნელი იყო ერთ-ერთი: ${validValues}, მიღებულია "${received}"`,
+  stringExpected: (received: string, expected: string) =>
+    `მოსალოდნელი იყო ${expected}, მიღებულია ${received}`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `არასწორი ბულევის სტრიქონი: მოსალოდნელი იყო ერთ-ერთი: ${validValues}, მიღებულია "${received}"`,
   invalidJson: 'არასწორი JSON',
   stringPatternInvalid: 'სტრიქონი არ შეესაბამება საჭირო შაბლონს',
 
@@ -116,7 +122,8 @@ export const ka: LocaleMessages = {
   fileNotSupported: 'File API ამ გარემოში მხარდაჭერილი არ არის',
   fileMinSize: (min: number) => `ფაილის ზომა უნდა იყოს მინიმუმ ${min} ბაიტი`,
   fileMaxSize: (max: number) => `ფაილის ზომა არ უნდა გადასცდეს ${max} ბაიტს`,
-  fileMimeType: (allowed: string[]) => `არასწორი ფაილის ტიპი: მოსალოდნელი იყო: ${allowed.join(', ')}`,
+  fileMimeType: (allowed: string[]) =>
+    `არასწორი ფაილის ტიპი: მოსალოდნელი იყო: ${allowed.join(', ')}`,
 
   // Function validation messages
   invalidFunction: 'მოსალოდნელი იყო ფუნქცია',
@@ -126,5 +133,6 @@ export const ka: LocaleMessages = {
   stringCidrv6: 'არასწორი IPv6 CIDR ბლოკი',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `არსებული გასაღებების გადაწერა შეუძლებელია: ${keys.join(', ')}. გადაწერის სურვილის შემთხვევაში გამოიყენეთ extend().`,
+  safeExtendOverlap: (keys: string[]) =>
+    `არსებული გასაღებების გადაწერა შეუძლებელია: ${keys.join(', ')}. გადაწერის სურვილის შემთხვევაში გამოიყენეთ extend().`,
 };

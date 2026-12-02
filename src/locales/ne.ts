@@ -44,14 +44,17 @@ export const ne: LocaleMessages = {
   objectField: (field: string, error: string) => `क्षेत्र "${field}": ${error}`,
   unionNoMatch: (errors: string[]) => `कुनै पनि युनियन विकल्प मिल्दैन: ${errors.join('; ')}`,
   intersectionError: (error: string) => `छेदन त्रुटि: ${error}`,
-  literalExpected: (expected: string, received: string) => `अपेक्षित ${expected}, प्राप्त ${received}`,
-  enumExpected: (values: unknown[], received: string) => `अपेक्षित enum मान ${values.join(', ')}, प्राप्त ${received}`,
+  literalExpected: (expected: string, received: string) =>
+    `अपेक्षित ${expected}, प्राप्त ${received}`,
+  enumExpected: (values: unknown[], received: string) =>
+    `अपेक्षित enum मान ${values.join(', ')}, प्राप्त ${received}`,
   expectedUndefined: 'undefined अपेक्षित',
   neverType: 'कहिल्यै मिल्दैन',
   invalidBigint: 'अमान्य bigint',
   invalidSymbol: 'अमान्य प्रतीक',
   invalidTuple: 'अमान्य tuple',
-  tupleLength: (expected: number, received: number) => `अपेक्षित ${expected} तत्वहरू, प्राप्त ${received}`,
+  tupleLength: (expected: number, received: number) =>
+    `अपेक्षित ${expected} तत्वहरू, प्राप्त ${received}`,
   invalidRecord: 'अमान्य रेकर्ड',
   invalidSet: 'अमान्य सेट',
   invalidMap: 'अमान्य म्याप',
@@ -69,8 +72,10 @@ export const ne: LocaleMessages = {
   uint8ArrayMaxLength: (max: number) => `Uint8Array बढीमा ${max} लम्बाइ हुनुपर्छ`,
   uint8ArrayExactLength: (length: number) => `Uint8Array ठ्याक्कै ${length} लम्बाइ हुनुपर्छ`,
   expectedString: 'स्ट्रिङ अपेक्षित',
-  stringExpected: (received: string, expected: string) => `अपेक्षित ${expected}, प्राप्त ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `स्ट्रिङ-बुलियन मान ${validValues} मध्ये हुनुपर्छ, प्राप्त ${received}`,
+  stringExpected: (received: string, expected: string) =>
+    `अपेक्षित ${expected}, प्राप्त ${received}`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `स्ट्रिङ-बुलियन मान ${validValues} मध्ये हुनुपर्छ, प्राप्त ${received}`,
   invalidJson: 'अमान्य JSON',
   stringPatternInvalid: 'स्ट्रिङ ढाँचा मिल्दैन',
   invalidFile: 'अमान्य फाइल',
@@ -81,5 +86,5 @@ export const ne: LocaleMessages = {
   invalidFunction: 'अमान्य कार्य',
   stringCidrv4: 'अमान्य IPv4 CIDR',
   stringCidrv6: 'अमान्य IPv6 CIDR',
-  safeExtendOverlap: (keys: string[]) => `safeExtend overlap: ${keys.join(', ')}`
+  safeExtendOverlap: (keys: string[]) => `safeExtend overlap: ${keys.join(', ')}`,
 };

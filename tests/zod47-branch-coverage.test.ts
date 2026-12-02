@@ -6,10 +6,18 @@ const V: any = v;
 function plainThrower(message = 'plain boom'): any {
   const err = new Error(message);
   return {
-    parse: () => { throw err; },
-    safeParse: () => { throw err; },
-    parseAsync: async () => { throw err; },
-    safeParseAsync: async () => { throw err; }
+    parse: () => {
+      throw err;
+    },
+    safeParse: () => {
+      throw err;
+    },
+    parseAsync: async () => {
+      throw err;
+    },
+    safeParseAsync: async () => {
+      throw err;
+    },
   };
 }
 
@@ -17,7 +25,9 @@ function plainThrower(message = 'plain boom'): any {
 function failingPlainError(): any {
   return {
     safeParse: () => ({ success: false, error: new Error('no issues here') }),
-    parse: () => { throw new Error('no issues here'); }
+    parse: () => {
+      throw new Error('no issues here');
+    },
   };
 }
 
@@ -42,7 +52,11 @@ describe('branch coverage - custom messages, option objects and V2 plain-error w
     // oversize gate (throwArrayTooBig) with the custom message
     const oversize = V.array(V.string()).length(2, 'two!');
     let thrown: any = null;
-    try { oversize.parse(['a', 'b', 'c']); } catch (e) { thrown = e; }
+    try {
+      oversize.parse(['a', 'b', 'c']);
+    } catch (e) {
+      thrown = e;
+    }
     expect(thrown.issues[0].message).toBe('two!');
 
     // collection-mode exact-length undersize keeps the custom message
@@ -80,7 +94,11 @@ describe('branch coverage - custom messages, option objects and V2 plain-error w
     const schema = V.numberV2().int('int bound');
     const r1 = schema.safeParse(1e308 * 10);
     expect(r1.success).toBe(false);
-    if (!r1.success) expect(r1.error.issues[0]).toMatchObject({ code: 'invalid_type', message: 'Invalid input: expected number, received Infinity' });
+    if (!r1.success)
+      expect(r1.error.issues[0]).toMatchObject({
+        code: 'invalid_type',
+        message: 'Invalid input: expected number, received Infinity',
+      });
     const r2 = schema.safeParse(-1e308 * 10);
     expect(r2.success).toBe(false);
     if (!r2.success) expect(r2.error.issues[0].code).toBe('invalid_type');
@@ -138,7 +156,7 @@ describe('branch coverage - custom messages, option objects and V2 plain-error w
       ['setV2', () => V.setV2(plainThrower()), new Set(['x'])],
       ['mapV2', () => V.mapV2(plainThrower(), V.string()), new Map([[1, 'x']])],
       ['unionV2', () => V.unionV2(plainThrower(), V.number()), 'x'],
-      ['intersectionV2', () => V.intersectionV2(plainThrower(), V.string()), 'x']
+      ['intersectionV2', () => V.intersectionV2(plainThrower(), V.string()), 'x'],
     ];
     for (const [name, build, input] of cases) {
       const result = build().safeParse(input);
@@ -154,23 +172,36 @@ describe('branch coverage - custom messages, option objects and V2 plain-error w
   });
 
   it('leaf V2 safeParse wraps plain Errors thrown by refinements', async () => {
-    const boom = (): never => { throw new Error('refine boom'); };
+    const boom = (): never => {
+      throw new Error('refine boom');
+    };
     const schemas = [
       V.stringV2().refine(boom as any),
       V.numberV2().refine(boom as any),
       V.bigintV2().refine(boom as any),
-      V.dateV2().refine(boom as any)
+      V.dateV2().refine(boom as any),
     ];
     for (const schema of schemas) {
-      const input = schema === schemas[2] ? 1n : schema === schemas[3] ? new Date() : schema === schemas[1] ? 1 : 'x';
+      const input =
+        schema === schemas[2]
+          ? 1n
+          : schema === schemas[3]
+            ? new Date()
+            : schema === schemas[1]
+              ? 1
+              : 'x';
       const result = schema.safeParse(input);
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0]).toEqual(expect.objectContaining({ code: 'custom', message: 'refine boom' }));
+        expect(result.error.issues[0]).toEqual(
+          expect.objectContaining({ code: 'custom', message: 'refine boom' })
+        );
       }
     }
     // the same through the async path for one of them
-    const asyncResult = await V.stringV2().refine(boom as any).safeParseAsync('x');
+    const asyncResult = await V.stringV2()
+      .refine(boom as any)
+      .safeParseAsync('x');
     expect(asyncResult.success).toBe(false);
   });
 
@@ -191,7 +222,11 @@ describe('branch coverage - custom messages, option objects and V2 plain-error w
   it('unkeyed record collection skips dangerous raw keys and passing siblings', () => {
     // a passing sibling keeps collecting (the !item.success false side) while
     // a dangerous raw key is skipped entirely
-    const mixed = V.record(V.string()).safeParse({ good: 'ok', bad: 1, constructor: 'skipme' } as any);
+    const mixed = V.record(V.string()).safeParse({
+      good: 'ok',
+      bad: 1,
+      constructor: 'skipme',
+    } as any);
     expect(mixed.success).toBe(false);
     if (!mixed.success) {
       expect(mixed.error.issues.every((i: any) => i.path[0] === 'bad')).toBe(true);
@@ -199,14 +234,18 @@ describe('branch coverage - custom messages, option objects and V2 plain-error w
   });
 
   it('set and map collectors stop at a passing lower bound while a member fails', () => {
-    const setResult = V.set(V.string()).min(1).safeParse(new Set([1]));
+    const setResult = V.set(V.string())
+      .min(1)
+      .safeParse(new Set([1]));
     expect(setResult.success).toBe(false);
     if (!setResult.success) {
       expect(setResult.error.issues.some((i: any) => i.code === 'invalid_type')).toBe(true);
       expect(setResult.error.issues.some((i: any) => i.code === 'too_small')).toBe(false);
     }
 
-    const mapResult = V.map(V.string(), V.string()).min(1).safeParse(new Map<any, any>([['a', 1]]));
+    const mapResult = V.map(V.string(), V.string())
+      .min(1)
+      .safeParse(new Map<any, any>([['a', 1]]));
     expect(mapResult.success).toBe(false);
     if (!mapResult.success) {
       expect(mapResult.error.issues.some((i: any) => i.code === 'invalid_type')).toBe(true);

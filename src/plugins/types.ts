@@ -44,9 +44,7 @@ export interface VldContext {
  * Validator factory function
  */
 // Any input type: a factory returning v.string() (VldBase<string, string>) must type-check.
-export type ValidatorFactory<T = any> = (
-  ...args: unknown[]
-) => VldBase<any, T>;
+export type ValidatorFactory<T = any> = (...args: unknown[]) => VldBase<any, T>;
 
 /**
  * Transform factory function
@@ -103,21 +101,13 @@ export interface PluginHooks {
    * Called when a validation error occurs
    * Can log, transform, or suppress errors
    */
-  onError?: (
-    error: VldError,
-    schema: VldBase<unknown, unknown>,
-    context: HookContext
-  ) => void;
+  onError?: (error: VldError, schema: VldBase<unknown, unknown>, context: HookContext) => void;
 
   /**
    * Called when validation succeeds
    * Useful for metrics and logging
    */
-  onSuccess?: <T>(
-    data: T,
-    schema: VldBase<unknown, unknown>,
-    context: HookContext
-  ) => void;
+  onSuccess?: <T>(data: T, schema: VldBase<unknown, unknown>, context: HookContext) => void;
 }
 
 /**
@@ -250,18 +240,10 @@ export interface VldKernelInstance {
   ): ParseResult<T>;
 
   /** Execute error hooks */
-  executeOnError(
-    error: VldError,
-    schema: VldBase<unknown, unknown>,
-    context: HookContext
-  ): void;
+  executeOnError(error: VldError, schema: VldBase<unknown, unknown>, context: HookContext): void;
 
   /** Execute success hooks */
-  executeOnSuccess<T>(
-    data: T,
-    schema: VldBase<unknown, unknown>,
-    context: HookContext
-  ): void;
+  executeOnSuccess<T>(data: T, schema: VldBase<unknown, unknown>, context: HookContext): void;
 
   // ============================================
   // Lifecycle

@@ -11,7 +11,7 @@ function createSymbolError(message: string, value: unknown): VldError {
  */
 export class VldSymbol extends VldBase<symbol, symbol> {
   private readonly errorMessage: string | undefined;
-  
+
   /**
    * Private constructor to enforce immutability
    */
@@ -19,7 +19,7 @@ export class VldSymbol extends VldBase<symbol, symbol> {
     super(VLD_VALIDATOR_TYPES.SYMBOL);
     this.errorMessage = errorMessage;
   }
-  
+
   /**
    * Create a new symbol validator
    */
@@ -30,7 +30,7 @@ export class VldSymbol extends VldBase<symbol, symbol> {
   get isSimple(): boolean {
     return true;
   }
-  
+
   /**
    * Parse and validate a symbol value
    */
@@ -48,7 +48,7 @@ export class VldSymbol extends VldBase<symbol, symbol> {
   parseKnownSymbol(value: symbol): symbol {
     return value;
   }
-  
+
   /**
    * Safely parse and validate a symbol value
    */
@@ -56,9 +56,9 @@ export class VldSymbol extends VldBase<symbol, symbol> {
     if (typeof value === 'symbol') {
       return { success: true, data: value };
     }
-    return { 
-      success: false, 
-      error: createSymbolError(this.errorMessage || getMessages().invalidSymbol, value)
+    return {
+      success: false,
+      error: createSymbolError(this.errorMessage || getMessages().invalidSymbol, value),
     };
   }
 }

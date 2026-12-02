@@ -18,7 +18,7 @@ export class VldCodec<TInput, TOutput> extends VldBase<TInput, TOutput> {
   private readonly inputValidator: VldBase<unknown, TInput>;
   private readonly outputValidator: VldBase<unknown, TOutput>;
   private readonly codecTransform: CodecTransform<TInput, TOutput>;
-  
+
   constructor(
     inputValidator: VldBase<unknown, TInput>,
     outputValidator: VldBase<unknown, TOutput>,
@@ -29,7 +29,7 @@ export class VldCodec<TInput, TOutput> extends VldBase<TInput, TOutput> {
     this.outputValidator = outputValidator;
     this.codecTransform = codecTransform;
   }
-  
+
   /**
    * Parse (decode) a value from input to output format
    */
@@ -40,7 +40,7 @@ export class VldCodec<TInput, TOutput> extends VldBase<TInput, TOutput> {
     }
     return result.data;
   }
-  
+
   /**
    * Safely parse (decode) a value from input to output format
    */
@@ -54,16 +54,14 @@ export class VldCodec<TInput, TOutput> extends VldBase<TInput, TOutput> {
     try {
       // Then decode to output
       const decoded = this.codecTransform.decode(inputResult.data);
-      
+
       // Handle async decode
       if (decoded instanceof Promise) {
         // The promise is abandoned here; keep its rejection from going unhandled.
         decoded.catch(() => undefined);
-        throw new VldError([
-          createIssue('custom', [], getMessages().codecAsyncNotSupported)
-        ]);
+        throw new VldError([createIssue('custom', [], getMessages().codecAsyncNotSupported)]);
       }
-      
+
       // Validate the decoded output
       return this.outputValidator.safeParse(decoded);
     } catch (error) {
@@ -72,9 +70,7 @@ export class VldCodec<TInput, TOutput> extends VldBase<TInput, TOutput> {
       }
       return {
         success: false,
-        error: new VldError([
-          createIssue('custom', [], getMessages().codecDecodeFailed)
-        ])
+        error: new VldError([createIssue('custom', [], getMessages().codecDecodeFailed)]),
       };
     }
   }
@@ -85,10 +81,10 @@ export class VldCodec<TInput, TOutput> extends VldBase<TInput, TOutput> {
   invert(): VldCodec<TOutput, TInput> {
     return new VldCodec(this.outputValidator, this.inputValidator, {
       decode: this.codecTransform.encode,
-      encode: this.codecTransform.decode
+      encode: this.codecTransform.decode,
     });
   }
-  
+
   /**
    * Encode a value from output back to input format
    */
@@ -99,7 +95,7 @@ export class VldCodec<TInput, TOutput> extends VldBase<TInput, TOutput> {
     }
     return result.data;
   }
-  
+
   /**
    * Safely encode a value from output back to input format
    */
@@ -113,15 +109,13 @@ export class VldCodec<TInput, TOutput> extends VldBase<TInput, TOutput> {
     try {
       // Then encode to input
       const encoded = this.codecTransform.encode(outputResult.data);
-      
+
       // Handle async encode
       if (encoded instanceof Promise) {
         encoded.catch(() => undefined);
-        throw new VldError([
-          createIssue('custom', [], getMessages().codecAsyncNotSupported)
-        ]);
+        throw new VldError([createIssue('custom', [], getMessages().codecAsyncNotSupported)]);
       }
-      
+
       // Validate the encoded input
       return this.inputValidator.safeParse(encoded);
     } catch (error) {
@@ -130,13 +124,11 @@ export class VldCodec<TInput, TOutput> extends VldBase<TInput, TOutput> {
       }
       return {
         success: false,
-        error: new VldError([
-          createIssue('custom', [], getMessages().codecEncodeFailed)
-        ])
+        error: new VldError([createIssue('custom', [], getMessages().codecEncodeFailed)]),
       };
     }
   }
-  
+
   /**
    * Async version of parse (decode)
    */
@@ -147,7 +139,7 @@ export class VldCodec<TInput, TOutput> extends VldBase<TInput, TOutput> {
     }
     return result.data;
   }
-  
+
   /**
    * Async version of safeParse (decode)
    */
@@ -161,7 +153,7 @@ export class VldCodec<TInput, TOutput> extends VldBase<TInput, TOutput> {
     try {
       // Then decode to output (supports async)
       const decoded = await this.codecTransform.decode(inputResult.data);
-      
+
       // Validate the decoded output
       return await this.outputValidator.safeParseAsync(decoded);
     } catch (error) {
@@ -170,13 +162,11 @@ export class VldCodec<TInput, TOutput> extends VldBase<TInput, TOutput> {
       }
       return {
         success: false,
-        error: new VldError([
-          createIssue('custom', [], getMessages().codecDecodeFailed)
-        ])
+        error: new VldError([createIssue('custom', [], getMessages().codecDecodeFailed)]),
       };
     }
   }
-  
+
   /**
    * Async version of encode
    */
@@ -187,7 +177,7 @@ export class VldCodec<TInput, TOutput> extends VldBase<TInput, TOutput> {
     }
     return result.data;
   }
-  
+
   /**
    * Async version of safeEncode
    */
@@ -201,7 +191,7 @@ export class VldCodec<TInput, TOutput> extends VldBase<TInput, TOutput> {
     try {
       // Then encode to input (supports async)
       const encoded = await this.codecTransform.encode(outputResult.data);
-      
+
       // Validate the encoded input
       return await this.inputValidator.safeParseAsync(encoded);
     } catch (error) {
@@ -210,13 +200,11 @@ export class VldCodec<TInput, TOutput> extends VldBase<TInput, TOutput> {
       }
       return {
         success: false,
-        error: new VldError([
-          createIssue('custom', [], getMessages().codecEncodeFailed)
-        ])
+        error: new VldError([createIssue('custom', [], getMessages().codecEncodeFailed)]),
       };
     }
   }
-  
+
   /**
    * Create a codec validator
    */

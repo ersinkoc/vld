@@ -66,7 +66,8 @@ export const nn: LocaleMessages = {
   literalExpected: (expected: string, received: string) => `Forventa ${expected}, fekk ${received}`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `Forventa ein av [${values.join(', ')}], fekk ${received}`,
+  enumExpected: (values: any[], received: string) =>
+    `Forventa ein av [${values.join(', ')}], fekk ${received}`,
 
   // Special type validation messages
   expectedUndefined: 'Forventa undefined',
@@ -76,7 +77,8 @@ export const nn: LocaleMessages = {
   invalidBigint: 'Ugyldig bigint',
   invalidSymbol: 'Ugyldig symbol',
   invalidTuple: 'Ugyldig tuppel',
-  tupleLength: (expected: number, received: number) => `Tuppelen må ha nøyaktig ${expected} element, fekk ${received}`,
+  tupleLength: (expected: number, received: number) =>
+    `Tuppelen må ha nøyaktig ${expected} element, fekk ${received}`,
   invalidRecord: 'Ugyldig post',
   invalidSet: 'Ugyldig sett',
   invalidMap: 'Ugyldig kart',
@@ -87,7 +89,8 @@ export const nn: LocaleMessages = {
   customValidationError: (error: string) => `Sjølvvalideringsfeil: ${error}`,
 
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `Kan ikkje konvertera ${JSON.stringify(value)} til ${type}`,
+  coercionFailed: (type: string, value: unknown) =>
+    `Kan ikkje konvertera ${JSON.stringify(value)} til ${type}`,
 
   // Codec messages
   codecDecodeFailed: 'Klarte ikkje dekoda verdien',
@@ -107,7 +110,8 @@ export const nn: LocaleMessages = {
   // Generic type error messages
   expectedString: 'Forventa streng',
   stringExpected: (received: string, expected: string) => `Forventa ${expected}, fekk ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `Ugyldig boolsk streng. Forventa ein av: ${validValues}, fekk "${received}"`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `Ugyldig boolsk streng. Forventa ein av: ${validValues}, fekk "${received}"`,
   invalidJson: 'Ugyldig JSON',
   stringPatternInvalid: 'Strengen samsvarar ikkje med det påkravde mønsteret',
 
@@ -126,5 +130,6 @@ export const nn: LocaleMessages = {
   stringCidrv6: 'Ugyldig IPv6 CIDR-blokk',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `Kan ikkje overskriva eksisterande nøklar: ${keys.join(', ')}. Bruk extend() viss du vil overskriva dei.`,
+  safeExtendOverlap: (keys: string[]) =>
+    `Kan ikkje overskriva eksisterande nøklar: ${keys.join(', ')}. Bruk extend() viss du vil overskriva dei.`,
 };

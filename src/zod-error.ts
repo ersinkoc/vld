@@ -54,7 +54,12 @@ export class ZodLikeError extends Error {
     this.name = 'ZodError';
     this.issues = issues;
     // Own alias so util.inspect / console.log can format the error (see VldError).
-    Object.defineProperty(this, 'errors', { value: issues, enumerable: false, configurable: true, writable: true });
+    Object.defineProperty(this, 'errors', {
+      value: issues,
+      enumerable: false,
+      configurable: true,
+      writable: true,
+    });
   }
 
   /**
@@ -92,7 +97,9 @@ export class ZodLikeError extends Error {
         continue;
       }
       const key = String(issue.path[0]);
-      (getOwnKey<string[]>(fieldErrors, key) ?? setOwnKey<string[]>(fieldErrors, key, [])).push(issue.message);
+      (getOwnKey<string[]>(fieldErrors, key) ?? setOwnKey<string[]>(fieldErrors, key, [])).push(
+        issue.message
+      );
     }
     return { formErrors, fieldErrors };
   }
@@ -127,7 +134,11 @@ export function toZodError(vldError: any): ZodLikeError {
     if (raw.exact !== undefined) issue['exact'] = raw.exact;
     // Zod-compat defaults: fill in expected/received from context
     if (issue.expected === undefined) {
-      if (issue.code === 'invalid_type' || issue.code === 'invalid_value' || issue.code === 'invalid_literal') {
+      if (
+        issue.code === 'invalid_type' ||
+        issue.code === 'invalid_value' ||
+        issue.code === 'invalid_literal'
+      ) {
         issue.expected = raw.origin ?? 'unknown';
       }
       if (issue.code === 'invalid_string' && raw.validation) {
@@ -135,7 +146,8 @@ export function toZodError(vldError: any): ZodLikeError {
       }
     }
     if (issue.received === undefined && issue.code === 'invalid_type') {
-      issue.received = typeof raw.received === 'string' ? raw.received : (raw.expected ? 'unknown' : undefined);
+      issue.received =
+        typeof raw.received === 'string' ? raw.received : raw.expected ? 'unknown' : undefined;
     }
     issues.push(issue);
   }
@@ -147,9 +159,11 @@ export function toZodError(vldError: any): ZodLikeError {
  * If `result.success === false`, the `error` field will be a ZodLikeError
  * instead of the raw VldError. Otherwise the result is unchanged.
  */
-export function toZodSafeResult<T>(result: { success: boolean; data?: T; error?: any }):
-  | { success: true; data: T }
-  | { success: false; error: ZodLikeError } {
+export function toZodSafeResult<T>(result: {
+  success: boolean;
+  data?: T;
+  error?: any;
+}): { success: true; data: T } | { success: false; error: ZodLikeError } {
   if (result.success) return { success: true, data: result.data as T };
   return { success: false, error: toZodError(result.error) };
 }

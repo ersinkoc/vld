@@ -84,7 +84,7 @@ describe('VldString - Comprehensive Tests', () => {
       expect(validator.parse('test@example.com')).toBe('test@example.com');
       expect(validator.parse('user.name@domain.co.uk')).toBe('user.name@domain.co.uk');
       expect(validator.parse('user+tag@example.org')).toBe('user+tag@example.org');
-      
+
       expect(() => validator.parse('invalid')).toThrow();
       expect(() => validator.parse('@example.com')).toThrow();
       expect(() => validator.parse('user@')).toThrow();
@@ -96,8 +96,10 @@ describe('VldString - Comprehensive Tests', () => {
       const validator = VldString.create().url();
       expect(validator.parse('https://example.com')).toBe('https://example.com');
       expect(validator.parse('http://www.example.com')).toBe('http://www.example.com');
-      expect(validator.parse('https://example.com/path?query=value')).toBe('https://example.com/path?query=value');
-      
+      expect(validator.parse('https://example.com/path?query=value')).toBe(
+        'https://example.com/path?query=value'
+      );
+
       expect(() => validator.parse('not-a-url')).toThrow();
       // Zod accepts every WHATWG-parseable scheme, ftp included.
       expect(validator.parse('ftp://example.com')).toBe('ftp://example.com');
@@ -107,9 +109,13 @@ describe('VldString - Comprehensive Tests', () => {
 
     it('should validate UUIDs', () => {
       const validator = VldString.create().uuid();
-      expect(validator.parse('550e8400-e29b-41d4-a716-446655440000')).toBe('550e8400-e29b-41d4-a716-446655440000');
-      expect(validator.parse('6ba7b810-9dad-11d1-80b4-00c04fd430c8')).toBe('6ba7b810-9dad-11d1-80b4-00c04fd430c8');
-      
+      expect(validator.parse('550e8400-e29b-41d4-a716-446655440000')).toBe(
+        '550e8400-e29b-41d4-a716-446655440000'
+      );
+      expect(validator.parse('6ba7b810-9dad-11d1-80b4-00c04fd430c8')).toBe(
+        '6ba7b810-9dad-11d1-80b4-00c04fd430c8'
+      );
+
       expect(() => validator.parse('not-a-uuid')).toThrow();
       expect(() => validator.parse('550e8400-e29b-41d4-a716')).toThrow();
       expect(() => validator.parse('550e8400e29b41d4a716446655440000')).toThrow();
@@ -122,7 +128,7 @@ describe('VldString - Comprehensive Tests', () => {
       expect(validator.parse('0.0.0.0')).toBe('0.0.0.0');
       expect(validator.parse('255.255.255.255')).toBe('255.255.255.255');
       expect(validator.parse('10.0.0.1')).toBe('10.0.0.1');
-      
+
       expect(() => validator.parse('256.1.1.1')).toThrow();
       expect(() => validator.parse('1.1.1')).toThrow();
       expect(() => validator.parse('1.1.1.1.1')).toThrow();
@@ -134,8 +140,10 @@ describe('VldString - Comprehensive Tests', () => {
       expect(validator.parse('2001:db8::8a2e:370:7334')).toBe('2001:db8::8a2e:370:7334');
       expect(validator.parse('::1')).toBe('::1');
       expect(validator.parse('fe80::1')).toBe('fe80::1');
-      expect(validator.parse('2001:0db8:85a3:0000:0000:8a2e:0370:7334')).toBe('2001:0db8:85a3:0000:0000:8a2e:0370:7334');
-      
+      expect(validator.parse('2001:0db8:85a3:0000:0000:8a2e:0370:7334')).toBe(
+        '2001:0db8:85a3:0000:0000:8a2e:0370:7334'
+      );
+
       expect(() => validator.parse('not-ipv6')).toThrow();
       expect(() => validator.parse('192.168.1.1')).toThrow();
       expect(() => validator.parse('gggg::1')).toThrow();
@@ -147,7 +155,7 @@ describe('VldString - Comprehensive Tests', () => {
       expect(validator.parse('2001:db8::8a2e:370:7334')).toBe('2001:db8::8a2e:370:7334');
       expect(validator.parse('::1')).toBe('::1');
       expect(validator.parse('10.0.0.1')).toBe('10.0.0.1');
-      
+
       expect(() => validator.parse('not-an-ip')).toThrow();
       expect(() => validator.parse('999.999.999.999')).toThrow();
     });
@@ -234,7 +242,7 @@ describe('VldString - Comprehensive Tests', () => {
         .min(5)
         .max(10)
         .regex(/^[a-z]+$/);
-      
+
       expect(validator.parse('hello')).toBe('hello');
       expect(validator.parse('world')).toBe('world');
       expect(() => validator.parse('hi')).toThrow(); // too short
@@ -244,11 +252,8 @@ describe('VldString - Comprehensive Tests', () => {
     });
 
     it('should handle transformations with validations', () => {
-      const validator = VldString.create()
-        .trim()
-        .toLowerCase()
-        .email();
-      
+      const validator = VldString.create().trim().toLowerCase().email();
+
       expect(validator.parse('  TEST@EXAMPLE.COM  ')).toBe('test@example.com');
       expect(validator.parse('\tUser@Domain.ORG\n')).toBe('user@domain.org');
     });
@@ -300,68 +305,98 @@ describe('VldString - Comprehensive Tests', () => {
       expect(schema.parseKnownString('already checked')).toBe('already checked');
       expect(schema.safeParse('compiled')).toEqual({
         success: true,
-        data: 'compiled'
+        data: 'compiled',
       });
     });
 
     it('should handle transform-only safeParse paths for one, two, three, and many transforms', () => {
       expect(VldString.create().trim().safeParse('  ok  ')).toEqual({
         success: true,
-        data: 'ok'
+        data: 'ok',
       });
       expect(VldString.create().trim().toLowerCase().safeParse('  OK  ')).toEqual({
         success: true,
-        data: 'ok'
+        data: 'ok',
       });
       expect(VldString.create().trim().toLowerCase().toUpperCase().safeParse('  ok  ')).toEqual({
         success: true,
-        data: 'OK'
+        data: 'OK',
       });
       expect(
         VldString.create().trim().toLowerCase().toUpperCase().trim().safeParse('  ok  ')
       ).toEqual({
         success: true,
-        data: 'OK'
+        data: 'OK',
       });
     });
 
     it('should handle check-only safeParse paths for one, two, three, and many checks', () => {
       expect(VldString.create().min(2).safeParse('ok').success).toBe(true);
       expect(VldString.create().min(2).max(5).safeParse('ok').success).toBe(true);
-      expect(VldString.create().min(2).max(5).regex(/^[a-z]+$/).safeParse('ok').success).toBe(true);
       expect(
-        VldString.create().min(2).max(5).regex(/^[a-z]+$/).includes('o').safeParse('ok').success
+        VldString.create()
+          .min(2)
+          .max(5)
+          .regex(/^[a-z]+$/)
+          .safeParse('ok').success
+      ).toBe(true);
+      expect(
+        VldString.create()
+          .min(2)
+          .max(5)
+          .regex(/^[a-z]+$/)
+          .includes('o')
+          .safeParse('ok').success
       ).toBe(true);
 
       expect(VldString.create().min(3).safeParse('no').success).toBe(false);
       expect(VldString.create().min(2).max(3).safeParse('toolong').success).toBe(false);
-      expect(VldString.create().min(2).max(5).regex(/^[a-z]+$/).safeParse('NO').success).toBe(false);
       expect(
-        VldString.create().min(2).max(5).regex(/^[a-z]+$/).includes('z').safeParse('ok').success
+        VldString.create()
+          .min(2)
+          .max(5)
+          .regex(/^[a-z]+$/)
+          .safeParse('NO').success
+      ).toBe(false);
+      expect(
+        VldString.create()
+          .min(2)
+          .max(5)
+          .regex(/^[a-z]+$/)
+          .includes('z')
+          .safeParse('ok').success
       ).toBe(false);
     });
 
     it('should handle combined transform and check safeParse paths', () => {
-      const schema = VldString.create().trim().toLowerCase().min(2).regex(/^[a-z]+$/);
+      const schema = VldString.create()
+        .trim()
+        .toLowerCase()
+        .min(2)
+        .regex(/^[a-z]+$/);
 
       expect(schema.safeParse('  OK  ')).toEqual({
         success: true,
-        data: 'ok'
+        data: 'ok',
       });
       expect(schema.safeParse('  O1  ').success).toBe(false);
     });
 
     it('should handle parseKnownString transform paths for three and many transforms', () => {
-      expect(
-        VldString.create().trim().toLowerCase().toUpperCase().parseKnownString('  ok  ')
-      ).toBe('OK');
+      expect(VldString.create().trim().toLowerCase().toUpperCase().parseKnownString('  ok  ')).toBe(
+        'OK'
+      );
       expect(
         VldString.create().trim().toLowerCase().toUpperCase().trim().parseKnownString('  ok  ')
       ).toBe('OK');
     });
 
     it('should handle parseKnownString default check paths', () => {
-      const schema = VldString.create().min(2).max(5).regex(/^[a-z]+$/).includes('o');
+      const schema = VldString.create()
+        .min(2)
+        .max(5)
+        .regex(/^[a-z]+$/)
+        .includes('o');
 
       expect(schema.parseKnownString('ok')).toBe('ok');
       expect(() => schema.parseKnownString('zzz')).toThrow(/String must include .*o/);
@@ -373,17 +408,17 @@ describe('VldString - Comprehensive Tests', () => {
           (value: string) => value.length >= 2,
           (value: string) => value.length <= 5,
           (value: string) => /^[a-z]+$/.test(value),
-          (value: string) => value.includes('z')
+          (value: string) => value.includes('z'),
         ],
-        transforms: []
+        transforms: [],
       }) as VldString;
       const threeChecks = new (VldString as any)({
         checks: [
           (value: string) => value.length >= 2,
           (value: string) => value.length <= 5,
-          (value: string) => /^[a-z]+$/.test(value)
+          (value: string) => /^[a-z]+$/.test(value),
         ],
-        transforms: []
+        transforms: [],
       }) as VldString;
 
       expect(() => manyChecks.parseKnownString('ok')).toThrow('Invalid string');
@@ -393,9 +428,11 @@ describe('VldString - Comprehensive Tests', () => {
     it('should convert thrown transform errors into safeParse failures', () => {
       const schema = new (VldString as any)({
         checks: [],
-        transforms: [() => {
-          throw new Error('transform exploded');
-        }]
+        transforms: [
+          () => {
+            throw new Error('transform exploded');
+          },
+        ],
       }) as VldString;
 
       const result = schema.safeParse('value');
@@ -411,7 +448,7 @@ describe('VldString - Comprehensive Tests', () => {
       const base = VldString.create();
       const min3 = base.min(3);
       const min5 = base.min(5);
-      
+
       expect(base.parse('')).toBe('');
       expect(() => min3.parse('ab')).toThrow();
       expect(() => min5.parse('abcd')).toThrow();

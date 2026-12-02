@@ -75,7 +75,9 @@ describe('v.file()', () => {
       const fileObj = { size: 1024, type: 'text/plain', name: 'test.txt' };
 
       expect((schema as any).parseKnownFile(fileObj)).toBe(fileObj);
-      expect(() => (schema as any).parseKnownFile({ ...fileObj, type: 'image/png' })).toThrow(/Invalid file type/);
+      expect(() => (schema as any).parseKnownFile({ ...fileObj, type: 'image/png' })).toThrow(
+        /Invalid file type/
+      );
     });
 
     it('should reject non-file values', () => {
@@ -113,7 +115,7 @@ describe('v.file()', () => {
         fileNotSupported: undefined,
         fileMinSize: undefined,
         fileMaxSize: undefined,
-        fileMimeType: undefined
+        fileMimeType: undefined,
       } as unknown as ReturnType<typeof getMessages>;
 
       registerLocale('zy' as any, messages);
@@ -121,12 +123,20 @@ describe('v.file()', () => {
 
       try {
         expect(() => v.file().parse({})).toThrow('Expected a File object');
-        expect(() => v.file().min(1024).parse(new MockFile(512, 'text/plain'))).toThrow('File size must be at least 1024 bytes');
-        expect(() => v.file().max(1024).parse(new MockFile(2048, 'text/plain'))).toThrow('File size must not exceed 1024 bytes');
-        expect(() => v.file().mime(['image/png']).parse(new MockFile(1024, 'text/plain'))).toThrow('Invalid file type. Expected: image/png');
+        expect(() => v.file().min(1024).parse(new MockFile(512, 'text/plain'))).toThrow(
+          'File size must be at least 1024 bytes'
+        );
+        expect(() => v.file().max(1024).parse(new MockFile(2048, 'text/plain'))).toThrow(
+          'File size must not exceed 1024 bytes'
+        );
+        expect(() => v.file().mime(['image/png']).parse(new MockFile(1024, 'text/plain'))).toThrow(
+          'Invalid file type. Expected: image/png'
+        );
 
         delete (global as any).File;
-        expect(() => v.file().parse('not a file')).toThrow('File API not supported in this environment');
+        expect(() => v.file().parse('not a file')).toThrow(
+          'File API not supported in this environment'
+        );
       } finally {
         (global as any).File = originalFile;
         setLocale('en');
@@ -208,10 +218,7 @@ describe('v.file()', () => {
 
   describe('combined validation', () => {
     it('should validate both size and MIME type', () => {
-      const schema = v.file()
-        .min(1024)
-        .max(10485760)
-        .mime(['image/jpeg', 'image/png']);
+      const schema = v.file().min(1024).max(10485760).mime(['image/jpeg', 'image/png']);
 
       const validFile = new MockFile(512000, 'image/jpeg');
       const wrongSize = new MockFile(512, 'image/jpeg');
@@ -241,10 +248,9 @@ describe('v.file()', () => {
     });
 
     it('should work with refine', () => {
-      const schema = v.file().refine(
-        (file) => (file.name ?? '').endsWith('.jpg'),
-        'Only .jpg files allowed'
-      );
+      const schema = v
+        .file()
+        .refine((file) => (file.name ?? '').endsWith('.jpg'), 'Only .jpg files allowed');
       const validFile = new MockFile(1024, 'image/jpeg', 'photo.jpg');
       const invalidFile = new MockFile(1024, 'image/jpeg', 'photo.png');
 
@@ -256,7 +262,7 @@ describe('v.file()', () => {
       const schema = v.file().transform((file) => ({
         size: file.size,
         type: file.type,
-        name: file.name
+        name: file.name,
       }));
 
       const file = new MockFile(1024, 'text/plain', 'test.txt');
@@ -267,7 +273,7 @@ describe('v.file()', () => {
         expect(result.data).toEqual({
           size: 1024,
           type: 'text/plain',
-          name: 'test.txt'
+          name: 'test.txt',
         });
       }
     });
@@ -334,7 +340,7 @@ describe('v.file()', () => {
   describe('integration with other validators', () => {
     it('should work in object schemas', () => {
       const schema = v.object({
-        avatar: v.file().mime(['image/jpeg', 'image/png']).max(5242880) // 5MB
+        avatar: v.file().mime(['image/jpeg', 'image/png']).max(5242880), // 5MB
       });
 
       const validFile = new MockFile(1024, 'image/jpeg', 'avatar.jpg');
@@ -348,7 +354,7 @@ describe('v.file()', () => {
 
     it('should use the known-file object path for file-like objects', () => {
       const schema = v.object({
-        avatar: v.file().mime('image/png').max(2048)
+        avatar: v.file().mime('image/png').max(2048),
       });
       const validFile = { size: 1024, type: 'image/png', name: 'avatar.png' };
       const invalidFile = { size: 4096, type: 'image/png', name: 'avatar.png' };
@@ -358,9 +364,7 @@ describe('v.file()', () => {
     });
 
     it('should work in arrays', () => {
-      const schema = v.array(
-        v.file().mime(['image/jpeg', 'image/png']).max(1048576)
-      );
+      const schema = v.array(v.file().mime(['image/jpeg', 'image/png']).max(1048576));
 
       const file1 = new MockFile(1024, 'image/jpeg', 'photo1.jpg');
       const file2 = new MockFile(2048, 'image/png', 'photo2.png');
@@ -373,7 +377,8 @@ describe('v.file()', () => {
 
   describe('real-world use cases', () => {
     it('should validate profile picture upload', () => {
-      const profilePicSchema = v.file()
+      const profilePicSchema = v
+        .file()
         .mime(['image/jpeg', 'image/png', 'image/webp'])
         .min(1024) // At least 1KB
         .max(5242880); // At most 5MB
@@ -390,8 +395,13 @@ describe('v.file()', () => {
     });
 
     it('should validate document upload', () => {
-      const documentSchema = v.file()
-        .mime(['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'])
+      const documentSchema = v
+        .file()
+        .mime([
+          'application/pdf',
+          'application/msword',
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        ])
         .max(10485760); // 10MB max
 
       const validPdf = new MockFile(512000, 'application/pdf', 'document.pdf');

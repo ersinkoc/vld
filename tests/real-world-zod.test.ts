@@ -19,9 +19,15 @@ describe('Real-world Zod patterns - VLD drop-in compatibility', () => {
       zod.object({ type: zod.literal('cat'), meow: zod.string() }),
       zod.object({ type: zod.literal('dog'), bark: zod.string() }),
     ]);
-    expect(vldCat.safeParse({ type: 'cat', meow: 'purr' }).success).toBe(zodCat.safeParse({ type: 'cat', meow: 'purr' }).success);
-    expect(vldCat.safeParse({ type: 'dog', bark: 'woof' }).success).toBe(zodCat.safeParse({ type: 'dog', bark: 'woof' }).success);
-    expect(vldCat.safeParse({ type: 'fish' }).success).toBe(zodCat.safeParse({ type: 'fish' }).success);
+    expect(vldCat.safeParse({ type: 'cat', meow: 'purr' }).success).toBe(
+      zodCat.safeParse({ type: 'cat', meow: 'purr' }).success
+    );
+    expect(vldCat.safeParse({ type: 'dog', bark: 'woof' }).success).toBe(
+      zodCat.safeParse({ type: 'dog', bark: 'woof' }).success
+    );
+    expect(vldCat.safeParse({ type: 'fish' }).success).toBe(
+      zodCat.safeParse({ type: 'fish' }).success
+    );
   });
 
   it('brand types parse at runtime', () => {
@@ -70,14 +76,20 @@ describe('Real-world Zod patterns - VLD drop-in compatibility', () => {
 
   it('refine runs sync side-effect on parse', () => {
     let sideEffect = false;
-    const s = v.string().refine(() => { sideEffect = true; return true; });
+    const s = v.string().refine(() => {
+      sideEffect = true;
+      return true;
+    });
     s.safeParse('x');
     expect(sideEffect).toBe(true);
   });
 
   it('refine async side-effect via safeParseAsync', async () => {
     let sideEffect = false;
-    const s = v.string().refine(async () => { sideEffect = true; return true; });
+    const s = v.string().refine(async () => {
+      sideEffect = true;
+      return true;
+    });
     await s.safeParseAsync('x');
     expect(sideEffect).toBe(true);
   });
@@ -138,28 +150,34 @@ describe('Real-world Zod patterns - VLD drop-in compatibility', () => {
       age: v.number().int().min(0).nullable(),
       role: v.string().default('user'),
     });
-    expect(user.safeParse({ name: 'A', email: 'a@b.com', age: 30, role: 'admin' }).success).toBe(true);
+    expect(user.safeParse({ name: 'A', email: 'a@b.com', age: 30, role: 'admin' }).success).toBe(
+      true
+    );
     expect(user.safeParse({ name: 'A', age: null }).success).toBe(true);
     expect(user.safeParse({ name: 'A', age: -1 }).success).toBe(false);
   });
 
   it('nested arrays + objects (typical API response)', () => {
     const api = v.object({
-      data: v.array(v.object({
-        id: v.string().uuid(),
-        attributes: v.object({
-          title: v.string(),
-          tags: v.array(v.string()),
-          metadata: v.record(v.string()).optional(),
-        }),
-      })),
+      data: v.array(
+        v.object({
+          id: v.string().uuid(),
+          attributes: v.object({
+            title: v.string(),
+            tags: v.array(v.string()),
+            metadata: v.record(v.string()).optional(),
+          }),
+        })
+      ),
       meta: v.object({
         total: v.number().int().nonnegative(),
         page: v.number().int().positive().default(1),
       }),
     });
     const sample = {
-      data: [{ id: '00000000-0000-4000-8000-000000000000', attributes: { title: 'Hello', tags: ['a'] } }],
+      data: [
+        { id: '00000000-0000-4000-8000-000000000000', attributes: { title: 'Hello', tags: ['a'] } },
+      ],
       meta: { total: 10 },
     };
     expect(api.safeParse(sample).success).toBe(true);

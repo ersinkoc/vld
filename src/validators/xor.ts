@@ -13,14 +13,15 @@ import { VldError } from '../errors-core';
  * XOR validator - ensures exactly one option matches
  * Unlike regular union which allows multiple matches, XOR requires exactly one
  */
-export class VldXor<Options extends readonly VldBase<any, any>[]> extends VldBase<unknown, UnionMemberOutput<Options[number]>> {
+export class VldXor<Options extends readonly VldBase<any, any>[]> extends VldBase<
+  unknown,
+  UnionMemberOutput<Options[number]>
+> {
   constructor(private readonly _options: Options) {
     super(VLD_VALIDATOR_TYPES.XOR);
   }
 
-  static create<Options extends readonly VldBase<any, any>[]>(
-    options: Options
-  ): VldXor<Options> {
+  static create<Options extends readonly VldBase<any, any>[]>(options: Options): VldXor<Options> {
     return new VldXor(options);
   }
 
@@ -52,21 +53,30 @@ export class VldXor<Options extends readonly VldBase<any, any>[]> extends VldBas
     if (matches.length === 0) {
       return {
         success: false,
-        error: new VldError([{ code: 'invalid_union', path: [], message: 'No schema matched in XOR union', errors: optionIssues }])
+        error: new VldError([
+          {
+            code: 'invalid_union',
+            path: [],
+            message: 'No schema matched in XOR union',
+            errors: optionIssues,
+          },
+        ]),
       };
     }
 
     if (matches.length > 1) {
       return {
         success: false,
-        error: new VldError([{
-          code: 'invalid_union',
-          path: [],
-          message: `Input matches ${matches.length} schemas in XOR union, but exactly one is required`,
-          errors: [],
-          inclusive: false,
-          matches
-        }])
+        error: new VldError([
+          {
+            code: 'invalid_union',
+            path: [],
+            message: `Input matches ${matches.length} schemas in XOR union, but exactly one is required`,
+            errors: [],
+            inclusive: false,
+            matches,
+          },
+        ]),
       };
     }
 
@@ -79,9 +89,23 @@ export class VldXor<Options extends readonly VldBase<any, any>[]> extends VldBas
     for (const option of this._options) results.push(await option.safeParseAsync(value));
     const matches = results.flatMap((result, index) => (result.success ? [index] : []));
     if (matches.length === 1) return (results[matches[0]!] as { data: any }).data;
-    throw new VldError([matches.length === 0
-      ? { code: 'invalid_union', path: [], message: 'No schema matched in XOR union', errors: (results as Array<{ error: VldError }>).map(result => result.error.issues) }
-      : { code: 'invalid_union', path: [], message: `Input matches ${matches.length} schemas in XOR union, but exactly one is required`, errors: [], inclusive: false, matches }]);
+    throw new VldError([
+      matches.length === 0
+        ? {
+            code: 'invalid_union',
+            path: [],
+            message: 'No schema matched in XOR union',
+            errors: (results as Array<{ error: VldError }>).map((result) => result.error.issues),
+          }
+        : {
+            code: 'invalid_union',
+            path: [],
+            message: `Input matches ${matches.length} schemas in XOR union, but exactly one is required`,
+            errors: [],
+            inclusive: false,
+            matches,
+          },
+    ]);
   }
 
   /**

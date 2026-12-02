@@ -109,9 +109,7 @@ describe('required field enforcement (bug fix 3.0.1 -> 3.0.2)', () => {
 
   describe('discriminated union (parseTrustedKnownObject path)', () => {
     test('matched arm with required any missing rejects', () => {
-      const s = v.discriminatedUnion('type', [
-        v.object({ type: v.literal('x'), data: v.any() })
-      ]);
+      const s = v.discriminatedUnion('type', [v.object({ type: v.literal('x'), data: v.any() })]);
       const r = s.safeParse({ type: 'x' });
       expect(r.success).toBe(false);
       if (!r.success) {
@@ -120,9 +118,7 @@ describe('required field enforcement (bug fix 3.0.1 -> 3.0.2)', () => {
     });
 
     test('matched arm with all required fields present accepts', () => {
-      const s = v.discriminatedUnion('type', [
-        v.object({ type: v.literal('x'), data: v.any() })
-      ]);
+      const s = v.discriminatedUnion('type', [v.object({ type: v.literal('x'), data: v.any() })]);
       expect(s.safeParse({ type: 'x', data: 42 }).success).toBe(true);
     });
   });
@@ -133,7 +129,7 @@ describe('required field enforcement (bug fix 3.0.1 -> 3.0.2)', () => {
     const modes = [
       ['any()', v.any()],
       ['unknown()', v.unknown()],
-      ['undefined()', v.undefined()]
+      ['undefined()', v.undefined()],
     ] as const;
 
     for (const [label, validator] of modes) {

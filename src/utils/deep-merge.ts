@@ -20,10 +20,7 @@ export function isPlainObject(obj: any): obj is Record<string, any> {
  * @param source The source object to merge from
  * @returns A new merged object
  */
-export function deepMerge<T extends Record<string, any>>(
-  target: T,
-  source: Partial<T>
-): T {
+export function deepMerge<T extends Record<string, any>>(target: T, source: Partial<T>): T {
   // Create a new object to avoid mutations (only once)
   const result = { ...target };
 
@@ -85,8 +82,8 @@ export function deepFreeze<T>(obj: T): Readonly<T> {
     Object.freeze(value);
 
     // Recursively freeze properties (including Symbol properties)
-    Reflect.ownKeys(value).forEach(prop => {
-      freezeRecursive((value)[prop]);
+    Reflect.ownKeys(value).forEach((prop) => {
+      freezeRecursive(value[prop]);
     });
   }
 

@@ -1,16 +1,115 @@
-export type Locale = 
-  | 'en' | 'tr' | 'es' | 'fr' | 'de' | 'it' | 'pt' | 'ru' | 'ja' | 'ko' | 'zh' | 'ar' | 'hi' | 'nl' | 'pl'
-  // Major European Languages  
-  | 'da' | 'sv' | 'no' | 'fi' | 'is' | 'cs' | 'sk' | 'hu' | 'ro' | 'bg' | 'hr' | 'sl' | 'lv' | 'lt' | 'et'
-  | 'el' | 'uk' | 'be' | 'eo' | 'nn' | 'mk' | 'sq' | 'sr' | 'bs' | 'me' | 'mt' | 'ga' | 'cy' | 'eu' | 'ca'
+export type Locale =
+  | 'en'
+  | 'tr'
+  | 'es'
+  | 'fr'
+  | 'de'
+  | 'it'
+  | 'pt'
+  | 'ru'
+  | 'ja'
+  | 'ko'
+  | 'zh'
+  | 'ar'
+  | 'hi'
+  | 'nl'
+  | 'pl'
+  // Major European Languages
+  | 'da'
+  | 'sv'
+  | 'no'
+  | 'fi'
+  | 'is'
+  | 'cs'
+  | 'sk'
+  | 'hu'
+  | 'ro'
+  | 'bg'
+  | 'hr'
+  | 'sl'
+  | 'lv'
+  | 'lt'
+  | 'et'
+  | 'el'
+  | 'uk'
+  | 'be'
+  | 'eo'
+  | 'nn'
+  | 'mk'
+  | 'sq'
+  | 'sr'
+  | 'bs'
+  | 'me'
+  | 'mt'
+  | 'ga'
+  | 'cy'
+  | 'eu'
+  | 'ca'
   // Major Asian Languages
-  | 'th' | 'vi' | 'id' | 'ms' | 'tl' | 'bn' | 'ur' | 'fa' | 'he' | 'ka' | 'am' | 'hy' | 'az' | 'kk' | 'ky'
-  | 'uz' | 'tg' | 'mn' | 'my' | 'km' | 'lo' | 'si' | 'ta' | 'te' | 'ml' | 'kn' | 'gu' | 'pa' | 'or' | 'as'
-  | 'ne' | 'mr' | 'sd' | 'dv'
+  | 'th'
+  | 'vi'
+  | 'id'
+  | 'ms'
+  | 'tl'
+  | 'bn'
+  | 'ur'
+  | 'fa'
+  | 'he'
+  | 'ka'
+  | 'am'
+  | 'hy'
+  | 'az'
+  | 'kk'
+  | 'ky'
+  | 'uz'
+  | 'tg'
+  | 'mn'
+  | 'my'
+  | 'km'
+  | 'lo'
+  | 'si'
+  | 'ta'
+  | 'te'
+  | 'ml'
+  | 'kn'
+  | 'gu'
+  | 'pa'
+  | 'or'
+  | 'as'
+  | 'ne'
+  | 'mr'
+  | 'sd'
+  | 'dv'
   // African Languages
-  | 'sw' | 'ha' | 'yo' | 'ig' | 'zu' | 'xh' | 'af' | 'st' | 'tn' | 'ts' | 've' | 'nr' | 'ss'
-  // American Languages  
-  | 'pt-BR' | 'es-MX' | 'es-AR' | 'fr-CA' | 'zh-CN' | 'zh-TW' | 'kh' | 'ua' | 'tk' | 'ps' | 'ckb' | 'ota' | 'qu' | 'gn' | 'ay';
+  | 'sw'
+  | 'ha'
+  | 'yo'
+  | 'ig'
+  | 'zu'
+  | 'xh'
+  | 'af'
+  | 'st'
+  | 'tn'
+  | 'ts'
+  | 've'
+  | 'nr'
+  | 'ss'
+  // American Languages
+  | 'pt-BR'
+  | 'es-MX'
+  | 'es-AR'
+  | 'fr-CA'
+  | 'zh-CN'
+  | 'zh-TW'
+  | 'kh'
+  | 'ua'
+  | 'tk'
+  | 'ps'
+  | 'ckb'
+  | 'ota'
+  | 'qu'
+  | 'gn'
+  | 'ay';
 
 export interface LocaleMessages {
   // String validation messages
@@ -30,7 +129,7 @@ export interface LocaleMessages {
   stringIpv6: string;
   stringEmpty: string;
 
-  // Number validation messages  
+  // Number validation messages
   invalidNumber: string;
   numberMin: (min: number) => string;
   numberMax: (max: number) => string;
@@ -91,24 +190,24 @@ export interface LocaleMessages {
   invalidRecord: string;
   invalidSet: string;
   invalidMap: string;
-  
+
   // Transformation and refinement messages
   transformError: (error: string) => string;
   refinementError: (error: string) => string;
   customValidationError: (error: string) => string;
-  
+
   // Coercion messages
   coercionFailed: (type: string, value: unknown) => string;
-  
+
   // Codec messages
   codecDecodeFailed: string;
   codecEncodeFailed: string;
   codecAsyncNotSupported: string;
-  
+
   // Base64/Hex messages
   invalidBase64: string;
   invalidHex: string;
-  
+
   // Uint8Array messages
   expectedUint8Array: string;
   uint8ArrayMinLength: (min: number) => string;

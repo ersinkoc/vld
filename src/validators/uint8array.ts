@@ -39,9 +39,7 @@ export class VldUint8Array extends VldBase<Uint8Array, Uint8Array> {
     if (!(value instanceof Uint8Array)) {
       return {
         success: false,
-        error: new VldError([
-          createIssue('invalid_type', [], getMessages().expectedUint8Array)
-        ])
+        error: new VldError([createIssue('invalid_type', [], getMessages().expectedUint8Array)]),
       };
     }
 
@@ -50,8 +48,8 @@ export class VldUint8Array extends VldBase<Uint8Array, Uint8Array> {
       return {
         success: false,
         error: new VldError([
-          createIssue('custom', [], getMessages().uint8ArrayExactLength(this.config.exactLength))
-        ])
+          createIssue('custom', [], getMessages().uint8ArrayExactLength(this.config.exactLength)),
+        ]),
       };
     }
 
@@ -60,8 +58,8 @@ export class VldUint8Array extends VldBase<Uint8Array, Uint8Array> {
       return {
         success: false,
         error: new VldError([
-          createIssue('custom', [], getMessages().uint8ArrayMinLength(this.config.minLength))
-        ])
+          createIssue('custom', [], getMessages().uint8ArrayMinLength(this.config.minLength)),
+        ]),
       };
     }
 
@@ -70,8 +68,8 @@ export class VldUint8Array extends VldBase<Uint8Array, Uint8Array> {
       return {
         success: false,
         error: new VldError([
-          createIssue('custom', [], getMessages().uint8ArrayMaxLength(this.config.maxLength))
-        ])
+          createIssue('custom', [], getMessages().uint8ArrayMaxLength(this.config.maxLength)),
+        ]),
       };
     }
 
@@ -85,7 +83,7 @@ export class VldUint8Array extends VldBase<Uint8Array, Uint8Array> {
   min(length: number): VldUint8Array {
     return new VldUint8Array({
       ...this.config,
-      minLength: length
+      minLength: length,
     });
   }
 
@@ -96,7 +94,7 @@ export class VldUint8Array extends VldBase<Uint8Array, Uint8Array> {
   max(length: number): VldUint8Array {
     return new VldUint8Array({
       ...this.config,
-      maxLength: length
+      maxLength: length,
     });
   }
 
@@ -110,7 +108,7 @@ export class VldUint8Array extends VldBase<Uint8Array, Uint8Array> {
       exactLength: length,
       // Clear min/max when exact length is set
       minLength: undefined,
-      maxLength: undefined
+      maxLength: undefined,
     });
   }
 

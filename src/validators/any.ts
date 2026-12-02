@@ -22,14 +22,14 @@ export class VldAny extends VldBase<any, any> {
   get isSimple(): boolean {
     return true;
   }
-  
+
   /**
    * Parse any value (always succeeds)
    */
   parse(value: unknown): any {
     return value;
   }
-  
+
   /**
    * Safely parse any value (always succeeds)
    */

@@ -41,7 +41,9 @@ describe('v.function()', () => {
     });
 
     it('should use the built-in fallback when a locale omits invalidFunction', () => {
-      const messages = { ...getMessages(), invalidFunction: undefined } as unknown as ReturnType<typeof getMessages>;
+      const messages = { ...getMessages(), invalidFunction: undefined } as unknown as ReturnType<
+        typeof getMessages
+      >;
       registerLocale('zz' as any, messages);
       setLocale('zz' as any);
 
@@ -71,15 +73,16 @@ describe('v.function()', () => {
     });
 
     it('should work with refine', () => {
-      const schema = v.function().refine(
-        (func) => func.length >= 1,
-        'Function must accept at least one parameter'
-      );
+      const schema = v
+        .function()
+        .refine((func) => func.length >= 1, 'Function must accept at least one parameter');
       const validFunc = (a: string) => a;
       const invalidFunc = () => {};
 
       expect(schema.parse(validFunc)).toBe(validFunc);
-      expect(() => schema.parse(invalidFunc)).toThrow('Function must accept at least one parameter');
+      expect(() => schema.parse(invalidFunc)).toThrow(
+        'Function must accept at least one parameter'
+      );
     });
 
     it('should work with transform', () => {
@@ -147,7 +150,7 @@ describe('v.function()', () => {
   describe('integration with other validators', () => {
     it('should work in object schemas', () => {
       const schema = v.object({
-        callback: v.function()
+        callback: v.function(),
       });
 
       const callback = () => {};
@@ -179,7 +182,7 @@ describe('v.function()', () => {
     it('should validate callback functions', () => {
       const schema = v.object({
         onSuccess: v.function().optional(),
-        onError: v.function().optional()
+        onError: v.function().optional(),
       });
 
       const onSuccess = () => {};
@@ -187,7 +190,7 @@ describe('v.function()', () => {
 
       expect(schema.parse({ onSuccess, onError })).toEqual({
         onSuccess,
-        onError
+        onError,
       });
 
       expect(schema.parse({})).toEqual({});
@@ -198,7 +201,7 @@ describe('v.function()', () => {
 
       const handlers = {
         onClick: () => {},
-        onChange: () => {}
+        onChange: () => {},
       };
 
       expect(schema.parse(handlers)).toEqual(handlers);
@@ -220,7 +223,9 @@ describe('v.function()', () => {
       const schema = v.function();
 
       const obj = { value: 42 };
-      const boundFunc = function(this: typeof obj) { return this.value; }.bind(obj);
+      const boundFunc = function (this: typeof obj) {
+        return this.value;
+      }.bind(obj);
 
       expect(schema.parse(boundFunc)).toBe(boundFunc);
     });

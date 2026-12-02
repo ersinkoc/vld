@@ -10,7 +10,10 @@ export function codePointLength(value: string): number {
   if (!HIGH_SURROGATE.test(value)) return units;
   let count = units;
   for (let i = 0; i < units - 1; i++) {
-    if ((value.charCodeAt(i) & 0xfc00) === 0xd800 && (value.charCodeAt(i + 1) & 0xfc00) === 0xdc00) {
+    if (
+      (value.charCodeAt(i) & 0xfc00) === 0xd800 &&
+      (value.charCodeAt(i + 1) & 0xfc00) === 0xdc00
+    ) {
       count--;
       i++;
     }

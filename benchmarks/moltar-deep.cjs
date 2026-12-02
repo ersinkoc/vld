@@ -20,11 +20,14 @@ const RUNS = Number(process.env.RUNS || 11);
 const WARMUP = Math.max(20000, Math.floor(ITER / 5));
 
 const validateData = {
-  number: 1, negNumber: -1, maxNumber: Number.MAX_VALUE,
+  number: 1,
+  negNumber: -1,
+  maxNumber: Number.MAX_VALUE,
   string: 'string',
-  longString: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.',
+  longString:
+    'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.',
   boolean: true,
-  deeplyNested: { foo: 'bar', num: 1, bool: false }
+  deeplyNested: { foo: 'bar', num: 1, bool: false },
 };
 
 // ============================================================================
@@ -52,11 +55,12 @@ const SHAPES = {
       boolean: z.boolean(),
       deeplyNested: z.object({ foo: z.string(), num: z.number(), bool: z.boolean() }),
     }),
-    sample: validateData
+    sample: validateData,
   },
   // 20-key object
   wideObject: (() => {
-    const vldShape = {}; const zodShape = {};
+    const vldShape = {};
+    const zodShape = {};
     const sample = {};
     for (let i = 0; i < 20; i++) {
       vldShape[`f${i}`] = vld.number();
@@ -77,13 +81,13 @@ const SHAPES = {
   tuple: {
     vld: vld.tuple([vld.string(), vld.number(), vld.boolean(), vld.string(), vld.number()]),
     zod: z.tuple([z.string(), z.number(), z.boolean(), z.string(), z.number()]),
-    sample: ['x', 1, true, 'y', 2]
+    sample: ['x', 1, true, 'y', 2],
   },
   // Union of 3 types
   union: {
     vld: vld.union([vld.string(), vld.number(), vld.boolean()]),
     zod: z.union([z.string(), z.number(), z.boolean()]),
-    sample: 42
+    sample: 42,
   },
   // Nested object (3 levels)
   nested: {
@@ -91,22 +95,26 @@ const SHAPES = {
       level1: vld.object({
         level2: vld.object({
           level3: vld.object({
-            a: vld.string(), b: vld.number(), c: vld.boolean()
-          })
-        })
-      })
+            a: vld.string(),
+            b: vld.number(),
+            c: vld.boolean(),
+          }),
+        }),
+      }),
     }),
     zod: z.object({
       level1: z.object({
         level2: z.object({
           level3: z.object({
-            a: z.string(), b: z.number(), c: z.boolean()
-          })
-        })
-      })
+            a: z.string(),
+            b: z.number(),
+            c: z.boolean(),
+          }),
+        }),
+      }),
     }),
-    sample: { level1: { level2: { level3: { a: 'x', b: 1, c: true } } } }
-  }
+    sample: { level1: { level2: { level3: { a: 'x', b: 1, c: true } } } },
+  },
 };
 
 // ============================================================================
@@ -143,11 +151,11 @@ for (const [name, shape] of Object.entries(SHAPES)) {
   const zodCompiled = zCompile(shape.zod);
   const cell = {
     vldUncompiledParse: runBench(() => vld.parse(shape.vld, shape.sample)),
-    vldCompiledParse:   runBench(() => vld.parse(vldCompiled, shape.sample)),
-    vldCompiledValidate:runBench(() => vld.validate(vldCompiled, shape.sample)),
+    vldCompiledParse: runBench(() => vld.parse(vldCompiled, shape.sample)),
+    vldCompiledValidate: runBench(() => vld.validate(vldCompiled, shape.sample)),
     zodUncompiledParse: runBench(() => shape.zod.parse(shape.sample)),
-    zodCompiledParse:   runBench(() => zodCompiled.parse(shape.sample)),
-    zodCompiledValidate:runBench(() => z.validate(zodCompiled, shape.sample)),
+    zodCompiledParse: runBench(() => zodCompiled.parse(shape.sample)),
+    zodCompiledValidate: runBench(() => z.validate(zodCompiled, shape.sample)),
   };
   results[name] = cell;
 }
@@ -157,18 +165,20 @@ fs.mkdirSync(path.dirname(outPath), { recursive: true });
 fs.writeFileSync(outPath, JSON.stringify({ ITER, RUNS, WARMUP, results }, null, 2));
 
 // Print
-console.log(`\n=== Moltar ParseSafe deep benchmark (Node.js ${process.version}, ${ITER.toLocaleString()} iters/run, median of ${RUNS}) ===\n`);
+console.log(
+  `\n=== Moltar ParseSafe deep benchmark (Node.js ${process.version}, ${ITER.toLocaleString()} iters/run, median of ${RUNS}) ===\n`
+);
 for (const [name, cell] of Object.entries(results)) {
   console.log(`\n  ${name}`);
   console.log('  ' + '-'.repeat(78));
   const maxOps = Math.max(...Object.values(cell).map((r) => r.opsPerSec));
   const rows = [
-    ['VLD uncompiled parse',  cell.vldUncompiledParse],
-    ['VLD compiled   parse',  cell.vldCompiledParse],
-    ['VLD compiled   validate',cell.vldCompiledValidate],
-    ['Zod uncompiled parse',  cell.zodUncompiledParse],
-    ['Zod compiled   parse',  cell.zodCompiledParse],
-    ['Zod compiled   validate',cell.zodCompiledValidate],
+    ['VLD uncompiled parse', cell.vldUncompiledParse],
+    ['VLD compiled   parse', cell.vldCompiledParse],
+    ['VLD compiled   validate', cell.vldCompiledValidate],
+    ['Zod uncompiled parse', cell.zodUncompiledParse],
+    ['Zod compiled   parse', cell.zodCompiledParse],
+    ['Zod compiled   validate', cell.zodCompiledValidate],
   ];
   for (const [label, r] of rows) {
     const bar = '#'.repeat(Math.round((r.opsPerSec / maxOps) * 30));

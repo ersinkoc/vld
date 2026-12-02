@@ -16,7 +16,10 @@ export interface VldTupleDef {
   readonly validatorTypes: ReadonlyArray<string>;
 }
 
-export class VldTupleV2<T extends readonly VldBase<any, any>[]> extends VldBase<unknown[], unknown[]> {
+export class VldTupleV2<T extends readonly VldBase<any, any>[]> extends VldBase<
+  unknown[],
+  unknown[]
+> {
   readonly __def: VldTupleDef;
 
   constructor(validators: T) {
@@ -24,7 +27,7 @@ export class VldTupleV2<T extends readonly VldBase<any, any>[]> extends VldBase<
     this.__def = Object.freeze({
       type: 'tuple',
       validators: Object.freeze([...validators]) as ReadonlyArray<VldBase<any, any>>,
-      validatorTypes: Object.freeze(validators.map(v => v.validatorType)),
+      validatorTypes: Object.freeze(validators.map((v) => v.validatorType)),
     });
   }
 
@@ -43,11 +46,29 @@ export class VldTupleV2<T extends readonly VldBase<any, any>[]> extends VldBase<
     const validators = this.__def.validators;
     const len = validators.length;
     if (value.length < len) {
-      throw new VldError([{ code: 'too_small', path: [], origin: 'array', minimum: len, inclusive: true, message: `Tuple must have at least ${len} items, got ${value.length}` }]);
+      throw new VldError([
+        {
+          code: 'too_small',
+          path: [],
+          origin: 'array',
+          minimum: len,
+          inclusive: true,
+          message: `Tuple must have at least ${len} items, got ${value.length}`,
+        },
+      ]);
     }
     // Extra items are rejected (as legacy VldTuple and Zod do), not silently dropped.
     if (value.length > len) {
-      throw new VldError([{ code: 'too_big', path: [], origin: 'array', maximum: len, inclusive: true, message: `Tuple must have at most ${len} items, got ${value.length}` }]);
+      throw new VldError([
+        {
+          code: 'too_big',
+          path: [],
+          origin: 'array',
+          maximum: len,
+          inclusive: true,
+          message: `Tuple must have at most ${len} items, got ${value.length}`,
+        },
+      ]);
     }
     const result: unknown[] = new Array(len);
     for (let i = 0; i < len; i++) {
@@ -57,11 +78,24 @@ export class VldTupleV2<T extends readonly VldBase<any, any>[]> extends VldBase<
   }
 
   override safeParse(value: unknown): ParseResult<unknown[]> {
-    try { return { success: true, data: this.parse(value) }; }
-    catch (e) { return { success: false, error: e instanceof VldError ? e : new VldError([{ code: 'custom', path: [], message: e instanceof Error ? e.message : String(e) }]) }; }
+    try {
+      return { success: true, data: this.parse(value) };
+    } catch (e) {
+      return {
+        success: false,
+        error:
+          e instanceof VldError
+            ? e
+            : new VldError([
+                { code: 'custom', path: [], message: e instanceof Error ? e.message : String(e) },
+              ]),
+      };
+    }
   }
 
-  get items(): ReadonlyArray<VldBase<any, any>> { return this.__def.validators; }
+  get items(): ReadonlyArray<VldBase<any, any>> {
+    return this.__def.validators;
+  }
 }
 
 // --------------------------------------------------------------------------
@@ -94,7 +128,9 @@ export class VldSetV2<T> extends VldBase<Set<T>, Set<T>> {
 
   override parse(value: unknown): Set<T> {
     if (!(value instanceof Set)) {
-      throw new VldError([createInvalidTypeIssue('set', getTypeName(value), this.__def.errorMessage)]);
+      throw new VldError([
+        createInvalidTypeIssue('set', getTypeName(value), this.__def.errorMessage),
+      ]);
     }
     const result = new Set<T>();
     for (const item of value) result.add(this.__def.valueValidator.parse(item) as T);
@@ -102,11 +138,24 @@ export class VldSetV2<T> extends VldBase<Set<T>, Set<T>> {
   }
 
   override safeParse(value: unknown): ParseResult<Set<T>> {
-    try { return { success: true, data: this.parse(value) }; }
-    catch (e) { return { success: false, error: e instanceof VldError ? e : new VldError([{ code: 'custom', path: [], message: e instanceof Error ? e.message : String(e) }]) }; }
+    try {
+      return { success: true, data: this.parse(value) };
+    } catch (e) {
+      return {
+        success: false,
+        error:
+          e instanceof VldError
+            ? e
+            : new VldError([
+                { code: 'custom', path: [], message: e instanceof Error ? e.message : String(e) },
+              ]),
+      };
+    }
   }
 
-  get isSimple(): boolean { return this.__def.isSimple; }
+  get isSimple(): boolean {
+    return this.__def.isSimple;
+  }
 }
 
 // --------------------------------------------------------------------------
@@ -135,7 +184,10 @@ export class VldMapV2<K, V> extends VldBase<Map<K, V>, Map<K, V>> {
     });
   }
 
-  static create<K, V>(keyValidator: VldBase<unknown, K>, valueValidator: VldBase<unknown, V>): VldMapV2<K, V> {
+  static create<K, V>(
+    keyValidator: VldBase<unknown, K>,
+    valueValidator: VldBase<unknown, V>
+  ): VldMapV2<K, V> {
     return new VldMapV2(keyValidator, valueValidator);
   }
 
@@ -151,11 +203,24 @@ export class VldMapV2<K, V> extends VldBase<Map<K, V>, Map<K, V>> {
   }
 
   override safeParse(value: unknown): ParseResult<Map<K, V>> {
-    try { return { success: true, data: this.parse(value) }; }
-    catch (e) { return { success: false, error: e instanceof VldError ? e : new VldError([{ code: 'custom', path: [], message: e instanceof Error ? e.message : String(e) }]) }; }
+    try {
+      return { success: true, data: this.parse(value) };
+    } catch (e) {
+      return {
+        success: false,
+        error:
+          e instanceof VldError
+            ? e
+            : new VldError([
+                { code: 'custom', path: [], message: e instanceof Error ? e.message : String(e) },
+              ]),
+      };
+    }
   }
 
-  get isSimple(): boolean { return this.__def.isSimple; }
+  get isSimple(): boolean {
+    return this.__def.isSimple;
+  }
 }
 
 // --------------------------------------------------------------------------
@@ -187,13 +252,29 @@ export class VldIntersectionV2<A, B> extends VldBase<A & B, A & B> {
     const a = intersectionSide(left.safeParse(value));
     const b = intersectionSide(right.safeParse(value));
     const plan = planIntersection(a, b);
-    if (plan === undefined) return intersectResults((a as { data: unknown }).data, (b as { data: unknown }).data) as A & B;
+    if (plan === undefined)
+      return intersectResults((a as { data: unknown }).data, (b as { data: unknown }).data) as A &
+        B;
     // a key owned by the other side is not unrecognized (Zod): re-parse a strict side without it
-    return intersectResults(a.ok ? a.data : left.parse(withoutKeys(value, plan.left)), b.ok ? b.data : right.parse(withoutKeys(value, plan.right))) as A & B;
+    return intersectResults(
+      a.ok ? a.data : left.parse(withoutKeys(value, plan.left)),
+      b.ok ? b.data : right.parse(withoutKeys(value, plan.right))
+    ) as A & B;
   }
 
   override safeParse(value: unknown): ParseResult<A & B> {
-    try { return { success: true, data: this.parse(value) }; }
-    catch (e) { return { success: false, error: e instanceof VldError ? e : new VldError([{ code: 'custom', path: [], message: e instanceof Error ? e.message : String(e) }]) }; }
+    try {
+      return { success: true, data: this.parse(value) };
+    } catch (e) {
+      return {
+        success: false,
+        error:
+          e instanceof VldError
+            ? e
+            : new VldError([
+                { code: 'custom', path: [], message: e instanceof Error ? e.message : String(e) },
+              ]),
+      };
+    }
   }
 }

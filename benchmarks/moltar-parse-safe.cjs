@@ -97,8 +97,16 @@ function smoke() {
   delete missing.number;
   let vldThrew = false;
   let zodThrew = false;
-  try { vld.parse(vldSchema, missing); } catch { vldThrew = true; }
-  try { zodCompiled.parse(missing); } catch { zodThrew = true; }
+  try {
+    vld.parse(vldSchema, missing);
+  } catch {
+    vldThrew = true;
+  }
+  try {
+    zodCompiled.parse(missing);
+  } catch {
+    zodThrew = true;
+  }
   if (!vldThrew || !zodThrew) throw new Error('Missing-attribute throw check failed');
   console.log('Functional equivalence: VLD (compiled) == Zod (compiled) [OK]');
 }
@@ -140,15 +148,17 @@ function runBench(name, fn) {
 // Run the benchmark
 // ============================================================================
 
-console.log(`\n--- Moltar ParseSafe benchmark (Node.js ${process.version}, ${ITER.toLocaleString()} iters, median of ${RUNS} runs) ---\n`);
+console.log(
+  `\n--- Moltar ParseSafe benchmark (Node.js ${process.version}, ${ITER.toLocaleString()} iters, median of ${RUNS} runs) ---\n`
+);
 
 const results = [
-  runBench('VLD  (uncompiled parse)',     () => vld.parse(vldSchema, validateData)),
-  runBench('VLD  (compiled   parse)',     () => vld.parse(vldCompiled, validateData)),
-  runBench('VLD  (compiled   validate)',  () => vld.validate(vldCompiled, validateData)),
-  runBench('Zod  (uncompiled parse)',     () => zodSchema.parse(validateData)),
-  runBench('Zod  (compiled   parse)',     () => zodCompiled.parse(validateData)),
-  runBench('Zod  (compiled   validate)',  () => z.validate(zodCompiled, validateData)),
+  runBench('VLD  (uncompiled parse)', () => vld.parse(vldSchema, validateData)),
+  runBench('VLD  (compiled   parse)', () => vld.parse(vldCompiled, validateData)),
+  runBench('VLD  (compiled   validate)', () => vld.validate(vldCompiled, validateData)),
+  runBench('Zod  (uncompiled parse)', () => zodSchema.parse(validateData)),
+  runBench('Zod  (compiled   parse)', () => zodCompiled.parse(validateData)),
+  runBench('Zod  (compiled   validate)', () => z.validate(zodCompiled, validateData)),
 ];
 
 // Print results

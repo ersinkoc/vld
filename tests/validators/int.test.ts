@@ -175,12 +175,12 @@ describe('integration with other validators', () => {
   it('should work in object schemas', () => {
     const schema = v.object({
       port: v.int().min(0).max(65535),
-      count: v.int32().min(0)
+      count: v.int32().min(0),
     });
 
     const result = schema.safeParse({
       port: 8080,
-      count: 42
+      count: 42,
     });
 
     expect(result.success).toBe(true);

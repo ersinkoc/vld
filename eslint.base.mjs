@@ -13,7 +13,10 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 const JS_FILES = ['**/*.{js,mjs,cjs}'];
-const TEST_FILES = ['tests/**/*.{ts,tsx,mts,cts,js,mjs,cjs}', '**/*.{test,spec}.{ts,tsx,mts,cts,js,mjs}'];
+const TEST_FILES = [
+  'tests/**/*.{ts,tsx,mts,cts,js,mjs,cjs}',
+  '**/*.{test,spec}.{ts,tsx,mts,cts,js,mjs}',
+];
 
 /**
  * Shared ESLint flat config for @oxog packages: ESLint recommended plus
@@ -26,7 +29,11 @@ const TEST_FILES = ['tests/**/*.{ts,tsx,mts,cts,js,mjs,cjs}', '**/*.{test,spec}.
  * @param {string[]} [options.ignores] extra ignore globs
  * @returns {import('typescript-eslint').ConfigArray}
  */
-export function oxogConfig({ project = ['./tsconfig.json', './tsconfig.test.json'], browser = false, ignores = [] } = {}) {
+export function oxogConfig({
+  project = ['./tsconfig.json', './tsconfig.test.json'],
+  browser = false,
+  ignores = [],
+} = {}) {
   const env = { ...globals.node, ...globals.es2022, ...(browser ? globals.browser : {}) };
   return tseslint.config(
     {
@@ -57,9 +64,15 @@ export function oxogConfig({ project = ['./tsconfig.json', './tsconfig.test.json
           'error',
           { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrors: 'none' },
         ],
-        '@typescript-eslint/consistent-type-imports': ['error', { fixStyle: 'inline-type-imports' }],
+        '@typescript-eslint/consistent-type-imports': [
+          'error',
+          { fixStyle: 'inline-type-imports' },
+        ],
         // Libraries forward what callers' code threw, which is `unknown`
-        '@typescript-eslint/prefer-promise-reject-errors': ['error', { allowThrowingUnknown: true }],
+        '@typescript-eslint/prefer-promise-reject-errors': [
+          'error',
+          { allowThrowingUnknown: true },
+        ],
         eqeqeq: ['error', 'smart'],
         // A timer handle read by a closure before its one assignment cannot be const
         'prefer-const': ['error', { ignoreReadBeforeAssign: true }],
@@ -84,7 +97,10 @@ export function oxogConfig({ project = ['./tsconfig.json', './tsconfig.test.json
         '@typescript-eslint/require-await': 'off',
         '@typescript-eslint/no-empty-function': 'off',
         // Fake servers and event emitters in tests take async handlers
-        '@typescript-eslint/no-misused-promises': ['error', { checksVoidReturn: { arguments: false } }],
+        '@typescript-eslint/no-misused-promises': [
+          'error',
+          { checksVoidReturn: { arguments: false } },
+        ],
       },
     },
     {
@@ -96,6 +112,6 @@ export function oxogConfig({ project = ['./tsconfig.json', './tsconfig.test.json
         ...tseslint.configs.disableTypeChecked.languageOptions,
         globals: env,
       },
-    },
+    }
   );
 }

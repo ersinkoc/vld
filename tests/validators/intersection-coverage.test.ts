@@ -20,10 +20,7 @@ describe('Intersection Coverage Tests', () => {
 
     it('should work when primitive values are identical', () => {
       // Same literal should work
-      const schema = v.intersection(
-        v.literal('same'),
-        v.literal('same')
-      );
+      const schema = v.intersection(v.literal('same'), v.literal('same'));
 
       expect(schema.parse('same')).toBe('same');
     });

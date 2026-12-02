@@ -17,9 +17,7 @@ import type { ParseResult } from './base';
 export class VldLazy<TInput, TOutput> extends VldBase<TInput, TOutput> {
   private _cachedSchema: VldBase<TInput, TOutput> | null = null;
 
-  private constructor(
-    private readonly _schemaGetter: () => VldBase<TInput, TOutput>
-  ) {
+  private constructor(private readonly _schemaGetter: () => VldBase<TInput, TOutput>) {
     super(VLD_VALIDATOR_TYPES.LAZY);
     // parse() and safeParse() both delegate to the resolved schema unchanged,
     // so a failure the resolved schema settled is also this schema's result.

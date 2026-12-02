@@ -564,7 +564,7 @@ describe('Zod 4 error issue coverage', () => {
       const { VldString } = reqStringModule as any;
       const schema = new VldString({
         checks: [(v: string) => v.length >= 5],
-        checkMetas: [{ kind: 'min', value: 5, message: undefined }]
+        checkMetas: [{ kind: 'min', value: 5, message: undefined }],
       });
       const r = schema.safeParse('hi');
       expect(r.success).toBe(false);
@@ -579,7 +579,7 @@ describe('Zod 4 error issue coverage', () => {
       const { VldString } = reqStringModule as any;
       const schema = new VldString({
         checks: [(v: string) => v.length <= 3],
-        checkMetas: [{ kind: 'max', value: 3, message: undefined }]
+        checkMetas: [{ kind: 'max', value: 3, message: undefined }],
       });
       const r = schema.safeParse('hello');
       expect(r.success).toBe(false);
@@ -594,7 +594,7 @@ describe('Zod 4 error issue coverage', () => {
       const { VldString } = reqStringModule as any;
       const schema = new VldString({
         checks: [(v: string) => v.length === 3],
-        checkMetas: [{ kind: 'length', value: 3, message: undefined }]
+        checkMetas: [{ kind: 'length', value: 3, message: undefined }],
       });
       const r = schema.safeParse('hello');
       expect(r.success).toBe(false);
@@ -607,7 +607,7 @@ describe('Zod 4 error issue coverage', () => {
       const { VldString } = reqStringModule as any;
       const schema = new VldString({
         checks: [(v: string) => v === 'valid'],
-        checkMetas: [{ kind: 'format', format: 'custom_fmt', message: undefined }]
+        checkMetas: [{ kind: 'format', format: 'custom_fmt', message: undefined }],
       });
       const r = schema.safeParse('bad');
       expect(r.success).toBe(false);
@@ -622,7 +622,7 @@ describe('Zod 4 error issue coverage', () => {
       const { VldString } = reqStringModule as any;
       const schema = new VldString({
         checks: [(v: string) => /^\d+$/.test(v)],
-        checkMetas: [{ kind: 'regex', pattern: 'digits', message: undefined }]
+        checkMetas: [{ kind: 'regex', pattern: 'digits', message: undefined }],
       });
       const r = schema.safeParse('abc');
       expect(r.success).toBe(false);
@@ -637,7 +637,7 @@ describe('Zod 4 error issue coverage', () => {
       const { VldString } = reqStringModule as any;
       const schema = new VldString({
         checks: [(v: string) => v.startsWith('abc')],
-        checkMetas: [{ kind: 'other', message: undefined }]
+        checkMetas: [{ kind: 'other', message: undefined }],
       });
       const r = schema.safeParse('xyz');
       expect(r.success).toBe(false);
@@ -652,7 +652,7 @@ describe('Zod 4 error issue coverage', () => {
       const { VldNumber } = reqNumberModule as any;
       const schema = new VldNumber({
         checks: [(v: number) => v >= 10],
-        checkMetas: [{ kind: 'min', value: 10, inclusive: true, message: undefined }]
+        checkMetas: [{ kind: 'min', value: 10, inclusive: true, message: undefined }],
       });
       const r = schema.safeParse(5);
       expect(r.success).toBe(false);
@@ -667,7 +667,7 @@ describe('Zod 4 error issue coverage', () => {
       const { VldNumber } = reqNumberModule as any;
       const schema = new VldNumber({
         checks: [(v: number) => v <= 100],
-        checkMetas: [{ kind: 'max', value: 100, inclusive: true, message: undefined }]
+        checkMetas: [{ kind: 'max', value: 100, inclusive: true, message: undefined }],
       });
       const r = schema.safeParse(200);
       expect(r.success).toBe(false);
@@ -682,7 +682,7 @@ describe('Zod 4 error issue coverage', () => {
       const { VldNumber } = reqNumberModule as any;
       const schema = new VldNumber({
         checks: [(v: number) => v > 5],
-        checkMetas: [{ kind: 'gt', value: 5, inclusive: false, message: undefined }]
+        checkMetas: [{ kind: 'gt', value: 5, inclusive: false, message: undefined }],
       });
       const r = schema.safeParse(3);
       expect(r.success).toBe(false);
@@ -695,7 +695,7 @@ describe('Zod 4 error issue coverage', () => {
       const { VldNumber } = reqNumberModule as any;
       const schema = new VldNumber({
         checks: [(v: number) => v < 5],
-        checkMetas: [{ kind: 'lt', value: 5, inclusive: false, message: undefined }]
+        checkMetas: [{ kind: 'lt', value: 5, inclusive: false, message: undefined }],
       });
       const r = schema.safeParse(10);
       expect(r.success).toBe(false);
@@ -708,7 +708,7 @@ describe('Zod 4 error issue coverage', () => {
       const { VldNumber } = reqNumberModule as any;
       const schema = new VldNumber({
         checks: [(v: number) => Number.isInteger(v)],
-        checkMetas: [{ kind: 'int', message: undefined }]
+        checkMetas: [{ kind: 'int', message: undefined }],
       });
       const r = schema.safeParse(1.5);
       expect(r.success).toBe(false);
@@ -723,7 +723,7 @@ describe('Zod 4 error issue coverage', () => {
       const { VldNumber } = reqNumberModule as any;
       const schema = new VldNumber({
         checks: [(v: number) => v % 2 === 0],
-        checkMetas: [{ kind: 'other', message: undefined }]
+        checkMetas: [{ kind: 'other', message: undefined }],
       });
       const r = schema.safeParse(3);
       expect(r.success).toBe(false);
@@ -735,7 +735,7 @@ describe('Zod 4 error issue coverage', () => {
     it('2-check path without checkMetas uses fallback', () => {
       const { VldNumber } = reqNumberModule as any;
       const schema = new VldNumber({
-        checks: [(v: number) => v >= 0, (v: number) => v <= 10]
+        checks: [(v: number) => v >= 0, (v: number) => v <= 10],
       });
       const r = schema.safeParse(-1);
       expect(r.success).toBe(false);
@@ -747,7 +747,7 @@ describe('Zod 4 error issue coverage', () => {
     it('3-check path without checkMetas uses fallback', () => {
       const { VldNumber } = reqNumberModule as any;
       const schema = new VldNumber({
-        checks: [(v: number) => v >= 0, (v: number) => v <= 10, (v: number) => v % 2 === 0]
+        checks: [(v: number) => v >= 0, (v: number) => v <= 10, (v: number) => v % 2 === 0],
       });
       const r = schema.safeParse(-1);
       expect(r.success).toBe(false);
@@ -755,9 +755,15 @@ describe('Zod 4 error issue coverage', () => {
 
     it('safeParse catches thrown VldError from check', () => {
       const { VldNumber } = reqNumberModule as any;
-      const customError = new ((reqErrorsCoreModule as any).VldError)([{ code: 'custom', path: [], message: 'thrown vld error' }]);
+      const customError = new (reqErrorsCoreModule as any).VldError([
+        { code: 'custom', path: [], message: 'thrown vld error' },
+      ]);
       const schema = new VldNumber({
-        checks: [() => { throw customError; }]
+        checks: [
+          () => {
+            throw customError;
+          },
+        ],
       });
       const r = schema.safeParse(1);
       expect(r.success).toBe(false);
@@ -793,7 +799,7 @@ describe('Zod 4 error issue coverage', () => {
     it('2-check without checkMetas: second check fails', () => {
       const { VldNumber } = reqNumberModule as any;
       const schema = new VldNumber({
-        checks: [(v: number) => v >= 0, (v: number) => v <= 10]
+        checks: [(v: number) => v >= 0, (v: number) => v <= 10],
       });
       // 20 passes first check (>=0) but fails second (<=10)
       const r = schema.safeParse(20);
@@ -803,7 +809,7 @@ describe('Zod 4 error issue coverage', () => {
     it('3-check without checkMetas: second check fails', () => {
       const { VldNumber } = reqNumberModule as any;
       const schema = new VldNumber({
-        checks: [(v: number) => v >= 0, (v: number) => v <= 10, (v: number) => v % 2 === 0]
+        checks: [(v: number) => v >= 0, (v: number) => v <= 10, (v: number) => v % 2 === 0],
       });
       // 20 passes first (>=0) but fails second (<=10)
       const r = schema.safeParse(20);
@@ -815,7 +821,7 @@ describe('Zod 4 error issue coverage', () => {
     it('2-check path without checkMetas uses _fallbackMeta', () => {
       const { VldString } = reqStringModule as any;
       const schema = new VldString({
-        checks: [(v: string) => v.length >= 3, (v: string) => v.length <= 5]
+        checks: [(v: string) => v.length >= 3, (v: string) => v.length <= 5],
       });
       const r = schema.safeParse('hi');
       expect(r.success).toBe(false);
@@ -827,7 +833,11 @@ describe('Zod 4 error issue coverage', () => {
     it('3-check path without checkMetas uses _fallbackMeta for second check', () => {
       const { VldString } = reqStringModule as any;
       const schema = new VldString({
-        checks: [(v: string) => v.length >= 3, (v: string) => v.length <= 5, (v: string) => v.startsWith('a')]
+        checks: [
+          (v: string) => v.length >= 3,
+          (v: string) => v.length <= 5,
+          (v: string) => v.startsWith('a'),
+        ],
       });
       // 'hi' fails the first check
       expect(schema.safeParse('hi').success).toBe(false);
@@ -840,7 +850,7 @@ describe('Zod 4 error issue coverage', () => {
       const { VldString } = reqStringModule as any;
       const schema = new VldString({
         checks: [(v: string) => /^\d+$/.test(v)],
-        checkMetas: [{ kind: 'regex', message: 'bad pattern' }]
+        checkMetas: [{ kind: 'regex', message: 'bad pattern' }],
       });
       const r = schema.safeParse('abc');
       expect(r.success).toBe(false);
@@ -869,7 +879,11 @@ describe('Zod 4 error issue coverage', () => {
     it('3-check without checkMetas: second check fails', () => {
       const { VldString } = reqStringModule as any;
       const schema = new VldString({
-        checks: [(v: string) => v.length >= 3, (v: string) => v.length <= 5, (v: string) => v.startsWith('a')]
+        checks: [
+          (v: string) => v.length >= 3,
+          (v: string) => v.length <= 5,
+          (v: string) => v.startsWith('a'),
+        ],
       });
       // 'abcdef' passes first (>=3) but fails second (<=5)
       const r = schema.safeParse('abcdef');

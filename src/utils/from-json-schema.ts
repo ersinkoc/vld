@@ -52,10 +52,15 @@ export function fromJSONSchema(
   try {
     normalized = JSON.parse(JSON.stringify(json)) as JSONSchemaDefinition;
   } catch {
-    throw new Error('fromJSONSchema input is not valid JSON (possibly cyclic); use $defs/$ref for recursive schemas');
+    throw new Error(
+      'fromJSONSchema input is not valid JSON (possibly cyclic); use $defs/$ref for recursive schemas'
+    );
   }
 
-  const schema = withRefDocument(normalized, () => jsonSchemaToVLD(normalized)) as VldBase<unknown, unknown>;
+  const schema = withRefDocument(normalized, () => jsonSchemaToVLD(normalized)) as VldBase<
+    unknown,
+    unknown
+  >;
   const metadata = schema.meta();
   if (options.registry && metadata) {
     options.registry.add(schema, metadata);
@@ -79,7 +84,10 @@ function applyJSONArrayConstraints(arraySchema: any, json: JSONSchemaDefinition)
     result = result.max(json.maxItems);
   }
   // Tuples have no min()/max(): enforce the item counts as length checks (Zod).
-  if (typeof result.min !== 'function' && (json.minItems !== undefined || json.maxItems !== undefined)) {
+  if (
+    typeof result.min !== 'function' &&
+    (json.minItems !== undefined || json.maxItems !== undefined)
+  ) {
     const minItems = json.minItems ?? 0;
     const maxItems = json.maxItems ?? Infinity;
     result = result.refine(
@@ -91,8 +99,15 @@ function applyJSONArrayConstraints(arraySchema: any, json: JSONSchemaDefinition)
     // JSON Schema equality is structural and applies to the input items (an item schema may strip or rewrite them),
     // and tuples have no unique().
     result = VldPreprocess.create((value: unknown) => {
-      if (Array.isArray(value) && value.some((item, index) => value.findIndex((other) => jsonDeepEqual(other, item)) !== index)) {
-        throw new VldError([{ code: 'custom', path: [], message: 'Array must contain unique items' }]);
+      if (
+        Array.isArray(value) &&
+        value.some(
+          (item, index) => value.findIndex((other) => jsonDeepEqual(other, item)) !== index
+        )
+      ) {
+        throw new VldError([
+          { code: 'custom', path: [], message: 'Array must contain unique items' },
+        ]);
       }
       return value;
     }, result);
@@ -126,17 +141,18 @@ function applyObjectConstraints(objectSchema: any, json: JSONSchemaDefinition): 
   const max = json.maxProperties;
   if (min === undefined && max === undefined) return objectSchema;
   return VldPreprocess.create((value: unknown) => {
-    const count = value !== null && typeof value === 'object'
-      ? Object.keys(value).length
-      : 0;
+    const count = value !== null && typeof value === 'object' ? Object.keys(value).length : 0;
     if ((min !== undefined && count < min) || (max !== undefined && count > max)) {
-      const issues: VldIssue[] = [{
-        code: min !== undefined ? 'too_small' : 'too_big',
-        path: [],
-        message: min !== undefined
-          ? `Too small: expected object to have >=${min} properties`
-          : `Too big: expected object to have <=${max} properties`
-      }];
+      const issues: VldIssue[] = [
+        {
+          code: min !== undefined ? 'too_small' : 'too_big',
+          path: [],
+          message:
+            min !== undefined
+              ? `Too small: expected object to have >=${min} properties`
+              : `Too big: expected object to have <=${max} properties`,
+        },
+      ];
       throw new VldError(issues);
     }
     return value;
@@ -151,7 +167,11 @@ interface RefDocument {
 
 let refDocument: RefDocument | undefined;
 
-function withRefDocument<T>(root: JSONSchemaDefinition, run: () => T, cache: Map<string, AnyVldSchema> = new Map()): T {
+function withRefDocument<T>(
+  root: JSONSchemaDefinition,
+  run: () => T,
+  cache: Map<string, AnyVldSchema> = new Map()
+): T {
   const previous = refDocument;
   refDocument = { root, cache };
   try {
@@ -162,13 +182,21 @@ function withRefDocument<T>(root: JSONSchemaDefinition, run: () => T, cache: Map
 }
 
 /** The subschema a local JSON pointer ref (`#`, `#/$defs/x`, `#/definitions/x`, `#/properties/a`) points at; undefined when it points nowhere. */
-function lookupLocalRef(root: JSONSchemaDefinition, ref: string): JSONSchemaDefinition | boolean | undefined {
+function lookupLocalRef(
+  root: JSONSchemaDefinition,
+  ref: string
+): JSONSchemaDefinition | boolean | undefined {
   let node: unknown = root;
   if (ref !== '#') {
     if (!ref.startsWith('#/')) return undefined;
     for (const raw of ref.slice(2).split('/')) {
       const key = decodeURIComponent(raw).replace(/~1/g, '/').replace(/~0/g, '~');
-      if (typeof node !== 'object' || node === null || !Object.prototype.hasOwnProperty.call(node, key)) return undefined;
+      if (
+        typeof node !== 'object' ||
+        node === null ||
+        !Object.prototype.hasOwnProperty.call(node, key)
+      )
+        return undefined;
       node = (node as Record<string, unknown>)[key];
     }
   }
@@ -182,7 +210,9 @@ function resolveLocalRef(document: RefDocument, ref: string): AnyVldSchema {
   if (cached !== undefined) return cached;
   const target = lookupLocalRef(document.root, ref);
   if (target === undefined) return VldAny.create();
-  const lazy = VldLazy.create(() => withRefDocument(document.root, () => jsonSchemaToVLD(target), document.cache)) as unknown as AnyVldSchema;
+  const lazy = VldLazy.create(() =>
+    withRefDocument(document.root, () => jsonSchemaToVLD(target), document.cache)
+  ) as unknown as AnyVldSchema;
   document.cache.set(ref, lazy);
   return lazy;
 }
@@ -190,14 +220,19 @@ function resolveLocalRef(document: RefDocument, ref: string): AnyVldSchema {
 /** "required" names that no listed property covers: the key must be present on the raw input. */
 function applyRequiredKeys(objectSchema: any, json: JSONSchemaDefinition): any {
   const required = (json.required ?? []).filter(
-    (key) => json.properties === undefined || !Object.prototype.hasOwnProperty.call(json.properties, key)
+    (key) =>
+      json.properties === undefined || !Object.prototype.hasOwnProperty.call(json.properties, key)
   );
   if (required.length === 0) return objectSchema;
   return VldPreprocess.create((value: unknown) => {
     if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
       const issues: VldIssue[] = required
         .filter((key) => !Object.prototype.hasOwnProperty.call(value, key))
-        .map((key) => ({ code: 'invalid_type', path: [key], message: `Invalid input: missing required property "${key}"` }));
+        .map((key) => ({
+          code: 'invalid_type',
+          path: [key],
+          message: `Invalid input: missing required property "${key}"`,
+        }));
       if (issues.length > 0) throw new VldError(issues);
     }
     return value;
@@ -208,14 +243,17 @@ function applyRequiredKeys(objectSchema: any, json: JSONSchemaDefinition): any {
 function applyPropertyNames(objectSchema: any, json: JSONSchemaDefinition): any {
   const names = json.propertyNames as JSONSchemaDefinition | boolean | undefined;
   if (names === undefined) return objectSchema;
-  const keySchema = jsonSchemaToVLD(typeof names === 'object' ? { type: 'string', ...names } : names);
+  const keySchema = jsonSchemaToVLD(
+    typeof names === 'object' ? { type: 'string', ...names } : names
+  );
   // Checked on the raw input: the object schema itself drops or rejects keys it does not list.
   return VldPreprocess.create((value: unknown) => {
     if (value !== null && typeof value === 'object') {
       const issues: VldIssue[] = [];
       for (const key of Object.keys(value)) {
         const parsed = keySchema.safeParse(key);
-        if (!parsed.success) issues.push({ code: 'invalid_key', path: [key], message: parsed.error.message });
+        if (!parsed.success)
+          issues.push({ code: 'invalid_key', path: [key], message: parsed.error.message });
       }
       if (issues.length > 0) throw new VldError(issues);
     }
@@ -225,14 +263,18 @@ function applyPropertyNames(objectSchema: any, json: JSONSchemaDefinition): any 
 
 function jsonSchemaToVLD(json: JSONSchemaDefinition | boolean): AnyVldSchema {
   // A boolean subschema (anyOf: [false, ...], items: false, properties: { a: true }) accepts everything or nothing.
-  if (typeof json === 'boolean') return (json ? VldAny.create() : VldNever.create()) as unknown as AnyVldSchema;
+  if (typeof json === 'boolean')
+    return (json ? VldAny.create() : VldNever.create()) as unknown as AnyVldSchema;
   const schema = applyJSONSchemaMetadata(jsonSchemaToVLDInner(json), json);
   // A JSON Schema `default` fills a missing value, as in Zod's fromJSONSchema.
-  return json.default !== undefined ? schema.default(json.default as any) as AnyVldSchema : schema;
+  return json.default !== undefined
+    ? (schema.default(json.default as any) as AnyVldSchema)
+    : schema;
 }
 
 /** RFC 3339 full-time (format "time"), as Zod's fromJSONSchema. */
-const JSON_SCHEMA_FULL_TIME = /^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/;
+const JSON_SCHEMA_FULL_TIME =
+  /^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/;
 
 /** JSON Schema `format` -> check schema (Zod fromJSONSchema mapping). */
 const JSON_SCHEMA_FORMATS: Record<string, () => AnyVldSchema> = {
@@ -263,7 +305,7 @@ const JSON_SCHEMA_FORMATS: Record<string, () => AnyVldSchema> = {
   cuid2: () => stringFormats.cuid2(),
   ulid: () => stringFormats.ulid(),
   xid: () => stringFormats.xid(),
-  ksuid: () => stringFormats.ksuid()
+  ksuid: () => stringFormats.ksuid(),
 };
 
 /** JSON Schema equality (const / enum): structural for arrays and objects, strict for primitives. */
@@ -278,7 +320,13 @@ function jsonDeepEqual(a: unknown, b: unknown): boolean {
   const left = a as Record<string, unknown>;
   const right = b as Record<string, unknown>;
   const keys = Object.keys(left);
-  return keys.length === Object.keys(right).length && keys.every((key) => Object.prototype.hasOwnProperty.call(right, key) && jsonDeepEqual(left[key], right[key]));
+  return (
+    keys.length === Object.keys(right).length &&
+    keys.every(
+      (key) =>
+        Object.prototype.hasOwnProperty.call(right, key) && jsonDeepEqual(left[key], right[key])
+    )
+  );
 }
 
 /** A const / enum member: primitives are literals, arrays and objects compare structurally. */
@@ -293,7 +341,9 @@ function jsonSchemaToVLDInner(json: JSONSchemaDefinition): AnyVldSchema {
   // Handle $ref
   if (json.$ref) {
     // Local refs resolve against the converted document; dangling and external refs accept anything.
-    return refDocument !== undefined && json.$ref.startsWith('#') ? resolveLocalRef(refDocument, json.$ref) : VldAny.create();
+    return refDocument !== undefined && json.$ref.startsWith('#')
+      ? resolveLocalRef(refDocument, json.$ref)
+      : VldAny.create();
   }
 
   // Handle not: the remaining keywords must hold and the negated schema must not.
@@ -307,9 +357,7 @@ function jsonSchemaToVLDInner(json: JSONSchemaDefinition): AnyVldSchema {
 
   // Handle anyOf/oneOf (union; oneOf is exclusive: exactly one branch must match)
   if (json.anyOf || json.oneOf) {
-    const options = (json.anyOf || json.oneOf)!
-      .map((s) => jsonSchemaToVLD(s))
-      .filter(Boolean);
+    const options = (json.anyOf || json.oneOf)!.map((s) => jsonSchemaToVLD(s)).filter(Boolean);
     if (options.length > 0) {
       return json.anyOf ? VldUnion.create(...options) : VldXor.create(options as any);
     }
@@ -347,14 +395,14 @@ function jsonSchemaToVLDInner(json: JSONSchemaDefinition): AnyVldSchema {
   }
 
   // Handle type
-  const type = json.nullable && typeof json.type === 'string'
-    ? [json.type, 'null']
-    : json.type;
+  const type = json.nullable && typeof json.type === 'string' ? [json.type, 'null'] : json.type;
 
   if (
     type === undefined &&
-    json.minLength === undefined && json.maxLength === undefined &&
-    json.pattern === undefined && json.format === undefined
+    json.minLength === undefined &&
+    json.maxLength === undefined &&
+    json.pattern === undefined &&
+    json.format === undefined
   ) {
     // An untyped schema ({}) accepts any value.
     return VldAny.create();
@@ -367,7 +415,7 @@ function jsonSchemaToVLDInner(json: JSONSchemaDefinition): AnyVldSchema {
     if (json.pattern) s = s.regex(new RegExp(json.pattern));
     // Unknown / custom formats stay a plain string (as Zod).
     const formatCheck = json.format ? JSON_SCHEMA_FORMATS[json.format] : undefined;
-    return formatCheck ? s.check(formatCheck() as any) as AnyVldSchema : s;
+    return formatCheck ? (s.check(formatCheck() as any) as AnyVldSchema) : s;
   }
 
   if (type === 'number' || type === 'integer') {
@@ -389,9 +437,12 @@ function jsonSchemaToVLDInner(json: JSONSchemaDefinition): AnyVldSchema {
 
   if (type === 'array') {
     let arraySchema: any;
-    const tupleItems = json.prefixItems && json.prefixItems.length > 0
-      ? json.prefixItems
-      : Array.isArray(json.items) ? json.items : undefined;
+    const tupleItems =
+      json.prefixItems && json.prefixItems.length > 0
+        ? json.prefixItems
+        : Array.isArray(json.items)
+          ? json.items
+          : undefined;
     if (tupleItems) {
       // JSON Schema tuples do not require their positions: only the first
       // minItems are required, and further items follow the rest schema
@@ -402,12 +453,15 @@ function jsonSchemaToVLDInner(json: JSONSchemaDefinition): AnyVldSchema {
         return index < minItems ? validator : validator.optional();
       });
       const restDefinition = tupleItems === json.prefixItems ? json.items : json.additionalItems;
-      const tuple = VldTuple.create(...validators as any);
-      arraySchema = restDefinition === false
-        ? tuple
-        : tuple.rest(restDefinition === undefined || restDefinition === true
-          ? VldAny.create()
-          : jsonSchemaToVLD(restDefinition as JSONSchemaDefinition));
+      const tuple = VldTuple.create(...(validators as any));
+      arraySchema =
+        restDefinition === false
+          ? tuple
+          : tuple.rest(
+              restDefinition === undefined || restDefinition === true
+                ? VldAny.create()
+                : jsonSchemaToVLD(restDefinition as JSONSchemaDefinition)
+            );
     } else if (json.items === false) {
       arraySchema = VldArray.create(VldNever.create());
     } else if (json.items && !Array.isArray(json.items)) {
@@ -426,7 +480,8 @@ function jsonSchemaToVLDInner(json: JSONSchemaDefinition): AnyVldSchema {
       for (const [key, propSchema] of Object.entries(json.properties)) {
         const fieldSchema = jsonSchemaToVLD(propSchema);
         // A property with a default already accepts a missing value (and fills it).
-        const hasDefault = typeof propSchema === 'object' && propSchema !== null && (propSchema).default !== undefined;
+        const hasDefault =
+          typeof propSchema === 'object' && propSchema !== null && propSchema.default !== undefined;
         shape[key] = required.has(key) || hasDefault ? fieldSchema : fieldSchema.optional();
       }
 
@@ -446,19 +501,29 @@ function jsonSchemaToVLDInner(json: JSONSchemaDefinition): AnyVldSchema {
     }
     // No properties: a dictionary whose keys follow propertyNames and whose
     // values follow additionalProperties.
-    if ((json.propertyNames && json.additionalProperties !== false) || (json.additionalProperties && typeof json.additionalProperties === 'object')) {
-      const valueSchema = json.additionalProperties && typeof json.additionalProperties === 'object'
-        ? jsonSchemaToVLD(json.additionalProperties)
-        : VldAny.create();
+    if (
+      (json.propertyNames && json.additionalProperties !== false) ||
+      (json.additionalProperties && typeof json.additionalProperties === 'object')
+    ) {
+      const valueSchema =
+        json.additionalProperties && typeof json.additionalProperties === 'object'
+          ? jsonSchemaToVLD(json.additionalProperties)
+          : VldAny.create();
       const keySchema = json.propertyNames
-        ? jsonSchemaToVLD({ type: 'string', ...(json.propertyNames) })
+        ? jsonSchemaToVLD({ type: 'string', ...json.propertyNames })
         : undefined;
       // JSON Schema never requires a key just because propertyNames lists it (only "required" does): enumerated keys stay optional.
       const record = VldRecord.create(valueSchema, keySchema as any);
-      return applyRequiredKeys(applyObjectConstraints(keySchema ? record.partial() : record, json), json);
+      return applyRequiredKeys(
+        applyObjectConstraints(keySchema ? record.partial() : record, json),
+        json
+      );
     }
     if (json.additionalProperties === false) {
-      return applyRequiredKeys(applyPropertyNames(applyObjectConstraints(VldObject.create({}).strict(), json), json), json);
+      return applyRequiredKeys(
+        applyPropertyNames(applyObjectConstraints(VldObject.create({}).strict(), json), json),
+        json
+      );
     }
     // Empty object schema
     return applyRequiredKeys(applyObjectConstraints(VldObject.create({}), json), json);
@@ -482,10 +547,7 @@ function jsonSchemaToVLDInner(json: JSONSchemaDefinition): AnyVldSchema {
   return VldAny.create();
 }
 
-function applyJSONSchemaMetadata(
-  schema: AnyVldSchema,
-  json: JSONSchemaDefinition
-): AnyVldSchema {
+function applyJSONSchemaMetadata(schema: AnyVldSchema, json: JSONSchemaDefinition): AnyVldSchema {
   const metadata: SchemaMetadata = {};
   if (json.$id) metadata.id = json.$id;
   if (json.title) metadata.title = json.title;
@@ -496,7 +558,5 @@ function applyJSONSchemaMetadata(
   if (json.readOnly) metadata.readOnly = true;
   if (json.writeOnly) metadata.writeOnly = true;
 
-  return Object.keys(metadata).length > 0
-    ? schema.meta(metadata) as AnyVldSchema
-    : schema;
+  return Object.keys(metadata).length > 0 ? (schema.meta(metadata) as AnyVldSchema) : schema;
 }

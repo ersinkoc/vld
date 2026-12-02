@@ -8,19 +8,19 @@
 export function base64ToUint8Array(base64: string): Uint8Array {
   // Handle URL-safe base64
   const base64Clean = base64.replace(/-/g, '+').replace(/_/g, '/');
-  
+
   // Add padding if necessary
-  const padded = base64Clean.padEnd(base64Clean.length + (4 - base64Clean.length % 4) % 4, '=');
-  
+  const padded = base64Clean.padEnd(base64Clean.length + ((4 - (base64Clean.length % 4)) % 4), '=');
+
   // Decode base64 to binary string
   const binaryString = safeAtob(padded);
-  
+
   // Convert binary string to Uint8Array
   const bytes = new Uint8Array(binaryString.length);
   for (let i = 0; i < binaryString.length; i++) {
     bytes[i] = binaryString.charCodeAt(i);
   }
-  
+
   return bytes;
 }
 
@@ -33,7 +33,7 @@ export function uint8ArrayToBase64(bytes: Uint8Array): string {
   for (let i = 0; i < bytes.length; i++) {
     binaryString += String.fromCharCode(bytes[i]!);
   }
-  
+
   // Encode to base64
   return safeBtoa(binaryString);
 }
@@ -44,10 +44,7 @@ export function uint8ArrayToBase64(bytes: Uint8Array): string {
 export function uint8ArrayToBase64Url(bytes: Uint8Array): string {
   const base64 = uint8ArrayToBase64(bytes);
   // Make URL-safe and remove padding
-  return base64
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=/g, '');
+  return base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
 }
 
 /**
@@ -129,10 +126,12 @@ export function uint8ArrayToString(bytes: Uint8Array): string {
  * Check if running in Node.js environment
  */
 export function isNodeEnvironment(): boolean {
-  return typeof globalThis !== 'undefined' && 
-         typeof globalThis.process !== 'undefined' &&
-         globalThis.process.versions != null &&
-         globalThis.process.versions.node != null;
+  return (
+    typeof globalThis !== 'undefined' &&
+    typeof globalThis.process !== 'undefined' &&
+    globalThis.process.versions != null &&
+    globalThis.process.versions.node != null
+  );
 }
 
 /**
@@ -150,7 +149,8 @@ function validateBase64Input(encoded: string): void {
   }
 
   // Length validation - base64 strings should be reasonable length
-  if (encoded.length > 10000000) { // 10MB limit
+  if (encoded.length > 10000000) {
+    // 10MB limit
     throw new Error('Base64 input is too large');
   }
 
@@ -186,16 +186,17 @@ function validateBase64Input(encoded: string): void {
     /<script/i,
     /<[^>]*\son\w+\s*=/i,
     /__proto__/i,
-    /\bconstructor\s*(?:\.|\[)\s*["']?prototype/i
+    /\bconstructor\s*(?:\.|\[)\s*["']?prototype/i,
   ];
 
   // Decode a small portion to check for suspicious content
   try {
     const sampleSize = Math.min(100, encoded.length);
     const sample = encoded.substring(0, sampleSize);
-    const sampleDecoded = typeof atob !== 'undefined'
-      ? atob(sample)
-      : Buffer.from(sample, 'base64').toString('utf8', 0, 50); // Only decode first 50 chars
+    const sampleDecoded =
+      typeof atob !== 'undefined'
+        ? atob(sample)
+        : Buffer.from(sample, 'base64').toString('utf8', 0, 50); // Only decode first 50 chars
 
     for (const pattern of suspiciousPatterns) {
       if (pattern.test(sampleDecoded)) {
@@ -232,7 +233,8 @@ export function safeAtob(encoded: string): string {
       const buffer = Buffer.from(encoded, 'base64');
 
       // Additional validation: ensure the decoded data is reasonable size
-      if (buffer.length > 5000000) { // 5MB limit for decoded data
+      if (buffer.length > 5000000) {
+        // 5MB limit for decoded data
         throw new Error('Decoded base64 data is too large');
       }
 
@@ -255,11 +257,11 @@ export function safeBtoa(str: string): string {
   if (typeof btoa !== 'undefined') {
     return btoa(str);
   }
-  
+
   // Node.js fallback
   if (isNodeEnvironment()) {
     return Buffer.from(str, 'binary').toString('base64');
   }
-  
+
   throw new Error('Base64 encoding not supported in this environment');
 }

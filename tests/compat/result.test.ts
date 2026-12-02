@@ -20,7 +20,7 @@ import {
   tryCatchAsync,
   all,
   fromNullable,
-  ResultUtils
+  ResultUtils,
 } from '../../src/compat/result';
 
 describe('Result Pattern', () => {
@@ -209,7 +209,7 @@ describe('Result Pattern', () => {
       const result = Ok(42);
       const matched = match(result, {
         ok: (x: number) => `value is ${x}`,
-        err: (e: Error) => `error: ${e.message}`
+        err: (e: Error) => `error: ${e.message}`,
       });
 
       expect(matched).toBe('value is 42');
@@ -219,7 +219,7 @@ describe('Result Pattern', () => {
       const result = Err(new Error('oops'));
       const matched = match(result, {
         ok: (x: unknown) => `value is ${x}`,
-        err: (e: Error) => `error: ${e.message}`
+        err: (e: Error) => `error: ${e.message}`,
       });
 
       expect(matched).toBe('error: oops');

@@ -63,10 +63,12 @@ export const el: LocaleMessages = {
   intersectionError: (error: string) => `Σφάλμα επικύρωσης τομής: ${error}`,
 
   // Literal validation messages
-  literalExpected: (expected: string, received: string) => `Αναμενόταν ${expected}, ελήφθη ${received}`,
+  literalExpected: (expected: string, received: string) =>
+    `Αναμενόταν ${expected}, ελήφθη ${received}`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `Αναμενόταν ένα από [${values.join(', ')}], ελήφθη ${received}`,
+  enumExpected: (values: any[], received: string) =>
+    `Αναμενόταν ένα από [${values.join(', ')}], ελήφθη ${received}`,
 
   // Special type validation messages
   expectedUndefined: 'Αναμενόταν undefined',
@@ -76,7 +78,8 @@ export const el: LocaleMessages = {
   invalidBigint: 'Μη έγκυρο bigint',
   invalidSymbol: 'Μη έγκυρο symbol',
   invalidTuple: 'Μη έγκυρη πλειάδα',
-  tupleLength: (expected: number, received: number) => `Η πλειάδα πρέπει να έχει ακριβώς ${expected} στοιχεία, ελήφθησαν ${received}`,
+  tupleLength: (expected: number, received: number) =>
+    `Η πλειάδα πρέπει να έχει ακριβώς ${expected} στοιχεία, ελήφθησαν ${received}`,
   invalidRecord: 'Μη έγκυρη εγγραφή',
   invalidSet: 'Μη έγκυρο σύνολο',
   invalidMap: 'Μη έγκυρος χάρτης',
@@ -87,12 +90,14 @@ export const el: LocaleMessages = {
   customValidationError: (error: string) => `Σφάλμα προσαρμοσμένης επικύρωσης: ${error}`,
 
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `Δεν είναι δυνατή η μετατροπή του ${JSON.stringify(value)} σε ${type}`,
+  coercionFailed: (type: string, value: unknown) =>
+    `Δεν είναι δυνατή η μετατροπή του ${JSON.stringify(value)} σε ${type}`,
 
   // Codec messages
   codecDecodeFailed: 'Αποτυχία αποκωδικοποίησης τιμής',
   codecEncodeFailed: 'Αποτυχία κωδικοποίησης τιμής',
-  codecAsyncNotSupported: 'Οι ασύγχρονες λειτουργίες codec απαιτούν τις μεθόδους parseAsync/encodeAsync',
+  codecAsyncNotSupported:
+    'Οι ασύγχρονες λειτουργίες codec απαιτούν τις μεθόδους parseAsync/encodeAsync',
 
   // Base64/Hex messages
   invalidBase64: 'Μη έγκυρη συμβολοσειρά base64',
@@ -106,8 +111,10 @@ export const el: LocaleMessages = {
 
   // Generic type error messages
   expectedString: 'Αναμενόταν συμβολοσειρά',
-  stringExpected: (received: string, expected: string) => `Αναμενόταν ${expected}, ελήφθη ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `Μη έγκυρη λογική συμβολοσειρά. Αναμενόταν ένα από: ${validValues}, ελήφθη "${received}"`,
+  stringExpected: (received: string, expected: string) =>
+    `Αναμενόταν ${expected}, ελήφθη ${received}`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `Μη έγκυρη λογική συμβολοσειρά. Αναμενόταν ένα από: ${validValues}, ελήφθη "${received}"`,
   invalidJson: 'Μη έγκυρο JSON',
   stringPatternInvalid: 'Η συμβολοσειρά δεν ταιριάζει με το απαιτούμενο μοτίβο',
 
@@ -116,7 +123,8 @@ export const el: LocaleMessages = {
   fileNotSupported: 'Το File API δεν υποστηρίζεται σε αυτό το περιβάλλον',
   fileMinSize: (min: number) => `Το μέγεθος του αρχείου πρέπει να είναι τουλάχιστον ${min} bytes`,
   fileMaxSize: (max: number) => `Το μέγεθος του αρχείου δεν πρέπει να υπερβαίνει τα ${max} bytes`,
-  fileMimeType: (allowed: string[]) => `Μη έγκυρος τύπος αρχείου. Αναμενόταν: ${allowed.join(', ')}`,
+  fileMimeType: (allowed: string[]) =>
+    `Μη έγκυρος τύπος αρχείου. Αναμενόταν: ${allowed.join(', ')}`,
 
   // Function validation messages
   invalidFunction: 'Αναμενόταν συνάρτηση',
@@ -126,5 +134,6 @@ export const el: LocaleMessages = {
   stringCidrv6: 'Μη έγκυρο μπλοκ CIDR IPv6',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `Δεν είναι δυνατή η αντικατάσταση υπαρχόντων κλειδιών: ${keys.join(', ')}. Χρησιμοποιήστε το extend() αν θέλετε να τα αντικαταστήσετε.`,
+  safeExtendOverlap: (keys: string[]) =>
+    `Δεν είναι δυνατή η αντικατάσταση υπαρχόντων κλειδιών: ${keys.join(', ')}. Χρησιμοποιήστε το extend() αν θέλετε να τα αντικαταστήσετε.`,
 };

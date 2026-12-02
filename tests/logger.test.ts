@@ -10,7 +10,7 @@ import {
   enableDebug,
   disableLogging,
   createNoOpLogger,
-  resetLogger
+  resetLogger,
 } from '../src/logger';
 
 describe('Logger', () => {
@@ -35,7 +35,7 @@ describe('Logger', () => {
       const logger = createLogger({
         name: 'VLD',
         level: 'info',
-        handler: (entry) => logs.push(`[${entry.name}] ${entry.message}`)
+        handler: (entry) => logs.push(`[${entry.name}] ${entry.message}`),
       });
 
       logger.info('test message');
@@ -48,7 +48,7 @@ describe('Logger', () => {
       const logs: string[] = [];
       const logger = createLogger({
         level: 'debug',
-        handler: (entry) => logs.push(entry.message)
+        handler: (entry) => logs.push(entry.message),
       });
 
       logger.debug('debug message');
@@ -66,7 +66,7 @@ describe('Logger', () => {
       const logs: string[] = [];
       const logger = createLogger({
         level: 'info',
-        handler: (entry) => logs.push(entry.message)
+        handler: (entry) => logs.push(entry.message),
       });
 
       logger.debug('debug message');
@@ -84,7 +84,7 @@ describe('Logger', () => {
       const logs: string[] = [];
       const logger = createLogger({
         level: 'warn',
-        handler: (entry) => logs.push(entry.message)
+        handler: (entry) => logs.push(entry.message),
       });
 
       logger.debug('debug message');
@@ -102,7 +102,7 @@ describe('Logger', () => {
       const logs: string[] = [];
       const logger = createLogger({
         level: 'error',
-        handler: (entry) => logs.push(entry.message)
+        handler: (entry) => logs.push(entry.message),
       });
 
       logger.debug('debug message');
@@ -120,7 +120,7 @@ describe('Logger', () => {
       const logs: string[] = [];
       const logger = createLogger({
         level: 'silent',
-        handler: (entry) => logs.push(entry.message)
+        handler: (entry) => logs.push(entry.message),
       });
 
       logger.debug('debug message');
@@ -136,7 +136,7 @@ describe('Logger', () => {
       const logger = createLogger({
         level: 'info',
         timestamps: true,
-        handler: (entry) => entries.push(entry)
+        handler: (entry) => entries.push(entry),
       });
 
       logger.info('test');
@@ -149,7 +149,7 @@ describe('Logger', () => {
       const logger = createLogger({
         level: 'info',
         timestamps: false,
-        handler: (entry) => entries.push(entry)
+        handler: (entry) => entries.push(entry),
       });
 
       logger.info('test');
@@ -162,7 +162,7 @@ describe('Logger', () => {
       const entries: any[] = [];
       const logger = createLogger({
         level: 'debug',
-        handler: (entry) => entries.push(entry)
+        handler: (entry) => entries.push(entry),
       });
 
       logger.debug('msg');
@@ -180,7 +180,7 @@ describe('Logger', () => {
       const entries: any[] = [];
       const logger = createLogger({
         level: 'info',
-        handler: (entry) => entries.push(entry)
+        handler: (entry) => entries.push(entry),
       });
 
       logger.info('test', { foo: 'bar', count: 42 });
@@ -192,7 +192,7 @@ describe('Logger', () => {
       const logs: string[] = [];
       const logger = createLogger({
         level: 'info',
-        handler: (entry) => logs.push(entry.message)
+        handler: (entry) => logs.push(entry.message),
       });
 
       logger.debug('first debug');
@@ -260,7 +260,7 @@ describe('Logger', () => {
       const logs: string[] = [];
       initLogger({
         level: 'info',
-        handler: (entry) => logs.push(entry.message)
+        handler: (entry) => logs.push(entry.message),
       });
 
       enableDebug();
@@ -279,7 +279,7 @@ describe('Logger', () => {
       const logs: string[] = [];
       initLogger({
         level: 'debug',
-        handler: (entry) => logs.push(entry.message)
+        handler: (entry) => logs.push(entry.message),
       });
 
       disableLogging();
@@ -328,7 +328,7 @@ describe('Logger', () => {
       const parent = createLogger({
         name: 'parent',
         level: 'debug',
-        handler: (entry) => entries.push(entry)
+        handler: (entry) => entries.push(entry),
       });
 
       const child = parent.child('child');
@@ -342,7 +342,7 @@ describe('Logger', () => {
       const parent = createLogger({
         name: 'parent',
         level: 'warn',
-        handler: (entry) => entries.push(entry)
+        handler: (entry) => entries.push(entry),
       });
 
       const child = parent.child('child');
@@ -436,10 +436,7 @@ describe('Logger', () => {
       const logger = createLogger({ level: 'info' });
       logger.info('test with data', { key: 'value' });
 
-      expect(infoSpy).toHaveBeenCalledWith(
-        expect.any(String),
-        { key: 'value' }
-      );
+      expect(infoSpy).toHaveBeenCalledWith(expect.any(String), { key: 'value' });
 
       infoSpy.mockRestore();
     });
@@ -450,10 +447,7 @@ describe('Logger', () => {
       const logger = createLogger({ level: 'info' });
       logger.info('test without data');
 
-      expect(infoSpy).toHaveBeenCalledWith(
-        expect.any(String),
-        ''
-      );
+      expect(infoSpy).toHaveBeenCalledWith(expect.any(String), '');
 
       infoSpy.mockRestore();
     });

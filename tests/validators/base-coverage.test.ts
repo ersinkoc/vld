@@ -127,7 +127,9 @@ describe('Base Validators Coverage Tests', () => {
 
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0] && result.error.issues[0].message).toBe('Preprocessor failed');
+        expect(result.error.issues[0] && result.error.issues[0].message).toBe(
+          'Preprocessor failed'
+        );
       }
     });
 
@@ -177,7 +179,7 @@ describe('Base Validators Coverage Tests', () => {
   describe('VldExactOptional', () => {
     it('rejects an explicit undefined value (Zod)', () => {
       const schema = v.object({
-        name: v.string().exactOptional()
+        name: v.string().exactOptional(),
       });
 
       // Zod: the key may be absent, but an explicit undefined is rejected.
@@ -187,7 +189,7 @@ describe('Base Validators Coverage Tests', () => {
 
     it('should parse when value is provided', () => {
       const schema = v.object({
-        name: v.string().exactOptional()
+        name: v.string().exactOptional(),
       });
 
       const result = schema.parse({ name: 'John' });
@@ -196,7 +198,7 @@ describe('Base Validators Coverage Tests', () => {
 
     it('should fail when value fails inner validation', () => {
       const schema = v.object({
-        name: v.string().exactOptional()
+        name: v.string().exactOptional(),
       });
 
       // Pass an invalid value type for the field
@@ -239,9 +241,11 @@ describe('Base Validators Coverage Tests', () => {
     });
 
     it('should call meta() with object on object validator', () => {
-      const schema = v.object({
-        name: v.string()
-      }).meta({ title: 'User', description: 'A user object' });
+      const schema = v
+        .object({
+          name: v.string(),
+        })
+        .meta({ title: 'User', description: 'A user object' });
 
       const result = schema.parse({ name: 'John' });
       expect(result.name).toBe('John');
@@ -254,7 +258,8 @@ describe('Base Validators Coverage Tests', () => {
     });
 
     it('should merge metadata and support describe on metadata validators', () => {
-      const schema = v.string()
+      const schema = v
+        .string()
         .meta({ title: 'Name' })
         .describe('Display name')
         .meta({ examples: ['Ada'] });
@@ -263,12 +268,12 @@ describe('Base Validators Coverage Tests', () => {
       expect((schema as any).getMeta()).toEqual({
         title: 'Name',
         description: 'Display name',
-        examples: ['Ada']
+        examples: ['Ada'],
       });
       expect((schema as any).meta()).toEqual({
         title: 'Name',
         description: 'Display name',
-        examples: ['Ada']
+        examples: ['Ada'],
       });
     });
   });
@@ -297,7 +302,7 @@ describe('Base Validators Coverage Tests', () => {
     });
 
     it('should reject async transforms from synchronous parse paths', async () => {
-      const schema = v.string().transform(async value => value.toUpperCase());
+      const schema = v.string().transform(async (value) => value.toUpperCase());
       const rejectingSchema = v.string().transform(async () => {
         throw new Error('async transform failed');
       });
@@ -306,7 +311,9 @@ describe('Base Validators Coverage Tests', () => {
       expect(() => schema.parse('value')).toThrow('Use parseAsync for async transforms');
       expect(schema.safeParse('value').success).toBe(false);
       await expect(schema.parseAsync('value')).resolves.toBe('VALUE');
-      await expect(rejectingSchema.parseAsync('value')).rejects.toThrow('Transform failed: async transform failed');
+      await expect(rejectingSchema.parseAsync('value')).rejects.toThrow(
+        'Transform failed: async transform failed'
+      );
     });
 
     it('should keep brand safeParse success and failure paths intact', () => {

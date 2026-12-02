@@ -126,9 +126,7 @@ function describe(target, report) {
   const counts = report.metadata.vulnerabilities;
   const summary = {
     name: target.name,
-    totals: Object.fromEntries(
-      SEVERITIES.map((severity) => [severity, counts[severity] || 0])
-    ),
+    totals: Object.fromEntries(SEVERITIES.map((severity) => [severity, counts[severity] || 0])),
     total: counts.total || 0,
     dependencies: report.metadata.dependencies || {},
     findings: [],
@@ -177,7 +175,12 @@ const summaries = targets.map((target) => describe(target, runAudit(target.dir))
 const failed = summaries.filter((summary) => summary.failed);
 
 function stepSummary() {
-  const lines = ['## npm audit', '', '| Manifest | Packages | Critical | High | Moderate | Low | Result |', '| --- | --- | --- | --- | --- | --- | --- |'];
+  const lines = [
+    '## npm audit',
+    '',
+    '| Manifest | Packages | Critical | High | Moderate | Low | Result |',
+    '| --- | --- | --- | --- | --- | --- | --- |',
+  ];
   for (const summary of summaries) {
     lines.push(
       `| \`${summary.name}\` | ${summary.dependencies.total || 0} | ` +

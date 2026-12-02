@@ -78,12 +78,14 @@ describe('coverage gaps', () => {
     test('toZodError with raw.expected set fills received as "unknown"', async () => {
       // To hit the `raw.expected ? "unknown" : undefined` true branch, we need
       // a raw issue with `expected` but no `received` and code=invalid_type.
-      const e = new VldError([{
-        code: 'invalid_type',
-        path: [],
-        message: 'bad',
-        expected: 'string' as any
-      }]);
+      const e = new VldError([
+        {
+          code: 'invalid_type',
+          path: [],
+          message: 'bad',
+          expected: 'string' as any,
+        },
+      ]);
       const { toZodError } = await import('../../src/zod-error');
       const z = toZodError(e);
       const issue = z.issues[0] as any;

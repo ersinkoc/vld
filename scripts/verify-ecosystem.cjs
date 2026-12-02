@@ -50,7 +50,10 @@ function shellRun(label, commandLine, options = {}) {
 }
 
 function main() {
-  for (const required of [path.join(rootDir, 'dist', 'index.js'), path.join(rootDir, 'dist', 'cjs', 'index.cjs')]) {
+  for (const required of [
+    path.join(rootDir, 'dist', 'index.js'),
+    path.join(rootDir, 'dist', 'cjs', 'index.cjs'),
+  ]) {
     if (!fs.existsSync(required)) {
       errors.push(`Missing built file ${required}. Run npm run build first.`);
     }
@@ -60,7 +63,10 @@ function main() {
   const tempDir = path.join(fs.realpathSync(os.tmpdir()), 'vld-verify-ecosystem');
   fs.rmSync(tempDir, { recursive: true, force: true });
   fs.mkdirSync(tempDir, { recursive: true });
-  fs.writeFileSync(path.join(tempDir, 'package.json'), JSON.stringify({ name: 'vld-ecosystem-probe', version: '0.0.0', private: true }, null, 2));
+  fs.writeFileSync(
+    path.join(tempDir, 'package.json'),
+    JSON.stringify({ name: 'vld-ecosystem-probe', version: '0.0.0', private: true }, null, 2)
+  );
 
   const npmCommand = 'npm';
   // Settings inherited from an outer `npm run` break nested project installs:
@@ -68,15 +74,25 @@ function main() {
   // `npm publish --dry-run`) would skip the install. Same filter as
   // verify-install.cjs / verify-security.cjs.
   const installEnv = Object.fromEntries(
-    Object.entries(process.env).filter(([key]) => !['npm_config_allow_scripts', 'npm_config_dry_run'].includes(key.toLowerCase()))
+    Object.entries(process.env).filter(
+      ([key]) => !['npm_config_allow_scripts', 'npm_config_dry_run'].includes(key.toLowerCase())
+    )
   );
   const install = (specs, label) => {
     const list = Array.isArray(specs) ? specs : [specs];
-    const joined = list.map((s) => (s.includes(' ') || s.includes('"') ? JSON.stringify(s) : s)).join(' ');
-    shellRun(label, `npm install --no-audit --no-fund --legacy-peer-deps --silent ${joined}`, { cwd: tempDir, env: installEnv });
+    const joined = list
+      .map((s) => (s.includes(' ') || s.includes('"') ? JSON.stringify(s) : s))
+      .join(' ');
+    shellRun(label, `npm install --no-audit --no-fund --legacy-peer-deps --silent ${joined}`, {
+      cwd: tempDir,
+      env: installEnv,
+    });
   };
 
-  install(['@hookform/resolvers@latest', 'react-hook-form@latest', 'react@latest'], 'install @hookform/resolvers');
+  install(
+    ['@hookform/resolvers@latest', 'react-hook-form@latest', 'react@latest'],
+    'install @hookform/resolvers'
+  );
   install(`file:${rootDir}`, 'install built vld');
   if (errors.length) return report();
 
@@ -121,7 +137,9 @@ const schema = z.object({ name: z.string().min(2), age: z.number().int().min(0) 
   if (!out.includes('ECOSYSTEM-OK')) {
     errors.push('ecosystem probe did not report ECOSYSTEM-OK');
   } else {
-    console.log('verify:ecosystem OK - zodResolver + _zod introspection + ZodError parity all pass');
+    console.log(
+      'verify:ecosystem OK - zodResolver + _zod introspection + ZodError parity all pass'
+    );
   }
 
   fs.rmSync(tempDir, { recursive: true, force: true });

@@ -4,7 +4,9 @@ import * as mini from '../src/mini';
 import * as v3 from '../src/v3';
 
 const missingExports = (upstream: object, local: object): string[] =>
-  Object.keys(upstream).filter(key => !(key in local)).sort();
+  Object.keys(upstream)
+    .filter((key) => !(key in local))
+    .sort();
 
 describe('Zod 4.6.5 subpath compatibility stages', () => {
   test('/mini exports every upstream runtime name, including its z namespace', () => {
@@ -14,19 +16,24 @@ describe('Zod 4.6.5 subpath compatibility stages', () => {
   });
 
   test('/mini functional helpers agree on representative parsing and object composition', () => {
-    const upstream = zodMini.object({ name: zodMini.string(), age: zodMini.optional(zodMini.number()) });
+    const upstream = zodMini.object({
+      name: zodMini.string(),
+      age: zodMini.optional(zodMini.number()),
+    });
     const local = mini.object({ name: mini.string(), age: mini.optional(mini.number()) });
     for (const input of [{ name: 'Ada' }, { name: 'Ada', age: 36 }, { name: 4 }]) {
       expect(local.safeParse(input).success).toBe(upstream.safeParse(input).success);
     }
-    expect(local.parse({ name: 'Ada', extra: true })).toEqual(upstream.parse({ name: 'Ada', extra: true }));
+    expect(local.parse({ name: 'Ada', extra: true })).toEqual(
+      upstream.parse({ name: 'Ada', extra: true })
+    );
   });
 
   test('/v3 legacy convenience factories agree on present, absent, and invalid values', () => {
     for (const [local, upstream, value] of [
       [v3.ostring(), zodV3.ostring(), 'hello'],
       [v3.onumber(), zodV3.onumber(), 42],
-      [v3.oboolean(), zodV3.oboolean(), true]
+      [v3.oboolean(), zodV3.oboolean(), true],
     ] as const) {
       for (const input of [undefined, value, null, {}]) {
         expect(local.safeParse(input).success).toBe(upstream.safeParse(input).success);
@@ -35,8 +42,14 @@ describe('Zod 4.6.5 subpath compatibility stages', () => {
   });
 
   test('/v3 pipeline and late.object parse like Zod 3', () => {
-    const localPipe = v3.pipeline(v3.string(), v3.string().transform(value => value.length));
-    const upstreamPipe = zodV3.pipeline(zodV3.string(), zodV3.string().transform(value => value.length));
+    const localPipe = v3.pipeline(
+      v3.string(),
+      v3.string().transform((value) => value.length)
+    );
+    const upstreamPipe = zodV3.pipeline(
+      zodV3.string(),
+      zodV3.string().transform((value) => value.length)
+    );
     for (const input of ['hello', 42]) {
       expect(localPipe.safeParse(input).success).toBe(upstreamPipe.safeParse(input).success);
     }

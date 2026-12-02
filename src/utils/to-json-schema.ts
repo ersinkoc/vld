@@ -149,15 +149,21 @@ function normalizeForTarget(
     // additionalItems and becomes `items` in 2020-12 style output.
     const rest = result.additionalItems;
     if (target === 'draft-2020-12' || target === 'draft-2019-09') {
-      const restItems = rest && typeof rest === 'object' ? normalizeForTarget(rest, options) : false;
+      const restItems =
+        rest && typeof rest === 'object' ? normalizeForTarget(rest, options) : false;
       // Zod orders tuple keywords: type, prefixItems, items, then the bounds.
       const reordered: JSONSchemaDefinition = {
         ...(result.type !== undefined ? { type: result.type } : {}),
         prefixItems: tupleItems,
-        items: restItems
+        items: restItems,
       };
       for (const [key, value] of Object.entries(result)) {
-        if (key !== 'type' && key !== 'items' && key !== 'additionalItems' && key !== 'prefixItems') {
+        if (
+          key !== 'type' &&
+          key !== 'items' &&
+          key !== 'additionalItems' &&
+          key !== 'prefixItems'
+        ) {
           (reordered as any)[key] = value;
         }
       }
@@ -178,7 +184,10 @@ function normalizeForTarget(
 
   if (result.properties) {
     result.properties = Object.fromEntries(
-      Object.entries(result.properties).map(([key, value]) => [key, normalizeForTarget(value, options)])
+      Object.entries(result.properties).map(([key, value]) => [
+        key,
+        normalizeForTarget(value, options),
+      ])
     );
   }
 
@@ -255,7 +264,10 @@ let cycleContext: CycleContext | undefined;
  * Convert a schema, turning cycles (getter-based recursive shapes) into
  * `$ref`s like Zod: `#` for the root, `#/$defs/__schemaN` otherwise.
  */
-function schemaToJSONSchema(schema: AnyVldSchema, options: ToJSONSchemaOptions): JSONSchemaDefinition {
+function schemaToJSONSchema(
+  schema: AnyVldSchema,
+  options: ToJSONSchemaOptions
+): JSONSchemaDefinition {
   const ctx = cycleContext;
   if (ctx === undefined) {
     const root: CycleContext = { root: schema, active: new Set(), refs: new Map(), defs: {} };
@@ -263,16 +275,21 @@ function schemaToJSONSchema(schema: AnyVldSchema, options: ToJSONSchemaOptions):
     try {
       const result = schemaToJSONSchema(schema, options);
       if (root.refs.size > 0) {
-        const key = options.target === 'draft-04' || options.target === 'draft-07' ? 'definitions' : '$defs';
+        const key =
+          options.target === 'draft-04' || options.target === 'draft-07' ? 'definitions' : '$defs';
         const target = result as Record<string, unknown>;
-        target[key] = { ...(target[key] as Record<string, JSONSchemaDefinition> | undefined), ...root.defs };
+        target[key] = {
+          ...(target[key] as Record<string, JSONSchemaDefinition> | undefined),
+          ...root.defs,
+        };
       }
       return result;
     } finally {
       cycleContext = undefined;
     }
   }
-  const defsPath = options.target === 'draft-04' || options.target === 'draft-07' ? '#/definitions/' : '#/$defs/';
+  const defsPath =
+    options.target === 'draft-04' || options.target === 'draft-07' ? '#/definitions/' : '#/$defs/';
   if (ctx.active.has(schema)) {
     if (schema === ctx.root) return { $ref: '#' };
     let id = ctx.refs.get(schema);
@@ -300,7 +317,10 @@ function schemaToJSONSchema(schema: AnyVldSchema, options: ToJSONSchemaOptions):
 /**
  * Internal function to convert VLD schema to JSON Schema
  */
-function convertSchemaToJSONSchema(schema: AnyVldSchema, options: ToJSONSchemaOptions): JSONSchemaDefinition {
+function convertSchemaToJSONSchema(
+  schema: AnyVldSchema,
+  options: ToJSONSchemaOptions
+): JSONSchemaDefinition {
   const target = options.target || 'draft-2020-12';
   const schemaAny = schema as any;
   const validatorType = schema.validatorType;
@@ -311,23 +331,43 @@ function convertSchemaToJSONSchema(schema: AnyVldSchema, options: ToJSONSchemaOp
   }
 
   // Handle primitives
-  if (schema.constructor.name === 'VldString' || validatorType === VLD_VALIDATOR_TYPES.STRING || validatorType === VLD_VALIDATOR_TYPES.COERCE_STRING) {
+  if (
+    schema.constructor.name === 'VldString' ||
+    validatorType === VLD_VALIDATOR_TYPES.STRING ||
+    validatorType === VLD_VALIDATOR_TYPES.COERCE_STRING
+  ) {
     return withMetadata(schema, buildStringSchema(target, schema), options);
   }
 
-  if (schema.constructor.name === 'VldNumber' || validatorType === VLD_VALIDATOR_TYPES.NUMBER || validatorType === VLD_VALIDATOR_TYPES.COERCE_NUMBER) {
+  if (
+    schema.constructor.name === 'VldNumber' ||
+    validatorType === VLD_VALIDATOR_TYPES.NUMBER ||
+    validatorType === VLD_VALIDATOR_TYPES.COERCE_NUMBER
+  ) {
     return withMetadata(schema, buildNumberSchema(schema, target), options);
   }
 
-  if (schema.constructor.name === 'VldBoolean' || validatorType === VLD_VALIDATOR_TYPES.BOOLEAN || validatorType === VLD_VALIDATOR_TYPES.COERCE_BOOLEAN) {
+  if (
+    schema.constructor.name === 'VldBoolean' ||
+    validatorType === VLD_VALIDATOR_TYPES.BOOLEAN ||
+    validatorType === VLD_VALIDATOR_TYPES.COERCE_BOOLEAN
+  ) {
     return withMetadata(schema, { type: 'boolean' }, options);
   }
 
-  if (schema.constructor.name === 'VldBigInt' || validatorType === VLD_VALIDATOR_TYPES.BIGINT || validatorType === VLD_VALIDATOR_TYPES.COERCE_BIGINT) {
+  if (
+    schema.constructor.name === 'VldBigInt' ||
+    validatorType === VLD_VALIDATOR_TYPES.BIGINT ||
+    validatorType === VLD_VALIDATOR_TYPES.COERCE_BIGINT
+  ) {
     return unrepresentable(schema, options, 'BigInt', () => buildBigIntSchema(schema));
   }
 
-  if (schema.constructor.name === 'VldDate' || validatorType === VLD_VALIDATOR_TYPES.DATE || validatorType === VLD_VALIDATOR_TYPES.COERCE_DATE) {
+  if (
+    schema.constructor.name === 'VldDate' ||
+    validatorType === VLD_VALIDATOR_TYPES.DATE ||
+    validatorType === VLD_VALIDATOR_TYPES.COERCE_DATE
+  ) {
     return unrepresentable(schema, options, 'Date', () => buildDateSchema(schema));
   }
 
@@ -395,7 +435,15 @@ function convertSchemaToJSONSchema(schema: AnyVldSchema, options: ToJSONSchemaOp
   }
 
   if (schema.constructor.name === 'VldXor') {
-    return withMetadata(schema, { oneOf: (schemaAny._options as AnyVldSchema[]).map((option) => schemaToJSONSchema(option, options)) }, options);
+    return withMetadata(
+      schema,
+      {
+        oneOf: (schemaAny._options as AnyVldSchema[]).map((option) =>
+          schemaToJSONSchema(option, options)
+        ),
+      },
+      options
+    );
   }
 
   // prefault only changes the value fed to the inner schema: the JSON Schema is the inner one.
@@ -410,16 +458,24 @@ function convertSchemaToJSONSchema(schema: AnyVldSchema, options: ToJSONSchemaOp
 
   if (schema.constructor.name === 'VldJson') {
     // Zod: the recursive json union, self-referencing through $ref: '#'.
-    return withMetadata(schema, {
-      anyOf: [
-        { type: 'string' },
-        { type: 'number' },
-        { type: 'boolean' },
-        { type: 'null' },
-        { type: 'array', items: { $ref: '#' } },
-        { type: 'object', propertyNames: { type: 'string' }, additionalProperties: { $ref: '#' } },
-      ],
-    }, options);
+    return withMetadata(
+      schema,
+      {
+        anyOf: [
+          { type: 'string' },
+          { type: 'number' },
+          { type: 'boolean' },
+          { type: 'null' },
+          { type: 'array', items: { $ref: '#' } },
+          {
+            type: 'object',
+            propertyNames: { type: 'string' },
+            additionalProperties: { $ref: '#' },
+          },
+        ],
+      },
+      options
+    );
   }
 
   if (schema.constructor.name === 'VldAny') {
@@ -461,12 +517,18 @@ function convertSchemaToJSONSchema(schema: AnyVldSchema, options: ToJSONSchemaOp
 
   // Handle readonly types
   if (schema.constructor.name === 'VldReadonly') {
-    return withMetadata(schema, { readOnly: true, ...schemaToJSONSchema(schemaAny.baseValidator, options) }, options);
+    return withMetadata(
+      schema,
+      { readOnly: true, ...schemaToJSONSchema(schemaAny.baseValidator, options) },
+      options
+    );
   }
 
   // Handle transform types
   if (schema.constructor.name === 'VldTransform') {
-    return unrepresentable(schema, options, 'Transforms', () => schemaToJSONSchema(unwrapInner(schemaAny), options));
+    return unrepresentable(schema, options, 'Transforms', () =>
+      schemaToJSONSchema(unwrapInner(schemaAny), options)
+    );
   }
 
   // Handle meta types - unwrap metadata
@@ -478,7 +540,11 @@ function convertSchemaToJSONSchema(schema: AnyVldSchema, options: ToJSONSchemaOp
   // Handle refine/superRefine types
   // (read the wrapped schema directly: unwrap() forwards to e.g. an array's element schema)
   if (schema.constructor.name === 'VldRefine' || schema.constructor.name === 'VldSuperRefine') {
-    return withMetadata(schema, schemaToJSONSchema(schemaAny.baseValidator ?? schemaAny._inner, options), options);
+    return withMetadata(
+      schema,
+      schemaToJSONSchema(schemaAny.baseValidator ?? schemaAny._inner, options),
+      options
+    );
   }
 
   // Handle pipe types
@@ -490,15 +556,22 @@ function convertSchemaToJSONSchema(schema: AnyVldSchema, options: ToJSONSchemaOp
   // Handle default/catch types
   if (schema.constructor.name === 'VldDefault' || schema.constructor.name === 'VldCatch') {
     const inner = schemaToJSONSchema(unwrapInner(schemaAny), options);
-    const defaultValue = schema.constructor.name === 'VldDefault'
-      ? jsonDefault(schemaAny.defaultValue)
-      : catchDefault(schemaAny.fallbackValue);
-    return withMetadata(schema, defaultValue === undefined ? inner : { default: defaultValue, ...inner }, options);
+    const defaultValue =
+      schema.constructor.name === 'VldDefault'
+        ? jsonDefault(schemaAny.defaultValue)
+        : catchDefault(schemaAny.fallbackValue);
+    return withMetadata(
+      schema,
+      defaultValue === undefined ? inner : { default: defaultValue, ...inner },
+      options
+    );
   }
 
   // Handle preprocess types
   if (schema.constructor.name === 'VldPreprocess') {
-    return unrepresentable(schema, options, 'Preprocess', () => schemaToJSONSchema(schemaAny._schema, options));
+    return unrepresentable(schema, options, 'Preprocess', () =>
+      schemaToJSONSchema(schemaAny._schema, options)
+    );
   }
 
   if (schema.constructor.name === 'VldCodec') {
@@ -527,7 +600,11 @@ function convertSchemaToJSONSchema(schema: AnyVldSchema, options: ToJSONSchemaOp
 
   if (schema.constructor.name === 'VldDiscriminatedUnion') {
     const discriminatedOptions = (schemaAny._options || []) as AnyVldSchema[];
-    return withMetadata(schema, { oneOf: discriminatedOptions.map((option) => schemaToJSONSchema(option, options)) }, options);
+    return withMetadata(
+      schema,
+      { oneOf: discriminatedOptions.map((option) => schemaToJSONSchema(option, options)) },
+      options
+    );
   }
 
   if (schema.constructor.name === 'VldTemplateLiteral' && schemaAny.pattern instanceof RegExp) {
@@ -557,14 +634,25 @@ function unrepresentable(
  * The V2 schema family keeps its definition in `__def`; present it in the
  * shape the V1 builders read instead of falling through to `{}`.
  */
-function buildV2Schema(schema: any, target: string, options: ToJSONSchemaOptions): JSONSchemaDefinition | undefined {
+function buildV2Schema(
+  schema: any,
+  target: string,
+  options: ToJSONSchemaOptions
+): JSONSchemaDefinition | undefined {
   const def = schema.__def;
-  if (!def || typeof def.type !== 'string' || !/V2$/.test(schema.constructor.name)) return undefined;
+  if (!def || typeof def.type !== 'string' || !/V2$/.test(schema.constructor.name))
+    return undefined;
   switch (def.type) {
     case 'string': {
       const affixes = (def.checks as any[])
-        .filter((check) => check.kind === 'startsWith' || check.kind === 'endsWith' || check.kind === 'includes')
-        .map((check) => ({ kind: check.kind, value: check.prefix ?? check.suffix ?? check.substring }));
+        .filter(
+          (check) =>
+            check.kind === 'startsWith' || check.kind === 'endsWith' || check.kind === 'includes'
+        )
+        .map((check) => ({
+          kind: check.kind,
+          value: check.prefix ?? check.suffix ?? check.substring,
+        }));
       return buildStringSchema(target, { config: { jsonSchema: { ...def.jsonSchema, affixes } } });
     }
     case 'number':
@@ -595,7 +683,9 @@ function buildV2Schema(schema: any, target: string, options: ToJSONSchemaOptions
     case 'refine':
       return schemaToJSONSchema(def.inner, options);
     case 'transform':
-      return unrepresentable(schema, options, 'Transforms', () => schemaToJSONSchema(def.inner, options));
+      return unrepresentable(schema, options, 'Transforms', () =>
+        schemaToJSONSchema(def.inner, options)
+      );
     default:
       return undefined;
   }
@@ -648,7 +738,14 @@ function withMetadata(
 }
 
 const KNOWN_METADATA_KEYS = new Set([
-  'id', 'title', 'description', 'examples', 'default', 'deprecated', 'readOnly', 'writeOnly'
+  'id',
+  'title',
+  'description',
+  'examples',
+  'default',
+  'deprecated',
+  'readOnly',
+  'writeOnly',
 ]);
 
 /** JSON Schema names for VLD's internal string format ids. */
@@ -660,7 +757,16 @@ function jsonFormatName(format: string): string {
 /** A catch fallback as a JSON default; a fallback function that needs its error context gives none. */
 function catchDefault(fallback: unknown): unknown {
   try {
-    return jsonDefault(typeof fallback === 'function' ? () => (fallback as (ctx: unknown) => unknown)({ error: undefined, issues: [], input: undefined }) : fallback);
+    return jsonDefault(
+      typeof fallback === 'function'
+        ? () =>
+            (fallback as (ctx: unknown) => unknown)({
+              error: undefined,
+              issues: [],
+              input: undefined,
+            })
+        : fallback
+    );
   } catch {
     return undefined;
   }
@@ -699,7 +805,12 @@ function buildStringSchema(_target: string, schema?: any): JSONSchemaDefinition 
     if (affix.kind === 'startsWith') patterns.push(`^${literal}.*`);
     else if (affix.kind === 'endsWith') patterns.push(`.*${literal}$`);
     else patterns.push(literal);
-    result.format ??= affix.kind === 'startsWith' ? 'starts_with' : affix.kind === 'endsWith' ? 'ends_with' : 'includes';
+    result.format ??=
+      affix.kind === 'startsWith'
+        ? 'starts_with'
+        : affix.kind === 'endsWith'
+          ? 'ends_with'
+          : 'includes';
   }
   if (patterns.length > 0) result.pattern = patterns[0]!;
   if (patterns.length > 1) result.allOf = patterns.slice(1).map((pattern) => ({ pattern }));
@@ -762,7 +873,11 @@ function bigintToSafeNumber(value: bigint): number | undefined {
 function applyBigIntBound(
   result: JSONSchemaDefinition,
   numericKey: 'minimum' | 'maximum' | 'exclusiveMinimum' | 'exclusiveMaximum',
-  extensionKey: 'x-vld-minimum' | 'x-vld-maximum' | 'x-vld-exclusiveMinimum' | 'x-vld-exclusiveMaximum',
+  extensionKey:
+    | 'x-vld-minimum'
+    | 'x-vld-maximum'
+    | 'x-vld-exclusiveMinimum'
+    | 'x-vld-exclusiveMaximum',
   value: bigint | undefined
 ): void {
   if (value === undefined) {
@@ -792,7 +907,7 @@ function buildDateSchema(schema: any): JSONSchemaDefinition {
   const hints = schema.jsonSchema || schema.config?.jsonSchema || {};
   const result: JSONSchemaDefinition = {
     type: 'string',
-    format: 'date-time'
+    format: 'date-time',
   };
 
   if (hints.formatMinimum) result.formatMinimum = hints.formatMinimum;
@@ -849,7 +964,7 @@ function buildObjectSchema(schema: any, options: ToJSONSchemaOptions): JSONSchem
 
   const result: JSONSchemaDefinition = {
     type: 'object',
-    properties
+    properties,
   };
 
   if (required.length > 0) {
@@ -886,8 +1001,9 @@ function buildUnionSchema(schema: any, options: ToJSONSchemaOptions): JSONSchema
   for (const sub of schemas) {
     if (!sub || typeof sub !== 'object' || Array.isArray(sub)) return { anyOf: schemas };
     const keys = Object.keys(sub);
-    if (keys.length !== 1 || keys[0] !== 'type' || Array.isArray((sub).type)) return { anyOf: schemas };
-    types.push((sub).type as string);
+    if (keys.length !== 1 || keys[0] !== 'type' || Array.isArray(sub.type))
+      return { anyOf: schemas };
+    types.push(sub.type as string);
   }
   return types.length > 0 ? { type: types } : { anyOf: schemas };
 }
@@ -896,17 +1012,24 @@ function buildUnionSchema(schema: any, options: ToJSONSchemaOptions): JSONSchema
  * Build literal JSON Schema
  */
 function buildLiteralSchema(schema: any, options: ToJSONSchemaOptions): JSONSchemaDefinition {
-  const values: unknown[] = Array.isArray(schema.values) ? schema.values : [schema._literal ?? schema.literal ?? schema._value ?? schema.value];
+  const values: unknown[] = Array.isArray(schema.values)
+    ? schema.values
+    : [schema._literal ?? schema.literal ?? schema._value ?? schema.value];
   if (values.some((item) => item === undefined)) {
     return unrepresentable(schema, options, 'Literal `undefined`', () => ({ not: {} }));
   }
   if (values.some((item) => typeof item === 'bigint')) {
-    return unrepresentable(schema, options, 'BigInt literal', () => ({ type: 'integer', enum: values.map(String) }));
+    return unrepresentable(schema, options, 'BigInt literal', () => ({
+      type: 'integer',
+      enum: values.map(String),
+    }));
   }
   if (values.length > 1) {
     const types = new Set(values.map((item) => (item === null ? 'null' : typeof item)));
     const only = types.size === 1 ? [...types][0] : undefined;
-    return only !== undefined && only !== 'null' ? { type: only, enum: [...values] } : { enum: [...values] };
+    return only !== undefined && only !== 'null'
+      ? { type: only, enum: [...values] }
+      : { enum: [...values] };
   }
   const value = values[0];
   if (value === null) return { type: 'null', const: null };
@@ -936,7 +1059,8 @@ function buildEnumSchema(schema: any): JSONSchemaDefinition {
  * Build record JSON Schema
  */
 function buildRecordSchema(schema: any, options: ToJSONSchemaOptions): JSONSchemaDefinition {
-  const valueValidator = schema.valueSchema || schema._value || schema._inner || schema.valueValidator;
+  const valueValidator =
+    schema.valueSchema || schema._value || schema._inner || schema.valueValidator;
   if (valueValidator) {
     // Zod orders record keywords: type, propertyNames, additionalProperties, required.
     const result: JSONSchemaDefinition = { type: 'object' };
@@ -955,9 +1079,11 @@ function buildRecordSchema(schema: any, options: ToJSONSchemaOptions): JSONSchem
     result.additionalProperties = schemaToJSONSchema(valueValidator, options);
     // Enum / literal keys: every key is required unless the value accepts undefined.
     if (keyValidator) {
-      const finiteKeys = keyValidator.constructor.name === 'VldEnum' || keyValidator.constructor.name === 'VldLiteral'
-        ? [...(keyValidator.values as readonly unknown[])]
-        : undefined;
+      const finiteKeys =
+        keyValidator.constructor.name === 'VldEnum' ||
+        keyValidator.constructor.name === 'VldLiteral'
+          ? [...(keyValidator.values as readonly unknown[])]
+          : undefined;
       if (finiteKeys && !valueValidator.safeParse(undefined).success) {
         result.required = finiteKeys.map(String);
       }
@@ -975,7 +1101,7 @@ function buildSetSchema(schema: any, options: ToJSONSchemaOptions): JSONSchemaDe
   const result: JSONSchemaDefinition = {
     type: 'array',
     uniqueItems: true,
-    'x-vld-type': 'set'
+    'x-vld-type': 'set',
   };
 
   if (itemValidator) {
@@ -1001,8 +1127,8 @@ function buildMapSchema(schema: any, options: ToJSONSchemaOptions): JSONSchemaDe
       type: 'array',
       items: [keySchema, valueSchema],
       minItems: 2,
-      maxItems: 2
-    }
+      maxItems: 2,
+    },
   };
 }
 
@@ -1022,9 +1148,10 @@ function buildTupleSchema(schema: any, options: ToJSONSchemaOptions): JSONSchema
     // Extra elements must match the rest schema, or are not allowed at all.
     additionalItems: rest ? schemaToJSONSchema(rest, options) : false,
     // Trailing items that may be omitted do not count towards the minimum (Zod).
-    minItems: items.length
+    minItems: items.length,
   };
-  while (result.minItems! > 0 && isOmittable(items[result.minItems! - 1], options)) result.minItems!--;
+  while (result.minItems! > 0 && isOmittable(items[result.minItems! - 1], options))
+    result.minItems!--;
   if (result.minItems === 0) delete result.minItems;
   if (!rest) {
     result.maxItems = items.length;
@@ -1055,17 +1182,32 @@ function buildIntersectionSchema(schema: any, options: ToJSONSchemaOptions): JSO
  * (additionalProperties: false) would reject every value that has the keys
  * of both sides, although the intersection accepts it.
  */
-function mergeObjectSchemas(a: JSONSchemaDefinition, b: JSONSchemaDefinition): JSONSchemaDefinition | undefined {
+function mergeObjectSchemas(
+  a: JSONSchemaDefinition,
+  b: JSONSchemaDefinition
+): JSONSchemaDefinition | undefined {
   const plainObject = (d: JSONSchemaDefinition) =>
-    d.type === 'object' && d.properties !== undefined && Object.keys(d).every((key) =>
-      key === 'type' || key === 'properties' || key === 'required' || key === 'additionalProperties') &&
-    (d.additionalProperties === undefined || typeof d.additionalProperties === 'boolean' ||
-      (typeof d.additionalProperties === 'object' && Object.keys(d.additionalProperties).length === 0));
+    d.type === 'object' &&
+    d.properties !== undefined &&
+    Object.keys(d).every(
+      (key) =>
+        key === 'type' ||
+        key === 'properties' ||
+        key === 'required' ||
+        key === 'additionalProperties'
+    ) &&
+    (d.additionalProperties === undefined ||
+      typeof d.additionalProperties === 'boolean' ||
+      (typeof d.additionalProperties === 'object' &&
+        Object.keys(d.additionalProperties).length === 0));
   if (!plainObject(a) || !plainObject(b)) {
     return undefined;
   }
   const required = [...new Set([...(a.required ?? []), ...(b.required ?? [])])];
-  const result: JSONSchemaDefinition = { type: 'object', properties: { ...a.properties, ...b.properties } };
+  const result: JSONSchemaDefinition = {
+    type: 'object',
+    properties: { ...a.properties, ...b.properties },
+  };
   if (required.length > 0) result.required = required;
   // Zod drops permissive additionalProperties sides when merging intersections.
   if (a.additionalProperties === false && b.additionalProperties === false) {
@@ -1133,4 +1275,3 @@ function buildExactOptionalSchema(schema: any, options: ToJSONSchemaOptions): JS
 
   return schemaToJSONSchema(inner, options);
 }
-

@@ -114,7 +114,7 @@ describe('VldArray Coverage Tests', () => {
         enumerable: true,
         get() {
           throw new Error('unreadable property');
-        }
+        },
       });
 
       expect(schema.safeParse([value]).success).toBe(true);
@@ -152,15 +152,30 @@ describe('VldArray Coverage Tests', () => {
     });
 
     it('should use custom messages for length constraints', () => {
-      expect(() => v.array(v.string()).length(2, 'Need exactly two').parse(['a'])).toThrow('Need exactly two');
-      expect(() => v.array(v.string()).min(2, 'Need at least two').parse(['a'])).toThrow('Need at least two');
-      expect(() => v.array(v.string()).max(1, 'Need at most one').parse(['a', 'b'])).toThrow('Need at most one');
+      expect(() => v.array(v.string()).length(2, 'Need exactly two').parse(['a'])).toThrow(
+        'Need exactly two'
+      );
+      expect(() => v.array(v.string()).min(2, 'Need at least two').parse(['a'])).toThrow(
+        'Need at least two'
+      );
+      expect(() => v.array(v.string()).max(1, 'Need at most one').parse(['a', 'b'])).toThrow(
+        'Need at most one'
+      );
     });
 
     it('should fall back to locale messages when internal length configs have no error message', () => {
-      const exact = new (VldArray as any)({ itemValidator: v.string(), exactLength: 2 }) as VldArray<string>;
-      const min = new (VldArray as any)({ itemValidator: v.string(), minLength: 2 }) as VldArray<string>;
-      const max = new (VldArray as any)({ itemValidator: v.string(), maxLength: 1 }) as VldArray<string>;
+      const exact = new (VldArray as any)({
+        itemValidator: v.string(),
+        exactLength: 2,
+      }) as VldArray<string>;
+      const min = new (VldArray as any)({
+        itemValidator: v.string(),
+        minLength: 2,
+      }) as VldArray<string>;
+      const max = new (VldArray as any)({
+        itemValidator: v.string(),
+        maxLength: 1,
+      }) as VldArray<string>;
 
       expect(() => exact.parseKnownArray(['a'])).toThrow('Array must have exactly 2 items');
       expect(() => min.parseKnownArray(['a'])).toThrow('Array must have at least 2 items');
@@ -181,7 +196,7 @@ describe('VldArray Coverage Tests', () => {
         },
         safeParse() {
           return { success: false, error: new Error('plain item failure') };
-        }
+        },
       };
       const schema = v.array(throwingValidator as any);
 

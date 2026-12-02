@@ -35,23 +35,31 @@ function formatOps(ops) {
  */
 function runSuite(name, tests) {
   console.log(`\n${colors.bright}${colors.blue}=== ${name} ===${colors.reset}\n`);
-  
+
   const suite = new Benchmark.Suite(name, {
     onCycle: (event) => {
       const bench = event.target;
       const ops = formatOps(bench.hz);
       const rme = bench.stats.rme.toFixed(2);
-      console.log(`  ${colors.cyan}${bench.name.padEnd(30)}${colors.reset} ${colors.green}${ops.padStart(10)} ops/sec${colors.reset} ${colors.yellow}(+-${rme}%)${colors.reset}`);
+      console.log(
+        `  ${colors.cyan}${bench.name.padEnd(30)}${colors.reset} ${colors.green}${ops.padStart(10)} ops/sec${colors.reset} ${colors.yellow}(+-${rme}%)${colors.reset}`
+      );
     },
-    onComplete: function() {
+    onComplete: function () {
       const fastest = this.filter('fastest')[0];
       const slowest = this.filter('slowest')[0];
       const ratio = (fastest.hz / slowest.hz).toFixed(2);
-      
-      console.log(`\n  ${colors.bright}Fastest:${colors.reset} ${colors.green}${fastest.name}${colors.reset}`);
-      console.log(`  ${colors.bright}Slowest:${colors.reset} ${colors.yellow}${slowest.name}${colors.reset}`);
-      console.log(`  ${colors.bright}Ratio:${colors.reset} ${colors.magenta}${ratio}x faster${colors.reset}\n`);
-    }
+
+      console.log(
+        `\n  ${colors.bright}Fastest:${colors.reset} ${colors.green}${fastest.name}${colors.reset}`
+      );
+      console.log(
+        `  ${colors.bright}Slowest:${colors.reset} ${colors.yellow}${slowest.name}${colors.reset}`
+      );
+      console.log(
+        `  ${colors.bright}Ratio:${colors.reset} ${colors.magenta}${ratio}x faster${colors.reset}\n`
+      );
+    },
   });
 
   // Add tests to suite
@@ -79,8 +87,8 @@ const testData = {
       street: '123 Main St',
       city: 'New York',
       country: 'USA',
-      zip: '10001'
-    }
+      zip: '10001',
+    },
   },
   deepObject: {
     level1: {
@@ -89,13 +97,13 @@ const testData = {
           level4: {
             level5: {
               value: 'deep value',
-              count: 100
-            }
-          }
-        }
-      }
-    }
-  }
+              count: 100,
+            },
+          },
+        },
+      },
+    },
+  },
 };
 
 // ============================================
@@ -117,7 +125,7 @@ runSuite('String Validation', {
   },
   'Zod - string.safeParse()': () => {
     zodString.safeParse(testData.string);
-  }
+  },
 });
 
 // ============================================
@@ -139,7 +147,7 @@ runSuite('Number Validation', {
   },
   'Zod - number.safeParse()': () => {
     zodNumber.safeParse(testData.number);
-  }
+  },
 });
 
 // ============================================
@@ -156,8 +164,8 @@ const vldObject = v.object({
     street: v.string(),
     city: v.string(),
     country: v.string(),
-    zip: v.string()
-  })
+    zip: v.string(),
+  }),
 });
 
 const zodObject = z.object({
@@ -170,8 +178,8 @@ const zodObject = z.object({
     street: z.string(),
     city: z.string(),
     country: z.string(),
-    zip: z.string()
-  })
+    zip: z.string(),
+  }),
 });
 
 runSuite('Object Validation', {
@@ -186,7 +194,7 @@ runSuite('Object Validation', {
   },
   'Zod - object.safeParse()': () => {
     zodObject.safeParse(testData.object);
-  }
+  },
 });
 
 // ============================================
@@ -208,7 +216,7 @@ runSuite('Array Validation', {
   },
   'Zod - array.safeParse()': () => {
     zodArray.safeParse(testData.array);
-  }
+  },
 });
 
 // ============================================
@@ -236,7 +244,7 @@ runSuite('Union Type Validation', {
   },
   'Zod - union (boolean match)': () => {
     zodUnion.parse(true);
-  }
+  },
 });
 
 // ============================================
@@ -250,12 +258,12 @@ const vldDeep = v.object({
         level4: v.object({
           level5: v.object({
             value: v.string(),
-            count: v.number()
-          })
-        })
-      })
-    })
-  })
+            count: v.number(),
+          }),
+        }),
+      }),
+    }),
+  }),
 });
 
 const zodDeep = z.object({
@@ -265,12 +273,12 @@ const zodDeep = z.object({
         level4: z.object({
           level5: z.object({
             value: z.string(),
-            count: z.number()
-          })
-        })
-      })
-    })
-  })
+            count: z.number(),
+          }),
+        }),
+      }),
+    }),
+  }),
 });
 
 runSuite('Deep Nested Object', {
@@ -279,7 +287,7 @@ runSuite('Deep Nested Object', {
   },
   'Zod - 5 levels deep': () => {
     zodDeep.parse(testData.deepObject);
-  }
+  },
 });
 
 // ============================================
@@ -301,7 +309,7 @@ runSuite('Type Coercion', {
   },
   'Zod - coerce.safeParse()': () => {
     zodCoerce.safeParse('42');
-  }
+  },
 });
 
 // ============================================
@@ -323,15 +331,15 @@ runSuite('Optional Values', {
   },
   'Zod - optional (undefined)': () => {
     zodOptional.parse(undefined);
-  }
+  },
 });
 
 // ============================================
 // TRANSFORMATION BENCHMARKS
 // ============================================
 
-const vldTransform = v.string().transform(s => s.toUpperCase());
-const zodTransform = z.string().transform(s => s.toUpperCase());
+const vldTransform = v.string().transform((s) => s.toUpperCase());
+const zodTransform = z.string().transform((s) => s.toUpperCase());
 
 runSuite('Transformations', {
   'VLD - transform': () => {
@@ -339,15 +347,15 @@ runSuite('Transformations', {
   },
   'Zod - transform': () => {
     zodTransform.parse('hello');
-  }
+  },
 });
 
 // ============================================
 // REFINEMENT BENCHMARKS
 // ============================================
 
-const vldRefine = v.string().refine(s => s.length > 5, 'Too short');
-const zodRefine = z.string().refine(s => s.length > 5, 'Too short');
+const vldRefine = v.string().refine((s) => s.length > 5, 'Too short');
+const zodRefine = z.string().refine((s) => s.length > 5, 'Too short');
 
 runSuite('Refinements', {
   'VLD - refine (pass)': () => {
@@ -355,7 +363,7 @@ runSuite('Refinements', {
   },
   'Zod - refine (pass)': () => {
     zodRefine.parse('hello world');
-  }
+  },
 });
 
 // ============================================
@@ -377,14 +385,15 @@ runSuite('Enum Validation', {
   },
   'Zod - enum.safeParse()': () => {
     zodEnum.safeParse('moderator');
-  }
+  },
 });
 
 // ============================================
 // DISCRIMINATED UNION BENCHMARKS
 // ============================================
 
-const vldDiscUnion = v.discriminatedUnion('type',
+const vldDiscUnion = v.discriminatedUnion(
+  'type',
   v.object({ type: v.literal('user'), name: v.string(), age: v.number() }),
   v.object({ type: v.literal('product'), title: v.string(), price: v.number() }),
   v.object({ type: v.literal('order'), orderId: v.string(), total: v.number() }),
@@ -420,7 +429,7 @@ runSuite('Discriminated Union (O(1) lookup)', {
   },
   'Zod - last variant': () => {
     zodDiscUnion.parse(discPaymentData);
-  }
+  },
 });
 
 // ============================================
@@ -437,7 +446,7 @@ runSuite('Tuple Validation', {
   },
   'Zod - tuple': () => {
     zodTuple.parse(tupleData);
-  }
+  },
 });
 
 console.log(`\n${colors.bright}${colors.green}PASS All benchmarks completed${colors.reset}\n`);

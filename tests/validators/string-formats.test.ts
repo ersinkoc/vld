@@ -47,7 +47,9 @@ describe('String Format Validators', () => {
     it('should reject invalid UUIDs', () => {
       expect(uuidValidator.safeParse('not-a-uuid').success).toBe(false);
       expect(uuidValidator.safeParse('123e4567-e89b-12d3-a456').success).toBe(false);
-      expect(uuidValidator.safeParse('123e4567-e89b-12d3-a456-426614174000-extra').success).toBe(false);
+      expect(uuidValidator.safeParse('123e4567-e89b-12d3-a456-426614174000-extra').success).toBe(
+        false
+      );
     });
 
     it('should support version option', () => {
@@ -147,7 +149,8 @@ describe('String Format Validators', () => {
     const jwtValidator = v.jwt();
 
     it('should validate valid JWT tokens', () => {
-      const validJwt = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c';
+      const validJwt =
+        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c';
       expect(jwtValidator.safeParse(validJwt).success).toBe(true);
     });
 
@@ -263,22 +266,36 @@ describe('String Format Validators', () => {
 
     it('should validate SHA1 hashes', () => {
       const sha1Validator = v.hash('sha1');
-      expect(sha1Validator.safeParse('da39a3ee5e6b4b0d3255bfef95601890afd80709').success).toBe(true);
+      expect(sha1Validator.safeParse('da39a3ee5e6b4b0d3255bfef95601890afd80709').success).toBe(
+        true
+      );
     });
 
     it('should validate SHA256 hashes', () => {
       const sha256Validator = v.hash('sha256');
-      expect(sha256Validator.safeParse('e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855').success).toBe(true);
+      expect(
+        sha256Validator.safeParse(
+          'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
+        ).success
+      ).toBe(true);
     });
 
     it('should validate SHA384 hashes', () => {
       const sha384Validator = v.hash('sha384');
-      expect(sha384Validator.safeParse('38b060a751ac96384cd9327eb1b1e36a21fdb71114be07434c0cc7bf63f6e1da274edebfe76f65fbd51ad2f14898b95b').success).toBe(true);
+      expect(
+        sha384Validator.safeParse(
+          '38b060a751ac96384cd9327eb1b1e36a21fdb71114be07434c0cc7bf63f6e1da274edebfe76f65fbd51ad2f14898b95b'
+        ).success
+      ).toBe(true);
     });
 
     it('should validate SHA512 hashes', () => {
       const sha512Validator = v.hash('sha512');
-      expect(sha512Validator.safeParse('cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e').success).toBe(true);
+      expect(
+        sha512Validator.safeParse(
+          'cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e'
+        ).success
+      ).toBe(true);
     });
   });
 
@@ -397,23 +414,22 @@ describe('String Format Validators', () => {
       const userSchema = v.object({
         email: v.email(),
         userId: v.uuid(),
-        apiKey: v.nanoid()
+        apiKey: v.nanoid(),
       });
 
-      expect(userSchema.safeParse({
-        email: 'user@example.com',
-        userId: '123e4567-e89b-12d3-a456-426614174000',
-        apiKey: 'V1StGXR8_Z5jdHi6B-myT'
-      }).success).toBe(true);
+      expect(
+        userSchema.safeParse({
+          email: 'user@example.com',
+          userId: '123e4567-e89b-12d3-a456-426614174000',
+          apiKey: 'V1StGXR8_Z5jdHi6B-myT',
+        }).success
+      ).toBe(true);
     });
 
     it('should work in arrays', () => {
       const emailsSchema = v.array(v.email());
 
-      expect(emailsSchema.safeParse([
-        'user1@example.com',
-        'user2@example.com'
-      ]).success).toBe(true);
+      expect(emailsSchema.safeParse(['user1@example.com', 'user2@example.com']).success).toBe(true);
     });
   });
 
@@ -429,15 +445,16 @@ describe('String Format Validators', () => {
     });
 
     it('should work with custom error messages in refine', () => {
-      const customEmail = v.email().refine(
-        (email) => email.endsWith('@example.com'),
-        'Must be an example.com email'
-      );
+      const customEmail = v
+        .email()
+        .refine((email) => email.endsWith('@example.com'), 'Must be an example.com email');
 
       const result = customEmail.safeParse('user@other.com');
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0] && result.error.issues[0].message).toBe('Must be an example.com email');
+        expect(result.error.issues[0] && result.error.issues[0].message).toBe(
+          'Must be an example.com email'
+        );
       }
     });
   });

@@ -1,4 +1,12 @@
-import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES, ensureVldError, VldOptional, VldNullable, VldNullish } from './base';
+import {
+  VldBase,
+  type ParseResult,
+  VLD_VALIDATOR_TYPES,
+  ensureVldError,
+  VldOptional,
+  VldNullable,
+  VldNullish,
+} from './base';
 import { getMessages } from '../locales/runtime';
 import { VldError, createInvalidTypeIssue, getTypeName } from '../errors-core';
 import { VldString } from './string';
@@ -13,16 +21,21 @@ function escapeForPattern(value: string): string {
 /**
  * Template literal component types
  */
-type TLComponent = VldBase<any, any> | string | number | boolean | null | undefined | readonly TLComponent[];
+type TLComponent =
+  | VldBase<any, any>
+  | string
+  | number
+  | boolean
+  | null
+  | undefined
+  | readonly TLComponent[];
 
 /**
  * Immutable template literal validator
  * Validates strings matching a template pattern
  */
 export class VldTemplateLiteral extends VldBase<unknown, string> {
-  private constructor(
-    private readonly pattern: RegExp
-  ) {
+  private constructor(private readonly pattern: RegExp) {
     super(VLD_VALIDATOR_TYPES.TEMPLATE_LITERAL);
   }
 
@@ -31,7 +44,8 @@ export class VldTemplateLiteral extends VldBase<unknown, string> {
    */
   static create(...components: TLComponent[]): VldTemplateLiteral {
     // Zod's form passes the parts as one array: templateLiteral(['id-', z.number()]).
-    const parts: unknown[] = components.length === 1 && Array.isArray(components[0]) ? components[0] : components;
+    const parts: unknown[] =
+      components.length === 1 && Array.isArray(components[0]) ? components[0] : components;
 
     // Build regex pattern from components (no `s` flag needed: string parts use [\s\S])
     let pattern = '^';
@@ -56,11 +70,21 @@ export class VldTemplateLiteral extends VldBase<unknown, string> {
    */
   parse(value: unknown): string {
     if (typeof value !== 'string') {
-      throw new VldError([createInvalidTypeIssue('string', getTypeName(value), getMessages().invalidString)]);
+      throw new VldError([
+        createInvalidTypeIssue('string', getTypeName(value), getMessages().invalidString),
+      ]);
     }
 
     if (!this.pattern.test(value)) {
-      throw new VldError([{ code: 'invalid_format', path: [], format: 'template_literal', pattern: this.pattern.source, message: getMessages().stringPatternInvalid }]);
+      throw new VldError([
+        {
+          code: 'invalid_format',
+          path: [],
+          format: 'template_literal',
+          pattern: this.pattern.source,
+          message: getMessages().stringPatternInvalid,
+        },
+      ]);
     }
 
     return value;
@@ -75,7 +99,7 @@ export class VldTemplateLiteral extends VldBase<unknown, string> {
     } catch (error) {
       return {
         success: false,
-        error: ensureVldError(error)
+        error: ensureVldError(error),
       };
     }
   }
@@ -88,17 +112,31 @@ function getPatternForValidator(validator: VldBase<any, any>): string {
   // For template literals, we need to identify the validator type
   // and return the matching pattern. Zod emits multi-value sets as capture
   // groups (nested per option for unions) and single-entity types bare.
-  if ((validator instanceof VldLiteral && !validator.values.includes(undefined)) || validator instanceof VldEnum) {
-    return '(' + [...validator.values].map(v => escapeForPattern(String(v))).join('|') + ')';
+  if (
+    (validator instanceof VldLiteral && !validator.values.includes(undefined)) ||
+    validator instanceof VldEnum
+  ) {
+    return '(' + [...validator.values].map((v) => escapeForPattern(String(v))).join('|') + ')';
   }
   if (validator instanceof VldUnion) {
-    return '(' + validator.options.map((option: VldBase<any, any>) => '(' + getPatternForValidator(option) + ')').join('|') + ')';
+    return (
+      '(' +
+      validator.options
+        .map((option: VldBase<any, any>) => '(' + getPatternForValidator(option) + ')')
+        .join('|') +
+      ')'
+    );
   }
   if (validator instanceof VldOptional) {
     return '(' + getPatternForValidator((validator as any).baseValidator) + ')?';
   }
   if (validator instanceof VldNullable || validator instanceof VldNullish) {
-    return '(' + getPatternForValidator((validator as any).baseValidator) + '|null)' + (validator instanceof VldNullish ? '?' : '');
+    return (
+      '(' +
+      getPatternForValidator((validator as any).baseValidator) +
+      '|null)' +
+      (validator instanceof VldNullish ? '?' : '')
+    );
   }
   if (validator instanceof VldString) {
     // Zod's default is {0,}; min(0) is explicit. [\s\S] also matches newlines.

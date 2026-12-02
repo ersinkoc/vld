@@ -30,7 +30,11 @@ export class VldUndefined extends VldBase<unknown, undefined> {
 
   parse(value: unknown): undefined {
     if (value !== undefined) {
-      throw new Error(isEnglishMessages() ? `Expected undefined, received ${typeof value}` : invalidTypeMessage('undefined', getTypeName(value)));
+      throw new Error(
+        isEnglishMessages()
+          ? `Expected undefined, received ${typeof value}`
+          : invalidTypeMessage('undefined', getTypeName(value))
+      );
     }
     return undefined;
   }

@@ -66,7 +66,8 @@ export const ur: LocaleMessages = {
   literalExpected: (expected: string, received: string) => `متوقع ${expected}، موصول ${received}`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `[${values.join(', ')}] میں سے کوئی ایک متوقع تھا، موصول ${received}`,
+  enumExpected: (values: any[], received: string) =>
+    `[${values.join(', ')}] میں سے کوئی ایک متوقع تھا، موصول ${received}`,
 
   // Special type validation messages
   expectedUndefined: 'undefined متوقع تھا',
@@ -76,7 +77,8 @@ export const ur: LocaleMessages = {
   invalidBigint: 'غلط bigint',
   invalidSymbol: 'غلط symbol',
   invalidTuple: 'غلط ٹپل',
-  tupleLength: (expected: number, received: number) => `ٹپل میں بالکل ${expected} عناصر ہونے چاہئیں، ${received} موصول ہوئے`,
+  tupleLength: (expected: number, received: number) =>
+    `ٹپل میں بالکل ${expected} عناصر ہونے چاہئیں، ${received} موصول ہوئے`,
   invalidRecord: 'غلط ریکارڈ',
   invalidSet: 'غلط سیٹ',
   invalidMap: 'غلط میپ',
@@ -87,7 +89,8 @@ export const ur: LocaleMessages = {
   customValidationError: (error: string) => `حسبِ ضرورت تصدیق میں خرابی: ${error}`,
 
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `${JSON.stringify(value)} کو ${type} میں تبدیل نہیں کیا جا سکتا`,
+  coercionFailed: (type: string, value: unknown) =>
+    `${JSON.stringify(value)} کو ${type} میں تبدیل نہیں کیا جا سکتا`,
 
   // Codec messages
   codecDecodeFailed: 'ویلیو ڈی کوڈ کرنے میں ناکامی',
@@ -107,7 +110,8 @@ export const ur: LocaleMessages = {
   // Generic type error messages
   expectedString: 'اسٹرنگ متوقع تھا',
   stringExpected: (received: string, expected: string) => `متوقع ${expected}، موصول ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `غلط بولین اسٹرنگ۔ ان میں سے کوئی ایک متوقع تھا: ${validValues}، موصول "${received}"`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `غلط بولین اسٹرنگ۔ ان میں سے کوئی ایک متوقع تھا: ${validValues}، موصول "${received}"`,
   invalidJson: 'غلط JSON',
   stringPatternInvalid: 'اسٹرنگ مطلوبہ پیٹرن سے مطابقت نہیں رکھتا',
 
@@ -126,5 +130,6 @@ export const ur: LocaleMessages = {
   stringCidrv6: 'غلط IPv6 CIDR بلاک',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `موجودہ کلیدیں اوور رائٹ نہیں ہو سکتیں: ${keys.join(', ')}۔ اوور رائٹ کرنا چاہتے ہیں تو extend() استعمال کریں۔`,
+  safeExtendOverlap: (keys: string[]) =>
+    `موجودہ کلیدیں اوور رائٹ نہیں ہو سکتیں: ${keys.join(', ')}۔ اوور رائٹ کرنا چاہتے ہیں تو extend() استعمال کریں۔`,
 };

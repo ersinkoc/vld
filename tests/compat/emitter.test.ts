@@ -2,11 +2,7 @@
  * Tests for Event Emitter implementation
  */
 
-import {
-  createEmitter,
-  createEventBus,
-  withEmitter
-} from '../../src/compat/emitter';
+import { createEmitter, createEventBus, withEmitter } from '../../src/compat/emitter';
 
 describe('Event Emitter', () => {
   describe('createEmitter', () => {
@@ -38,8 +34,12 @@ describe('Event Emitter', () => {
       const listener1: number[] = [];
       const listener2: number[] = [];
 
-      emitter.on('event', (n) => { listener1.push(n); });
-      emitter.on('event', (n) => { listener2.push(n * 2); });
+      emitter.on('event', (n) => {
+        listener1.push(n);
+      });
+      emitter.on('event', (n) => {
+        listener2.push(n * 2);
+      });
 
       emitter.emit('event', 5);
 
@@ -51,7 +51,9 @@ describe('Event Emitter', () => {
       const emitter = createEmitter<{ data: string }>();
       const received: string[] = [];
 
-      const unsubscribe = emitter.on('data', (s) => { received.push(s); });
+      const unsubscribe = emitter.on('data', (s) => {
+        received.push(s);
+      });
 
       emitter.emit('data', 'first');
       unsubscribe();
@@ -63,7 +65,9 @@ describe('Event Emitter', () => {
     it('should unsubscribe with off method', () => {
       const emitter = createEmitter<{ data: string }>();
       const received: string[] = [];
-      const handler = (s: string) => { received.push(s); };
+      const handler = (s: string) => {
+        received.push(s);
+      };
 
       emitter.on('data', handler);
       emitter.emit('data', 'first');
@@ -77,7 +81,9 @@ describe('Event Emitter', () => {
       const emitter = createEmitter<{ ping: void }>();
       let count = 0;
 
-      emitter.once('ping', () => { count++; });
+      emitter.once('ping', () => {
+        count++;
+      });
 
       emitter.emit('ping', undefined);
       emitter.emit('ping', undefined);
@@ -90,9 +96,27 @@ describe('Event Emitter', () => {
       const emitter = createEmitter<{ event: void }>();
       const order: number[] = [];
 
-      emitter.on('event', () => { order.push(1); }, { priority: 1 });
-      emitter.on('event', () => { order.push(3); }, { priority: 3 });
-      emitter.on('event', () => { order.push(2); }, { priority: 2 });
+      emitter.on(
+        'event',
+        () => {
+          order.push(1);
+        },
+        { priority: 1 }
+      );
+      emitter.on(
+        'event',
+        () => {
+          order.push(3);
+        },
+        { priority: 3 }
+      );
+      emitter.on(
+        'event',
+        () => {
+          order.push(2);
+        },
+        { priority: 2 }
+      );
 
       emitter.emit('event', undefined);
 
@@ -123,8 +147,12 @@ describe('Event Emitter', () => {
       let aCount = 0;
       let bCount = 0;
 
-      emitter.on('a', () => { aCount++; });
-      emitter.on('b', () => { bCount++; });
+      emitter.on('a', () => {
+        aCount++;
+      });
+      emitter.on('b', () => {
+        bCount++;
+      });
 
       emitter.emit('a', undefined);
       emitter.emit('b', undefined);
@@ -143,8 +171,12 @@ describe('Event Emitter', () => {
       let aCount = 0;
       let bCount = 0;
 
-      emitter.on('a', () => { aCount++; });
-      emitter.on('b', () => { bCount++; });
+      emitter.on('a', () => {
+        aCount++;
+      });
+      emitter.on('b', () => {
+        bCount++;
+      });
 
       emitter.removeAllListeners();
 
@@ -207,7 +239,7 @@ describe('Event Emitter', () => {
       const results: number[] = [];
 
       emitter.on('event', async (n) => {
-        await new Promise(r => setTimeout(r, 10));
+        await new Promise((r) => setTimeout(r, 10));
         results.push(n);
         return;
       });
@@ -281,7 +313,9 @@ describe('Event Emitter', () => {
       const bus = createEventBus<{ message: string }>();
       const received: string[] = [];
 
-      bus.on('message', (s) => { received.push(s); });
+      bus.on('message', (s) => {
+        received.push(s);
+      });
       bus.emit('message', 'hello');
 
       expect(received).toEqual(['hello']);
@@ -292,10 +326,14 @@ describe('Event Emitter', () => {
       const mainResults: number[] = [];
       const scopedResults: number[] = [];
 
-      bus.on('event', (n) => { mainResults.push(n); });
+      bus.on('event', (n) => {
+        mainResults.push(n);
+      });
 
       const scope = bus.createScope();
-      scope.on('event', (n) => { scopedResults.push(n); });
+      scope.on('event', (n) => {
+        scopedResults.push(n);
+      });
 
       bus.emit('event', 1);
 
@@ -313,7 +351,9 @@ describe('Event Emitter', () => {
       let count = 0;
 
       const scope = bus.createScope();
-      scope.once('event', (n) => { count += n; });
+      scope.once('event', (n) => {
+        count += n;
+      });
 
       bus.emit('event', 5);
       bus.emit('event', 10);
@@ -329,7 +369,9 @@ describe('Event Emitter', () => {
       let count = 0;
 
       const scope = bus.createScope();
-      scope.once('event', (n) => { count += n; });
+      scope.once('event', (n) => {
+        count += n;
+      });
 
       // Dispose before any emit
       scope.dispose();
@@ -343,14 +385,24 @@ describe('Event Emitter', () => {
     it('should limit scoped removeAllListeners and off to listeners the scope owns (F210)', () => {
       const bus = createEventBus<{ t: number; u: number }>();
       const log: string[] = [];
-      const shared = () => { log.push('shared'); };
+      const shared = () => {
+        log.push('shared');
+      };
 
-      bus.on('t', () => { log.push('root'); });
+      bus.on('t', () => {
+        log.push('root');
+      });
       const a = bus.createScope();
       const b = bus.createScope();
-      a.on('t', () => { log.push('a:t'); });
-      a.on('u', () => { log.push('a:u'); });
-      b.on('t', () => { log.push('b:t'); });
+      a.on('t', () => {
+        log.push('a:t');
+      });
+      a.on('u', () => {
+        log.push('a:u');
+      });
+      b.on('t', () => {
+        log.push('b:t');
+      });
       b.on('t', shared);
 
       a.off('t', shared); // registered by b: untouched
@@ -367,7 +419,9 @@ describe('Event Emitter', () => {
 
       // own registrations: off removes one at a time and is a no-op when nothing is left
       log.length = 0;
-      const own = () => { log.push('own'); };
+      const own = () => {
+        log.push('own');
+      };
       a.on('t', own);
       a.on('t', own);
       a.off('t', own);
@@ -410,7 +464,9 @@ describe('Event Emitter', () => {
       const counter = new EmitterCounter();
       const received: number[] = [];
 
-      counter.on('increment', (n) => { received.push(n); });
+      counter.on('increment', (n) => {
+        received.push(n);
+      });
       counter.emit('increment', 5);
 
       expect(received).toEqual([5]);
@@ -423,7 +479,9 @@ describe('Event Emitter', () => {
       const instance = new Emitting();
       let count = 0;
 
-      instance.once('ping', () => { count++; });
+      instance.once('ping', () => {
+        count++;
+      });
       instance.emit('ping', undefined);
       instance.emit('ping', undefined);
 
@@ -436,7 +494,9 @@ describe('Event Emitter', () => {
       const Emitting = withEmitter<{ event: string }>()(Base);
       const instance = new Emitting();
       const received: string[] = [];
-      const handler = (s: string) => { received.push(s); };
+      const handler = (s: string) => {
+        received.push(s);
+      };
 
       instance.on('event', handler);
       instance.emit('event', 'first');
@@ -454,7 +514,7 @@ describe('Event Emitter', () => {
       const results: number[] = [];
 
       instance.on('async', async (n) => {
-        await new Promise(r => setTimeout(r, 5));
+        await new Promise((r) => setTimeout(r, 5));
         results.push(n);
         return;
       });

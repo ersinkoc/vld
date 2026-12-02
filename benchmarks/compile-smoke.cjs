@@ -11,7 +11,7 @@ const sampleUser = {
   email: 'ada@example.com',
   age: 36,
   roles: ['admin', 'editor'],
-  address: { city: 'London', zip: 'NW1' }
+  address: { city: 'London', zip: 'NW1' },
 };
 
 function expect(label, actual, expected) {
@@ -29,7 +29,7 @@ function expect(label, actual, expected) {
     id: v.string(),
     name: v.string().min(2),
     age: v.number().int().positive(),
-    roles: v.array(v.string())
+    roles: v.array(v.string()),
   });
   const compiled = v.compile(schema);
   expect('compile() object valid', compiled.safeParse(sampleUser).success, true);
@@ -40,7 +40,7 @@ function expect(label, actual, expected) {
 {
   const schema = v.object({
     id: v.string(),
-    age: v.number().int().positive()
+    age: v.number().int().positive(),
   });
   const compiled = v.compile(schema);
   expect('compile() object invalid', compiled.safeParse({ id: 'x', age: -1 }).success, false);
@@ -51,10 +51,17 @@ function expect(label, actual, expected) {
 {
   const schema = v.array(v.object({ id: v.string(), n: v.number() }));
   const compiled = v.compile(schema);
-  const valid = compiled.safeParse([{ id: 'a', n: 1 }, { id: 'b', n: 2 }]);
+  const valid = compiled.safeParse([
+    { id: 'a', n: 1 },
+    { id: 'b', n: 2 },
+  ]);
   expect('compile() array of object valid', valid.success, true);
   expect('validate() array valid', v.validate(compiled, [{ id: 'a', n: 1 }]), true);
-  expect('validate() array invalid (wrong field)', v.validate(compiled, [{ id: 'a', n: 'x' }]), false);
+  expect(
+    'validate() array invalid (wrong field)',
+    v.validate(compiled, [{ id: 'a', n: 'x' }]),
+    false
+  );
 }
 
 // 4. Tuple
@@ -127,14 +134,26 @@ function expect(label, actual, expected) {
   const uncompiledErr = schema.safeParse(invalidInput).error;
   const compiledErr = compiled.safeParse(invalidInput).error;
   expect('error type matches', compiledErr instanceof VldError, true);
-  expect('error field path matches', compiledErr.issues[0].path[0], uncompiledErr.issues[0].path[0]);
+  expect(
+    'error field path matches',
+    compiledErr.issues[0].path[0],
+    uncompiledErr.issues[0].path[0]
+  );
 }
 
 // 12. validate() is much faster than safeParse() on a hot path
 {
   const schema = v.object({
-    a: v.string(), b: v.string(), c: v.string(), d: v.string(), e: v.string(),
-    n1: v.number(), n2: v.number(), n3: v.number(), n4: v.number(), n5: v.number()
+    a: v.string(),
+    b: v.string(),
+    c: v.string(),
+    d: v.string(),
+    e: v.string(),
+    n1: v.number(),
+    n2: v.number(),
+    n3: v.number(),
+    n4: v.number(),
+    n5: v.number(),
   });
   const compiled = v.compile(schema);
   const data = { a: 'a', b: 'b', c: 'c', d: 'd', e: 'e', n1: 1, n2: 2, n3: 3, n4: 4, n5: 5 };

@@ -21,8 +21,7 @@ const CASES = [
   },
   {
     name: 'realistic schema (object/string/number)',
-    code:
-      'import { object, string, number } from "INPUT"; export const s = object({ a: string().email(), b: number().int() });',
+    code: 'import { object, string, number } from "INPUT"; export const s = object({ a: string().email(), b: number().int() });',
     maxKb: 220,
   },
   {
@@ -44,8 +43,7 @@ const ESBUILD_CASES = [
   },
   {
     name: 'esbuild realistic schema',
-    code:
-      'import { object, string, number } from "INPUT"; export const s = object({ a: string().email(), b: number().int() });',
+    code: 'import { object, string, number } from "INPUT"; export const s = object({ a: string().email(), b: number().int() });',
     maxKb: 160,
   },
 ];
@@ -112,14 +110,20 @@ async function run() {
     const pkgDir = path.join(tmpDir, 'esb-pkg');
     fs.rmSync(pkgDir, { recursive: true, force: true });
     fs.mkdirSync(pkgDir, { recursive: true });
-    fs.writeFileSync(path.join(pkgDir, 'package.json'), JSON.stringify({ name: 'esb-pkg', private: true, type: 'module', sideEffects: false }));
+    fs.writeFileSync(
+      path.join(pkgDir, 'package.json'),
+      JSON.stringify({ name: 'esb-pkg', private: true, type: 'module', sideEffects: false })
+    );
     fs.cpSync(distDir, path.join(pkgDir, 'dist'), { recursive: true });
 
     for (const testCase of ESBUILD_CASES) {
       const inputPath = path.join(pkgDir, 'dist', 'index.js');
       const entry = 'esb-' + testCase.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase() + '.mjs';
       const entryPath = path.join(tmpDir, entry);
-      fs.writeFileSync(entryPath, testCase.code.replace(/"(INPUT|MINI)"/g, JSON.stringify(inputPath)));
+      fs.writeFileSync(
+        entryPath,
+        testCase.code.replace(/"(INPUT|MINI)"/g, JSON.stringify(inputPath))
+      );
       try {
         const result = await esbuild.build({
           entryPoints: [entryPath],
@@ -132,7 +136,9 @@ async function run() {
         });
         const kb = Buffer.concat(result.outputFiles.map((f) => f.contents)).length / 1024;
         const status = kb <= testCase.maxKb ? 'PASS' : 'FAIL';
-        console.log(`${status} tree-shake ${testCase.name}: ${kb.toFixed(1)} KB (budget ${testCase.maxKb} KB)`);
+        console.log(
+          `${status} tree-shake ${testCase.name}: ${kb.toFixed(1)} KB (budget ${testCase.maxKb} KB)`
+        );
         if (kb > testCase.maxKb) {
           errors.push(
             `esbuild budget exceeded for "${testCase.name}": ${kb.toFixed(1)} KB > ${testCase.maxKb} KB. ` +

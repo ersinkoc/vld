@@ -1,4 +1,11 @@
-import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES, type ValidatorType, createTypeIssue, type TypeErrorParam } from './base';
+import {
+  VldBase,
+  type ParseResult,
+  VLD_VALIDATOR_TYPES,
+  type ValidatorType,
+  createTypeIssue,
+  type TypeErrorParam,
+} from './base';
 import { VldError } from '../errors-core';
 
 /**
@@ -12,7 +19,11 @@ export class VldBoolean extends VldBase<boolean, boolean> {
   /**
    * Protected constructor to allow extension while maintaining immutability
    */
-  protected constructor(errorMessage?: string, validatorType?: ValidatorType, typeError?: TypeErrorParam) {
+  protected constructor(
+    errorMessage?: string,
+    validatorType?: ValidatorType,
+    typeError?: TypeErrorParam
+  ) {
     super(validatorType || VLD_VALIDATOR_TYPES.BOOLEAN);
     this.errorMessage = errorMessage;
     this.typeError = typeError;
@@ -26,14 +37,14 @@ export class VldBoolean extends VldBase<boolean, boolean> {
     // A factory-level message keeps containers off their own type-check fast path.
     return this.typeError === undefined;
   }
-  
+
   /**
    * Create a new boolean validator
    */
   static create(params?: TypeErrorParam): VldBoolean {
     return new VldBoolean(undefined, undefined, params);
   }
-  
+
   /**
    * Parse and validate a boolean value
    */
@@ -51,7 +62,7 @@ export class VldBoolean extends VldBase<boolean, boolean> {
   parseKnownBoolean(value: boolean): boolean {
     return value;
   }
-  
+
   /**
    * Safely parse and validate a boolean value
    */
@@ -59,19 +70,19 @@ export class VldBoolean extends VldBase<boolean, boolean> {
     if (typeof value === 'boolean') {
       return { success: true, data: value };
     }
-    return { 
-      success: false, 
-      error: new VldError([createTypeIssue('boolean', value, this.typeError, this.errorMessage)])
+    return {
+      success: false,
+      error: new VldError([createTypeIssue('boolean', value, this.typeError, this.errorMessage)]),
     };
   }
-  
+
   /**
    * Create a new validator that only accepts true
    */
   true(message?: string): VldBoolean {
     return new VldTrue(message || 'Value must be true');
   }
-  
+
   /**
    * Create a new validator that only accepts false
    */
@@ -111,7 +122,7 @@ class VldTrue extends VldBoolean {
     if (value !== true) {
       return {
         success: false,
-        error: new VldError([{ code: 'custom', path: [], message: this.message }])
+        error: new VldError([{ code: 'custom', path: [], message: this.message }]),
       };
     }
     return { success: true, data: true };
@@ -149,7 +160,7 @@ class VldFalse extends VldBoolean {
     if (value !== false) {
       return {
         success: false,
-        error: new VldError([{ code: 'custom', path: [], message: this.message }])
+        error: new VldError([{ code: 'custom', path: [], message: this.message }]),
       };
     }
     return { success: true, data: false };

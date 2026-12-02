@@ -34,14 +34,14 @@ describe('.safeExtend() method', () => {
       const extended = base.safeExtend({
         name: v.string(),
         email: v.string(),
-        age: v.number()
+        age: v.number(),
       });
 
       const result = extended.safeParse({
         id: 1,
         name: 'John',
         email: 'john@example.com',
-        age: 30
+        age: 30,
       });
 
       expect(result.success).toBe(true);
@@ -50,7 +50,7 @@ describe('.safeExtend() method', () => {
           id: 1,
           name: 'John',
           email: 'john@example.com',
-          age: 30
+          age: 30,
         });
       }
     });
@@ -135,7 +135,7 @@ describe('.safeExtend() method', () => {
         id: 1,
         name: 'John',
         email: 'john@example.com',
-        age: 30
+        age: 30,
       });
 
       expect(result.success).toBe(true);

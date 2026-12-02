@@ -64,10 +64,12 @@ export const ota: LocaleMessages = {
   intersectionError: (error: string) => `خطای تأیید تقاطع: ${error}`,
 
   // Literal validation messages
-  literalExpected: (expected: string, received: string) => `منتظر ${expected} بود، ${received} دریافت شد`,
+  literalExpected: (expected: string, received: string) =>
+    `منتظر ${expected} بود، ${received} دریافت شد`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `منتظر یکی از [${values.join(', ')}] بود، ${received} دریافت شد`,
+  enumExpected: (values: any[], received: string) =>
+    `منتظر یکی از [${values.join(', ')}] بود، ${received} دریافت شد`,
 
   // Special type validation messages
   expectedUndefined: 'منتظر undefined بود',
@@ -77,7 +79,8 @@ export const ota: LocaleMessages = {
   invalidBigint: 'bigint نامعتبر',
   invalidSymbol: 'symbol نامعتبر',
   invalidTuple: 'توبل نامعتبر',
-  tupleLength: (expected: number, received: number) => `توبل باید دقیقاً ${expected} عنصر داشته باشد، ${received} دریافت شد`,
+  tupleLength: (expected: number, received: number) =>
+    `توبل باید دقیقاً ${expected} عنصر داشته باشد، ${received} دریافت شد`,
   invalidRecord: 'رکورد نامعتبر',
   invalidSet: 'مجموعه نامعتبر',
   invalidMap: 'نقشه نامعتبر',
@@ -88,7 +91,8 @@ export const ota: LocaleMessages = {
   customValidationError: (error: string) => `خطای تأیید سفارشی: ${error}`,
 
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `تبدیل ${JSON.stringify(value)} به ${type} ممکن نیست`,
+  coercionFailed: (type: string, value: unknown) =>
+    `تبدیل ${JSON.stringify(value)} به ${type} ممکن نیست`,
 
   // Codec messages
   codecDecodeFailed: 'رمزگشایی قیمت ناموفق بود',
@@ -107,8 +111,10 @@ export const ota: LocaleMessages = {
 
   // Generic type error messages
   expectedString: 'منتظر سطر بود',
-  stringExpected: (received: string, expected: string) => `منتظر ${expected} بود، ${received} دریافت شد`,
-  stringBoolExpected: (validValues: string, received: string) => `سطر منطقی نامعتبر: منتظر یکی از ${validValues} بود، "${received}" دریافت شد`,
+  stringExpected: (received: string, expected: string) =>
+    `منتظر ${expected} بود، ${received} دریافت شد`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `سطر منطقی نامعتبر: منتظر یکی از ${validValues} بود، "${received}" دریافت شد`,
   invalidJson: 'JSON نامعتبر',
   stringPatternInvalid: 'سطر با الگوی مورد نیاز مطابقت ندارد',
 
@@ -127,5 +133,6 @@ export const ota: LocaleMessages = {
   stringCidrv6: 'بلوک IPv6 CIDR نامعتبر',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `کلیدهای موجود بازنویسی نشوند: ${keys.join(', ')}. اگر می‌خواهید بازنویسی کنید از extend() استفاده کنید.`,
+  safeExtendOverlap: (keys: string[]) =>
+    `کلیدهای موجود بازنویسی نشوند: ${keys.join(', ')}. اگر می‌خواهید بازنویسی کنید از extend() استفاده کنید.`,
 };

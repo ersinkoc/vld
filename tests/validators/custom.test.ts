@@ -17,7 +17,7 @@ describe('v.custom()', () => {
             throw new Error('Invalid number string');
           }
           return num;
-        }
+        },
       });
 
       expect(schema.parse('123')).toBe(123);
@@ -30,7 +30,7 @@ describe('v.custom()', () => {
         parse: (value: unknown) => {
           if (typeof value === 'boolean') return value;
           throw new Error('Expected boolean');
-        }
+        },
       });
 
       expect(schema.parse(true)).toBe(true);
@@ -48,7 +48,7 @@ describe('v.custom()', () => {
             return value.toString();
           }
           throw new Error('Expected string or number');
-        }
+        },
       });
 
       expect(schema.parse('hello')).toBe('HELLO');
@@ -63,7 +63,7 @@ describe('v.custom()', () => {
         parse: (value: unknown) => {
           if (typeof value === 'number') return value * 2;
           throw new Error('Expected number');
-        }
+        },
       });
 
       const result1 = schema.safeParse(5);
@@ -90,7 +90,7 @@ describe('v.custom()', () => {
             return { success: true, data: value };
           }
           return { success: false, error: new Error('Non-empty string required') };
-        }
+        },
       });
 
       const result1 = schema.safeParse('hello');
@@ -99,7 +99,9 @@ describe('v.custom()', () => {
       const result2 = schema.safeParse('');
       expect(result2.success).toBe(false);
       if (!result2.success) {
-        expect(result2.error.issues[0] && result2.error.issues[0].message).toBe('Non-empty string required');
+        expect(result2.error.issues[0] && result2.error.issues[0].message).toBe(
+          'Non-empty string required'
+        );
       }
     });
 
@@ -111,7 +113,7 @@ describe('v.custom()', () => {
             return { success: true, data: value };
           }
           return { success: false, error: new Error('Async non-empty required') };
-        }
+        },
       });
 
       const res1 = await schema.safeParseAsync('hello');
@@ -120,7 +122,9 @@ describe('v.custom()', () => {
       const res2 = await schema.safeParseAsync('');
       expect(res2.success).toBe(false);
       if (!res2.success) {
-        expect(res2.error.issues[0] && res2.error.issues[0].message).toBe('Async non-empty required');
+        expect(res2.error.issues[0] && res2.error.issues[0].message).toBe(
+          'Async non-empty required'
+        );
       }
     });
   });
@@ -131,7 +135,7 @@ describe('v.custom()', () => {
         parse: (value: unknown) => {
           if (typeof value === 'string') return value.length;
           throw new Error('Expected string');
-        }
+        },
       });
 
       await expect(schema.parseAsync('vld')).resolves.toBe(3);
@@ -147,12 +151,14 @@ describe('v.custom()', () => {
 
   describe('method chaining', () => {
     it('should work with optional', () => {
-      const schema = v.custom({
-        parse: (value: unknown) => {
-          if (typeof value === 'number') return value;
-          throw new Error('Expected number');
-        }
-      }).optional();
+      const schema = v
+        .custom({
+          parse: (value: unknown) => {
+            if (typeof value === 'number') return value;
+            throw new Error('Expected number');
+          },
+        })
+        .optional();
 
       expect(schema.parse(42)).toBe(42);
       expect(schema.parse(undefined)).toBe(undefined);
@@ -160,12 +166,14 @@ describe('v.custom()', () => {
     });
 
     it('should work with nullable', () => {
-      const schema = v.custom({
-        parse: (value: unknown) => {
-          if (typeof value === 'string') return value;
-          throw new Error('Expected string');
-        }
-      }).nullable();
+      const schema = v
+        .custom({
+          parse: (value: unknown) => {
+            if (typeof value === 'string') return value;
+            throw new Error('Expected string');
+          },
+        })
+        .nullable();
 
       expect(schema.parse('hello')).toBe('hello');
       expect(schema.parse(null)).toBe(null);
@@ -173,15 +181,14 @@ describe('v.custom()', () => {
     });
 
     it('should work with refine', () => {
-      const schema = v.custom({
-        parse: (value: unknown) => {
-          if (typeof value === 'number') return value;
-          throw new Error('Expected number');
-        }
-      }).refine(
-        (val) => val > 0,
-        'Must be positive'
-      );
+      const schema = v
+        .custom({
+          parse: (value: unknown) => {
+            if (typeof value === 'number') return value;
+            throw new Error('Expected number');
+          },
+        })
+        .refine((val) => val > 0, 'Must be positive');
 
       expect(schema.parse(5)).toBe(5);
       expect(() => schema.parse(-5)).toThrow('Must be positive');
@@ -189,12 +196,14 @@ describe('v.custom()', () => {
     });
 
     it('should work with transform', () => {
-      const schema = v.custom({
-        parse: (value: unknown) => {
-          if (typeof value === 'number') return value;
-          throw new Error('Expected number');
-        }
-      }).transform((val) => val * 2);
+      const schema = v
+        .custom({
+          parse: (value: unknown) => {
+            if (typeof value === 'number') return value;
+            throw new Error('Expected number');
+          },
+        })
+        .transform((val) => val * 2);
 
       const result = schema.safeParse(5);
       expect(result.success).toBe(true);
@@ -213,12 +222,12 @@ describe('v.custom()', () => {
               return value;
             }
             throw new Error('Must start with ID-');
-          }
-        })
+          },
+        }),
       });
 
       expect(schema.parse({ customField: 'ID-123' })).toEqual({
-        customField: 'ID-123'
+        customField: 'ID-123',
       });
       expect(() => schema.parse({ customField: '123' })).toThrow();
     });
@@ -229,7 +238,7 @@ describe('v.custom()', () => {
           parse: (value: unknown) => {
             if (typeof value === 'number') return value * 2;
             throw new Error('Expected number');
-          }
+          },
         })
       );
 
@@ -270,12 +279,12 @@ describe('v.custom()', () => {
           }
 
           return { name: obj['name'], age: obj['age'] };
-        }
+        },
       });
 
       expect(schema.parse({ name: 'John', age: 30 })).toEqual({
         name: 'John',
-        age: 30
+        age: 30,
       });
       expect(() => schema.parse({ name: 'John', age: '30' })).toThrow();
     });
@@ -289,8 +298,8 @@ describe('v.custom()', () => {
 
           // Simulate async validation check
           const validFormats = ['YYYY-MM-DD', 'DD/MM/YYYY'];
-          const hasValidFormat = validFormats.some(() =>
-            value.includes('-') || value.includes('/')
+          const hasValidFormat = validFormats.some(
+            () => value.includes('-') || value.includes('/')
           );
 
           if (!hasValidFormat) {
@@ -298,7 +307,7 @@ describe('v.custom()', () => {
           }
 
           return value;
-        }
+        },
       });
 
       expect(schema.parse('2023-01-01')).toBe('2023-01-01');
@@ -313,7 +322,7 @@ describe('v.custom()', () => {
             return value.join(', ');
           }
           throw new Error('Value must be an array');
-        }
+        },
       });
 
       expect(schema.parse(['a', 'b', 'c'])).toBe('a, b, c');
@@ -327,7 +336,7 @@ describe('v.custom()', () => {
         parse: (value: unknown) => {
           if (typeof value === 'string') return value;
           throw new Error('Expected string');
-        }
+        },
       });
 
       const optional = base.optional();
@@ -353,19 +362,27 @@ describe('v.custom()', () => {
     });
 
     it('should support predicate-function custom validator with string errorParam', () => {
-      const c = v.custom((val) => typeof val === 'string' && val.startsWith('prefix_'), 'Must start with prefix_');
+      const c = v.custom(
+        (val) => typeof val === 'string' && val.startsWith('prefix_'),
+        'Must start with prefix_'
+      );
       expect(c.parse('prefix_valid')).toBe('prefix_valid');
       expect(() => c.parse('invalid')).toThrow('Must start with prefix_');
     });
 
     it('should support predicate-function custom validator with object errorParam', () => {
-      const c = v.custom((val) => typeof val === 'number' && val > 0, { message: 'Must be positive number' });
+      const c = v.custom((val) => typeof val === 'number' && val > 0, {
+        message: 'Must be positive number',
+      });
       expect(c.parse(10)).toBe(10);
       expect(() => c.parse(-5)).toThrow('Must be positive number');
     });
 
     it('should support predicate-function custom validator with function errorParam', () => {
-      const c = v.custom((val) => typeof val === 'boolean', () => ({ message: 'Must be boolean' }));
+      const c = v.custom(
+        (val) => typeof val === 'boolean',
+        () => ({ message: 'Must be boolean' })
+      );
       expect(c.parse(true)).toBe(true);
       expect(() => c.parse('str')).toThrow('Must be boolean');
     });

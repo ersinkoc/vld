@@ -67,7 +67,8 @@ export const frCA: LocaleMessages = {
   literalExpected: (expected: string, received: string) => `Attendu ${expected}, reçu ${received}`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `Attendu l'un de [${values.join(', ')}], reçu ${received}`,
+  enumExpected: (values: any[], received: string) =>
+    `Attendu l'un de [${values.join(', ')}], reçu ${received}`,
 
   // Special type validation messages
   expectedUndefined: 'undefined attendu',
@@ -77,7 +78,8 @@ export const frCA: LocaleMessages = {
   invalidBigint: 'BigInt invalide',
   invalidSymbol: 'Symbol invalide',
   invalidTuple: 'Tuple invalide',
-  tupleLength: (expected: number, received: number) => `Le tuple doit contenir exactement ${expected} éléments, ${received} reçus`,
+  tupleLength: (expected: number, received: number) =>
+    `Le tuple doit contenir exactement ${expected} éléments, ${received} reçus`,
   invalidRecord: 'Enregistrement invalide',
   invalidSet: 'Set invalide',
   invalidMap: 'Map invalide',
@@ -88,12 +90,14 @@ export const frCA: LocaleMessages = {
   customValidationError: (error: string) => `Erreur de validation personnalisée : ${error}`,
 
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `Impossible de convertir ${JSON.stringify(value)} en ${type}`,
+  coercionFailed: (type: string, value: unknown) =>
+    `Impossible de convertir ${JSON.stringify(value)} en ${type}`,
 
   // Codec messages
   codecDecodeFailed: 'Échec du décodage de la valeur',
-  codecEncodeFailed: 'Échec de l\'encodage de la valeur',
-  codecAsyncNotSupported: 'Les opérations asynchrones de codec nécessitent les méthodes parseAsync/encodeAsync',
+  codecEncodeFailed: "Échec de l'encodage de la valeur",
+  codecAsyncNotSupported:
+    'Les opérations asynchrones de codec nécessitent les méthodes parseAsync/encodeAsync',
 
   // Base64/Hex messages
   invalidBase64: 'Chaîne base64 invalide',
@@ -103,18 +107,20 @@ export const frCA: LocaleMessages = {
   expectedUint8Array: 'Uint8Array attendu',
   uint8ArrayMinLength: (min: number) => `Le Uint8Array doit contenir au moins ${min} octets`,
   uint8ArrayMaxLength: (max: number) => `Le Uint8Array doit contenir au maximum ${max} octets`,
-  uint8ArrayExactLength: (length: number) => `Le Uint8Array doit contenir exactement ${length} octets`,
+  uint8ArrayExactLength: (length: number) =>
+    `Le Uint8Array doit contenir exactement ${length} octets`,
 
   // Generic type error messages
   expectedString: 'Chaîne attendue',
   stringExpected: (received: string, expected: string) => `Attendu ${expected}, reçu ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `Chaîne booléenne invalide. Attendu l'une de : ${validValues}, reçu "${received}"`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `Chaîne booléenne invalide. Attendu l'une de : ${validValues}, reçu "${received}"`,
   invalidJson: 'JSON invalide',
   stringPatternInvalid: 'La chaîne ne correspond pas au motif requis',
 
   // File validation messages
   invalidFile: 'Objet File attendu',
-  fileNotSupported: 'L\'API File n\'est pas prise en charge dans cet environnement',
+  fileNotSupported: "L'API File n'est pas prise en charge dans cet environnement",
   fileMinSize: (min: number) => `La taille du fichier doit être d'au moins ${min} octets`,
   fileMaxSize: (max: number) => `La taille du fichier ne doit pas dépasser ${max} octets`,
   fileMimeType: (allowed: string[]) => `Type de fichier invalide. Attendu : ${allowed.join(', ')}`,
@@ -127,5 +133,6 @@ export const frCA: LocaleMessages = {
   stringCidrv6: 'Bloc CIDR IPv6 invalide',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `Impossible de remplacer les clés existantes : ${keys.join(', ')}. Utilisez extend() si vous voulez les remplacer.`,
+  safeExtendOverlap: (keys: string[]) =>
+    `Impossible de remplacer les clés existantes : ${keys.join(', ')}. Utilisez extend() si vous voulez les remplacer.`,
 };

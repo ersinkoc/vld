@@ -9,7 +9,12 @@
  *   - src/validators/object.ts lines 996-1000 (VldObject.exactPartial)
  *   - src/validators/string-formats.ts line 116 (regexes.nanoidOfLength)
  */
-import { v, zodCompileFn, ZodCompileAsyncError as ZCAError, ZodCompileUnsupportedError as ZCUError } from '../src/index';
+import {
+  v,
+  zodCompileFn,
+  ZodCompileAsyncError as ZCAError,
+  ZodCompileUnsupportedError as ZCUError,
+} from '../src/index';
 import {
   compile as compileDirect,
   validate as validateDirect,
@@ -581,14 +586,18 @@ describe('AOT compile  -  bigint check kinds', () => {
 describe('AOT compile  -  array of objects (inline build path)', () => {
   test('array of objects validates and returns true on the hot path', () => {
     const schema = v.array(v.object({ a: v.string(), b: v.number() }));
-    expect(v.validate(v.compile(schema), [
-      { a: 'x', b: 1 },
-      { a: 'y', b: 2 },
-    ])).toBe(true);
-    expect(v.validate(v.compile(schema), [
-      { a: 'x', b: 1 },
-      { a: 2, b: 2 },
-    ])).toBe(false);
+    expect(
+      v.validate(v.compile(schema), [
+        { a: 'x', b: 1 },
+        { a: 'y', b: 2 },
+      ])
+    ).toBe(true);
+    expect(
+      v.validate(v.compile(schema), [
+        { a: 'x', b: 1 },
+        { a: 2, b: 2 },
+      ])
+    ).toBe(false);
   });
 
   test('array of objects rejects non-array input', () => {
@@ -613,7 +622,9 @@ describe('AOT compile  -  deeply nested objects', () => {
     });
     const input = { level1: { level2: { level3: { a: 'x', b: 1, c: true } } } };
     expect(v.validate(v.compile(schema), input)).toBe(true);
-    expect(v.validate(v.compile(schema), { level1: { level2: { level3: { a: 'x', b: 1, c: 'no' } } } })).toBe(false);
+    expect(
+      v.validate(v.compile(schema), { level1: { level2: { level3: { a: 'x', b: 1, c: 'no' } } } })
+    ).toBe(false);
   });
 });
 
@@ -697,8 +708,8 @@ describe('AOT compile  -  error throws when schema cannot be lowered', () => {
 
 describe('AOT compile  -  schema with non-identifier keys', () => {
   test('object with a key that needs bracket access', () => {
-    const schema: any = v.object({ 'with-dash': v.string(), 'normal': v.number() });
-    expect(v.validate(v.compile(schema), { 'with-dash': 'x', 'normal': 1 })).toBe(true);
-    expect(v.validate(v.compile(schema), { 'with-dash': 1, 'normal': 1 })).toBe(false);
+    const schema: any = v.object({ 'with-dash': v.string(), normal: v.number() });
+    expect(v.validate(v.compile(schema), { 'with-dash': 'x', normal: 1 })).toBe(true);
+    expect(v.validate(v.compile(schema), { 'with-dash': 1, normal: 1 })).toBe(false);
   });
 });

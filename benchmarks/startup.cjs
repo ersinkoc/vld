@@ -26,7 +26,7 @@ const importRatio = (zodImportTime / vldImportTime).toFixed(2);
 if (importRatio > 1) {
   console.log(`  PASS VLD imports ${importRatio}x faster\n`);
 } else {
-  console.log(`  WARN Zod imports ${(1/importRatio).toFixed(2)}x faster\n`);
+  console.log(`  WARN Zod imports ${(1 / importRatio).toFixed(2)}x faster\n`);
 }
 
 // Measure first schema creation
@@ -40,7 +40,7 @@ const vldSchema = v.object({
   age: v.number().positive().int(),
   active: v.boolean(),
   tags: v.array(v.string()),
-  metadata: v.object({})
+  metadata: v.object({}),
 });
 const vldSchemaTime = performance.now() - vldSchemaStart;
 
@@ -52,7 +52,7 @@ const zodSchema = z.object({
   age: z.number().positive().int(),
   active: z.boolean(),
   tags: z.array(z.string()),
-  metadata: z.object({})
+  metadata: z.object({}),
 });
 const zodSchemaTime = performance.now() - zodSchemaStart;
 
@@ -63,7 +63,7 @@ const schemaRatio = (zodSchemaTime / vldSchemaTime).toFixed(2);
 if (schemaRatio > 1) {
   console.log(`  PASS VLD creates schemas ${schemaRatio}x faster\n`);
 } else {
-  console.log(`  WARN Zod creates schemas ${(1/schemaRatio).toFixed(2)}x faster\n`);
+  console.log(`  WARN Zod creates schemas ${(1 / schemaRatio).toFixed(2)}x faster\n`);
 }
 
 // Measure first validation
@@ -76,7 +76,7 @@ const testData = {
   age: 30,
   active: true,
   tags: ['developer', 'nodejs'],
-  metadata: {}
+  metadata: {},
 };
 
 const vldFirstStart = performance.now();
@@ -94,7 +94,7 @@ const firstRatio = (zodFirstTime / vldFirstTime).toFixed(2);
 if (firstRatio > 1) {
   console.log(`  PASS VLD validates ${firstRatio}x faster on first run\n`);
 } else {
-  console.log(`  WARN Zod validates ${(1/firstRatio).toFixed(2)}x faster on first run\n`);
+  console.log(`  WARN Zod validates ${(1 / firstRatio).toFixed(2)}x faster on first run\n`);
 }
 
 // Measure warmed-up performance
@@ -127,7 +127,7 @@ const warmRatio = (zodWarmTime / vldWarmTime).toFixed(2);
 if (warmRatio > 1) {
   console.log(`  PASS VLD is ${warmRatio}x faster when warmed up\n`);
 } else {
-  console.log(`  WARN Zod is ${(1/warmRatio).toFixed(2)}x faster when warmed up\n`);
+  console.log(`  WARN Zod is ${(1 / warmRatio).toFixed(2)}x faster when warmed up\n`);
 }
 
 // Calculate total startup overhead
@@ -144,12 +144,12 @@ const totalRatio = (zodTotal / vldTotal).toFixed(2);
 if (totalRatio > 1) {
   console.log(`\nPASS VLD has ${totalRatio}x less startup overhead`);
 } else {
-  console.log(`\nWARN Zod has ${(1/totalRatio).toFixed(2)}x less startup overhead`);
+  console.log(`\nWARN Zod has ${(1 / totalRatio).toFixed(2)}x less startup overhead`);
 }
 
 // Performance per millisecond of startup cost
-const vldOpsPerMs = (1 / vldWarmTime) / vldTotal;
-const zodOpsPerMs = (1 / zodWarmTime) / zodTotal;
+const vldOpsPerMs = 1 / vldWarmTime / vldTotal;
+const zodOpsPerMs = 1 / zodWarmTime / zodTotal;
 
 console.log('\nPerformance per ms of startup cost:');
 console.log(`  VLD: ${vldOpsPerMs.toFixed(2)} ops/ms^2`);
@@ -159,7 +159,7 @@ const efficiencyRatio = (vldOpsPerMs / zodOpsPerMs).toFixed(2);
 if (efficiencyRatio > 1) {
   console.log(`  PASS VLD is ${efficiencyRatio}x more efficient overall`);
 } else {
-  console.log(`  WARN Zod is ${(1/efficiencyRatio).toFixed(2)}x more efficient overall`);
+  console.log(`  WARN Zod is ${(1 / efficiencyRatio).toFixed(2)}x more efficient overall`);
 }
 
 console.log('\nStartup benchmark completed\n');

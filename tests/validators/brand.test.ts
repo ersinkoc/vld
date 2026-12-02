@@ -32,7 +32,7 @@ describe('.brand()', () => {
     it('should work with objects', () => {
       const userSchema = v.object({
         id: v.string().brand<'UserId'>(),
-        name: v.string()
+        name: v.string(),
       });
 
       const user = userSchema.parse({ id: '123', name: 'John' });
@@ -64,7 +64,8 @@ describe('.brand()', () => {
     });
 
     it('should work with refine', () => {
-      const userIdSchema = v.string()
+      const userIdSchema = v
+        .string()
         .brand<'UserId'>()
         .refine((id) => id.startsWith('user-'), 'UserId must start with "user-"');
 
@@ -75,7 +76,8 @@ describe('.brand()', () => {
     });
 
     it('should work with transform', () => {
-      const uppercaseUserId = v.string()
+      const uppercaseUserId = v
+        .string()
         .brand<'UserId'>()
         .transform((id) => id.toUpperCase());
 
@@ -120,12 +122,12 @@ describe('.brand()', () => {
     it('should work in object schemas', () => {
       const schema = v.object({
         userId: v.string().brand<'UserId'>(),
-        productId: v.string().brand<'ProductId'>()
+        productId: v.string().brand<'ProductId'>(),
       });
 
       const result = schema.safeParse({
         userId: 'user-123',
-        productId: 'prod-456'
+        productId: 'prod-456',
       });
 
       expect(result.success).toBe(true);
@@ -147,10 +149,7 @@ describe('.brand()', () => {
     });
 
     it('should work with union types', () => {
-      const schema = v.union(
-        v.string().brand<'UserId'>(),
-        v.int().brand<'NumericId'>()
-      );
+      const schema = v.union(v.string().brand<'UserId'>(), v.int().brand<'NumericId'>());
 
       expect(schema.parse('user-123')).toBe('user-123');
       expect(schema.parse(12345)).toBe(12345);
@@ -173,10 +172,10 @@ describe('.brand()', () => {
     });
 
     it('should work with branded email addresses', () => {
-      const emailSchema = v.string().brand<'EmailAddress'>().refine(
-        (email) => email.includes('@'),
-        'Invalid email address'
-      );
+      const emailSchema = v
+        .string()
+        .brand<'EmailAddress'>()
+        .refine((email) => email.includes('@'), 'Invalid email address');
 
       const validEmail = emailSchema.parse('user@example.com');
       expect(validEmail).toBe('user@example.com');
@@ -200,10 +199,12 @@ describe('.brand()', () => {
 
   describe('brand with complex validators', () => {
     it('should work with branded objects', () => {
-      const userSchema = v.object({
-        id: v.string(),
-        name: v.string()
-      }).brand<'ValidUser'>();
+      const userSchema = v
+        .object({
+          id: v.string(),
+          name: v.string(),
+        })
+        .brand<'ValidUser'>();
 
       const user = userSchema.parse({ id: '123', name: 'John' });
 

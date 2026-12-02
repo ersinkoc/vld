@@ -62,10 +62,12 @@ export const tr: LocaleMessages = {
   intersectionError: (error: string) => `Intersection doğrulaması başarısız: ${error}`,
 
   // Literal validation messages
-  literalExpected: (expected: string, received: string) => `${expected} beklendi, ${received} alındı`,
+  literalExpected: (expected: string, received: string) =>
+    `${expected} beklendi, ${received} alındı`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `[${values.join(', ')}] değerlerinden biri beklendi, ${received} alındı`,
+  enumExpected: (values: any[], received: string) =>
+    `[${values.join(', ')}] değerlerinden biri beklendi, ${received} alındı`,
 
   // Special type validation messages
   expectedUndefined: 'Undefined beklendi',
@@ -75,38 +77,42 @@ export const tr: LocaleMessages = {
   invalidBigint: 'Geçersiz bigint',
   invalidSymbol: 'Geçersiz symbol',
   invalidTuple: 'Geçersiz tuple',
-  tupleLength: (expected: number, received: number) => `Tuple tam olarak ${expected} elemana sahip olmalı, ${received} aldı`,
+  tupleLength: (expected: number, received: number) =>
+    `Tuple tam olarak ${expected} elemana sahip olmalı, ${received} aldı`,
   invalidRecord: 'Geçersiz record',
   invalidSet: 'Geçersiz set',
   invalidMap: 'Geçersiz map',
-  
+
   // Transformation and refinement messages
   transformError: (error: string) => `Dönüştürme başarısız: ${error}`,
   refinementError: (error: string) => `Doğrulama başarısız: ${error}`,
   customValidationError: (error: string) => `Özel doğrulama başarısız: ${error}`,
-  
+
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `${JSON.stringify(value)} değeri ${type} tipine dönüştürülemez`,
-  
+  coercionFailed: (type: string, value: unknown) =>
+    `${JSON.stringify(value)} değeri ${type} tipine dönüştürülemez`,
+
   // Codec messages
   codecDecodeFailed: 'Failed to decode value',
   codecEncodeFailed: 'Failed to encode value',
   codecAsyncNotSupported: 'Async codec operations require using parseAsync/encodeAsync methods',
-  
+
   // Base64/Hex messages
   invalidBase64: 'Invalid base64 string',
   invalidHex: 'Invalid hexadecimal string',
-  
+
   // Uint8Array messages
   expectedUint8Array: 'Expected Uint8Array',
   uint8ArrayMinLength: (min: number) => `Uint8Array must have at least ${min} bytes`,
   uint8ArrayMaxLength: (max: number) => `Uint8Array must have at most ${max} bytes`,
   uint8ArrayExactLength: (length: number) => `Uint8Array must have exactly ${length} bytes`,
-  
+
   // Generic type error messages
   expectedString: 'Expected string',
-  stringExpected: (received: string, expected: string) => `Beklenen: ${expected}, alınan: ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `Geçersiz boolean string. Şunlardan biri olmalı: ${validValues}, alınan: "${received}"`,
+  stringExpected: (received: string, expected: string) =>
+    `Beklenen: ${expected}, alınan: ${received}`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `Geçersiz boolean string. Şunlardan biri olmalı: ${validValues}, alınan: "${received}"`,
   invalidJson: 'Geçersiz JSON',
   stringPatternInvalid: 'Dize gerekli kalıpla eşleşmiyor',
 
@@ -115,7 +121,7 @@ export const tr: LocaleMessages = {
   fileNotSupported: 'File API not supported in this environment',
   fileMinSize: (min: number) => `File size must be at least ${min} bytes`,
   fileMaxSize: (max: number) => `File size must not exceed ${max} bytes`,
-  fileMimeType: (allowed: string[]) => `Invalid file type. Expected: ${allowed.join(", ")}`,
+  fileMimeType: (allowed: string[]) => `Invalid file type. Expected: ${allowed.join(', ')}`,
 
   // Function validation messages
   invalidFunction: 'Bir fonksiyon bekleniyor',
@@ -125,5 +131,6 @@ export const tr: LocaleMessages = {
   stringCidrv6: 'Geçersiz IPv6 CIDR bloğu',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `Mevcut anahtarlar üzerine yazılamaz: ${keys.join(', ')}. Üzerine yazmak istiyorsanız extend() kullanın.`
+  safeExtendOverlap: (keys: string[]) =>
+    `Mevcut anahtarlar üzerine yazılamaz: ${keys.join(', ')}. Üzerine yazmak istiyorsanız extend() kullanın.`,
 };

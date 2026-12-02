@@ -66,7 +66,8 @@ export const he: LocaleMessages = {
   literalExpected: (expected: string, received: string) => `ציפה ל-${expected}, התקבל ${received}`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `ציפה לאחד מ-[${values.join(', ')}], התקבל ${received}`,
+  enumExpected: (values: any[], received: string) =>
+    `ציפה לאחד מ-[${values.join(', ')}], התקבל ${received}`,
 
   // Special type validation messages
   expectedUndefined: 'ציפה ל-undefined',
@@ -76,7 +77,8 @@ export const he: LocaleMessages = {
   invalidBigint: 'BigInt לא תקין',
   invalidSymbol: 'Symbol לא תקין',
   invalidTuple: 'Tuple לא תקין',
-  tupleLength: (expected: number, received: number) => `ה-Tuple חייב להכיל בדיוק ${expected} אלמנטים, התקבלו ${received}`,
+  tupleLength: (expected: number, received: number) =>
+    `ה-Tuple חייב להכיל בדיוק ${expected} אלמנטים, התקבלו ${received}`,
   invalidRecord: 'Record לא תקין',
   invalidSet: 'Set לא תקין',
   invalidMap: 'Map לא תקין',
@@ -87,7 +89,8 @@ export const he: LocaleMessages = {
   customValidationError: (error: string) => `שגיאת אימות מותאמת אישית: ${error}`,
 
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `לא ניתן להמיר את ${JSON.stringify(value)} ל-${type}`,
+  coercionFailed: (type: string, value: unknown) =>
+    `לא ניתן להמיר את ${JSON.stringify(value)} ל-${type}`,
 
   // Codec messages
   codecDecodeFailed: 'פענוח הערך נכשל',
@@ -107,7 +110,8 @@ export const he: LocaleMessages = {
   // Generic type error messages
   expectedString: 'ציפה למחרוזת',
   stringExpected: (received: string, expected: string) => `ציפה ל-${expected}, התקבל ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `מחרוזת בוליאנית לא תקינה. ציפה לאחת מ: ${validValues}, התקבל "${received}"`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `מחרוזת בוליאנית לא תקינה. ציפה לאחת מ: ${validValues}, התקבל "${received}"`,
   invalidJson: 'JSON לא תקין',
   stringPatternInvalid: 'המחרוזת אינה תואמת לתבנית הנדרשת',
 
@@ -126,5 +130,6 @@ export const he: LocaleMessages = {
   stringCidrv6: 'בלוק CIDR IPv6 לא תקין',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `לא ניתן לדרוס מפתחות קיימים: ${keys.join(', ')}. השתמשו ב-extend() אם ברצונכם לדרוס.`,
+  safeExtendOverlap: (keys: string[]) =>
+    `לא ניתן לדרוס מפתחות קיימים: ${keys.join(', ')}. השתמשו ב-extend() אם ברצונכם לדרוס.`,
 };

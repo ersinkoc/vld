@@ -15,7 +15,18 @@
  */
 
 // Import base class
-import { type VldCheck, VldBase, configureToJSONSchema, resolveErrorMessage, schemaParams, type ErrorParam, type TypeErrorParam, type ParseResult, type SchemaMetadata, type SuperRefineContext } from './validators/base';
+import {
+  type VldCheck,
+  VldBase,
+  configureToJSONSchema,
+  resolveErrorMessage,
+  schemaParams,
+  type ErrorParam,
+  type TypeErrorParam,
+  type ParseResult,
+  type SchemaMetadata,
+  type SuperRefineContext,
+} from './validators/base';
 import type { Infer, Input, Output } from './validators';
 import { globalRegistry, registry } from './registry';
 import { rootCoreSurface } from './v4/core/root-surface';
@@ -29,8 +40,27 @@ import { VldDateV2 } from './validators/date-v2';
 import { VldBigIntV2 } from './validators/bigint-v2';
 import { VldArrayV2 } from './validators/array-v2';
 import { VldUnionV2 } from './validators/union-v2';
-import { VldRefineV2, VldTransformV2, VldOptionalV2, VldNullableV2, VldNullishV2 } from './validators/wrapper-v2';
-import { VldLiteralV2, VldBooleanV2, VldEnumV2, VldRecordV2, VldAnyV2, VldUnknownV2, VldVoidV2, VldNeverV2, VldNullV2, VldUndefinedV2, VldSymbolV2, VldFunctionV2 } from './validators/leaf-v2';
+import {
+  VldRefineV2,
+  VldTransformV2,
+  VldOptionalV2,
+  VldNullableV2,
+  VldNullishV2,
+} from './validators/wrapper-v2';
+import {
+  VldLiteralV2,
+  VldBooleanV2,
+  VldEnumV2,
+  VldRecordV2,
+  VldAnyV2,
+  VldUnknownV2,
+  VldVoidV2,
+  VldNeverV2,
+  VldNullV2,
+  VldUndefinedV2,
+  VldSymbolV2,
+  VldFunctionV2,
+} from './validators/leaf-v2';
 import { VldTupleV2, VldSetV2, VldMapV2, VldIntersectionV2 } from './validators/composite-v2';
 import { VldNumber } from './validators/number';
 import { VldBoolean } from './validators/boolean';
@@ -59,7 +89,10 @@ import { VldLazy } from './validators/lazy';
 import { VldDiscriminatedUnion } from './validators/discriminated-union';
 import { VldXor } from './validators/xor';
 import { VldJson } from './validators/json';
-import { VldTemplateLiteral, templateLiteral as createTemplateLiteral } from './validators/template-literal';
+import {
+  VldTemplateLiteral,
+  templateLiteral as createTemplateLiteral,
+} from './validators/template-literal';
 import { VldCustom, VldInstance, custom as customFn } from './validators/custom';
 import { VldFile, file as fileFn } from './validators/file';
 import { VldFunction, functionValidator as functionFn } from './validators/function';
@@ -77,7 +110,7 @@ import {
   VldPreprocess,
   VldReadonly,
   VldRefine,
-  VldTransform
+  VldTransform,
 } from './validators/base';
 import { VldCodec } from './validators/codec';
 import { VldBase64 } from './validators/base64';
@@ -98,7 +131,7 @@ import {
   VldError as VldErrorClass,
   flattenError as flattenErrorFn,
   prettifyError as prettifyErrorFn,
-  treeifyError as treeifyErrorFn
+  treeifyError as treeifyErrorFn,
 } from './errors';
 import { fromJSONSchema as fromJSONSchemaFn } from './utils/from-json-schema';
 import { toJSONSchema as toJSONSchemaFn } from './utils/to-json-schema';
@@ -114,7 +147,7 @@ import {
   COMPILE_INVALID,
   ZodCompileError as ZodCompileErrorClass,
   ZodCompileAsyncError as ZodCompileAsyncErrorClass,
-  ZodCompileUnsupportedError as ZodCompileUnsupportedErrorClass
+  ZodCompileUnsupportedError as ZodCompileUnsupportedErrorClass,
 } from './compile';
 
 // Import string format validators
@@ -125,19 +158,26 @@ configureToJSONSchema((schema, options) => toJSONSchemaFn(schema, options as nev
 
 // Zod format factories take one params argument: a message string, or the
 // format options merged with `message` / `error`.
-type FormatParams<T extends object = object> = string | (T & { message?: string; error?: ErrorParam });
+type FormatParams<T extends object = object> =
+  | string
+  | (T & { message?: string; error?: ErrorParam });
 const formatOptions = <T extends object>(params: FormatParams<T> | undefined): T | undefined =>
   typeof params === 'object' && params !== null ? params : undefined;
 
 type NativeEnumLike = Record<string, string | number>;
 type Constructor<T = unknown> = abstract new (...args: any[]) => T;
 type RefinementMessage = string | { error?: string; message?: string };
-type GlobalConfig = { customError?: unknown; errorMap?: unknown; locale?: unknown; [key: string]: unknown };
+type GlobalConfig = {
+  customError?: unknown;
+  errorMap?: unknown;
+  locale?: unknown;
+  [key: string]: unknown;
+};
 type SharedGlobalState = { config: GlobalConfig; errorMap?: unknown };
 
 const GLOBAL_STATE_KEY = Symbol.for('@oxog/vld/global-state');
 const globalStateHost = globalThis as unknown as Record<symbol, SharedGlobalState | undefined>;
-const sharedGlobalState = globalStateHost[GLOBAL_STATE_KEY] ??= { config: {} };
+const sharedGlobalState = (globalStateHost[GLOBAL_STATE_KEY] ??= { config: {} });
 
 function configure(config?: GlobalConfig): GlobalConfig {
   if (config === undefined) {
@@ -161,14 +201,20 @@ function getGlobalErrorMap(): unknown {
   return sharedGlobalState.errorMap;
 }
 
-function enumValuesFromNativeEnum(enumObject: NativeEnumLike): [string | number, ...(string | number)[]] {
+function enumValuesFromNativeEnum(
+  enumObject: NativeEnumLike
+): [string | number, ...(string | number)[]] {
   // TypeScript numeric enums add reverse mappings keyed by the number's
   // string form ("1", "-1", "0.5"); drop exactly those keys, like Zod.
-  const numericValues = Object.values(enumObject).filter((value): value is number => typeof value === 'number');
+  const numericValues = Object.values(enumObject).filter(
+    (value): value is number => typeof value === 'number'
+  );
   const values = Object.keys(enumObject)
-    .filter(key => !numericValues.includes(+key))
-    .map(key => enumObject[key])
-    .filter((value): value is string | number => typeof value === 'string' || typeof value === 'number');
+    .filter((key) => !numericValues.includes(+key))
+    .map((key) => enumObject[key])
+    .filter(
+      (value): value is string | number => typeof value === 'string' || typeof value === 'number'
+    );
 
   const uniqueValues = Array.from(new Set(values));
   if (uniqueValues.length === 0) {
@@ -215,18 +261,23 @@ function createTransform<I = unknown, O = I>(
   return customFn<Awaited<O>>({
     parse: (value: unknown) => {
       const transformed = transformer(value as I, { addIssue: () => undefined, path: [] });
-      if (transformed !== null && typeof transformed === 'object' && typeof (transformed as { then?: unknown }).then === 'function') {
+      if (
+        transformed !== null &&
+        typeof transformed === 'object' &&
+        typeof (transformed as { then?: unknown }).then === 'function'
+      ) {
         throw new Error('Use parseAsync for async transforms');
       }
       return transformed as Awaited<O>;
     },
     parseAsync: async (value: unknown): Promise<Awaited<O>> => {
-      const transformed = await Promise.resolve(transformer(value as I, { addIssue: () => undefined, path: [] }));
+      const transformed = await Promise.resolve(
+        transformer(value as I, { addIssue: () => undefined, path: [] })
+      );
       return transformed;
-    }
+    },
   }) as VldBase<I, Awaited<O>>;
 }
-
 
 /** Zod's z.check(fn): an opaque check object usable inside .check(...). */
 function makeStandaloneCheck<T>(fn: VldCheck<T>): VldCheck<T> {
@@ -240,7 +291,11 @@ function createRefinement<T = unknown>(
   return customFn<T>({
     parse: (value: unknown) => {
       const passed = predicate(value as T);
-      if (passed !== null && typeof passed === 'object' && typeof (passed as { then?: unknown }).then === 'function') {
+      if (
+        passed !== null &&
+        typeof passed === 'object' &&
+        typeof (passed as { then?: unknown }).then === 'function'
+      ) {
         throw new Error('Use parseAsync for async refinements');
       }
       if (!passed) {
@@ -249,18 +304,20 @@ function createRefinement<T = unknown>(
       return value as T;
     },
     parseAsync: async (value: unknown) => {
-      if (!await predicate(value as T)) {
+      if (!(await predicate(value as T))) {
         throw new Error(messageFromRefinementParam(message) || 'Refinement check failed');
       }
       return value as T;
-    }
+    },
   });
 }
 
 function createSuperRefinement<T = unknown>(
   refinement: (value: T, ctx: SuperRefineContext) => void | Promise<void>
 ): VldBase<unknown, T> {
-  return VldUnknown.create().superRefine(refinement as (value: unknown, ctx: SuperRefineContext) => void | Promise<void>) as VldBase<unknown, T>;
+  return VldUnknown.create().superRefine(
+    refinement as (value: unknown, ctx: SuperRefineContext) => void | Promise<void>
+  ) as VldBase<unknown, T>;
 }
 
 function propertyCheck<K extends string, T>(
@@ -271,14 +328,16 @@ function propertyCheck<K extends string, T>(
   return customFn<{ [P in K]: T }>({
     parse: (value: unknown) => {
       if (typeof value !== 'object' || value === null || !(property in value)) {
-        throw new Error(messageFromRefinementParam(message) || `Expected object with property "${property}"`);
+        throw new Error(
+          messageFromRefinementParam(message) || `Expected object with property "${property}"`
+        );
       }
       const result = schema.safeParse((value as Record<string, unknown>)[property]);
       if (!result.success) {
         throw new Error(messageFromRefinementParam(message) || result.error.message);
       }
       return value as { [P in K]: T };
-    }
+    },
   });
 }
 
@@ -294,7 +353,7 @@ export const TimePrecision = {
   Minute: -1,
   Second: 0,
   Millisecond: 3,
-  Microsecond: 6
+  Microsecond: 6,
 } as const;
 
 export const ZodFirstPartyTypeKind = {} as const;
@@ -313,7 +372,7 @@ export const ZodIssueCode = {
   invalid_key: 'invalid_key',
   invalid_element: 'invalid_element',
   invalid_value: 'invalid_value',
-  custom: 'custom'
+  custom: 'custom',
 } as const;
 
 export const util = {
@@ -328,7 +387,8 @@ export const util = {
   assertNever: (value: never): never => {
     throw new Error(`Unexpected value: ${String(value)}`);
   },
-  joinValues: (values: readonly unknown[], separator = ' | '): string => values.map(value => JSON.stringify(value)).join(separator),
+  joinValues: (values: readonly unknown[], separator = ' | '): string =>
+    values.map((value) => JSON.stringify(value)).join(separator),
   jsonStringifyReplacer: (_key: string, value: unknown): unknown =>
     typeof value === 'bigint' ? value.toString() : value,
   nullish: (value: unknown): value is null | undefined => value === null || value === undefined,
@@ -342,7 +402,7 @@ export const util = {
       }
       return value;
     };
-  }
+  },
 } as const;
 
 /**
@@ -380,7 +440,7 @@ export type {
   ErrorParam,
   ErrorMap,
   ErrorMapIssue,
-  TypeErrorParam
+  TypeErrorParam,
 } from './validators/base';
 export type { Infer, Input, Output } from './validators';
 
@@ -439,7 +499,7 @@ export {
   VldUnion as ZodUnion,
   VldUnknown as ZodUnknown,
   VldVoid as ZodVoid,
-  VldXor as ZodXor
+  VldXor as ZodXor,
 };
 export {
   VldStringFormat as ZodBase64,
@@ -469,17 +529,10 @@ export {
   VldStringFormat as ZodULID,
   VldStringFormat as ZodURL,
   VldStringFormat as ZodUUID,
-  VldStringFormat as ZodXID
+  VldStringFormat as ZodXID,
 } from './validators/string-formats';
-export {
-  VldError as ZodError,
-  VldError as ZodRealError
-} from './errors';
-export {
-  registry,
-  globalRegistry,
-  type SchemaRegistry
-} from './registry';
+export { VldError as ZodError, VldError as ZodRealError } from './errors';
+export { registry, globalRegistry, type SchemaRegistry } from './registry';
 
 // Re-export locale functionality
 export {
@@ -491,7 +544,7 @@ export {
   isLocaleLoaded,
   getSupportedLocales,
   isLocaleSupported,
-  type Locale
+  type Locale,
 } from './locales';
 
 // Re-export error formatting utilities
@@ -507,18 +560,18 @@ export {
   prettifyErrorColored,
   prettifyErrorPlain,
   flattenError,
-  type PrettifyOptions
+  type PrettifyOptions,
 } from './errors';
 
 // Re-export codec utilities
-export { 
+export {
   base64ToUint8Array,
   uint8ArrayToBase64,
   uint8ArrayToBase64Url,
   hexToUint8Array,
   uint8ArrayToHex,
   stringToUint8Array,
-  uint8ArrayToString
+  uint8ArrayToString,
 } from './utils/codec-utils';
 
 // Re-export codec types
@@ -533,20 +586,20 @@ export {
   stringToBigInt,
   numberToBigInt,
   stringToBoolean,
-  
-  // Date conversion codecs  
+
+  // Date conversion codecs
   isoDatetimeToDate,
   epochSecondsToDate,
   epochMillisToDate,
-  
+
   // JSON codec
   jsonCodec,
-  
+
   // URL codecs
   stringToURL,
   stringToHttpURL,
   uriComponent,
-  
+
   // Byte conversion codecs
   base64ToBytes,
   base64UrlToBytes,
@@ -555,10 +608,10 @@ export {
   hexLowerToBytes,
   utf8ToBytes,
   bytesToUtf8,
-  
+
   // Complex codecs
   base64Json,
-  jwtPayload
+  jwtPayload,
 } from './codecs';
 
 type AnySchema = VldBase<any, any>;
@@ -598,10 +651,15 @@ function tupleFactory<const T extends readonly AnySchema[], TRest extends AnySch
   rest: TRest,
   params?: unknown
 ): VldTuple<T, TRest>;
-function tupleFactory<const T extends readonly AnySchema[]>(items: T, params?: string | Record<string, unknown>): VldTuple<T>;
+function tupleFactory<const T extends readonly AnySchema[]>(
+  items: T,
+  params?: string | Record<string, unknown>
+): VldTuple<T>;
 function tupleFactory<const T extends readonly AnySchema[]>(...items: T): VldTuple<T>;
 function tupleFactory(...args: unknown[]): any {
-  const items = Array.isArray(args[0]) ? args[0] : args.filter((item): item is AnySchema => item instanceof VldBase);
+  const items = Array.isArray(args[0])
+    ? args[0]
+    : args.filter((item): item is AnySchema => item instanceof VldBase);
   const tuple = VldTuple.create(...items);
   if (!Array.isArray(args[0])) return tuple;
   // Zod: tuple(items, params) / tuple(items, rest, params).
@@ -610,10 +668,14 @@ function tupleFactory(...args: unknown[]): any {
     : tuple.withSchemaError(schemaParams(args[1]));
 }
 
-function unionFactory<const T extends readonly AnySchema[]>(options: T, params?: unknown): VldUnion<T>;
+function unionFactory<const T extends readonly AnySchema[]>(
+  options: T,
+  params?: unknown
+): VldUnion<T>;
 function unionFactory<const T extends readonly AnySchema[]>(...options: T): VldUnion<T>;
 function unionFactory(...args: unknown[]): VldUnion<readonly AnySchema[]> {
-  if (!Array.isArray(args[0])) return VldUnion.create(...args.filter((item): item is AnySchema => item instanceof VldBase));
+  if (!Array.isArray(args[0]))
+    return VldUnion.create(...args.filter((item): item is AnySchema => item instanceof VldBase));
   // Zod: union(options, params).
   return VldUnion.create(...(args[0] as AnySchema[])).withSchemaError(schemaParams(args[1]));
 }
@@ -621,7 +683,9 @@ function unionFactory(...args: unknown[]): VldUnion<readonly AnySchema[]> {
 function xorFactory<const T extends readonly AnySchema[]>(options: T, params?: unknown): VldXor<T>;
 function xorFactory<const T extends readonly AnySchema[]>(...options: T): VldXor<T>;
 function xorFactory(...args: unknown[]): VldXor<readonly AnySchema[]> {
-  const options = Array.isArray(args[0]) ? args[0] : args.filter((item): item is AnySchema => item instanceof VldBase);
+  const options = Array.isArray(args[0])
+    ? args[0]
+    : args.filter((item): item is AnySchema => item instanceof VldBase);
   return VldXor.create(options);
 }
 
@@ -638,7 +702,9 @@ function discriminatedUnionFactory(
   discriminator: string,
   ...args: unknown[]
 ): VldDiscriminatedUnion<string, readonly AnySchema[]> {
-  const options = Array.isArray(args[0]) ? args[0] : args.filter((item): item is AnySchema => item instanceof VldBase);
+  const options = Array.isArray(args[0])
+    ? args[0]
+    : args.filter((item): item is AnySchema => item instanceof VldBase);
   return VldDiscriminatedUnion.create(discriminator, options);
 }
 
@@ -689,14 +755,25 @@ function looseRecordFactory<K extends PropertyKey, V>(
     : VldRecord.create(second, first as VldBase<unknown, K>).loose();
 }
 
-function literalFactory<const T extends readonly LiteralValue[]>(values: T, params?: unknown): VldLiteral<T[number]>;
+function literalFactory<const T extends readonly LiteralValue[]>(
+  values: T,
+  params?: unknown
+): VldLiteral<T[number]>;
 function literalFactory<const T extends LiteralValue>(value: T, params?: unknown): VldLiteral<T>;
-function literalFactory(value: LiteralValue | readonly LiteralValue[], params?: unknown): VldLiteral<LiteralValue> {
+function literalFactory(
+  value: LiteralValue | readonly LiteralValue[],
+  params?: unknown
+): VldLiteral<LiteralValue> {
   return VldLiteral.create(value, schemaParams(params));
 }
 
-function enumFactoryCompat<const T extends readonly [EnumValue, ...EnumValue[]]>(values: T, params?: unknown): VldEnum<T>;
-function enumFactoryCompat<const T extends readonly [EnumValue, ...EnumValue[]]>(...values: T): VldEnum<T>;
+function enumFactoryCompat<const T extends readonly [EnumValue, ...EnumValue[]]>(
+  values: T,
+  params?: unknown
+): VldEnum<T>;
+function enumFactoryCompat<const T extends readonly [EnumValue, ...EnumValue[]]>(
+  ...values: T
+): VldEnum<T>;
 function enumFactoryCompat<T extends NativeEnumLike>(entries: T, params?: unknown): VldEnum<any>;
 function enumFactoryCompat(...args: unknown[]): VldEnum<any> {
   const first = args[0];
@@ -704,7 +781,9 @@ function enumFactoryCompat(...args: unknown[]): VldEnum<any> {
     ? first
     : first !== null && typeof first === 'object'
       ? enumValuesFromNativeEnum(first as NativeEnumLike)
-      : args.filter((item): item is EnumValue => typeof item === 'string' || typeof item === 'number');
+      : args.filter(
+          (item): item is EnumValue => typeof item === 'string' || typeof item === 'number'
+        );
   // Zod: enum(values, params) / enum(nativeEnum, params); the variadic form has none.
   const params = first !== null && typeof first === 'object' ? schemaParams(args[1]) : undefined;
   return VldEnum.create(values as [EnumValue, ...EnumValue[]], params);
@@ -765,12 +844,16 @@ function mapContainer(node: AnySchema, walk: (child: AnySchema) => AnySchema): A
       changed ||= mappedCatchall !== nextCatchall;
       nextCatchall = mappedCatchall;
     }
-    return changed ? new (VldObject as any)({ ...s.config, shape: nextShape, catchall: nextCatchall }) : node;
+    return changed
+      ? new (VldObject as any)({ ...s.config, shape: nextShape, catchall: nextCatchall })
+      : node;
   }
   if (node instanceof VldArray) {
     const element = walk(s.element);
     // Keep the array's own config (size checks, messages, error param); only the element changes.
-    return element === s.element ? node : new (VldArray as any)({ ...s.config, itemValidator: element });
+    return element === s.element
+      ? node
+      : new (VldArray as any)({ ...s.config, itemValidator: element });
   }
   if (node instanceof VldSet) {
     const item = walk(s.itemSchema);
@@ -779,13 +862,17 @@ function mapContainer(node: AnySchema, walk: (child: AnySchema) => AnySchema): A
   if (node instanceof VldMap) {
     const key = walk(s.keySchema);
     const value = walk(s.valueSchema);
-    return key === s.keySchema && value === s.valueSchema ? node : new (VldMap as any)(key, value, s.errorMessage, s._checks);
+    return key === s.keySchema && value === s.valueSchema
+      ? node
+      : new (VldMap as any)(key, value, s.errorMessage, s._checks);
   }
   if (node instanceof VldRecord) {
     const value = walk(s.valueSchema);
     const key = s.keySchema ? walk(s.keySchema) : undefined;
     const keyChanged = s.keySchema !== undefined && key !== s.keySchema;
-    return value === s.valueSchema && !keyChanged ? node : VldRecord.create(value, key, s.errorMessage);
+    return value === s.valueSchema && !keyChanged
+      ? node
+      : VldRecord.create(value, key, s.errorMessage);
   }
   if (node instanceof VldTuple) {
     const items = (node.items as readonly AnySchema[]).map(walk);
@@ -802,19 +889,25 @@ function mapContainer(node: AnySchema, walk: (child: AnySchema) => AnySchema): A
   }
   if (node instanceof VldXor) {
     const options = (s._options as readonly AnySchema[]).map(walk);
-    return options.some((option, i) => option !== s._options[i]) ? new (VldXor as any)(options) : node;
+    return options.some((option, i) => option !== s._options[i])
+      ? new (VldXor as any)(options)
+      : node;
   }
   if (node instanceof VldDiscriminatedUnion) {
     const options = (s._options as readonly AnySchema[]).map(walk);
     // A transformed option set can no longer be rebuilt as a discriminated
     // union (the discriminator may have stopped being a plain literal/enum),
     // so it degrades to a plain union, matching Zod's deepPartial behavior.
-    return options.some((option, i) => option !== s._options[i]) ? VldUnion.create(...options) : node;
+    return options.some((option, i) => option !== s._options[i])
+      ? VldUnion.create(...options)
+      : node;
   }
   if (node instanceof VldIntersection) {
     const first = walk(s.validatorA);
     const second = walk(s.validatorB);
-    return first === s.validatorA && second === s.validatorB ? node : VldIntersection.create(first, second);
+    return first === s.validatorA && second === s.validatorB
+      ? node
+      : VldIntersection.create(first, second);
   }
   if (node instanceof VldPipe) {
     const first = walk(s.first);
@@ -884,7 +977,7 @@ function mapContainer(node: AnySchema, walk: (child: AnySchema) => AnySchema): A
 export function deepPartial<T extends AnySchema>(schema: T): T {
   return transformSchema(
     schema,
-    node => (node instanceof VldObject ? (node.partial() as AnySchema) : undefined),
+    (node) => (node instanceof VldObject ? (node.partial() as AnySchema) : undefined),
     new Map()
   ) as T;
 }
@@ -893,7 +986,7 @@ export function deepPartial<T extends AnySchema>(schema: T): T {
 export function input<T extends AnySchema>(schema: T): T {
   return transformSchema(
     schema,
-    node => (node instanceof VldPipe ? ((node as any).first as AnySchema) : undefined),
+    (node) => (node instanceof VldPipe ? ((node as any).first as AnySchema) : undefined),
     new Map()
   ) as T;
 }
@@ -902,7 +995,7 @@ export function input<T extends AnySchema>(schema: T): T {
 export function output<T extends AnySchema>(schema: T): T {
   return transformSchema(
     schema,
-    node => (node instanceof VldPipe ? ((node as any).second as AnySchema) : undefined),
+    (node) => (node instanceof VldPipe ? ((node as any).second as AnySchema) : undefined),
     new Map()
   ) as T;
 }
@@ -913,17 +1006,25 @@ export function output<T extends AnySchema>(schema: T): T {
 // Hoisted members that both the v namespace and the root factory aliases
 // reference. Reading them off the assembled v object at module scope would
 // force bundlers to evaluate the whole namespace literal (the esbuild pin).
-const vCatchFactory = <T>(validator: VldBase<unknown, T>, fallbackValue: T) => validator.catch(fallbackValue);
-const vMapFactory = <K, V>(key: VldBase<unknown, K>, value: VldBase<unknown, V>) => VldMap.create(key, value);
+const vCatchFactory = <T>(validator: VldBase<unknown, T>, fallbackValue: T) =>
+  validator.catch(fallbackValue);
+const vMapFactory = <K, V>(key: VldBase<unknown, K>, value: VldBase<unknown, V>) =>
+  VldMap.create(key, value);
 const vInstanceofFactory = <T>(constructor: Constructor<T>, message?: RefinementMessage) =>
   new VldInstance<T>(constructor, messageFromRefinementParam(message));
-const vDefaultFactory = <TInput, TOutput>(schema: VldBase<TInput, TOutput>, defaultValue: TOutput | (() => TOutput)) => new VldDefault(schema, defaultValue);
+const vDefaultFactory = <TInput, TOutput>(
+  schema: VldBase<TInput, TOutput>,
+  defaultValue: TOutput | (() => TOutput)
+) => new VldDefault(schema, defaultValue);
 type FunctionParamsArg = { input?: readonly AnySchema[]; output?: AnySchema };
 function vFunctionFactory(): VldFunction;
-function vFunctionFactory<const A extends readonly AnySchema[], R extends AnySchema>(
-  params: { input: A; output: R }
-): VldFunction<A, R>;
-function vFunctionFactory<const A extends readonly AnySchema[]>(params: { input: A }): VldFunction<A, undefined>;
+function vFunctionFactory<const A extends readonly AnySchema[], R extends AnySchema>(params: {
+  input: A;
+  output: R;
+}): VldFunction<A, R>;
+function vFunctionFactory<const A extends readonly AnySchema[]>(params: {
+  input: A;
+}): VldFunction<A, undefined>;
 function vFunctionFactory(params?: FunctionParamsArg): VldFunction<any, any> {
   return functionFn(params as any);
 }
@@ -946,8 +1047,10 @@ export const v = {
   int32: () => VldNumber.create().int().min(-2147483648).max(2147483647),
   uint32: () => VldNumber.create().uint32(),
   // Zod: int64 / uint64 are bigint schemas with 64-bit range checks.
-  uint64: (message?: string) => VldBigInt.create().min(0n, message).max(18446744073709551615n, message),
-  int64: (message?: string) => VldBigInt.create().min(-9223372036854775808n, message).max(9223372036854775807n, message),
+  uint64: (message?: string) =>
+    VldBigInt.create().min(0n, message).max(18446744073709551615n, message),
+  int64: (message?: string) =>
+    VldBigInt.create().min(-9223372036854775808n, message).max(9223372036854775807n, message),
   float32: () => VldNumber.create().float32(),
   float64: () => VldNumber.create().float64(),
   boolean: (params?: TypeErrorParam) => VldBoolean.create(params),
@@ -960,18 +1063,23 @@ export const v = {
   bigintLegacy: () => VldBigInt.create(),
   bigintV2: () => VldBigIntV2.create(),
   symbol: () => VldSymbol.create(),
-  stringbool: (options?: { truthy?: readonly string[]; falsy?: readonly string[]; caseSensitive?: boolean }) =>
-    VldStringBool.create(options),
-  
+  stringbool: (options?: {
+    truthy?: readonly string[];
+    falsy?: readonly string[];
+    caseSensitive?: boolean;
+  }) => VldStringBool.create(options),
+
   // Complex validators
-  array: <T>(item: VldBase<unknown, T>, params?: TypeErrorParam) => VldArray.create(item, schemaParams(params)),
+  array: <T>(item: VldBase<unknown, T>, params?: TypeErrorParam) =>
+    VldArray.create(item, schemaParams(params)),
   arrayV2: <T>(item: VldBase<unknown, T>) => VldArrayV2.create(item),
   tuple: tupleFactory,
   tupleV2: <T extends readonly VldBase<any, any>[]>(...items: T) => VldTupleV2.create(...items),
   set: <T>(item: VldBase<unknown, T>) => VldSet.create(item),
   setV2: <T>(item: VldBase<unknown, T>) => VldSetV2.create(item),
   map: vMapFactory,
-  mapV2: <K, V>(key: VldBase<unknown, K>, value: VldBase<unknown, V>) => VldMapV2.create(key, value),
+  mapV2: <K, V>(key: VldBase<unknown, K>, value: VldBase<unknown, V>) =>
+    VldMapV2.create(key, value),
   record: recordFactory,
   recordV2: <T>(value: VldBase<unknown, T>) => VldRecordV2.create(value),
   object: objectFactory,
@@ -982,24 +1090,28 @@ export const v = {
 
   // Union and intersection
   union: unionFactory,
-  unionV2: <T extends readonly VldBase<any, any>[]>(...validators: T) => VldUnionV2.create(...validators),
+  unionV2: <T extends readonly VldBase<any, any>[]>(...validators: T) =>
+    VldUnionV2.create(...validators),
   intersection: <A, B>(first: VldBase<unknown, A>, second: VldBase<unknown, B>) =>
     VldIntersection.create(first, second),
-  intersectionV2: <A, B>(left: VldBase<any, A>, right: VldBase<any, B>) => VldIntersectionV2.create(left, right),
+  intersectionV2: <A, B>(left: VldBase<any, A>, right: VldBase<any, B>) =>
+    VldIntersectionV2.create(left, right),
   discriminatedUnion: discriminatedUnionFactory,
   xor: xorFactory,
   keyof: <T extends Record<string, any>>(schema: VldObject<T>) => schema.keyof(),
   deepPartial,
   input,
   output,
-  
+
   // Literal and enum
   literal: literalFactory,
-  literalV2: <T extends string | number | boolean | null | undefined>(value: T) => VldLiteralV2.create(value),
+  literalV2: <T extends string | number | boolean | null | undefined>(value: T) =>
+    VldLiteralV2.create(value),
   enum: enumFactoryCompat,
   enumV2: <T extends readonly (string | number)[]>(values: T) => VldEnumV2.create(values),
-  nativeEnum: <T extends NativeEnumLike>(enumObject: T) => VldEnum.create(enumValuesFromNativeEnum(enumObject) as any),
-  
+  nativeEnum: <T extends NativeEnumLike>(enumObject: T) =>
+    VldEnum.create(enumValuesFromNativeEnum(enumObject) as any),
+
   // Special validators
   any: () => VldAny.create(),
   unknown: () => VldUnknown.create(),
@@ -1014,7 +1126,7 @@ export const v = {
   TimePrecision,
   ZodIssueCode,
   ZodFirstPartyTypeKind,
-  
+
   // Utility validators
   optional: <T>(validator: VldBase<unknown, T>) => VldOptional.create(validator),
   optionalV2: <T>(validator: VldBase<unknown, T>) => VldOptionalV2.create(validator),
@@ -1024,10 +1136,15 @@ export const v = {
   nullishV2: <T>(validator: VldBase<unknown, T>) => VldNullishV2.create(validator),
   exactOptional: <T>(validator: VldBase<unknown, T>) => VldExactOptional.create(validator),
   nonoptional: <T>(validator: VldBase<unknown, T | undefined>, message?: RefinementMessage) =>
-    validator.nonoptional(messageFromRefinementParam(message)) as unknown as VldBase<unknown, Exclude<T, undefined>>,
+    validator.nonoptional(messageFromRefinementParam(message)) as unknown as VldBase<
+      unknown,
+      Exclude<T, undefined>
+    >,
   catch: vCatchFactory,
-  prefault: <TInput, TOutput>(validator: VldBase<TInput, TOutput>, defaultValue: TInput | (() => TInput)) =>
-    validator.prefault(defaultValue),
+  prefault: <TInput, TOutput>(
+    validator: VldBase<TInput, TOutput>,
+    defaultValue: TInput | (() => TInput)
+  ) => validator.prefault(defaultValue),
   readonly: <T>(validator: VldBase<unknown, T>) => validator.readonly(),
   pipe: <TInput, TIntermediate, TOutput>(
     first: VldBase<TInput, TIntermediate>,
@@ -1042,21 +1159,28 @@ export const v = {
   describe: <TInput, TOutput>(
     schemaOrDescription: VldBase<TInput, TOutput> | string,
     description?: string
-  ) => schemaOrDescription instanceof VldBase
-    ? schemaOrDescription.describe(description || '')
-    : VldUnknown.create().describe(schemaOrDescription),
+  ) =>
+    schemaOrDescription instanceof VldBase
+      ? schemaOrDescription.describe(description || '')
+      : VldUnknown.create().describe(schemaOrDescription),
   meta: <TInput, TOutput>(
     schemaOrMetadata: VldBase<TInput, TOutput> | Partial<SchemaMetadata>,
     metadata?: Partial<SchemaMetadata>
-  ) => schemaOrMetadata instanceof VldBase
-    ? schemaOrMetadata.meta(metadata || {})
-    : VldUnknown.create().meta(schemaOrMetadata),
+  ) =>
+    schemaOrMetadata instanceof VldBase
+      ? schemaOrMetadata.meta(metadata || {})
+      : VldUnknown.create().meta(schemaOrMetadata),
   transform: <TInput = unknown, TOutput = TInput>(
-    schemaOrTransformer: VldBase<unknown, TInput> | ((value: TInput, ctx?: SuperRefineContext) => TOutput | Promise<TOutput>),
+    schemaOrTransformer:
+      | VldBase<unknown, TInput>
+      | ((value: TInput, ctx?: SuperRefineContext) => TOutput | Promise<TOutput>),
     transformer?: (value: TInput) => TOutput | Promise<TOutput>
-  ) => schemaOrTransformer instanceof VldBase
-    ? schemaOrTransformer.transform(transformer || ((value: TInput) => value as unknown as TOutput))
-    : createTransform(schemaOrTransformer),
+  ) =>
+    schemaOrTransformer instanceof VldBase
+      ? schemaOrTransformer.transform(
+          transformer || ((value: TInput) => value as unknown as TOutput)
+        )
+      : createTransform(schemaOrTransformer),
   transformV2: <TInput, TBase>(
     inner: VldBase<TInput, TBase>,
     transformer: (value: TBase) => TBase | Promise<TBase>
@@ -1066,9 +1190,13 @@ export const v = {
     schemaOrPredicate: VldBase<unknown, T> | ((value: T) => boolean | Promise<boolean>),
     predicateOrMessage?: ((value: T) => boolean | Promise<boolean>) | RefinementMessage,
     message?: RefinementMessage
-  ) => schemaOrPredicate instanceof VldBase
-    ? schemaOrPredicate.refine(predicateOrMessage as (value: T) => boolean | Promise<boolean>, messageFromRefinementParam(message))
-    : createRefinement(schemaOrPredicate, predicateOrMessage as RefinementMessage | undefined),
+  ) =>
+    schemaOrPredicate instanceof VldBase
+      ? schemaOrPredicate.refine(
+          predicateOrMessage as (value: T) => boolean | Promise<boolean>,
+          messageFromRefinementParam(message)
+        )
+      : createRefinement(schemaOrPredicate, predicateOrMessage as RefinementMessage | undefined),
   refineV2: <TInput, TBase>(
     inner: VldBase<TInput, TBase>,
     predicate: (value: TBase) => boolean | Promise<boolean>,
@@ -1078,16 +1206,24 @@ export const v = {
     schemaOrPredicate: VldBase<unknown, T> | VldCheck<T>,
     predicateOrMessage?: VldCheck<T> | RefinementMessage,
     message?: RefinementMessage
-  ) => schemaOrPredicate instanceof VldBase
-    ? schemaOrPredicate.check(...([predicateOrMessage, messageFromRefinementParam(message)].filter(c => c !== undefined) as any[]))
-    // Zod: a standalone z.check(fn) returns an opaque check for .check(...).
-    : makeStandaloneCheck(schemaOrPredicate as VldCheck<unknown>),
+  ) =>
+    schemaOrPredicate instanceof VldBase
+      ? schemaOrPredicate.check(
+          ...([predicateOrMessage, messageFromRefinementParam(message)].filter(
+            (c) => c !== undefined
+          ) as any[])
+        )
+      : // Zod: a standalone z.check(fn) returns an opaque check for .check(...).
+        makeStandaloneCheck(schemaOrPredicate as VldCheck<unknown>),
   superRefine: <T = unknown>(
-    schemaOrRefinement: VldBase<unknown, T> | ((value: T, ctx: SuperRefineContext) => void | Promise<void>),
+    schemaOrRefinement:
+      | VldBase<unknown, T>
+      | ((value: T, ctx: SuperRefineContext) => void | Promise<void>),
     refinement?: (value: T, ctx: SuperRefineContext) => void | Promise<void>
-  ) => schemaOrRefinement instanceof VldBase
-    ? schemaOrRefinement.superRefine(refinement || (() => undefined))
-    : createSuperRefinement(schemaOrRefinement),
+  ) =>
+    schemaOrRefinement instanceof VldBase
+      ? schemaOrRefinement.superRefine(refinement || (() => undefined))
+      : createSuperRefinement(schemaOrRefinement),
   property: propertyCheck,
   instanceof: <T>(constructor: Constructor<T>, message?: RefinementMessage) =>
     new VldInstance<T>(constructor, messageFromRefinementParam(message)),
@@ -1126,12 +1262,14 @@ export const v = {
    * error messages and types every other module sharing `v` gets, so it is not
    * implemented. Import `vV2` instead: `import { vV2 as v } from '@oxog/vld'`.
    */
-  setV2Mode: (enabled: boolean) => { (v as any).useV2 = enabled; },
+  setV2Mode: (enabled: boolean) => {
+    (v as any).useV2 = enabled;
+  },
 
   // Preprocessing
   preprocess: <TInput, TOutput>(
     preprocessor: (input: unknown, ctx: SuperRefineContext) => unknown,
-schema: VldBase<TInput, TOutput>
+    schema: VldBase<TInput, TOutput>
   ) => VldPreprocess.create(preprocessor, schema),
 
   // Coercion API (legacy default, V2 opt-in)
@@ -1148,9 +1286,12 @@ schema: VldBase<TInput, TOutput>
   },
 
   // String format validators (Zod 4 parity)
-  email: (options?: FormatParams<{ pattern?: RegExp }>) => stringFormats.email(formatOptions(options))._withMessage(options),
-  url: (options?: FormatParams<stringFormats.URLFormatOptions>) => stringFormats.url(formatOptions(options))._withMessage(options),
-  uuid: (options?: FormatParams<{ version?: stringFormats.UUIDVersion }>) => stringFormats.uuid(formatOptions(options))._withMessage(options),
+  email: (options?: FormatParams<{ pattern?: RegExp }>) =>
+    stringFormats.email(formatOptions(options))._withMessage(options),
+  url: (options?: FormatParams<stringFormats.URLFormatOptions>) =>
+    stringFormats.url(formatOptions(options))._withMessage(options),
+  uuid: (options?: FormatParams<{ version?: stringFormats.UUIDVersion }>) =>
+    stringFormats.uuid(formatOptions(options))._withMessage(options),
   uuidv4: (params?: FormatParams) => stringFormats.uuidv4()._withMessage(params),
   uuidv6: (params?: FormatParams) => stringFormats.uuidv6()._withMessage(params),
   uuidv7: (params?: FormatParams) => stringFormats.uuidv7()._withMessage(params),
@@ -1159,14 +1300,16 @@ schema: VldBase<TInput, TOutput>
   base64: (params?: FormatParams) => stringFormats.base64()._withMessage(params),
   base64url: (params?: FormatParams) => stringFormats.base64url()._withMessage(params),
   hex: (params?: FormatParams) => stringFormats.hex()._withMessage(params),
-  jwt: (options?: FormatParams<{ alg?: string }>) => stringFormats.jwt(formatOptions(options))._withMessage(options),
+  jwt: (options?: FormatParams<{ alg?: string }>) =>
+    stringFormats.jwt(formatOptions(options))._withMessage(options),
   nanoid: (params?: FormatParams) => stringFormats.nanoid()._withMessage(params),
   cuid: (params?: FormatParams) => stringFormats.cuid()._withMessage(params),
   cuid2: (params?: FormatParams) => stringFormats.cuid2()._withMessage(params),
   ulid: (params?: FormatParams) => stringFormats.ulid()._withMessage(params),
   ipv4: (params?: FormatParams) => stringFormats.ipv4()._withMessage(params),
   ipv6: (params?: FormatParams) => stringFormats.ipv6()._withMessage(params),
-  mac: (options?: FormatParams<{ delimiter?: string }>) => stringFormats.mac(formatOptions(options))._withMessage(options),
+  mac: (options?: FormatParams<{ delimiter?: string }>) =>
+    stringFormats.mac(formatOptions(options))._withMessage(options),
   cidrv4: (params?: FormatParams) => stringFormats.cidrv4()._withMessage(params),
   cidrv6: (params?: FormatParams) => stringFormats.cidrv6()._withMessage(params),
   creditCard: (params?: FormatParams) => stringFormats.creditCard()._withMessage(params),
@@ -1181,9 +1324,12 @@ schema: VldBase<TInput, TOutput>
     ZodISODuration: stringFormats.VldStringFormat,
     ZodISOTime: stringFormats.VldStringFormat,
     date: (params?: FormatParams) => stringFormats.iso.date()._withMessage(params),
-    time: (options?: FormatParams<stringFormats.ISOTimeOptions>) => stringFormats.iso.time(formatOptions(options))._withMessage(options),
-    datetime: (options?: FormatParams<stringFormats.ISODateTimeOptions>) => stringFormats.iso.datetime(formatOptions(options))._withMessage(options),
-    dateTime: (options?: FormatParams<stringFormats.ISODateTimeOptions>) => stringFormats.iso.dateTime(formatOptions(options))._withMessage(options),
+    time: (options?: FormatParams<stringFormats.ISOTimeOptions>) =>
+      stringFormats.iso.time(formatOptions(options))._withMessage(options),
+    datetime: (options?: FormatParams<stringFormats.ISODateTimeOptions>) =>
+      stringFormats.iso.datetime(formatOptions(options))._withMessage(options),
+    dateTime: (options?: FormatParams<stringFormats.ISODateTimeOptions>) =>
+      stringFormats.iso.dateTime(formatOptions(options))._withMessage(options),
     duration: (params?: FormatParams) => stringFormats.iso.duration()._withMessage(params),
   },
   stringFormat: (name: string, validator: ((val: string) => boolean) | RegExp) =>
@@ -1192,7 +1338,8 @@ schema: VldBase<TInput, TOutput>
   maxLength: (value: number, message?: ErrorParam) => VldString.create().max(value, message),
   length: (value: number, message?: ErrorParam) => VldString.create().length(value, message),
   regex: (pattern: RegExp, message?: ErrorParam) => VldString.create().regex(pattern, message),
-  startsWith: (value: string, message?: ErrorParam) => VldString.create().startsWith(value, message),
+  startsWith: (value: string, message?: ErrorParam) =>
+    VldString.create().startsWith(value, message),
   endsWith: (value: string, message?: ErrorParam) => VldString.create().endsWith(value, message),
   includes: (value: string, message?: ErrorParam) => VldString.create().includes(value, message),
   trim: () => VldString.create().trim(),
@@ -1208,18 +1355,23 @@ schema: VldBase<TInput, TOutput>
   negative: (message?: ErrorParam) => VldNumber.create().negative(message),
   nonnegative: (message?: ErrorParam) => VldNumber.create().nonnegative(message),
   nonpositive: (message?: ErrorParam) => VldNumber.create().nonpositive(message),
-  multipleOf: (value: number, message?: ErrorParam) => VldNumber.create().multipleOf(value, message),
+  multipleOf: (value: number, message?: ErrorParam) =>
+    VldNumber.create().multipleOf(value, message),
   minSize: (value: number, message?: ErrorParam) => VldString.create().min(value, message),
   maxSize: (value: number, message?: ErrorParam) => VldString.create().max(value, message),
   size: (value: number, message?: ErrorParam) => VldString.create().length(value, message),
-  normalize: (form?: 'NFC' | 'NFD' | 'NFKC' | 'NFKD' | (string & {})) => VldString.create().transform(value => value.normalize(form)),
-  slugify: () => VldString.create().transform(value => value
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')),
+  normalize: (form?: 'NFC' | 'NFD' | 'NFKC' | 'NFKD' | (string & {})) =>
+    VldString.create().transform((value) => value.normalize(form)),
+  slugify: () =>
+    VldString.create().transform((value) =>
+      value
+        .normalize('NFKD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+    ),
   mime: (types: string | string[], message?: string) => VldFile.create().mime(types, message),
 
   // Zod v4 parity string formats
@@ -1246,13 +1398,14 @@ schema: VldBase<TInput, TOutput>
   toZod: toZodFn,
 
   // Template literal validator
-  templateLiteral: (...components: Parameters<typeof createTemplateLiteral>) => createTemplateLiteral(...components),
+  templateLiteral: (...components: Parameters<typeof createTemplateLiteral>) =>
+    createTemplateLiteral(...components),
 
   // Codec validators (binary data validators)
   base64Bytes: () => VldBase64.create(),
   hexBytes: () => VldHex.create(),
   uint8Array: () => VldUint8Array.create(),
-  
+
   // Codec factory
   codec: <TInput, TOutput>(
     inputValidator: VldBase<unknown, TInput>,
@@ -1269,21 +1422,33 @@ schema: VldBase<TInput, TOutput>
 
   // Root parse helpers (Zod v4 parity)
   parse: <T>(schema: VldBase<unknown, T>, value: unknown): T => schema.parse(value),
-  safeParse: <T>(schema: VldBase<unknown, T>, value: unknown): ParseResult<T> => schema.safeParse(value),
-  parseAsync: <T>(schema: VldBase<unknown, T>, value: unknown): Promise<T> => schema.parseAsync(value),
-  safeParseAsync: <T>(schema: VldBase<unknown, T>, value: unknown): Promise<ParseResult<T>> => schema.safeParseAsync(value),
+  safeParse: <T>(schema: VldBase<unknown, T>, value: unknown): ParseResult<T> =>
+    schema.safeParse(value),
+  parseAsync: <T>(schema: VldBase<unknown, T>, value: unknown): Promise<T> =>
+    schema.parseAsync(value),
+  safeParseAsync: <T>(schema: VldBase<unknown, T>, value: unknown): Promise<ParseResult<T>> =>
+    schema.safeParseAsync(value),
   decode: <T>(schema: VldBase<unknown, T>, value: unknown): T => schema.parse(value),
-  safeDecode: <T>(schema: VldBase<unknown, T>, value: unknown): ParseResult<T> => schema.safeParse(value),
-  decodeAsync: <T>(schema: VldBase<unknown, T>, value: unknown): Promise<T> => schema.parseAsync(value),
-  safeDecodeAsync: <T>(schema: VldBase<unknown, T>, value: unknown): Promise<ParseResult<T>> => schema.safeParseAsync(value),
+  safeDecode: <T>(schema: VldBase<unknown, T>, value: unknown): ParseResult<T> =>
+    schema.safeParse(value),
+  decodeAsync: <T>(schema: VldBase<unknown, T>, value: unknown): Promise<T> =>
+    schema.parseAsync(value),
+  safeDecodeAsync: <T>(schema: VldBase<unknown, T>, value: unknown): Promise<ParseResult<T>> =>
+    schema.safeParseAsync(value),
   encode: <TInput, TOutput>(schema: VldBase<TInput, TOutput>, value: TOutput): TInput =>
     schema.encode(value),
-  safeEncode: <TInput, TOutput>(schema: VldBase<TInput, TOutput>, value: TOutput): ParseResult<TInput> =>
-    schema.safeEncode(value),
-  encodeAsync: <TInput, TOutput>(schema: VldBase<TInput, TOutput>, value: TOutput): Promise<TInput> =>
-    schema.encodeAsync(value),
-  safeEncodeAsync: <TInput, TOutput>(schema: VldBase<TInput, TOutput>, value: TOutput): Promise<ParseResult<TInput>> =>
-    schema.safeEncodeAsync(value),
+  safeEncode: <TInput, TOutput>(
+    schema: VldBase<TInput, TOutput>,
+    value: TOutput
+  ): ParseResult<TInput> => schema.safeEncode(value),
+  encodeAsync: <TInput, TOutput>(
+    schema: VldBase<TInput, TOutput>,
+    value: TOutput
+  ): Promise<TInput> => schema.encodeAsync(value),
+  safeEncodeAsync: <TInput, TOutput>(
+    schema: VldBase<TInput, TOutput>,
+    value: TOutput
+  ): Promise<ParseResult<TInput>> => schema.safeEncodeAsync(value),
   formatError: (error: Error): FormattedError => {
     const formatted: FormattedError = { _errors: [] };
     if (error instanceof VldErrorClass) {
@@ -1303,7 +1468,8 @@ schema: VldBase<TInput, TOutput>
   globalRegistry,
   registry,
   _default: vDefaultFactory,
-  success: <TOutput = unknown>(_val?: TOutput) => customFn<TOutput>({ parse: (val: any) => val as TOutput }),
+  success: <TOutput = unknown>(_val?: TOutput) =>
+    customFn<TOutput>({ parse: (val: any) => val as TOutput }),
   // Zod core signature: _function(Class?, params?) - params carries input/output.
   _function: (...args: unknown[]) => functionFn((args.length > 1 ? args[1] : args[0]) as any),
   ZodType: VldBase,
@@ -1392,7 +1558,7 @@ schema: VldBase<TInput, TOutput>
   ZodISODuration: VldString,
   $brand: Symbol.for('zod.brand'),
   $output: Symbol.for('zod.output'),
-  $input: Symbol.for('zod.input')
+  $input: Symbol.for('zod.input'),
 };
 
 /**
@@ -1400,9 +1566,13 @@ schema: VldBase<TInput, TOutput>
  * (`vV2.enum("a", "b")`), like v.enum().
  */
 function v2EnumFactory<T extends readonly (string | number)[]>(values: T): VldEnumV2<T>;
-function v2EnumFactory<const T extends readonly [string | number, ...(string | number)[]]>(...values: T): VldEnumV2<T>;
+function v2EnumFactory<const T extends readonly [string | number, ...(string | number)[]]>(
+  ...values: T
+): VldEnumV2<T>;
 function v2EnumFactory(...args: unknown[]): VldEnumV2<readonly (string | number)[]> {
-  return VldEnumV2.create((Array.isArray(args[0]) ? args[0] : args) as readonly (string | number)[]);
+  return VldEnumV2.create(
+    (Array.isArray(args[0]) ? args[0] : args) as readonly (string | number)[]
+  );
 }
 
 /**
@@ -1426,20 +1596,24 @@ export const vV2 = {
   int: () => VldNumberV2.create().int(),
   int32: () => VldNumberV2.create().int().min(-2147483648).max(2147483647),
   uint32: () => VldNumberV2.create().uint32(),
-  uint64: (message?: string) => VldBigInt.create().min(0n, message).max(18446744073709551615n, message),
-  int64: (message?: string) => VldBigInt.create().min(-9223372036854775808n, message).max(9223372036854775807n, message),
+  uint64: (message?: string) =>
+    VldBigInt.create().min(0n, message).max(18446744073709551615n, message),
+  int64: (message?: string) =>
+    VldBigInt.create().min(-9223372036854775808n, message).max(9223372036854775807n, message),
   float32: () => VldNumberV2.create().float32(),
   float64: () => VldNumberV2.create().float64(),
   array: <T>(item: VldBase<unknown, T>) => VldArrayV2.create(item),
   tuple: <T extends readonly VldBase<any, any>[]>(...args: unknown[]) =>
-    VldTupleV2.create(...(Array.isArray(args[0]) ? args[0] : args) as unknown as T),
+    VldTupleV2.create(...((Array.isArray(args[0]) ? args[0] : args) as unknown as T)),
   set: <T>(item: VldBase<unknown, T>) => VldSetV2.create(item),
   map: <K, V>(key: VldBase<unknown, K>, value: VldBase<unknown, V>) => VldMapV2.create(key, value),
   record: <T>(value: VldBase<unknown, T>) => VldRecordV2.create(value),
   union: <T extends readonly VldBase<any, any>[]>(...args: unknown[]) =>
-    VldUnionV2.create(...(Array.isArray(args[0]) ? args[0] : args) as unknown as T),
-  intersection: <A, B>(left: VldBase<any, A>, right: VldBase<any, B>) => VldIntersectionV2.create(left, right),
-  literal: <T extends string | number | boolean | null | undefined>(value: T) => VldLiteralV2.create(value),
+    VldUnionV2.create(...((Array.isArray(args[0]) ? args[0] : args) as unknown as T)),
+  intersection: <A, B>(left: VldBase<any, A>, right: VldBase<any, B>) =>
+    VldIntersectionV2.create(left, right),
+  literal: <T extends string | number | boolean | null | undefined>(value: T) =>
+    VldLiteralV2.create(value),
   enum: v2EnumFactory,
   optional: <T>(validator: VldBase<unknown, T>) => VldOptionalV2.create(validator),
   nullable: <T>(validator: VldBase<unknown, T>) => VldNullableV2.create(validator),
@@ -1458,8 +1632,15 @@ export const vV2 = {
     string: () => VldCoerceStringV2.create(),
     number: () => VldCoerceNumberV2.create(),
   },
-  transformV2: <TInput, TBase>(inner: VldBase<TInput, TBase>, transformer: (value: TBase) => TBase | Promise<TBase>) => VldTransformV2.create(inner, transformer),
-  refineV2: <TInput, TBase>(inner: VldBase<TInput, TBase>, predicate: (value: TBase) => boolean | Promise<boolean>, message?: string) => VldRefineV2.create(inner, predicate, message),
+  transformV2: <TInput, TBase>(
+    inner: VldBase<TInput, TBase>,
+    transformer: (value: TBase) => TBase | Promise<TBase>
+  ) => VldTransformV2.create(inner, transformer),
+  refineV2: <TInput, TBase>(
+    inner: VldBase<TInput, TBase>,
+    predicate: (value: TBase) => boolean | Promise<boolean>,
+    message?: string
+  ) => VldRefineV2.create(inner, predicate, message),
 };
 
 // eslint-disable-next-line @typescript-eslint/no-namespace
@@ -1474,8 +1655,16 @@ export namespace v {
   export type ZodTypeDef = any;
   export type ZodError<_T = any> = VldError;
   export type ZodIssue = VldIssue;
-  export type SafeParseSuccess<T> = { readonly success: true; readonly data: T; readonly error?: undefined };
-  export type SafeParseError<_T = unknown> = { readonly success: false; readonly error: VldError; readonly data?: undefined };
+  export type SafeParseSuccess<T> = {
+    readonly success: true;
+    readonly data: T;
+    readonly error?: undefined;
+  };
+  export type SafeParseError<_T = unknown> = {
+    readonly success: false;
+    readonly error: VldError;
+    readonly data?: undefined;
+  };
   export type SafeParseReturnType<_Input, Output> = ParseResult<Output>;
   export type CustomErrorParams = {
     message?: string;
@@ -1497,8 +1686,16 @@ export namespace z {
   export type ZodTypeDef = any;
   export type ZodError<_T = any> = VldError;
   export type ZodIssue = VldIssue;
-  export type SafeParseSuccess<T> = { readonly success: true; readonly data: T; readonly error?: undefined };
-  export type SafeParseError<_T = unknown> = { readonly success: false; readonly error: VldError; readonly data?: undefined };
+  export type SafeParseSuccess<T> = {
+    readonly success: true;
+    readonly data: T;
+    readonly error?: undefined;
+  };
+  export type SafeParseError<_T = unknown> = {
+    readonly success: false;
+    readonly error: VldError;
+    readonly data?: undefined;
+  };
   export type SafeParseReturnType<_Input, Output> = ParseResult<Output>;
   export type CustomErrorParams = {
     message?: string;
@@ -1512,7 +1709,12 @@ export type ZodSchema<Output = any, _Def = any, Input = unknown> = VldBase<Input
 export type ZodTypeAny = VldBase<any, any>;
 export type ZodTypeDef = any;
 export type { VldIssue as ZodIssue };
-export type { SafeParseSuccess, SafeParseError, SafeParseReturnType, CustomErrorParams } from './validators/base';
+export type {
+  SafeParseSuccess,
+  SafeParseError,
+  SafeParseReturnType,
+  CustomErrorParams,
+} from './validators/base';
 
 /**
  * Zod-compatible namespace alias.
@@ -1521,7 +1723,12 @@ export const z = v;
 
 // ZodError compatibility - drop-in support for error.issues, .format(), .flatten()
 export { toZodError, toZodSafeResult, ZodLikeError } from './zod-error';
-export { toRetryMessage, describeSchema, type RetryMessageOptions, type DescribeSchemaOptions } from './llm-errors';
+export {
+  toRetryMessage,
+  describeSchema,
+  type RetryMessageOptions,
+  type DescribeSchemaOptions,
+} from './llm-errors';
 export type { ZodLikeIssue } from './zod-error';
 
 /**
@@ -1653,7 +1860,7 @@ export const {
   properties,
   getDiscriminatedOption,
   memoizer,
-  toZod
+  toZod,
 } = v;
 
 // Zod 4.6 additions that are not part of the destructured `v` namespace above.
@@ -1688,7 +1895,7 @@ export {
   nullFactory as null,
   undefinedFactory as undefined,
   voidFactory as void,
-  zodStringFactory as _ZodString
+  zodStringFactory as _ZodString,
 };
 
 export function map<K, V>(key: VldBase<unknown, K>, value: VldBase<unknown, V>): VldMap<K, V>;
@@ -1700,27 +1907,37 @@ export function map(first: unknown, second: unknown): unknown {
   return mapResult(first as never, second as never);
 }
 
-export const minLength = (value: number, message?: ErrorParam): VldString => v.string().min(value, message);
-export const maxLength = (value: number, message?: ErrorParam): VldString => v.string().max(value, message);
-export const length = (value: number, message?: ErrorParam): VldString => v.string().length(value, message);
-export const regex = (pattern: RegExp, message?: ErrorParam): VldString => v.string().regex(pattern, message);
-export const startsWith = (value: string, message?: ErrorParam): VldString => v.string().startsWith(value, message);
-export const endsWith = (value: string, message?: ErrorParam): VldString => v.string().endsWith(value, message);
-export const includes = (value: string, message?: ErrorParam): VldString => v.string().includes(value, message);
+export const minLength = (value: number, message?: ErrorParam): VldString =>
+  v.string().min(value, message);
+export const maxLength = (value: number, message?: ErrorParam): VldString =>
+  v.string().max(value, message);
+export const length = (value: number, message?: ErrorParam): VldString =>
+  v.string().length(value, message);
+export const regex = (pattern: RegExp, message?: ErrorParam): VldString =>
+  v.string().regex(pattern, message);
+export const startsWith = (value: string, message?: ErrorParam): VldString =>
+  v.string().startsWith(value, message);
+export const endsWith = (value: string, message?: ErrorParam): VldString =>
+  v.string().endsWith(value, message);
+export const includes = (value: string, message?: ErrorParam): VldString =>
+  v.string().includes(value, message);
 export const trim = (): VldString => v.string().trim();
 export const toLowerCase = (): VldString => v.string().toLowerCase();
 export const lowercase = toLowerCase;
 export const toUpperCase = (): VldString => v.string().toUpperCase();
 export const uppercase = toUpperCase;
 export const gt = (value: number, message?: ErrorParam): VldNumber => v.number().gt(value, message);
-export const gte = (value: number, message?: ErrorParam): VldNumber => v.number().gte(value, message);
+export const gte = (value: number, message?: ErrorParam): VldNumber =>
+  v.number().gte(value, message);
 export const lt = (value: number, message?: ErrorParam): VldNumber => v.number().lt(value, message);
-export const lte = (value: number, message?: ErrorParam): VldNumber => v.number().lte(value, message);
+export const lte = (value: number, message?: ErrorParam): VldNumber =>
+  v.number().lte(value, message);
 export const positive = (message?: ErrorParam): VldNumber => v.number().positive(message);
 export const negative = (message?: ErrorParam): VldNumber => v.number().negative(message);
 export const nonnegative = (message?: ErrorParam): VldNumber => v.number().nonnegative(message);
 export const nonpositive = (message?: ErrorParam): VldNumber => v.number().nonpositive(message);
-export const multipleOf = (value: number, message?: ErrorParam): VldNumber => v.number().multipleOf(value, message);
+export const multipleOf = (value: number, message?: ErrorParam): VldNumber =>
+  v.number().multipleOf(value, message);
 export const minSize = minLength;
 export const maxSize = maxLength;
 export const size = length;
@@ -1748,7 +1965,7 @@ export {
   tryCatchAsync,
   all,
   fromNullable,
-  ResultUtils
+  ResultUtils,
 } from './compat/result';
 
 // ============================================
@@ -1764,7 +1981,7 @@ export {
   // Factory functions
   createEmitter,
   createEventBus,
-  withEmitter
+  withEmitter,
 } from './compat/emitter';
 
 // ============================================
@@ -1782,7 +1999,7 @@ export type {
   PluginRegisteredEvent,
   LocaleChangedEvent,
   DebugEvent,
-  MetricsEvent
+  MetricsEvent,
 } from './events';
 
 // ============================================
@@ -1807,7 +2024,7 @@ export {
   type HookContext,
   type PluginBuilder,
   type PluginMeta,
-  type PluginHooks
+  type PluginHooks,
 } from './kernel';
 
 // ============================================
@@ -1828,7 +2045,7 @@ export {
   type LoggerOptions,
   type LogLevel,
   type LogEntry,
-  type LogHandler
+  type LogHandler,
 } from './logger';
 
 // ============================================
@@ -1854,7 +2071,7 @@ export {
   strip,
   vldTheme,
   createTheme,
-  type Theme
+  type Theme,
 } from './pigment';
 
 // ============================================
@@ -1865,7 +2082,7 @@ export {
   toJSONSchema,
   fromJSONSchema,
   type JSONSchemaDefinition,
-  type ToJSONSchemaOptions
+  type ToJSONSchemaOptions,
 } from './utils/json-schema';
 
 // For backward compatibility during migration
@@ -1882,4 +2099,8 @@ export default v;
 // standalone values so `import { ZodCompileAsyncError } from '@oxog/vld'`
 // works as a drop-in.
 
-export { compileFn as zodCompileFn, ZodCompileAsyncError, ZodCompileUnsupportedError } from './compile';
+export {
+  compileFn as zodCompileFn,
+  ZodCompileAsyncError,
+  ZodCompileUnsupportedError,
+} from './compile';

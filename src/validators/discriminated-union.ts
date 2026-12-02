@@ -5,9 +5,20 @@
  */
 
 import {
-  VldBase, VLD_VALIDATOR_TYPES, ensureVldError, failureOf, settleFailure,
-  VldMeta, VldReadonly, VldBrand, VldRefine, VldSuperRefine,
-  VldOptional, VldExactOptional, VldNullable, VldNullish
+  VldBase,
+  VLD_VALIDATOR_TYPES,
+  ensureVldError,
+  failureOf,
+  settleFailure,
+  VldMeta,
+  VldReadonly,
+  VldBrand,
+  VldRefine,
+  VldSuperRefine,
+  VldOptional,
+  VldExactOptional,
+  VldNullable,
+  VldNullish,
 } from './base';
 import { VldObject } from './object';
 import { VldLiteral } from './literal';
@@ -19,9 +30,14 @@ import type { ParseResult } from './base';
 /** Inner schema of a wrapper that does not change which values are accepted. */
 function innerOfWrapper(schema: VldBase<unknown, any>): VldBase<unknown, any> | undefined {
   if (
-    schema instanceof VldMeta || schema instanceof VldReadonly || schema instanceof VldBrand ||
-    schema instanceof VldRefine || schema instanceof VldOptional || schema instanceof VldExactOptional ||
-    schema instanceof VldNullable || schema instanceof VldNullish
+    schema instanceof VldMeta ||
+    schema instanceof VldReadonly ||
+    schema instanceof VldBrand ||
+    schema instanceof VldRefine ||
+    schema instanceof VldOptional ||
+    schema instanceof VldExactOptional ||
+    schema instanceof VldNullable ||
+    schema instanceof VldNullish
   ) {
     return (schema as any).baseValidator;
   }
@@ -49,7 +65,12 @@ function extractLiteralValues(schema: VldBase<unknown, any>): unknown[] {
   if (inner) {
     const values = extractLiteralValues(inner);
     if (schema instanceof VldNullable || schema instanceof VldNullish) values.push(null);
-    if (schema instanceof VldOptional || schema instanceof VldExactOptional || schema instanceof VldNullish) values.push(undefined);
+    if (
+      schema instanceof VldOptional ||
+      schema instanceof VldExactOptional ||
+      schema instanceof VldNullish
+    )
+      values.push(undefined);
     return values;
   }
   throw new Error('Discriminator must be a literal or enum schema');
@@ -59,7 +80,10 @@ function extractLiteralValues(schema: VldBase<unknown, any>): unknown[] {
  * Discriminator values an option accepts: plain objects, nested discriminated
  * unions and wrapped (refined / described / branded) objects.
  */
-function optionDiscriminatorValues(option: VldBase<unknown, any>, discriminator: string): unknown[] | undefined {
+function optionDiscriminatorValues(
+  option: VldBase<unknown, any>,
+  discriminator: string
+): unknown[] | undefined {
   if (option instanceof VldObject) {
     const discriminatorSchema = (option as any).config?.shape?.[discriminator];
     if (!discriminatorSchema) {
@@ -68,7 +92,9 @@ function optionDiscriminatorValues(option: VldBase<unknown, any>, discriminator:
     return extractLiteralValues(discriminatorSchema);
   }
   if (option instanceof VldDiscriminatedUnion) {
-    return option.options.flatMap((nested: VldBase<unknown, any>) => optionDiscriminatorValues(nested, discriminator)!);
+    return option.options.flatMap(
+      (nested: VldBase<unknown, any>) => optionDiscriminatorValues(nested, discriminator)!
+    );
   }
   const inner = innerOfWrapper(option);
   return inner ? optionDiscriminatorValues(inner, discriminator) : undefined;
@@ -78,9 +104,10 @@ function optionDiscriminatorValues(option: VldBase<unknown, any>, discriminator:
  * Discriminated union validator - validates union based on discriminator key
  * Much faster than regular union when you have a discriminator field
  */
-export class VldDiscriminatedUnion<K extends string, Options extends readonly VldBase<any, any>[]>
-  extends VldBase<unknown, UnionMemberOutput<Options[number]>> {
-
+export class VldDiscriminatedUnion<
+  K extends string,
+  Options extends readonly VldBase<any, any>[],
+> extends VldBase<unknown, UnionMemberOutput<Options[number]>> {
   private readonly _discriminatorMap: Map<unknown, VldBase<unknown, any>>;
   private readonly _stringDiscriminatorMap: Record<string, VldBase<unknown, any>>;
   private readonly _validValues: unknown[];
@@ -104,7 +131,9 @@ export class VldDiscriminatedUnion<K extends string, Options extends readonly Vl
       // A nested discriminated union may repeat a tag it splits on a second discriminator: once per option.
       for (const value of new Set(values)) {
         if (this._discriminatorMap.has(value)) {
-          throw new Error(`Duplicate discriminator value "${String(value)}" found in discriminated union`);
+          throw new Error(
+            `Duplicate discriminator value "${String(value)}" found in discriminated union`
+          );
         }
         this._discriminatorMap.set(value, option);
         if (typeof value === 'string') {
@@ -137,20 +166,25 @@ export class VldDiscriminatedUnion<K extends string, Options extends readonly Vl
     }
 
     const discriminatorValue = (value as Record<string, unknown>)[this._discriminator];
-    const matchedSchema = typeof discriminatorValue === 'string'
-      ? this._stringDiscriminatorMap[discriminatorValue]
-      : this._discriminatorMap.get(discriminatorValue);
+    const matchedSchema =
+      typeof discriminatorValue === 'string'
+        ? this._stringDiscriminatorMap[discriminatorValue]
+        : this._discriminatorMap.get(discriminatorValue);
 
     if (!matchedSchema) {
       throw this.noMatchError(discriminatorValue);
     }
 
     try {
-      return this.parseOption(matchedSchema, value as Record<string, unknown>) as UnionMemberOutput<Options[number]>;
+      return this.parseOption(matchedSchema, value as Record<string, unknown>) as UnionMemberOutput<
+        Options[number]
+      >;
     } catch (error) {
       // safeParse() reports this failure through optionFailure(); record how,
       // so a collection parent does not parse the value again (see failureOf).
-      throw settleFailure(error, this, value, () => this.optionFailure(matchedSchema, value, error));
+      throw settleFailure(error, this, value, () =>
+        this.optionFailure(matchedSchema, value, error)
+      );
     }
   }
 
@@ -159,11 +193,15 @@ export class VldDiscriminatedUnion<K extends string, Options extends readonly Vl
    * option's own safeParse() issues (codes and field paths intact), derived
    * from that failure where possible instead of parsing the value again.
    */
-  private optionFailure(option: VldBase<unknown, any>, value: unknown, error: unknown): ParseResult<UnionMemberOutput<Options[number]>> {
+  private optionFailure(
+    option: VldBase<unknown, any>,
+    value: unknown,
+    error: unknown
+  ): ParseResult<UnionMemberOutput<Options[number]>> {
     const detailed = failureOf(option, value, error);
     return {
       success: false,
-      error: detailed.success ? ensureVldError(error) : ensureVldError(detailed.error)
+      error: detailed.success ? ensureVldError(error) : ensureVldError(detailed.error),
     };
   }
 
@@ -174,26 +212,30 @@ export class VldDiscriminatedUnion<K extends string, Options extends readonly Vl
   }
 
   private notObjectError(value: unknown): VldError {
-    return new VldError([createInvalidTypeIssue(
-      'object',
-      getTypeName(value),
-      `Expected object, received ${value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value}`
-    )]);
+    return new VldError([
+      createInvalidTypeIssue(
+        'object',
+        getTypeName(value),
+        `Expected object, received ${value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value}`
+      ),
+    ]);
   }
 
   /** Zod-shaped: invalid_union at the discriminator path. */
   private noMatchError(discriminatorValue: unknown): VldError {
-    return new VldError([{
-      code: 'invalid_union',
-      path: [this._discriminator],
-      message:
-        `Invalid discriminator value for "${this._discriminator}". ` +
-        `Expected one of: ${stringifyForMessage(this._validValues)}, ` +
-        `received: ${stringifyForMessage(discriminatorValue)}`,
-      errors: [],
-      note: 'No matching discriminator',
-      discriminator: this._discriminator
-    }]);
+    return new VldError([
+      {
+        code: 'invalid_union',
+        path: [this._discriminator],
+        message:
+          `Invalid discriminator value for "${this._discriminator}". ` +
+          `Expected one of: ${stringifyForMessage(this._validValues)}, ` +
+          `received: ${stringifyForMessage(discriminatorValue)}`,
+        errors: [],
+        note: 'No matching discriminator',
+        discriminator: this._discriminator,
+      },
+    ]);
   }
 
   safeParse(value: unknown): ParseResult<UnionMemberOutput<Options[number]>> {
@@ -206,9 +248,10 @@ export class VldDiscriminatedUnion<K extends string, Options extends readonly Vl
     const discriminatorValue = (value as Record<string, unknown>)[this._discriminator];
 
     // Look up matching schema
-    const matchedSchema = typeof discriminatorValue === 'string'
-      ? this._stringDiscriminatorMap[discriminatorValue]
-      : this._discriminatorMap.get(discriminatorValue);
+    const matchedSchema =
+      typeof discriminatorValue === 'string'
+        ? this._stringDiscriminatorMap[discriminatorValue]
+        : this._discriminatorMap.get(discriminatorValue);
 
     if (!matchedSchema) {
       return { success: false, error: this.noMatchError(discriminatorValue) };
@@ -217,7 +260,10 @@ export class VldDiscriminatedUnion<K extends string, Options extends readonly Vl
     try {
       return {
         success: true,
-        data: this.parseOption(matchedSchema, value as Record<string, unknown>) as UnionMemberOutput<Options[number]>
+        data: this.parseOption(
+          matchedSchema,
+          value as Record<string, unknown>
+        ) as UnionMemberOutput<Options[number]>,
       };
     } catch (error) {
       // Failure path only: report the option's own safeParse issues so they
@@ -233,9 +279,10 @@ export class VldDiscriminatedUnion<K extends string, Options extends readonly Vl
       throw this.notObjectError(value);
     }
     const discriminatorValue = (value as Record<string, unknown>)[this._discriminator];
-    const matchedSchema = typeof discriminatorValue === 'string'
-      ? this._stringDiscriminatorMap[discriminatorValue]
-      : this._discriminatorMap.get(discriminatorValue);
+    const matchedSchema =
+      typeof discriminatorValue === 'string'
+        ? this._stringDiscriminatorMap[discriminatorValue]
+        : this._discriminatorMap.get(discriminatorValue);
     if (!matchedSchema) {
       throw this.noMatchError(discriminatorValue);
     }

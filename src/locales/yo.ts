@@ -66,7 +66,8 @@ export const yo: LocaleMessages = {
   literalExpected: (expected: string, received: string) => `A reti ${expected}, a gba ${received}`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `A reti ọkan ninu [${values.join(', ')}], a gba ${received}`,
+  enumExpected: (values: any[], received: string) =>
+    `A reti ọkan ninu [${values.join(', ')}], a gba ${received}`,
 
   // Special type validation messages
   expectedUndefined: 'A reti undefined',
@@ -76,7 +77,8 @@ export const yo: LocaleMessages = {
   invalidBigint: 'bigint ti ko tọ',
   invalidSymbol: 'symbol ti ko tọ',
   invalidTuple: 'Tuple ti ko tọ',
-  tupleLength: (expected: number, received: number) => `Tuple gbọdọ ni ${expected} nkan gangan, a gba ${received}`,
+  tupleLength: (expected: number, received: number) =>
+    `Tuple gbọdọ ni ${expected} nkan gangan, a gba ${received}`,
   invalidRecord: 'Igbeyin ti ko tọ',
   invalidSet: 'Ẹgbẹ ti ko tọ',
   invalidMap: 'Maapu ti ko tọ',
@@ -107,7 +109,8 @@ export const yo: LocaleMessages = {
   // Generic type error messages
   expectedString: 'A reti okun',
   stringExpected: (received: string, expected: string) => `A reti ${expected}, a gba ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `Okun boolean ti ko tọ: a reti ọkan ninu ${validValues}, a gba "${received}"`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `Okun boolean ti ko tọ: a reti ọkan ninu ${validValues}, a gba "${received}"`,
   invalidJson: 'JSON ti ko tọ',
   stringPatternInvalid: 'Okun ko ba àwòkan ti o nilọ mu',
 
@@ -126,5 +129,6 @@ export const yo: LocaleMessages = {
   stringCidrv6: 'Bulọọki IPv6 CIDR ti ko tọ',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `Ko le ṣe atunṣe awọn bọtini ti o wa tẹlẹ: ${keys.join(', ')}. Lo extend() ti o ba fẹ ṣe atunṣe wọn.`,
+  safeExtendOverlap: (keys: string[]) =>
+    `Ko le ṣe atunṣe awọn bọtini ti o wa tẹlẹ: ${keys.join(', ')}. Lo extend() ti o ba fẹ ṣe atunṣe wọn.`,
 };

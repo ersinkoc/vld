@@ -75,7 +75,7 @@ export {
   ZodUnknown as ZodMiniUnknown,
   ZodVoid as ZodMiniVoid,
   ZodXID as ZodMiniXID,
-  ZodXor as ZodMiniXor
+  ZodXor as ZodMiniXor,
 } from '../index';
 
 import type { VldBase } from '../validators/base';
@@ -101,7 +101,11 @@ function maskKeys(mask: ObjectMask, schema?: VldObject<any>): string[] {
 }
 
 /** A Zod numeric bound (number | bigint | Date) as a standalone schema. */
-function boundSchema(value: number | bigint | Date, kind: 'min' | 'max', message: string | undefined): VldBase<unknown, any> {
+function boundSchema(
+  value: number | bigint | Date,
+  kind: 'min' | 'max',
+  message: string | undefined
+): VldBase<unknown, any> {
   if (typeof value === 'bigint') return bigintFactory()[kind](value, message);
   if (value instanceof Date) return dateFactory()[kind](value, message);
   return numberFactory()[kind](value, message);
@@ -111,35 +115,60 @@ function constraintMessage(params: ConstraintParam | undefined): string | undefi
   return typeof params === 'string' ? params : params?.message || params?.error;
 }
 
-export const pick = <T extends Record<string, any>>(schema: VldObject<T>, mask: ObjectMask): VldObject<any> =>
-  schema.pick(...maskKeys(mask, schema) as Array<keyof T>);
+export const pick = <T extends Record<string, any>>(
+  schema: VldObject<T>,
+  mask: ObjectMask
+): VldObject<any> => schema.pick(...(maskKeys(mask, schema) as Array<keyof T>));
 
-export const omit = <T extends Record<string, any>>(schema: VldObject<T>, mask: ObjectMask): VldObject<any> =>
-  schema.omit(...maskKeys(mask, schema) as Array<keyof T>);
+export const omit = <T extends Record<string, any>>(
+  schema: VldObject<T>,
+  mask: ObjectMask
+): VldObject<any> => schema.omit(...(maskKeys(mask, schema) as Array<keyof T>));
 
 // With a mask, only the masked keys change (Zod's partial/required(schema, mask)).
-export const partial = <T extends Record<string, any>>(schema: VldObject<T>, mask?: ObjectMask): VldObject<any> =>
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- the assertion steers generic inference (removing it breaks or changes the types)
-  mask ? schema.extend(schema.pick(...maskKeys(mask, schema) as Array<keyof T>).partial().shape as any) : schema.partial();
+export const partial = <T extends Record<string, any>>(
+  schema: VldObject<T>,
+  mask?: ObjectMask
+): VldObject<any> =>
+  mask
+    ? schema.extend(
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- the assertion steers generic inference (removing it breaks or changes the types)
+        schema.pick(...(maskKeys(mask, schema) as Array<keyof T>)).partial().shape as any
+      )
+    : schema.partial();
 
-export const required = <T extends Record<string, any>>(schema: VldObject<T>, mask?: ObjectMask): VldObject<any> =>
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- the assertion steers generic inference (removing it breaks or changes the types)
-  mask ? schema.extend(schema.pick(...maskKeys(mask, schema) as Array<keyof T>).required().shape as any) : schema.required();
+export const required = <T extends Record<string, any>>(
+  schema: VldObject<T>,
+  mask?: ObjectMask
+): VldObject<any> =>
+  mask
+    ? schema.extend(
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- the assertion steers generic inference (removing it breaks or changes the types)
+        schema.pick(...(maskKeys(mask, schema) as Array<keyof T>)).required().shape as any
+      )
+    : schema.required();
 
-export const extend = <T extends Record<string, any>>(schema: VldObject<T>, shape: ObjectShape): VldObject<any> =>
+export const extend = <T extends Record<string, any>>(
+  schema: VldObject<T>,
+  shape: ObjectShape
+): VldObject<any> =>
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- the assertion steers generic inference (removing it breaks or changes the types)
   schema.extend(shape as any);
 
-export const safeExtend = <T extends Record<string, any>>(schema: VldObject<T>, shape: ObjectShape): VldObject<any> =>
+export const safeExtend = <T extends Record<string, any>>(
+  schema: VldObject<T>,
+  shape: ObjectShape
+): VldObject<any> =>
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- the assertion steers generic inference (removing it breaks or changes the types)
   schema.safeExtend(shape as any);
 
 export const merge = <T extends Record<string, any>, U extends Record<string, any>>(
   schema: VldObject<T>,
   other: VldObject<U> | ObjectShape
-): VldObject<any> => other && typeof (other as VldObject<U>).parse === 'function'
-  ? schema.merge(other as VldObject<U>)
-  : schema.extend(other as ObjectShape);
+): VldObject<any> =>
+  other && typeof (other as VldObject<U>).parse === 'function'
+    ? schema.merge(other as VldObject<U>)
+    : schema.extend(other as ObjectShape);
 
 export const catchall = <T extends Record<string, any>>(
   schema: VldObject<T>,
@@ -153,11 +182,15 @@ export const _default = <TInput, TOutput>(
   defaultValue: TOutput | (() => TOutput)
 ) => schema.default(defaultValue);
 
-export const minimum = (value: number | bigint | Date, params?: ConstraintParam): VldBase<unknown, any> =>
-  boundSchema(value, 'min', constraintMessage(params));
+export const minimum = (
+  value: number | bigint | Date,
+  params?: ConstraintParam
+): VldBase<unknown, any> => boundSchema(value, 'min', constraintMessage(params));
 
-export const maximum = (value: number | bigint | Date, params?: ConstraintParam): VldBase<unknown, any> =>
-  boundSchema(value, 'max', constraintMessage(params));
+export const maximum = (
+  value: number | bigint | Date,
+  params?: ConstraintParam
+): VldBase<unknown, any> => boundSchema(value, 'max', constraintMessage(params));
 
 // Zod 4.5 AOT compilation parity (Zod Mini exposes compile/validate)
 export {
@@ -170,7 +203,8 @@ export {
   toZod,
   ZodCompileError,
   ZodCompileAsyncError,
-  ZodCompileUnsupportedError
+  ZodCompileUnsupportedError,
 } from '../compile';
 
-export const exactPartial = <T extends Record<string, any>>(schema: VldObject<T>): VldObject<any> => schema.exactPartial();
+export const exactPartial = <T extends Record<string, any>>(schema: VldObject<T>): VldObject<any> =>
+  schema.exactPartial();

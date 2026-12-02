@@ -7,7 +7,7 @@ import {
   getVldKernel,
   resetVldKernel,
   usePlugin,
-  definePlugin
+  definePlugin,
 } from '../src/kernel';
 import type { VldPlugin, CodecFactory } from '../src/plugins/types';
 
@@ -28,7 +28,7 @@ describe('VLD Kernel', () => {
     it('should create kernel with options', () => {
       const kernel = createVldKernel({
         context: { locale: 'en', strict: true, debug: false, custom: {} },
-        debug: true
+        debug: true,
       });
 
       const ctx = kernel.getContext();
@@ -73,7 +73,7 @@ describe('VLD Kernel', () => {
     it('should register a plugin', () => {
       const plugin: VldPlugin = {
         name: 'test-plugin',
-        version: '1.0.0'
+        version: '1.0.0',
       };
 
       const kernel = usePlugin(plugin);
@@ -85,7 +85,7 @@ describe('VLD Kernel', () => {
       const kernel = createVldKernel({ errorStrategy: 'isolate' });
       const plugin: VldPlugin = {
         name: 'unique-plugin',
-        version: '1.0.0'
+        version: '1.0.0',
       };
 
       kernel.use(plugin);
@@ -140,10 +140,14 @@ describe('VLD Kernel', () => {
       const plugin = definePlugin()
         .name('validator-plugin')
         .version('1.0.0')
-        .validator('custom', () => ({
-          parse: (v: unknown) => v,
-          safeParse: (v: unknown) => ({ success: true as const, data: v })
-        }) as any)
+        .validator(
+          'custom',
+          () =>
+            ({
+              parse: (v: unknown) => v,
+              safeParse: (v: unknown) => ({ success: true as const, data: v }),
+            }) as any
+        )
         .build();
 
       expect(plugin.validators).toBeDefined();
@@ -164,7 +168,7 @@ describe('VLD Kernel', () => {
     it('should build a plugin with codecs', () => {
       const jsonCodec: CodecFactory<unknown, unknown> = {
         encode: (value: unknown) => JSON.stringify(value),
-        decode: (value: unknown) => JSON.parse(value as string)
+        decode: (value: unknown) => JSON.parse(value as string),
       };
 
       const plugin = definePlugin()
@@ -184,14 +188,18 @@ describe('VLD Kernel', () => {
         .description('Full featured plugin')
         .hook('onBeforeParse', (v) => v)
         .hook('onAfterParse', (r) => r)
-        .validator('custom', () => ({
-          parse: (v: unknown) => v,
-          safeParse: (v: unknown) => ({ success: true as const, data: v })
-        }) as any)
+        .validator(
+          'custom',
+          () =>
+            ({
+              parse: (v: unknown) => v,
+              safeParse: (v: unknown) => ({ success: true as const, data: v }),
+            }) as any
+        )
         .transform('identity', () => (v: unknown) => v)
         .codec('passthrough', {
           encode: (v: unknown) => v,
-          decode: (v: unknown) => v
+          decode: (v: unknown) => v,
         })
         .build();
 
@@ -209,7 +217,7 @@ describe('VLD Kernel', () => {
 
       const plugin: VldPlugin = {
         name: 'test',
-        version: '1.0.0'
+        version: '1.0.0',
       };
 
       kernel.use(plugin);
@@ -241,10 +249,14 @@ describe('VLD Kernel', () => {
     it('should allow registering validators through kernel', () => {
       const kernel = createVldKernel();
 
-      kernel.registerValidator('myValidator', () => ({
-        parse: (v: unknown) => v,
-        safeParse: (v: unknown) => ({ success: true as const, data: v })
-      }) as any);
+      kernel.registerValidator(
+        'myValidator',
+        () =>
+          ({
+            parse: (v: unknown) => v,
+            safeParse: (v: unknown) => ({ success: true as const, data: v }),
+          }) as any
+      );
 
       const validator = kernel.getValidator('myValidator');
       expect(validator).toBeDefined();
@@ -264,7 +276,7 @@ describe('VLD Kernel', () => {
 
       kernel.registerCodec('myCodec', {
         encode: (v: unknown) => JSON.stringify(v),
-        decode: (v: unknown) => JSON.parse(v as string)
+        decode: (v: unknown) => JSON.parse(v as string),
       });
 
       const codec = kernel.getCodec('myCodec');
@@ -291,7 +303,7 @@ describe('VLD Kernel', () => {
 
     it('should preserve other context values when updating', () => {
       const kernel = createVldKernel({
-        context: { locale: 'en', strict: true, debug: false, custom: {} }
+        context: { locale: 'en', strict: true, debug: false, custom: {} },
       });
 
       kernel.setContext({ locale: 'de' });
@@ -312,7 +324,7 @@ describe('VLD Kernel', () => {
         version: '1.0.0',
         install: () => {
           installed = true;
-        }
+        },
       };
 
       kernel.use(plugin);
@@ -329,7 +341,7 @@ describe('VLD Kernel', () => {
         version: '1.0.0',
         uninstall: () => {
           uninstalled = true;
-        }
+        },
       };
 
       kernel.use(plugin);
@@ -361,7 +373,7 @@ describe('VLD Kernel', () => {
         version: '1.0.0',
         uninstall: () => {
           uninstallCalled = true;
-        }
+        },
       });
 
       await kernel.dispose();
@@ -377,7 +389,7 @@ describe('VLD Kernel', () => {
         version: '1.0.0',
         uninstall: () => {
           throw new Error('Uninstall failed');
-        }
+        },
       });
 
       await kernel.dispose();
@@ -394,7 +406,7 @@ describe('VLD Kernel', () => {
         version: '1.0.0',
         uninstall: () => {
           throw new Error('Uninstall failed');
-        }
+        },
       });
 
       await expect(kernel.dispose()).resolves.toBeUndefined();
@@ -416,7 +428,7 @@ describe('VLD Kernel', () => {
         onBeforeParse: (value) => {
           calls.push(value);
           return value;
-        }
+        },
       });
 
       const mockSchema = { parse: (v: unknown) => v } as any;
@@ -436,7 +448,7 @@ describe('VLD Kernel', () => {
         onAfterParse: (result) => {
           calls.push(result);
           return result;
-        }
+        },
       });
 
       const mockSchema = { parse: (v: unknown) => v } as any;
@@ -456,7 +468,7 @@ describe('VLD Kernel', () => {
         version: '1.0.0',
         onError: (error) => {
           errors.push(error);
-        }
+        },
       });
 
       const mockSchema = { parse: (v: unknown) => v } as any;
@@ -475,7 +487,7 @@ describe('VLD Kernel', () => {
         version: '1.0.0',
         onSuccess: (data) => {
           successes.push(data);
-        }
+        },
       });
 
       const mockSchema = { parse: (v: unknown) => v } as any;
@@ -492,9 +504,19 @@ describe('VLD Kernel', () => {
       kernel.use({ name: 'metadata-only-plugin', version: '1.0.0' });
 
       expect(kernel.executeBeforeParse('value', mockSchema, createMockHookContext())).toBe('value');
-      expect(kernel.executeAfterParse(parseResult, mockSchema, createMockHookContext())).toBe(parseResult);
-      expect(() => kernel.executeOnError({ message: 'test', issues: [] } as any, mockSchema, createMockHookContext())).not.toThrow();
-      expect(() => kernel.executeOnSuccess('data', mockSchema, createMockHookContext())).not.toThrow();
+      expect(kernel.executeAfterParse(parseResult, mockSchema, createMockHookContext())).toBe(
+        parseResult
+      );
+      expect(() =>
+        kernel.executeOnError(
+          { message: 'test', issues: [] } as any,
+          mockSchema,
+          createMockHookContext()
+        )
+      ).not.toThrow();
+      expect(() =>
+        kernel.executeOnSuccess('data', mockSchema, createMockHookContext())
+      ).not.toThrow();
     });
 
     it('should handle hook errors with throw strategy', () => {
@@ -505,11 +527,13 @@ describe('VLD Kernel', () => {
         version: '1.0.0',
         onBeforeParse: () => {
           throw new Error('Hook error');
-        }
+        },
       });
 
       const mockSchema = { parse: (v: unknown) => v } as any;
-      expect(() => kernel.executeBeforeParse('test', mockSchema, createMockHookContext())).toThrow('Hook error');
+      expect(() => kernel.executeBeforeParse('test', mockSchema, createMockHookContext())).toThrow(
+        'Hook error'
+      );
     });
 
     it('should handle hook errors with isolate strategy in debug mode', () => {
@@ -521,7 +545,7 @@ describe('VLD Kernel', () => {
         version: '1.0.0',
         onBeforeParse: () => {
           throw new Error('Hook error');
-        }
+        },
       });
 
       const mockSchema = { parse: (v: unknown) => v } as any;
@@ -540,7 +564,7 @@ describe('VLD Kernel', () => {
         version: '1.0.0',
         onBeforeParse: () => {
           throw new Error('Hook error');
-        }
+        },
       });
 
       const mockSchema = { parse: (v: unknown) => v } as any;
@@ -557,11 +581,17 @@ describe('VLD Kernel', () => {
         version: '1.0.0',
         onAfterParse: () => {
           throw new Error('After parse error');
-        }
+        },
       });
 
       const mockSchema = { parse: (v: unknown) => v } as any;
-      expect(() => kernel.executeAfterParse({ success: true, data: 'test' }, mockSchema, createMockHookContext())).toThrow('After parse error');
+      expect(() =>
+        kernel.executeAfterParse(
+          { success: true, data: 'test' },
+          mockSchema,
+          createMockHookContext()
+        )
+      ).toThrow('After parse error');
     });
 
     it('should handle onAfterParse errors with isolate strategy in debug mode', () => {
@@ -573,11 +603,15 @@ describe('VLD Kernel', () => {
         version: '1.0.0',
         onAfterParse: () => {
           throw new Error('After parse error in isolate');
-        }
+        },
       });
 
       const mockSchema = { parse: (v: unknown) => v } as any;
-      kernel.executeAfterParse({ success: true, data: 'test' }, mockSchema, createMockHookContext());
+      kernel.executeAfterParse(
+        { success: true, data: 'test' },
+        mockSchema,
+        createMockHookContext()
+      );
 
       expect(consoleSpy).toHaveBeenCalled();
       consoleSpy.mockRestore();
@@ -593,11 +627,13 @@ describe('VLD Kernel', () => {
         version: '1.0.0',
         onAfterParse: () => {
           throw new Error('After parse error in isolate');
-        }
+        },
       });
 
       const mockSchema = { parse: (v: unknown) => v } as any;
-      expect(kernel.executeAfterParse(parseResult, mockSchema, createMockHookContext())).toBe(parseResult);
+      expect(kernel.executeAfterParse(parseResult, mockSchema, createMockHookContext())).toBe(
+        parseResult
+      );
       expect(consoleSpy).not.toHaveBeenCalled();
       consoleSpy.mockRestore();
     });
@@ -611,11 +647,15 @@ describe('VLD Kernel', () => {
         version: '1.0.0',
         onError: () => {
           throw new Error('Error in error handler');
-        }
+        },
       });
 
       const mockSchema = { parse: (v: unknown) => v } as any;
-      kernel.executeOnError({ message: 'test', issues: [] } as any, mockSchema, createMockHookContext());
+      kernel.executeOnError(
+        { message: 'test', issues: [] } as any,
+        mockSchema,
+        createMockHookContext()
+      );
 
       expect(consoleSpy).toHaveBeenCalled();
       consoleSpy.mockRestore();
@@ -630,11 +670,17 @@ describe('VLD Kernel', () => {
         version: '1.0.0',
         onError: () => {
           throw new Error('Error in error handler');
-        }
+        },
       });
 
       const mockSchema = { parse: (v: unknown) => v } as any;
-      expect(() => kernel.executeOnError({ message: 'test', issues: [] } as any, mockSchema, createMockHookContext())).not.toThrow();
+      expect(() =>
+        kernel.executeOnError(
+          { message: 'test', issues: [] } as any,
+          mockSchema,
+          createMockHookContext()
+        )
+      ).not.toThrow();
       expect(consoleSpy).not.toHaveBeenCalled();
       consoleSpy.mockRestore();
     });
@@ -648,7 +694,7 @@ describe('VLD Kernel', () => {
         version: '1.0.0',
         onSuccess: () => {
           throw new Error('Error in success handler');
-        }
+        },
       });
 
       const mockSchema = { parse: (v: unknown) => v } as any;
@@ -667,11 +713,13 @@ describe('VLD Kernel', () => {
         version: '1.0.0',
         onSuccess: () => {
           throw new Error('Error in success handler');
-        }
+        },
       });
 
       const mockSchema = { parse: (v: unknown) => v } as any;
-      expect(() => kernel.executeOnSuccess('data', mockSchema, createMockHookContext())).not.toThrow();
+      expect(() =>
+        kernel.executeOnSuccess('data', mockSchema, createMockHookContext())
+      ).not.toThrow();
       expect(consoleSpy).not.toHaveBeenCalled();
       consoleSpy.mockRestore();
     });
@@ -693,14 +741,14 @@ describe('VLD Kernel', () => {
         name: 'full-plugin',
         version: '1.0.0',
         validators: {
-          myValidator: () => ({ parse: (v: unknown) => v } as any)
+          myValidator: () => ({ parse: (v: unknown) => v }) as any,
         },
         transforms: {
-          myTransform: () => (v: unknown) => v
+          myTransform: () => (v: unknown) => v,
         },
         codecs: {
-          myCodec: { encode: (v: unknown) => v, decode: (v: unknown) => v }
-        }
+          myCodec: { encode: (v: unknown) => v, decode: (v: unknown) => v },
+        },
       };
 
       kernel.use(plugin);
@@ -716,9 +764,9 @@ describe('VLD Kernel', () => {
       const plugin: VldPlugin = {
         name: 'removable-full',
         version: '1.0.0',
-        validators: { testValidator: () => ({ parse: (v: unknown) => v } as any) },
+        validators: { testValidator: () => ({ parse: (v: unknown) => v }) as any },
         transforms: { testTransform: () => (v: unknown) => v },
-        codecs: { testCodec: { encode: (v: unknown) => v, decode: (v: unknown) => v } }
+        codecs: { testCodec: { encode: (v: unknown) => v, decode: (v: unknown) => v } },
       };
 
       kernel.use(plugin);
@@ -743,13 +791,13 @@ describe('VLD Kernel', () => {
         name: 'async-install',
         version: '1.0.0',
         install: async () => {
-          await new Promise(r => setTimeout(r, 10));
+          await new Promise((r) => setTimeout(r, 10));
           installed = true;
-        }
+        },
       };
 
       kernel.use(plugin);
-      await new Promise(r => setTimeout(r, 20));
+      await new Promise((r) => setTimeout(r, 20));
       expect(installed).toBe(true);
     });
 
@@ -762,11 +810,11 @@ describe('VLD Kernel', () => {
         version: '1.0.0',
         install: async () => {
           throw new Error('Async install error');
-        }
+        },
       };
 
       kernel.use(plugin);
-      await new Promise(r => setTimeout(r, 10));
+      await new Promise((r) => setTimeout(r, 10));
       expect(consoleSpy).toHaveBeenCalled();
       consoleSpy.mockRestore();
     });
@@ -780,11 +828,11 @@ describe('VLD Kernel', () => {
         version: '1.0.0',
         install: async () => {
           throw new Error('Async install error');
-        }
+        },
       };
 
       kernel.use(plugin);
-      await new Promise(r => setTimeout(r, 10));
+      await new Promise((r) => setTimeout(r, 10));
       expect(consoleSpy).not.toHaveBeenCalled();
       consoleSpy.mockRestore();
     });
@@ -797,7 +845,7 @@ describe('VLD Kernel', () => {
         version: '1.0.0',
         install: () => {
           throw new Error('Sync install error');
-        }
+        },
       };
 
       expect(() => kernel.use(plugin)).toThrow('Sync install error');
@@ -812,7 +860,7 @@ describe('VLD Kernel', () => {
         version: '1.0.0',
         install: () => {
           throw new Error('Sync install error');
-        }
+        },
       };
 
       kernel.use(plugin);
@@ -829,7 +877,7 @@ describe('VLD Kernel', () => {
         version: '1.0.0',
         install: () => {
           throw new Error('Sync install error');
-        }
+        },
       };
 
       kernel.use(plugin);
@@ -845,14 +893,14 @@ describe('VLD Kernel', () => {
         name: 'async-uninstall',
         version: '1.0.0',
         uninstall: async () => {
-          await new Promise(r => setTimeout(r, 10));
+          await new Promise((r) => setTimeout(r, 10));
           uninstalled = true;
-        }
+        },
       };
 
       kernel.use(plugin);
       kernel.remove('async-uninstall');
-      await new Promise(r => setTimeout(r, 20));
+      await new Promise((r) => setTimeout(r, 20));
       expect(uninstalled).toBe(true);
     });
 
@@ -865,12 +913,12 @@ describe('VLD Kernel', () => {
         version: '1.0.0',
         uninstall: async () => {
           throw new Error('Async uninstall error');
-        }
+        },
       };
 
       kernel.use(plugin);
       kernel.remove('async-error-uninstall');
-      await new Promise(r => setTimeout(r, 10));
+      await new Promise((r) => setTimeout(r, 10));
       expect(consoleSpy).toHaveBeenCalled();
       consoleSpy.mockRestore();
     });
@@ -884,12 +932,12 @@ describe('VLD Kernel', () => {
         version: '1.0.0',
         uninstall: async () => {
           throw new Error('Async uninstall error');
-        }
+        },
       };
 
       kernel.use(plugin);
       kernel.remove('silent-async-error-uninstall');
-      await new Promise(r => setTimeout(r, 10));
+      await new Promise((r) => setTimeout(r, 10));
       expect(consoleSpy).not.toHaveBeenCalled();
       consoleSpy.mockRestore();
     });
@@ -903,7 +951,7 @@ describe('VLD Kernel', () => {
         version: '1.0.0',
         uninstall: () => {
           throw new Error('Sync uninstall error');
-        }
+        },
       };
 
       kernel.use(plugin);
@@ -921,7 +969,7 @@ describe('VLD Kernel', () => {
         version: '1.0.0',
         uninstall: () => {
           throw new Error('Sync uninstall error');
-        }
+        },
       };
 
       kernel.use(plugin);
@@ -960,8 +1008,8 @@ describe('VLD Kernel', () => {
       const kernel = createVldKernel({
         plugins: [
           { name: 'initial-plugin-1', version: '1.0.0' },
-          { name: 'initial-plugin-2', version: '1.0.0' }
-        ]
+          { name: 'initial-plugin-2', version: '1.0.0' },
+        ],
       });
 
       expect(kernel.hasPlugin('initial-plugin-1')).toBe(true);
@@ -970,8 +1018,8 @@ describe('VLD Kernel', () => {
 
     it('should get all validators', () => {
       const kernel = createVldKernel();
-      kernel.registerValidator('v1', () => ({ parse: (v: unknown) => v } as any));
-      kernel.registerValidator('v2', () => ({ parse: (v: unknown) => v } as any));
+      kernel.registerValidator('v1', () => ({ parse: (v: unknown) => v }) as any);
+      kernel.registerValidator('v2', () => ({ parse: (v: unknown) => v }) as any);
 
       const validators = kernel.getValidators();
       expect(Object.keys(validators)).toContain('v1');

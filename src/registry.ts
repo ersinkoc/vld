@@ -15,7 +15,9 @@ export interface SchemaRegistry<TMetadata extends Record<string, unknown> = Sche
   clear(): void;
 }
 
-class WeakSchemaRegistry<TMetadata extends Record<string, unknown>> implements SchemaRegistry<TMetadata> {
+class WeakSchemaRegistry<
+  TMetadata extends Record<string, unknown>,
+> implements SchemaRegistry<TMetadata> {
   private metadata = new WeakMap<VldBase<any, any>, TMetadata>();
 
   add<TSchema extends VldBase<any, any>>(schema: TSchema, metadata: TMetadata): TSchema {
@@ -44,7 +46,9 @@ class WeakSchemaRegistry<TMetadata extends Record<string, unknown>> implements S
 /**
  * Create a schema metadata registry.
  */
-export function registry<TMetadata extends Record<string, unknown> = SchemaMetadata>(): SchemaRegistry<TMetadata> {
+export function registry<
+  TMetadata extends Record<string, unknown> = SchemaMetadata,
+>(): SchemaRegistry<TMetadata> {
   return new WeakSchemaRegistry<TMetadata>();
 }
 

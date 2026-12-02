@@ -39,7 +39,9 @@ function bench(label, fn, input) {
   return { label, ms: median(samples) };
 }
 
-function fmt(ms) { return ms.toFixed(2).padStart(10) + ' ms'; }
+function fmt(ms) {
+  return ms.toFixed(2).padStart(10) + ' ms';
+}
 
 const NODE = process.version;
 const PLATFORM = `${process.platform} ${process.arch}`;
@@ -64,13 +66,15 @@ function makeBenchmarks(name, mk, valid, invalid) {
   const vBad = vSch.safeParse(invalid).success;
   const zBad = zSch.safeParse(invalid).success;
   if (vOK !== zOK || vBad !== zBad) {
-    console.error(`!! Semantic mismatch in ${name}: VLD ok=${vOK} bad=${vBad} | Zod ok=${zOK} bad=${zBad}`);
+    console.error(
+      `!! Semantic mismatch in ${name}: VLD ok=${vOK} bad=${vBad} | Zod ok=${zOK} bad=${zBad}`
+    );
     process.exit(1);
   }
   return [
     bench(`  v.* (V1) `, (x) => vSch.safeParse(x), valid),
-    bench(`  vV2 (V2) `, (x) => vV2SetMode ? vV2Sch.safeParse(x) : vV2Sch.safeParse(x), valid),
-    bench(`  Zod  ${ZOD_VER}`, (x) => zSch.safeParse(x), valid)
+    bench(`  vV2 (V2) `, (x) => (vV2SetMode ? vV2Sch.safeParse(x) : vV2Sch.safeParse(x)), valid),
+    bench(`  Zod  ${ZOD_VER}`, (x) => zSch.safeParse(x), valid),
   ];
 }
 
@@ -83,76 +87,76 @@ const scenarios = [
     make: () => ({
       vSch: v.string().min(1).email(),
       vV2Sch: vV2.string().min(1).email(),
-      zSch: z.string().min(1).email()
+      zSch: z.string().min(1).email(),
     }),
     valid: 'user@example.com',
-    invalid: 'not-an-email'
+    invalid: 'not-an-email',
   },
   {
     name: '2. number().int().positive().min(1)',
     make: () => ({
       vSch: v.number().int().positive().min(1),
       vV2Sch: vV2.number().int().positive().min(1),
-      zSch: z.number().int().positive().min(1)
+      zSch: z.number().int().positive().min(1),
     }),
     valid: 42,
-    invalid: 0
+    invalid: 0,
   },
   {
     name: '3. object({ a: string(), b: number() })',
     make: () => ({
       vSch: v.object({ a: v.string(), b: v.number() }),
       vV2Sch: vV2.object({ a: vV2.string(), b: vV2.number() }),
-      zSch: z.object({ a: z.string(), b: z.number() })
+      zSch: z.object({ a: z.string(), b: z.number() }),
     }),
     valid: { a: 'hello', b: 42 },
-    invalid: { a: 42, b: 'wrong' }
+    invalid: { a: 42, b: 'wrong' },
   },
   {
     name: '4. tuple([string, number, boolean])',
     make: () => ({
       vSch: v.tuple([v.string(), v.number(), v.boolean()]),
       vV2Sch: vV2.tuple(vV2.string(), vV2.number(), vV2.boolean()),
-      zSch: z.tuple([z.string(), z.number(), z.boolean()])
+      zSch: z.tuple([z.string(), z.number(), z.boolean()]),
     }),
     valid: ['hello', 42, true],
-    invalid: ['hello', 42, 'not-bool']
+    invalid: ['hello', 42, 'not-bool'],
   },
   {
     name: '5. array(string()).min(1).max(100)',
     make: () => ({
       vSch: v.array(v.string()).min(1).max(100),
       vV2Sch: vV2.array(vV2.string()).min(1).max(100),
-      zSch: z.array(z.string()).min(1).max(100)
+      zSch: z.array(z.string()).min(1).max(100),
     }),
     valid: ['a', 'b', 'c'],
-    invalid: []
+    invalid: [],
   },
   {
     name: '6. union([string, number])',
     make: () => ({
       vSch: v.union([v.string(), v.number()]),
       vV2Sch: vV2.union(vV2.string(), vV2.number()),
-      zSch: z.union([z.string(), z.number()])
+      zSch: z.union([z.string(), z.number()]),
     }),
     valid: 'hello',
-    invalid: true
+    invalid: true,
   },
   {
     name: '7. discriminatedUnion (cat | dog)',
     make: () => ({
       vSch: v.discriminatedUnion('type', [
         v.object({ type: v.literal('cat'), meow: v.string() }),
-        v.object({ type: v.literal('dog'), bark: v.string() })
+        v.object({ type: v.literal('dog'), bark: v.string() }),
       ]),
       vV2Sch: vV2.object({ type: vV2.literal('cat'), meow: vV2.string() }), // fallback to single (no vV2 DU)
       zSch: z.discriminatedUnion('type', [
         z.object({ type: z.literal('cat'), meow: z.string() }),
-        z.object({ type: z.literal('dog'), bark: z.string() })
-      ])
+        z.object({ type: z.literal('dog'), bark: z.string() }),
+      ]),
     }),
     valid: { type: 'cat', meow: 'purr' },
-    invalid: { type: 'fish' }
+    invalid: { type: 'fish' },
   },
   {
     name: '8. nested object (3 levels)',
@@ -161,71 +165,84 @@ const scenarios = [
         user: v.object({
           profile: v.object({
             name: v.string().min(1),
-            age: v.number().int().positive()
-          })
-        })
+            age: v.number().int().positive(),
+          }),
+        }),
       }),
       vV2Sch: vV2.object({
         user: vV2.object({
           profile: vV2.object({
             name: vV2.string().min(1),
-            age: vV2.number().int().positive()
-          })
-        })
+            age: vV2.number().int().positive(),
+          }),
+        }),
       }),
       zSch: z.object({
         user: z.object({
           profile: z.object({
             name: z.string().min(1),
-            age: z.number().int().positive()
-          })
-        })
-      })
+            age: z.number().int().positive(),
+          }),
+        }),
+      }),
     }),
     valid: { user: { profile: { name: 'Ada', age: 36 } } },
-    invalid: { user: { profile: { name: '', age: -1 } } }
+    invalid: { user: { profile: { name: '', age: -1 } } },
   },
   {
     name: '9. record(string())',
     make: () => ({
       vSch: v.record(v.string()),
       vV2Sch: vV2.record(vV2.string()),
-      zSch: z.record(z.string())
+      zSch: z.record(z.string()),
     }),
     valid: { a: 'x', b: 'y', c: 'z' },
-    invalid: { a: 42 }
+    invalid: { a: 42 },
   },
   {
     name: '10. literal("active")',
     make: () => ({
       vSch: v.literal('active'),
       vV2Sch: vV2.literal('active'),
-      zSch: z.literal('active')
+      zSch: z.literal('active'),
     }),
     valid: 'active',
-    invalid: 'inactive'
-  }
+    invalid: 'inactive',
+  },
 ];
 
 console.log('Per-scenario results (1M safeParse, lower is better):\n');
-console.log('Scenario                                    v.* V1       vV2 V2       Zod ' + ZOD_VER + '    V2 vs Zod');
-console.log('--------------------------------------------------------  ----------  ----------  ----------  ---------');
+console.log(
+  'Scenario                                    v.* V1       vV2 V2       Zod ' +
+    ZOD_VER +
+    '    V2 vs Zod'
+);
+console.log(
+  '--------------------------------------------------------  ----------  ----------  ----------  ---------'
+);
 
-let v1Total = 0, v2Total = 0, zodTotal = 0, v2Wins = 0, v1Wins = 0;
-let v2LogSum = 0, v1LogSum = 0;
+let v1Total = 0,
+  v2Total = 0,
+  zodTotal = 0,
+  v2Wins = 0,
+  v1Wins = 0;
+let v2LogSum = 0,
+  v1LogSum = 0;
 
 for (const sc of scenarios) {
   const results = (() => {
     const { vSch, vV2Sch, zSch } = sc.make();
-    if (vSch.safeParse(sc.valid).success !== zSch.safeParse(sc.valid).success ||
-        vSch.safeParse(sc.invalid).success !== zSch.safeParse(sc.invalid).success) {
+    if (
+      vSch.safeParse(sc.valid).success !== zSch.safeParse(sc.valid).success ||
+      vSch.safeParse(sc.invalid).success !== zSch.safeParse(sc.invalid).success
+    ) {
       console.error(`!! Semantic mismatch in ${sc.name}`);
       process.exit(1);
     }
     return [
       bench('  v.* V1', (x) => vSch.safeParse(x), sc.valid),
       bench('  vV2 V2', (x) => vV2Sch.safeParse(x), sc.valid),
-      bench(`  Zod `, (x) => zSch.safeParse(x), sc.valid)
+      bench(`  Zod `, (x) => zSch.safeParse(x), sc.valid),
     ];
   })();
   const [v1, v2, zd] = results;
@@ -237,7 +254,9 @@ for (const sc of scenarios) {
   v1LogSum += Math.log(zd.ms / v1.ms);
   if (v2.ms < zd.ms) v2Wins++;
   if (v1.ms < zd.ms) v1Wins++;
-  console.log(sc.name.padEnd(50) + ' ' + fmt(v1.ms) + '  ' + fmt(v2.ms) + '  ' + fmt(zd.ms) + '  ' + speedup);
+  console.log(
+    sc.name.padEnd(50) + ' ' + fmt(v1.ms) + '  ' + fmt(v2.ms) + '  ' + fmt(zd.ms) + '  ' + speedup
+  );
 }
 
 console.log('');
@@ -247,7 +266,15 @@ console.log(`  vV2 V2: ${v2Total.toFixed(0).padStart(6)} ms`);
 console.log(`  Zod  : ${zodTotal.toFixed(0).padStart(6)} ms`);
 console.log('');
 console.log(`Summary: vV2 wins ${v2Wins}/10 scenarios vs Zod ${ZOD_VER}.`);
-console.log(`  vV2 geometric mean speedup: ${Math.exp(v2LogSum / scenarios.length).toFixed(2)}x over Zod.`);
-console.log(`  v.*  geometric mean speedup: ${Math.exp(v1LogSum / scenarios.length).toFixed(2)}x over Zod.`);
-console.log(`  vV2 total-time speedup:      ${(zodTotal / v2Total).toFixed(2)}x over Zod (sum of all scenarios).`);
-console.log(`  vV2 vs v.* (V1):              ${(v1Total / v2Total).toFixed(2)}x improvement from V2 pattern.`);
+console.log(
+  `  vV2 geometric mean speedup: ${Math.exp(v2LogSum / scenarios.length).toFixed(2)}x over Zod.`
+);
+console.log(
+  `  v.*  geometric mean speedup: ${Math.exp(v1LogSum / scenarios.length).toFixed(2)}x over Zod.`
+);
+console.log(
+  `  vV2 total-time speedup:      ${(zodTotal / v2Total).toFixed(2)}x over Zod (sum of all scenarios).`
+);
+console.log(
+  `  vV2 vs v.* (V1):              ${(v1Total / v2Total).toFixed(2)}x improvement from V2 pattern.`
+);

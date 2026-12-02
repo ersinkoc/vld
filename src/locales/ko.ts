@@ -56,16 +56,19 @@ export const ko: LocaleMessages = {
   objectField: (field: string, error: string) => `유효하지 않은 필드 "${field}": ${error}`,
 
   // Union validation messages
-  unionNoMatch: (errors: string[]) => `어떤 유니온 멤버도 일치하지 않았습니다: ${errors.join(', ')}`,
+  unionNoMatch: (errors: string[]) =>
+    `어떤 유니온 멤버도 일치하지 않았습니다: ${errors.join(', ')}`,
 
   // Intersection validation messages
   intersectionError: (error: string) => `교집합 검증에 실패했습니다: ${error}`,
 
   // Literal validation messages
-  literalExpected: (expected: string, received: string) => `${expected}가 예상되었지만 ${received}를 받았습니다`,
+  literalExpected: (expected: string, received: string) =>
+    `${expected}가 예상되었지만 ${received}를 받았습니다`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `[${values.join(', ')}] 중 하나가 예상되었지만 ${received}를 받았습니다`,
+  enumExpected: (values: any[], received: string) =>
+    `[${values.join(', ')}] 중 하나가 예상되었지만 ${received}를 받았습니다`,
 
   // Special type validation messages
   expectedUndefined: 'undefined가 예상되었습니다',
@@ -75,38 +78,42 @@ export const ko: LocaleMessages = {
   invalidBigint: '유효하지 않은 bigint',
   invalidSymbol: '유효하지 않은 심볼',
   invalidTuple: '유효하지 않은 튜플',
-  tupleLength: (expected: number, received: number) => `튜플은 정확히 ${expected}개의 요소가 있어야 하지만 ${received}개를 받았습니다`,
+  tupleLength: (expected: number, received: number) =>
+    `튜플은 정확히 ${expected}개의 요소가 있어야 하지만 ${received}개를 받았습니다`,
   invalidRecord: '유효하지 않은 레코드',
   invalidSet: '유효하지 않은 Set',
   invalidMap: '유효하지 않은 Map',
-  
+
   // Transformation and refinement messages
   transformError: (error: string) => `변환 실패: ${error}`,
   refinementError: (error: string) => `정제 실패: ${error}`,
   customValidationError: (error: string) => `사용자 정의 유효성 검사 실패: ${error}`,
-  
+
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `${JSON.stringify(value)}를 ${type}로 강제 변환할 수 없습니다`,
-  
+  coercionFailed: (type: string, value: unknown) =>
+    `${JSON.stringify(value)}를 ${type}로 강제 변환할 수 없습니다`,
+
   // Codec messages
   codecDecodeFailed: 'Failed to decode value',
   codecEncodeFailed: 'Failed to encode value',
   codecAsyncNotSupported: 'Async codec operations require using parseAsync/encodeAsync methods',
-  
+
   // Base64/Hex messages
   invalidBase64: 'Invalid base64 string',
   invalidHex: 'Invalid hexadecimal string',
-  
+
   // Uint8Array messages
   expectedUint8Array: 'Expected Uint8Array',
   uint8ArrayMinLength: (min: number) => `Uint8Array must have at least ${min} bytes`,
   uint8ArrayMaxLength: (max: number) => `Uint8Array must have at most ${max} bytes`,
   uint8ArrayExactLength: (length: number) => `Uint8Array must have exactly ${length} bytes`,
-  
+
   // Generic type error messages
   expectedString: 'Expected string',
-  stringExpected: (received: string, expected: string) => `${expected}가 예상되었지만 ${received}를 받았습니다`,
-  stringBoolExpected: (validValues: string, received: string) => `잘못된 불린 문자열입니다. 다음 중 하나여야 합니다: ${validValues}, 받은 값: "${received}"`,
+  stringExpected: (received: string, expected: string) =>
+    `${expected}가 예상되었지만 ${received}를 받았습니다`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `잘못된 불린 문자열입니다. 다음 중 하나여야 합니다: ${validValues}, 받은 값: "${received}"`,
   invalidJson: '잘못된 JSON',
   stringPatternInvalid: '문자열이 필요한 패턴과 일치하지 않습니다',
 
@@ -115,7 +122,7 @@ export const ko: LocaleMessages = {
   fileNotSupported: 'File API not supported in this environment',
   fileMinSize: (min: number) => `File size must be at least ${min} bytes`,
   fileMaxSize: (max: number) => `File size must not exceed ${max} bytes`,
-  fileMimeType: (allowed: string[]) => `Invalid file type. Expected: ${allowed.join(", ")}`,
+  fileMimeType: (allowed: string[]) => `Invalid file type. Expected: ${allowed.join(', ')}`,
   // Function validation messages
   invalidFunction: '함수가 예상되었습니다',
 
@@ -124,5 +131,6 @@ export const ko: LocaleMessages = {
   stringCidrv6: '유효하지 않은 IPv6 CIDR 블록',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `기존 키를 덮어쓸 수 없습니다: ${keys.join(', ')}. 덮어쓰려면 extend()를 사용하세요.`
+  safeExtendOverlap: (keys: string[]) =>
+    `기존 키를 덮어쓸 수 없습니다: ${keys.join(', ')}. 덮어쓰려면 extend()를 사용하세요.`,
 };

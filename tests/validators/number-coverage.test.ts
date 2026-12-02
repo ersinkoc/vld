@@ -152,11 +152,11 @@ describe('VldNumber Coverage Tests', () => {
     it('should fall back to default messages for internal fast-path failures without custom messages', () => {
       const positive = new (VldNumber as any)({
         checks: [(value: number) => value > 0],
-        jsonSchema: { exclusiveMinimum: 0 }
+        jsonSchema: { exclusiveMinimum: 0 },
       }) as VldNumber;
       const positiveInt = new (VldNumber as any)({
         checks: [(value: number) => value > 0, (value: number) => Number.isInteger(value)],
-        jsonSchema: { exclusiveMinimum: 0, type: 'integer' }
+        jsonSchema: { exclusiveMinimum: 0, type: 'integer' },
       }) as VldNumber;
 
       // Zod-compatible: positive fast-path produces too_small issue
@@ -168,20 +168,22 @@ describe('VldNumber Coverage Tests', () => {
 
     it('should use default messages for parseKnownNumber check failures', () => {
       expect(() => v.number().min(2).parseKnownNumber(1)).toThrow('Number must be at least 2');
-      expect(() => v.number().min(0).max(10).int().parseKnownNumber(1.5)).toThrow('Number must be an integer');
+      expect(() => v.number().min(0).max(10).int().parseKnownNumber(1.5)).toThrow(
+        'Number must be an integer'
+      );
     });
 
     it('should fall back to locale messages for internal generic check failures without custom messages', () => {
       const oneCheck = new (VldNumber as any)({
-        checks: [(value: number) => value > 0]
+        checks: [(value: number) => value > 0],
       }) as VldNumber;
       const manyChecks = new (VldNumber as any)({
         checks: [
           (value: number) => value >= 0,
           (value: number) => value <= 10,
           (value: number) => Number.isInteger(value),
-          (value: number) => value % 2 === 0
-        ]
+          (value: number) => value % 2 === 0,
+        ],
       }) as VldNumber;
 
       expect(() => oneCheck.parseKnownNumber(0)).toThrow('Invalid number');
@@ -189,7 +191,8 @@ describe('VldNumber Coverage Tests', () => {
     });
 
     it('should preserve custom messages in the many-check failure path', () => {
-      const schema = v.number()
+      const schema = v
+        .number()
         .min(0, 'Composite number failure')
         .max(10, 'Composite number failure')
         .int('Composite number failure')
@@ -208,9 +211,11 @@ describe('VldNumber Coverage Tests', () => {
 
     it('should convert thrown check failures into safeParse errors', () => {
       const schema = v.number().min(0);
-      (schema as any)._checks = [() => {
-        throw new Error('check exploded');
-      }];
+      (schema as any)._checks = [
+        () => {
+          throw new Error('check exploded');
+        },
+      ];
 
       const result = schema.safeParse(1);
       expect(result.success).toBe(false);

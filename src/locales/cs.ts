@@ -63,10 +63,12 @@ export const cs: LocaleMessages = {
   intersectionError: (error: string) => `Chyba validace průniku: ${error}`,
 
   // Literal validation messages
-  literalExpected: (expected: string, received: string) => `Očekáváno ${expected}, obdrženo ${received}`,
+  literalExpected: (expected: string, received: string) =>
+    `Očekáváno ${expected}, obdrženo ${received}`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `Očekávána jedna z hodnot [${values.join(', ')}], obdrženo ${received}`,
+  enumExpected: (values: any[], received: string) =>
+    `Očekávána jedna z hodnot [${values.join(', ')}], obdrženo ${received}`,
 
   // Special type validation messages
   expectedUndefined: 'Očekáváno undefined',
@@ -76,7 +78,8 @@ export const cs: LocaleMessages = {
   invalidBigint: 'Neplatný bigint',
   invalidSymbol: 'Neplatný symbol',
   invalidTuple: 'Neplatná n-tice',
-  tupleLength: (expected: number, received: number) => `N-tice musí mít přesně ${expected} prvků, obdrženo ${received}`,
+  tupleLength: (expected: number, received: number) =>
+    `N-tice musí mít přesně ${expected} prvků, obdrženo ${received}`,
   invalidRecord: 'Neplatný záznam',
   invalidSet: 'Neplatná množina',
   invalidMap: 'Neplatná mapa',
@@ -87,7 +90,8 @@ export const cs: LocaleMessages = {
   customValidationError: (error: string) => `Chyba vlastní validace: ${error}`,
 
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `Nelze převést ${JSON.stringify(value)} na ${type}`,
+  coercionFailed: (type: string, value: unknown) =>
+    `Nelze převést ${JSON.stringify(value)} na ${type}`,
 
   // Codec messages
   codecDecodeFailed: 'Dekódování hodnoty se nezdařilo',
@@ -106,8 +110,10 @@ export const cs: LocaleMessages = {
 
   // Generic type error messages
   expectedString: 'Očekáván řetězec',
-  stringExpected: (received: string, expected: string) => `Očekáváno ${expected}, obdrženo ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `Neplatný booleovský řetězec. Očekávána jedna z hodnot: ${validValues}, obdrženo "${received}"`,
+  stringExpected: (received: string, expected: string) =>
+    `Očekáváno ${expected}, obdrženo ${received}`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `Neplatný booleovský řetězec. Očekávána jedna z hodnot: ${validValues}, obdrženo "${received}"`,
   invalidJson: 'Neplatný JSON',
   stringPatternInvalid: 'Řetězec neodpovídá požadovanému vzoru',
 
@@ -126,5 +132,6 @@ export const cs: LocaleMessages = {
   stringCidrv6: 'Neplatný CIDR blok IPv6',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `Existující klíče nelze přepsat: ${keys.join(', ')}. Chcete-li je přepsat, použijte extend().`,
+  safeExtendOverlap: (keys: string[]) =>
+    `Existující klíče nelze přepsat: ${keys.join(', ')}. Chcete-li je přepsat, použijte extend().`,
 };

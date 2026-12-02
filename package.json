@@ -383,7 +383,7 @@
     "benchmark:startup": "npm run build && node benchmarks/startup.cjs",
     "benchmark:all": "npm run build && node benchmarks/quick-bench.cjs && node --expose-gc benchmarks/memory.cjs && node benchmarks/startup.cjs",
     "lint": "eslint src tests --max-warnings=0",
-    "format": "prettier --write \"src/**/*.ts\"",
+    "format": "prettier --write .",
     "prepack": "npm run build",
     "release": "node scripts/release.cjs",
     "release:check": "npm run lint && npm run typecheck && npm run test:coverage && npm run build && npm run test:package && npm run verify:ascii && npm run verify:docs && npm run verify:exports && npm run verify:bundle && npm run verify:types && npm run verify:package && npm run verify:install && npm run verify:security && npm run verify:drop-in && npm run verify:zod && npm run verify:ecosystem && npm run verify:treeshake && npm run benchmark:guard:built && npm run benchmark:validate && npm run benchmark:startup:guard && npm run benchmark:memory:guard",
@@ -393,7 +393,8 @@
     "docs:guarded-table": "node scripts/sync-guarded-table.cjs",
     "verify:ecosystem": "node scripts/verify-ecosystem.cjs",
     "build:hoist": "node scripts/hoist-root-exports.cjs",
-    "check": "npm run lint && npm run typecheck && npm run test:coverage"
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test:coverage",
+    "format:check": "prettier --check ."
   },
   "keywords": [
     "validation",

@@ -19,9 +19,17 @@ describe('toJSONSchema - VLD -> JSON Schema', () => {
 
     it('converts VldString with min/max/pattern hints', () => {
       const schema = v.string() as any;
-      schema.config = { jsonSchema: { minLength: 2, maxLength: 10, pattern: '^[a-z]+$', format: 'email' } };
+      schema.config = {
+        jsonSchema: { minLength: 2, maxLength: 10, pattern: '^[a-z]+$', format: 'email' },
+      };
       const result = toJSONSchema(schema);
-      expect(result).toMatchObject({ type: 'string', minLength: 2, maxLength: 10, pattern: '^[a-z]+$', format: 'email' });
+      expect(result).toMatchObject({
+        type: 'string',
+        minLength: 2,
+        maxLength: 10,
+        pattern: '^[a-z]+$',
+        format: 'email',
+      });
     });
 
     it('converts VldString with exactLength (no separate min/max)', () => {
@@ -37,9 +45,25 @@ describe('toJSONSchema - VLD -> JSON Schema', () => {
 
     it('converts VldNumber with jsonSchema hints', () => {
       const schema = v.number() as any;
-      schema.config = { jsonSchema: { type: 'integer', minimum: 1, maximum: 100, exclusiveMinimum: 0, exclusiveMaximum: 101, multipleOf: 2 } };
+      schema.config = {
+        jsonSchema: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 100,
+          exclusiveMinimum: 0,
+          exclusiveMaximum: 101,
+          multipleOf: 2,
+        },
+      };
       const result = toJSONSchema(schema);
-      expect(result).toMatchObject({ type: 'integer', minimum: 1, maximum: 100, exclusiveMinimum: 0, exclusiveMaximum: 101, multipleOf: 2 });
+      expect(result).toMatchObject({
+        type: 'integer',
+        minimum: 1,
+        maximum: 100,
+        exclusiveMinimum: 0,
+        exclusiveMaximum: 101,
+        multipleOf: 2,
+      });
     });
 
     it('converts VldNumber via check-string analysis (no hints)', () => {
@@ -72,9 +96,16 @@ describe('toJSONSchema - VLD -> JSON Schema', () => {
 
     it('returns vld extension for VldBigInt with unrepresentable: vld', () => {
       const schema = v.bigint() as any;
-      schema.config = { ...schema.config, jsonSchema: { minimum: BigInt(10), maximum: BigInt(100) } };
+      schema.config = {
+        ...schema.config,
+        jsonSchema: { minimum: BigInt(10), maximum: BigInt(100) },
+      };
       const result = toJSONSchema(schema, { unrepresentable: 'vld' });
-      expect(result).toMatchObject({ type: 'integer', 'x-vld-minimum': '10', 'x-vld-maximum': '100' });
+      expect(result).toMatchObject({
+        type: 'integer',
+        'x-vld-minimum': '10',
+        'x-vld-maximum': '100',
+      });
     });
 
     it('handles BigInt bounds that are unsafe numbers', () => {
@@ -93,9 +124,17 @@ describe('toJSONSchema - VLD -> JSON Schema', () => {
 
     it('returns date-time format for VldDate with unrepresentable: vld', () => {
       const schema = v.date() as any;
-      schema.config = { ...schema.config, jsonSchema: { formatMinimum: '2020-01-01', formatMaximum: '2030-12-31' } };
+      schema.config = {
+        ...schema.config,
+        jsonSchema: { formatMinimum: '2020-01-01', formatMaximum: '2030-12-31' },
+      };
       const result = toJSONSchema(schema, { unrepresentable: 'vld' });
-      expect(result).toMatchObject({ type: 'string', format: 'date-time', formatMinimum: '2020-01-01', formatMaximum: '2030-12-31' });
+      expect(result).toMatchObject({
+        type: 'string',
+        format: 'date-time',
+        formatMinimum: '2020-01-01',
+        formatMaximum: '2030-12-31',
+      });
     });
   });
 
@@ -104,7 +143,10 @@ describe('toJSONSchema - VLD -> JSON Schema', () => {
   // ==============================
   describe('Array', () => {
     it('converts basic array', () => {
-      expect(toJSONSchema(v.array(v.string()))).toMatchObject({ type: 'array', items: { type: 'string' } });
+      expect(toJSONSchema(v.array(v.string()))).toMatchObject({
+        type: 'array',
+        items: { type: 'string' },
+      });
     });
 
     it('converts array with min/max/unique', () => {
@@ -126,7 +168,11 @@ describe('toJSONSchema - VLD -> JSON Schema', () => {
     it('converts basic object with required fields', () => {
       const schema = v.object({ name: v.string(), age: v.number() });
       const result = toJSONSchema(schema);
-      expect(result).toMatchObject({ type: 'object', properties: { name: { type: 'string' }, age: { type: 'number' } }, required: ['name', 'age'] });
+      expect(result).toMatchObject({
+        type: 'object',
+        properties: { name: { type: 'string' }, age: { type: 'number' } },
+        required: ['name', 'age'],
+      });
     });
 
     it('marks optional fields as not required', () => {
@@ -175,7 +221,7 @@ describe('toJSONSchema - VLD -> JSON Schema', () => {
   describe('Union / Literal / Enum', () => {
     it('converts a primitive VldUnion to a type array (Zod)', () => {
       expect(toJSONSchema(v.union(v.string(), v.number()))).toMatchObject({
-        type: ['string', 'number']
+        type: ['string', 'number'],
       });
     });
 
@@ -198,7 +244,9 @@ describe('toJSONSchema - VLD -> JSON Schema', () => {
     });
 
     it('converts enum to enum list', () => {
-      expect(toJSONSchema(v.enum(['a', 'b', 'c'] as const))).toMatchObject({ enum: ['a', 'b', 'c'] });
+      expect(toJSONSchema(v.enum(['a', 'b', 'c'] as const))).toMatchObject({
+        enum: ['a', 'b', 'c'],
+      });
     });
   });
 
@@ -209,7 +257,7 @@ describe('toJSONSchema - VLD -> JSON Schema', () => {
     it('converts VldRecord to object with additionalProperties', () => {
       expect(toJSONSchema(v.record(v.number()))).toMatchObject({
         type: 'object',
-        additionalProperties: { type: 'number' }
+        additionalProperties: { type: 'number' },
       });
     });
 
@@ -219,11 +267,18 @@ describe('toJSONSchema - VLD -> JSON Schema', () => {
 
     it('converts VldSet with unrepresentable: vld', () => {
       const result = toJSONSchema(v.set(v.string()), { unrepresentable: 'vld' });
-      expect(result).toMatchObject({ type: 'array', uniqueItems: true, 'x-vld-type': 'set', items: { type: 'string' } });
+      expect(result).toMatchObject({
+        type: 'array',
+        uniqueItems: true,
+        'x-vld-type': 'set',
+        items: { type: 'string' },
+      });
     });
 
     it('throws for VldMap by default', () => {
-      expect(() => toJSONSchema(v.map(v.string(), v.number()))).toThrow('Map cannot be represented');
+      expect(() => toJSONSchema(v.map(v.string(), v.number()))).toThrow(
+        'Map cannot be represented'
+      );
     });
 
     it('converts VldMap with unrepresentable: vld', () => {
@@ -245,7 +300,9 @@ describe('toJSONSchema - VLD -> JSON Schema', () => {
   // ==============================
   describe('Intersection / Optional / Nullable / Nullish / ExactOptional', () => {
     it('converts VldIntersection to allOf', () => {
-      const result = toJSONSchema(v.intersection(v.object({ a: v.string() }), v.object({ b: v.number() })));
+      const result = toJSONSchema(
+        v.intersection(v.object({ a: v.string() }), v.object({ b: v.number() }))
+      );
       // VldIntersection conversion - verify the result is defined
       expect(result).toBeDefined();
     });
@@ -365,13 +422,19 @@ describe('toJSONSchema - VLD -> JSON Schema', () => {
     });
 
     it('converts VldPipe (output side by default)', () => {
-      const piped = v.pipe(v.string(), v.transform((s: string) => Number(s)));
+      const piped = v.pipe(
+        v.string(),
+        v.transform((s: string) => Number(s))
+      );
       // Output side is a transform which is unrepresentable
       expect(() => toJSONSchema(piped)).toThrow();
     });
 
     it('converts VldPipe (input side)', () => {
-      const piped = v.pipe(v.string(), v.transform((s: string) => Number(s)));
+      const piped = v.pipe(
+        v.string(),
+        v.transform((s: string) => Number(s))
+      );
       const result = toJSONSchema(piped, { io: 'input' });
       expect(result).toMatchObject({ type: 'string' });
     });
@@ -385,17 +448,27 @@ describe('toJSONSchema - VLD -> JSON Schema', () => {
     });
 
     it('converts VldPreprocess with unrepresentable: any', () => {
-      expect(toJSONSchema(v.preprocess((x: unknown) => Number(x), v.number()), { unrepresentable: 'any' })).toMatchObject({});
+      expect(
+        toJSONSchema(
+          v.preprocess((x: unknown) => Number(x), v.number()),
+          { unrepresentable: 'any' }
+        )
+      ).toMatchObject({});
     });
 
     it('converts VldPreprocess with unrepresentable: vld', () => {
-      expect(toJSONSchema(v.preprocess((x: unknown) => Number(x), v.number()), { unrepresentable: 'vld' })).toBeDefined();
+      expect(
+        toJSONSchema(
+          v.preprocess((x: unknown) => Number(x), v.number()),
+          { unrepresentable: 'vld' }
+        )
+      ).toBeDefined();
     });
 
     it('converts VldCodec (output side by default)', () => {
       const codec = v.codec(v.string(), v.number(), {
         decode: (s: string) => Number(s),
-        encode: (n: number) => String(n)
+        encode: (n: number) => String(n),
       });
       const result = toJSONSchema(codec);
       expect(result).toMatchObject({ type: 'number' });
@@ -404,7 +477,7 @@ describe('toJSONSchema - VLD -> JSON Schema', () => {
     it('converts VldCodec (input side)', () => {
       const codec = v.codec(v.string(), v.number(), {
         decode: (s: string) => Number(s),
-        encode: (n: number) => String(n)
+        encode: (n: number) => String(n),
       });
       const result = toJSONSchema(codec, { io: 'input' });
       expect(result).toMatchObject({ type: 'string' });
@@ -459,7 +532,9 @@ describe('toJSONSchema - VLD -> JSON Schema', () => {
     });
 
     it('formats tuple prefixItems for draft-2020-12', () => {
-      const result = toJSONSchema(v.tuple(v.string(), v.number()), { target: 'draft-2020-12' }) as any;
+      const result = toJSONSchema(v.tuple(v.string(), v.number()), {
+        target: 'draft-2020-12',
+      }) as any;
       // Should have prefixItems and items: false
       expect(result.prefixItems).toBeDefined();
       expect(result.items).toBe(false);
@@ -484,7 +559,9 @@ describe('toJSONSchema - VLD -> JSON Schema', () => {
       schema.config = { jsonSchema: { minimum: 0, exclusiveMinimum: 0 as any } };
       // Make exclusiveMinimum a number for OpenAPI path
       const hints = { type: 'number', minimum: 0, exclusiveMinimum: 0 };
-      const result = toJSONSchema(Object.assign(v.number(), { config: { jsonSchema: hints } }), { target: 'openapi-3.0' }) as any;
+      const result = toJSONSchema(Object.assign(v.number(), { config: { jsonSchema: hints } }), {
+        target: 'openapi-3.0',
+      }) as any;
       // Should work without crashing
       expect(result).toBeDefined();
     });
@@ -495,17 +572,41 @@ describe('toJSONSchema - VLD -> JSON Schema', () => {
   // ==============================
   describe('metadata options', () => {
     it('includes metadata by default', () => {
-      const result = toJSONSchema(v.string().meta({ description: 'desc', title: 'Title', id: 'my-id', default: 'val', examples: ['a', 'b'], deprecated: true, readOnly: true, writeOnly: true }));
-      expect(result).toMatchObject({ description: 'desc', title: 'Title', $id: 'my-id', default: 'val', examples: ['a', 'b'], deprecated: true, readOnly: true, writeOnly: true });
+      const result = toJSONSchema(
+        v.string().meta({
+          description: 'desc',
+          title: 'Title',
+          id: 'my-id',
+          default: 'val',
+          examples: ['a', 'b'],
+          deprecated: true,
+          readOnly: true,
+          writeOnly: true,
+        })
+      );
+      expect(result).toMatchObject({
+        description: 'desc',
+        title: 'Title',
+        $id: 'my-id',
+        default: 'val',
+        examples: ['a', 'b'],
+        deprecated: true,
+        readOnly: true,
+        writeOnly: true,
+      });
     });
 
     it('skips metadata when includeMetadata is false', () => {
-      const result = toJSONSchema(v.string().meta({ description: 'desc' }), { includeMetadata: false });
+      const result = toJSONSchema(v.string().meta({ description: 'desc' }), {
+        includeMetadata: false,
+      });
       expect(result.description).toBeUndefined();
     });
 
     it('skips examples when includeExamples is false', () => {
-      const result = toJSONSchema(v.string().meta({ description: 'desc', examples: ['a'] }), { includeExamples: false });
+      const result = toJSONSchema(v.string().meta({ description: 'desc', examples: ['a'] }), {
+        includeExamples: false,
+      });
       expect(result.examples).toBeUndefined();
     });
 
@@ -606,7 +707,13 @@ describe('fromJSONSchema - JSON Schema -> VLD', () => {
     });
 
     it('applies exclusive boolean + numeric bounds', () => {
-      const schema = fromJSONSchema({ type: 'number', minimum: 0, exclusiveMinimum: true, maximum: 10, exclusiveMaximum: true });
+      const schema = fromJSONSchema({
+        type: 'number',
+        minimum: 0,
+        exclusiveMinimum: true,
+        maximum: 10,
+        exclusiveMaximum: true,
+      });
       expect(schema.parse(1)).toBe(1);
       expect(() => schema.parse(0)).toThrow();
     });
@@ -639,7 +746,7 @@ describe('fromJSONSchema - JSON Schema -> VLD', () => {
       const schema = fromJSONSchema({
         type: 'object',
         properties: { name: { type: 'string' }, age: { type: 'number' } },
-        required: ['name']
+        required: ['name'],
       }) as any;
       expect(schema.parse({ name: 'Alice', age: 30 })).toMatchObject({ name: 'Alice', age: 30 });
       expect(() => schema.parse({ age: 30 })).toThrow(); // name is required
@@ -648,7 +755,7 @@ describe('fromJSONSchema - JSON Schema -> VLD', () => {
     it('marks non-required fields as optional', () => {
       const schema = fromJSONSchema({
         type: 'object',
-        properties: { name: { type: 'string' } }
+        properties: { name: { type: 'string' } },
       }) as any;
       const result = schema.parse({});
       expect(result).toEqual({});
@@ -659,7 +766,7 @@ describe('fromJSONSchema - JSON Schema -> VLD', () => {
         type: 'object',
         properties: { a: { type: 'number' } },
         required: ['a'],
-        additionalProperties: false
+        additionalProperties: false,
       }) as any;
       expect(schema.parse({ a: 1 })).toMatchObject({ a: 1 });
       expect(() => schema.parse({ a: 1, b: 2 })).toThrow();
@@ -669,7 +776,7 @@ describe('fromJSONSchema - JSON Schema -> VLD', () => {
       const schema = fromJSONSchema({
         type: 'object',
         properties: { a: { type: 'number' } },
-        additionalProperties: true
+        additionalProperties: true,
       }) as any;
       const result = schema.parse({ a: 1, b: 2 });
       expect(result).toMatchObject({ a: 1, b: 2 });
@@ -678,7 +785,7 @@ describe('fromJSONSchema - JSON Schema -> VLD', () => {
     it('creates record for additionalProperties schema', () => {
       const schema = fromJSONSchema({
         type: 'object',
-        additionalProperties: { type: 'string' }
+        additionalProperties: { type: 'string' },
       }) as any;
       // VldRecord might validate differently than expected
       const result = schema.safeParse({ x: 'hello', y: 'world' });
@@ -703,12 +810,18 @@ describe('fromJSONSchema - JSON Schema -> VLD', () => {
     });
 
     it('creates tuple from prefixItems', () => {
-      const schema = fromJSONSchema({ type: 'array', prefixItems: [{ type: 'string' }, { type: 'number' }] });
+      const schema = fromJSONSchema({
+        type: 'array',
+        prefixItems: [{ type: 'string' }, { type: 'number' }],
+      });
       expect(schema.parse(['hello', 42])).toEqual(['hello', 42]);
     });
 
     it('creates tuple from array items', () => {
-      const schema = fromJSONSchema({ type: 'array', items: [{ type: 'string' }, { type: 'number' }] });
+      const schema = fromJSONSchema({
+        type: 'array',
+        items: [{ type: 'string' }, { type: 'number' }],
+      });
       expect(schema.parse(['hello', 42])).toEqual(['hello', 42]);
     });
 
@@ -738,8 +851,8 @@ describe('fromJSONSchema - JSON Schema -> VLD', () => {
       const schema = fromJSONSchema({
         allOf: [
           { type: 'object', properties: { a: { type: 'string' } }, required: ['a'] },
-          { type: 'object', properties: { b: { type: 'number' } }, required: ['b'] }
-        ]
+          { type: 'object', properties: { b: { type: 'number' } }, required: ['b'] },
+        ],
       }) as any;
       expect(schema.parse({ a: 'x', b: 1 })).toMatchObject({ a: 'x', b: 1 });
     });
@@ -814,7 +927,7 @@ describe('fromJSONSchema - JSON Schema -> VLD', () => {
         default: 'world',
         deprecated: true,
         readOnly: true,
-        writeOnly: true
+        writeOnly: true,
       });
       // Verify the schema parses correctly
       expect(schema.parse('test')).toBe('test');
@@ -884,7 +997,7 @@ describe('fromJSONSchema - JSON Schema -> VLD', () => {
     it('handles object with record fallback (additionalProperties as schema)', () => {
       const schema = fromJSONSchema({
         type: 'object',
-        additionalProperties: { type: 'number' }
+        additionalProperties: { type: 'number' },
       });
       expect(schema).toBeDefined();
       const result = schema.safeParse({ x: 1, y: 2 });
@@ -1029,7 +1142,11 @@ describe('coverage for remaining json-schema.ts branches', () => {
   });
 
   it('covers schemaToJSONSchema fallback for unknown type', () => {
-    const result = toJSONSchema({ constructor: { name: 'UnknownValidatorType' }, validatorType: 'unknown', meta: () => undefined } as any);
+    const result = toJSONSchema({
+      constructor: { name: 'UnknownValidatorType' },
+      validatorType: 'unknown',
+      meta: () => undefined,
+    } as any);
     expect(result).toBeDefined();
   });
 
@@ -1038,8 +1155,8 @@ describe('coverage for remaining json-schema.ts branches', () => {
       allOf: [
         { type: 'object', properties: { a: { type: 'string' } }, required: ['a'] },
         { type: 'object', properties: { b: { type: 'number' } }, required: ['b'] },
-        { type: 'object', properties: { c: { type: 'boolean' } }, required: ['c'] }
-      ]
+        { type: 'object', properties: { c: { type: 'boolean' } }, required: ['c'] },
+      ],
     });
     expect(schema).toBeDefined();
   });

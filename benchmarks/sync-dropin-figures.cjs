@@ -76,7 +76,8 @@ const RUN_RANGE_CONTEXT = /individual runs|five geomeans|single runs/;
 const DATE_EXCLUDE =
   /validate|34\.9x|observed peak|500k ops|3\.3\.1|guarded-table|guard runs|Last audited|verify:bundle|verify:treeshake|bundle/i;
 const DATE_CONTEXT = /re-measured|dropin-median|drop-in runs|five full runs|dropin-vs-zod/i;
-const VALIDATE_MARKER = /validate\(\)|benchmark:validate|500k ops|34\.9x|observed peak|10k warmup/gi;
+const VALIDATE_MARKER =
+  /validate\(\)|benchmark:validate|500k ops|34\.9x|observed peak|10k warmup/gi;
 const DROPIN_MARKER = /drop-?in|dropin-median/i;
 const LAST_VALIDATE_MARKER = {
   test(before) {
@@ -87,7 +88,11 @@ const LAST_VALIDATE_MARKER = {
     if (blocker < 0) return false;
     const dropin = before.search(DROPIN_MARKER);
     let lastDropin = -1;
-    for (let index = dropin; index >= 0; index = before.slice(index + 1).search(DROPIN_MARKER) + index + 1) {
+    for (
+      let index = dropin;
+      index >= 0;
+      index = before.slice(index + 1).search(DROPIN_MARKER) + index + 1
+    ) {
       lastDropin = index;
       if (index + 1 >= before.length) break;
     }
@@ -134,7 +139,12 @@ function figuresFromLog(file, options) {
   for (const line of text.split('\n')) {
     const match = line.match(SCENARIO_ROW);
     if (match) {
-      rows.push({ name: match[1].trim(), v1Ms: Number(match[2]), v2Ms: Number(match[3]), zodMs: Number(match[4]) });
+      rows.push({
+        name: match[1].trim(),
+        v1Ms: Number(match[2]),
+        v2Ms: Number(match[3]),
+        zodMs: Number(match[4]),
+      });
     }
   }
   if (rows.length === 0) {
@@ -162,11 +172,15 @@ function loadFigures(options) {
     return figuresFromLog(path.resolve(process.cwd(), options.fromLog), options);
   }
   if (!fs.existsSync(ARTIFACT)) {
-    throw new Error('benchmarks/dropin-median.json is missing - run `npm run benchmark:dropin-median` first');
+    throw new Error(
+      'benchmarks/dropin-median.json is missing - run `npm run benchmark:dropin-median` first'
+    );
   }
   const figures = readJson(ARTIFACT);
   if (figures.schema !== 1 || !Array.isArray(figures.scenarios) || figures.scenarios.length === 0) {
-    throw new Error('benchmarks/dropin-median.json is not a schema 1 figure set - re-run the harness');
+    throw new Error(
+      'benchmarks/dropin-median.json is not a schema 1 figure set - re-run the harness'
+    );
   }
   return figures;
 }
@@ -174,7 +188,8 @@ function loadFigures(options) {
 function isHistorical(text, index, token) {
   const after = text.slice(index + token.length, index + token.length + 60);
   if (/4\.6\.4/.test(after) && !/4\.6\.7/.test(after)) return true;
-  if (HISTORICAL_MARKER.test(after.slice(0, 45)) && !/4\.6\.7/.test(after.slice(0, 45))) return true;
+  if (HISTORICAL_MARKER.test(after.slice(0, 45)) && !/4\.6\.7/.test(after.slice(0, 45)))
+    return true;
 
   // A historical marker that opens the same sentence, e.g. "Historical v3.0.5
   // measurement ... geomean 3.03x": protect unless a newer version is named
@@ -252,7 +267,9 @@ function syncTable(text, figures, file, report, errors) {
       continue;
     }
     if (Number(match[2]) !== index + 1) {
-      errors.push(`${file}:${line + 1}: scenario ${match[2]} is out of order (expected ${index + 1})`);
+      errors.push(
+        `${file}:${line + 1}: scenario ${match[2]} is out of order (expected ${index + 1})`
+      );
       continue;
     }
     const next =
@@ -349,9 +366,13 @@ function firstDifference(before, after) {
 }
 
 function runDocsSync() {
-  const result = spawnSync(process.execPath, [path.join(ROOT, 'website-new', 'scripts', 'sync-docs.js')], {
-    stdio: 'inherit',
-  });
+  const result = spawnSync(
+    process.execPath,
+    [path.join(ROOT, 'website-new', 'scripts', 'sync-docs.js')],
+    {
+      stdio: 'inherit',
+    }
+  );
   if (result.status !== 0) {
     throw new Error('website-new/scripts/sync-docs.js failed');
   }
@@ -384,7 +405,9 @@ function main() {
       updated.push(file);
     }
     for (const line of result.report) {
-      console.log(`dropin-sync: ${options.check || options.dryRun ? 'would update' : 'updated'} ${line}`);
+      console.log(
+        `dropin-sync: ${options.check || options.dryRun ? 'would update' : 'updated'} ${line}`
+      );
     }
   }
 

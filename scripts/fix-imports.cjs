@@ -34,9 +34,12 @@ function fixImports(dir) {
         return `from ${quote}${fixImportPath(importPath, currentDir)}${quote}`;
       });
 
-      content = content.replace(/import\(\s*(['"])(\.[^'"]+)\1\s*\)/g, (match, quote, importPath) => {
-        return `import(${quote}${fixImportPath(importPath, currentDir)}${quote})`;
-      });
+      content = content.replace(
+        /import\(\s*(['"])(\.[^'"]+)\1\s*\)/g,
+        (match, quote, importPath) => {
+          return `import(${quote}${fixImportPath(importPath, currentDir)}${quote})`;
+        }
+      );
 
       fs.writeFileSync(fullPath, content);
     }

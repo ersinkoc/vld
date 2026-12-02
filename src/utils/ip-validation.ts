@@ -56,7 +56,8 @@ export function isValidIPv6(ip: string): boolean {
 }
 
 // Same octet grammar as the standalone ipv4 format: no leading zeros (inet_aton reads "010" as octal).
-const IPV4_TAIL = /^(?:(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])\.){3}(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])$/;
+const IPV4_TAIL =
+  /^(?:(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])\.){3}(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])$/;
 
 function isHexGroup(group: string): boolean {
   return /^[0-9a-fA-F]{1,4}$/.test(group);
@@ -77,5 +78,8 @@ export function isValidIPv6Address(ip: string): boolean {
 export function isValidCidrV6(value: string): boolean {
   const separator = value.lastIndexOf('/');
   if (separator <= 0) return false;
-  return /^(?:12[0-8]|1[01]\d|[1-9]?\d)$/.test(value.slice(separator + 1)) && isValidIPv6Address(value.slice(0, separator));
+  return (
+    /^(?:12[0-8]|1[01]\d|[1-9]?\d)$/.test(value.slice(separator + 1)) &&
+    isValidIPv6Address(value.slice(0, separator))
+  );
 }

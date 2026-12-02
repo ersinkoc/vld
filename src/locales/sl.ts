@@ -63,10 +63,12 @@ export const sl: LocaleMessages = {
   intersectionError: (error: string) => `Napaka pri preverjanju preseka: ${error}`,
 
   // Literal validation messages
-  literalExpected: (expected: string, received: string) => `Pričakovano ${expected}, prejeto ${received}`,
+  literalExpected: (expected: string, received: string) =>
+    `Pričakovano ${expected}, prejeto ${received}`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `Pričakovano eno izmed [${values.join(', ')}], prejeto ${received}`,
+  enumExpected: (values: any[], received: string) =>
+    `Pričakovano eno izmed [${values.join(', ')}], prejeto ${received}`,
 
   // Special type validation messages
   expectedUndefined: 'Pričakovano undefined',
@@ -76,7 +78,8 @@ export const sl: LocaleMessages = {
   invalidBigint: 'Neveljaven bigint',
   invalidSymbol: 'Neveljaven symbol',
   invalidTuple: 'Neveljavna terka',
-  tupleLength: (expected: number, received: number) => `Terka mora imeti točno ${expected} elementov, prejetih ${received}`,
+  tupleLength: (expected: number, received: number) =>
+    `Terka mora imeti točno ${expected} elementov, prejetih ${received}`,
   invalidRecord: 'Neveljaven zapis',
   invalidSet: 'Neveljavna množica',
   invalidMap: 'Neveljaven zemljevid',
@@ -87,7 +90,8 @@ export const sl: LocaleMessages = {
   customValidationError: (error: string) => `Napaka preverjanja po meri: ${error}`,
 
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `${JSON.stringify(value)} ni mogoče pretvoriti v ${type}`,
+  coercionFailed: (type: string, value: unknown) =>
+    `${JSON.stringify(value)} ni mogoče pretvoriti v ${type}`,
 
   // Codec messages
   codecDecodeFailed: 'Dekodiranje vrednosti ni uspelo',
@@ -106,8 +110,10 @@ export const sl: LocaleMessages = {
 
   // Generic type error messages
   expectedString: 'Pričakovan niz',
-  stringExpected: (received: string, expected: string) => `Pričakovano ${expected}, prejeto ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `Neveljaven logični niz. Pričakovano eno izmed: ${validValues}, prejeto "${received}"`,
+  stringExpected: (received: string, expected: string) =>
+    `Pričakovano ${expected}, prejeto ${received}`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `Neveljaven logični niz. Pričakovano eno izmed: ${validValues}, prejeto "${received}"`,
   invalidJson: 'Neveljaven JSON',
   stringPatternInvalid: 'Niz ne ustreza zahtevanemu vzorcu',
 
@@ -116,7 +122,8 @@ export const sl: LocaleMessages = {
   fileNotSupported: 'File API v tem okolju ni podprt',
   fileMinSize: (min: number) => `Velikost datoteke mora biti vsaj ${min} bajtov`,
   fileMaxSize: (max: number) => `Velikost datoteke ne sme presegati ${max} bajtov`,
-  fileMimeType: (allowed: string[]) => `Neveljavna vrsta datoteke. Pričakovano: ${allowed.join(', ')}`,
+  fileMimeType: (allowed: string[]) =>
+    `Neveljavna vrsta datoteke. Pričakovano: ${allowed.join(', ')}`,
 
   // Function validation messages
   invalidFunction: 'Pričakovana funkcija',
@@ -126,5 +133,6 @@ export const sl: LocaleMessages = {
   stringCidrv6: 'Neveljaven blok CIDR IPv6',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `Obstoječih ključev ni mogoče prepisati: ${keys.join(', ')}. Uporabite extend(), če jih želite prepisati.`,
+  safeExtendOverlap: (keys: string[]) =>
+    `Obstoječih ključev ni mogoče prepisati: ${keys.join(', ')}. Uporabite extend(), če jih želite prepisati.`,
 };

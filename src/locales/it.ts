@@ -49,7 +49,7 @@ export const it: LocaleMessages = {
   arrayMin: (min: number) => `L'array deve avere almeno ${min} elementi`,
   arrayMax: (max: number) => `L'array non può avere più di ${max} elementi`,
   arrayLength: (length: number) => `L'array deve avere esattamente ${length} elementi`,
-  arrayEmpty: 'L\'array non può essere vuoto',
+  arrayEmpty: "L'array non può essere vuoto",
   arrayItem: (index: number, error: string) => `Elemento non valido all'indice ${index}: ${error}`,
 
   // Object field validation
@@ -62,10 +62,12 @@ export const it: LocaleMessages = {
   intersectionError: (error: string) => `Validazione intersezione fallita: ${error}`,
 
   // Literal validation messages
-  literalExpected: (expected: string, received: string) => `Previsto ${expected}, ricevuto ${received}`,
+  literalExpected: (expected: string, received: string) =>
+    `Previsto ${expected}, ricevuto ${received}`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `Previsto uno di [${values.join(', ')}], ricevuto ${received}`,
+  enumExpected: (values: any[], received: string) =>
+    `Previsto uno di [${values.join(', ')}], ricevuto ${received}`,
 
   // Special type validation messages
   expectedUndefined: 'Previsto undefined',
@@ -75,38 +77,42 @@ export const it: LocaleMessages = {
   invalidBigint: 'Bigint non valido',
   invalidSymbol: 'Simbolo non valido',
   invalidTuple: 'Tupla non valida',
-  tupleLength: (expected: number, received: number) => `La tupla deve avere esattamente ${expected} elementi, ricevuti ${received}`,
+  tupleLength: (expected: number, received: number) =>
+    `La tupla deve avere esattamente ${expected} elementi, ricevuti ${received}`,
   invalidRecord: 'Record non valido',
   invalidSet: 'Set non valido',
   invalidMap: 'Map non valida',
-  
+
   // Transformation and refinement messages
   transformError: (error: string) => `Trasformazione fallita: ${error}`,
   refinementError: (error: string) => `Raffinamento fallito: ${error}`,
   customValidationError: (error: string) => `Validazione personalizzata fallita: ${error}`,
-  
+
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `Impossibile convertire ${JSON.stringify(value)} in ${type}`,
-  
+  coercionFailed: (type: string, value: unknown) =>
+    `Impossibile convertire ${JSON.stringify(value)} in ${type}`,
+
   // Codec messages
   codecDecodeFailed: 'Failed to decode value',
   codecEncodeFailed: 'Failed to encode value',
   codecAsyncNotSupported: 'Async codec operations require using parseAsync/encodeAsync methods',
-  
+
   // Base64/Hex messages
   invalidBase64: 'Invalid base64 string',
   invalidHex: 'Invalid hexadecimal string',
-  
+
   // Uint8Array messages
   expectedUint8Array: 'Expected Uint8Array',
   uint8ArrayMinLength: (min: number) => `Uint8Array must have at least ${min} bytes`,
   uint8ArrayMaxLength: (max: number) => `Uint8Array must have at most ${max} bytes`,
   uint8ArrayExactLength: (length: number) => `Uint8Array must have exactly ${length} bytes`,
-  
+
   // Generic type error messages
   expectedString: 'Expected string',
-  stringExpected: (received: string, expected: string) => `Previsto ${expected}, ricevuto ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `Stringa booleana non valida. Previsto uno di: ${validValues}, ricevuto: "${received}"`,
+  stringExpected: (received: string, expected: string) =>
+    `Previsto ${expected}, ricevuto ${received}`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `Stringa booleana non valida. Previsto uno di: ${validValues}, ricevuto: "${received}"`,
   invalidJson: 'JSON non valido',
   stringPatternInvalid: 'La stringa non corrisponde al pattern richiesto',
 
@@ -115,7 +121,7 @@ export const it: LocaleMessages = {
   fileNotSupported: 'File API not supported in this environment',
   fileMinSize: (min: number) => `File size must be at least ${min} bytes`,
   fileMaxSize: (max: number) => `File size must not exceed ${max} bytes`,
-  fileMimeType: (allowed: string[]) => `Invalid file type. Expected: ${allowed.join(", ")}`,
+  fileMimeType: (allowed: string[]) => `Invalid file type. Expected: ${allowed.join(', ')}`,
   // Function validation messages
   invalidFunction: 'È prevista una funzione',
 
@@ -124,5 +130,6 @@ export const it: LocaleMessages = {
   stringCidrv6: 'Blocco CIDR IPv6 non valido',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `Impossibile sovrascrivere chiavi esistenti: ${keys.join(', ')}. Usa extend() per sovrascrivere.`
+  safeExtendOverlap: (keys: string[]) =>
+    `Impossibile sovrascrivere chiavi esistenti: ${keys.join(', ')}. Usa extend() per sovrascrivere.`,
 };

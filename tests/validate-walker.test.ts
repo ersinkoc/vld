@@ -8,32 +8,168 @@ import { walkValid, walkerValidator } from '../src/validate-walker';
 
 describe('validate walker (CSP interpreter fallback)', () => {
   describe('semantic equivalence with safeParse', () => {
-    const cases: Array<{ name: string; schema: VldBase<any, any>; valid: unknown[]; invalid: unknown[] }> = [
+    const cases: Array<{
+      name: string;
+      schema: VldBase<any, any>;
+      valid: unknown[];
+      invalid: unknown[];
+    }> = [
       { name: 'plain string', schema: v.string(), valid: ['x', ''], invalid: [1, null, undefined] },
-      { name: 'string with checks', schema: v.string().min(2).max(5).regex(/^[a-z]+$/), valid: ['ab', 'abcde'], invalid: ['a', 'abcdef', 'AB', 1] },
-      { name: 'string email', schema: v.string().email(), valid: ['a@b.co'], invalid: ['nope', 'a@'] },
-      { name: 'number with bounds', schema: v.number().int().min(0).max(10), valid: [0, 5, 10], invalid: [-1, 11, 1.5, NaN, Infinity, '3'] },
+      {
+        name: 'string with checks',
+        schema: v
+          .string()
+          .min(2)
+          .max(5)
+          .regex(/^[a-z]+$/),
+        valid: ['ab', 'abcde'],
+        invalid: ['a', 'abcdef', 'AB', 1],
+      },
+      {
+        name: 'string email',
+        schema: v.string().email(),
+        valid: ['a@b.co'],
+        invalid: ['nope', 'a@'],
+      },
+      {
+        name: 'number with bounds',
+        schema: v.number().int().min(0).max(10),
+        valid: [0, 5, 10],
+        invalid: [-1, 11, 1.5, NaN, Infinity, '3'],
+      },
       { name: 'boolean', schema: v.boolean(), valid: [true, false], invalid: [1, 'true', null] },
-      { name: 'bigint positive', schema: v.bigint().positive(), valid: [1n], invalid: [0n, -1n, 1] },
-      { name: 'date', schema: v.date(), valid: [new Date()], invalid: [Date.now(), '2020-01-01', new Date('invalid')] },
-      { name: 'null/undefined', schema: v.object({ a: v.null(), b: v.undefined() }), valid: [{ a: null, b: undefined }], invalid: [{ a: 0, b: undefined }, {}] },
+      {
+        name: 'bigint positive',
+        schema: v.bigint().positive(),
+        valid: [1n],
+        invalid: [0n, -1n, 1],
+      },
+      {
+        name: 'date',
+        schema: v.date(),
+        valid: [new Date()],
+        invalid: [Date.now(), '2020-01-01', new Date('invalid')],
+      },
+      {
+        name: 'null/undefined',
+        schema: v.object({ a: v.null(), b: v.undefined() }),
+        valid: [{ a: null, b: undefined }],
+        invalid: [{ a: 0, b: undefined }, {}],
+      },
       { name: 'literal', schema: v.literal('only'), valid: ['only'], invalid: ['other', 0] },
-      { name: 'multi literal (NaN member)', schema: v.literal([1, 'a', NaN]), valid: [1, 'a', NaN], invalid: [2, 'b'] },
-      { name: 'enum', schema: v.enum(['red', 'green']), valid: ['red', 'green'], invalid: ['blue', 0] },
-      { name: 'optional field', schema: v.object({ a: v.string().optional() }), valid: [{}, { a: 'x' }], invalid: [{ a: 1 }] },
-      { name: 'nullable field', schema: v.object({ a: v.string().nullable() }), valid: [{ a: null }, { a: 'x' }], invalid: [{}, { a: 1 }] },
-      { name: 'default field', schema: v.object({ a: v.string().default('x') }), valid: [{}, { a: 'y' }], invalid: [{ a: 1 }] },
-      { name: 'nested object', schema: v.object({ a: v.object({ b: v.string() }) }), valid: [{ a: { b: 'x' } }], invalid: [{ a: { b: 1 } }, { a: 1 }, 'o'] },
-      { name: 'array of objects', schema: v.array(v.object({ a: v.string() })), valid: [[], [{ a: 'x' }, { a: 'y' }]], invalid: [['x'], [{ a: 1 }], {}] },
-      { name: 'array bounds', schema: v.array(v.string()).min(1).max(2), valid: [['a'], ['a', 'b']], invalid: [[], ['a', 'b', 'c']] },
-      { name: 'exact-length array', schema: v.array(v.string()).length(2), valid: [['a', 'b']], invalid: [['a'], []] },
-      { name: 'union', schema: v.union([v.string(), v.number()]), valid: ['x', 1], invalid: [true, null] },
-      { name: 'union of objects', schema: v.union([v.object({ t: v.literal('a'), a: v.string() }), v.object({ t: v.literal('b'), b: v.number() })]), valid: [{ t: 'a', a: 'x' }, { t: 'b', b: 1 }], invalid: [{ t: 'a', a: 1 }, { t: 'c' }] },
-      { name: 'catch wrapper', schema: v.string().catch('fallback'), valid: ['x', 1, null], invalid: [] },
-      { name: 'readonly wrapper', schema: v.object({ a: v.string() }).readonly(), valid: [{ a: 'x' }], invalid: [{ a: 1 }] },
-      { name: 'tuple exact arity', schema: v.tuple([v.string(), v.number()]), valid: [['a', 1]], invalid: [['a'], ['a', 1, 2], [1, 'a']] },
-      { name: 'presence check on any field', schema: v.object({ a: v.any() }), valid: [{ a: 1 }], invalid: [{}] },
-      { name: 'deep composition', schema: v.object({ id: v.string().uuid(), tags: v.array(v.string().min(2)).max(3), meta: v.object({ n: v.number().int() }).optional() }), valid: [{ id: '123e4567-e89b-12d3-a456-426614174000', tags: ['ab'] }, { id: '123e4567-e89b-12d3-a456-426614174000', tags: [], meta: { n: 1 } }], invalid: [{ id: 'nope', tags: [] }, { id: '123e4567-e89b-12d3-a456-426614174000', tags: ['a'] }, { id: '123e4567-e89b-12d3-a456-426614174000', tags: [], meta: { n: 1.5 } }] },
+      {
+        name: 'multi literal (NaN member)',
+        schema: v.literal([1, 'a', NaN]),
+        valid: [1, 'a', NaN],
+        invalid: [2, 'b'],
+      },
+      {
+        name: 'enum',
+        schema: v.enum(['red', 'green']),
+        valid: ['red', 'green'],
+        invalid: ['blue', 0],
+      },
+      {
+        name: 'optional field',
+        schema: v.object({ a: v.string().optional() }),
+        valid: [{}, { a: 'x' }],
+        invalid: [{ a: 1 }],
+      },
+      {
+        name: 'nullable field',
+        schema: v.object({ a: v.string().nullable() }),
+        valid: [{ a: null }, { a: 'x' }],
+        invalid: [{}, { a: 1 }],
+      },
+      {
+        name: 'default field',
+        schema: v.object({ a: v.string().default('x') }),
+        valid: [{}, { a: 'y' }],
+        invalid: [{ a: 1 }],
+      },
+      {
+        name: 'nested object',
+        schema: v.object({ a: v.object({ b: v.string() }) }),
+        valid: [{ a: { b: 'x' } }],
+        invalid: [{ a: { b: 1 } }, { a: 1 }, 'o'],
+      },
+      {
+        name: 'array of objects',
+        schema: v.array(v.object({ a: v.string() })),
+        valid: [[], [{ a: 'x' }, { a: 'y' }]],
+        invalid: [['x'], [{ a: 1 }], {}],
+      },
+      {
+        name: 'array bounds',
+        schema: v.array(v.string()).min(1).max(2),
+        valid: [['a'], ['a', 'b']],
+        invalid: [[], ['a', 'b', 'c']],
+      },
+      {
+        name: 'exact-length array',
+        schema: v.array(v.string()).length(2),
+        valid: [['a', 'b']],
+        invalid: [['a'], []],
+      },
+      {
+        name: 'union',
+        schema: v.union([v.string(), v.number()]),
+        valid: ['x', 1],
+        invalid: [true, null],
+      },
+      {
+        name: 'union of objects',
+        schema: v.union([
+          v.object({ t: v.literal('a'), a: v.string() }),
+          v.object({ t: v.literal('b'), b: v.number() }),
+        ]),
+        valid: [
+          { t: 'a', a: 'x' },
+          { t: 'b', b: 1 },
+        ],
+        invalid: [{ t: 'a', a: 1 }, { t: 'c' }],
+      },
+      {
+        name: 'catch wrapper',
+        schema: v.string().catch('fallback'),
+        valid: ['x', 1, null],
+        invalid: [],
+      },
+      {
+        name: 'readonly wrapper',
+        schema: v.object({ a: v.string() }).readonly(),
+        valid: [{ a: 'x' }],
+        invalid: [{ a: 1 }],
+      },
+      {
+        name: 'tuple exact arity',
+        schema: v.tuple([v.string(), v.number()]),
+        valid: [['a', 1]],
+        invalid: [['a'], ['a', 1, 2], [1, 'a']],
+      },
+      {
+        name: 'presence check on any field',
+        schema: v.object({ a: v.any() }),
+        valid: [{ a: 1 }],
+        invalid: [{}],
+      },
+      {
+        name: 'deep composition',
+        schema: v.object({
+          id: v.string().uuid(),
+          tags: v.array(v.string().min(2)).max(3),
+          meta: v.object({ n: v.number().int() }).optional(),
+        }),
+        valid: [
+          { id: '123e4567-e89b-12d3-a456-426614174000', tags: ['ab'] },
+          { id: '123e4567-e89b-12d3-a456-426614174000', tags: [], meta: { n: 1 } },
+        ],
+        invalid: [
+          { id: 'nope', tags: [] },
+          { id: '123e4567-e89b-12d3-a456-426614174000', tags: ['a'] },
+          { id: '123e4567-e89b-12d3-a456-426614174000', tags: [], meta: { n: 1.5 } },
+        ],
+      },
     ];
 
     it.each(cases)('$name: walker matches safeParse', ({ schema, valid, invalid }) => {
@@ -80,7 +216,9 @@ describe('validate walker (CSP interpreter fallback)', () => {
     });
 
     it('nested un-walkable field is null (no short-circuit mis-caching)', () => {
-      expect(walkerValidator(v.object({ ok: v.string(), bad: v.pipe(v.string(), v.string()) }))).toBeNull();
+      expect(
+        walkerValidator(v.object({ ok: v.string(), bad: v.pipe(v.string(), v.string()) }))
+      ).toBeNull();
     });
   });
 
@@ -129,7 +267,6 @@ describe('validate walker (CSP interpreter fallback)', () => {
     });
   });
 
-
   describe('remaining branch coverage', () => {
     it('nullish wrapper accepts inner values', () => {
       const schema = v.object({ a: v.string().nullish() });
@@ -167,7 +304,6 @@ describe('validate walker (CSP interpreter fallback)', () => {
       expect(walkerValidator(undefined as any)).toBeNull();
     });
   });
-
 
   describe('default-case and malformed-input coverage', () => {
     it('an unknown validator kind answers null through walkValid', () => {

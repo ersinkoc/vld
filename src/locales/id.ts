@@ -62,10 +62,12 @@ export const id: LocaleMessages = {
   intersectionError: (error: string) => `Validasi intersection gagal: ${error}`,
 
   // Literal validation messages
-  literalExpected: (expected: string, received: string) => `Diharapkan ${expected}, diterima ${received}`,
+  literalExpected: (expected: string, received: string) =>
+    `Diharapkan ${expected}, diterima ${received}`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `Diharapkan salah satu dari [${values.join(', ')}], diterima ${received}`,
+  enumExpected: (values: any[], received: string) =>
+    `Diharapkan salah satu dari [${values.join(', ')}], diterima ${received}`,
 
   // Special type validation messages
   expectedUndefined: 'Diharapkan undefined',
@@ -75,38 +77,42 @@ export const id: LocaleMessages = {
   invalidBigint: 'Bigint tidak valid',
   invalidSymbol: 'Simbol tidak valid',
   invalidTuple: 'Tuple tidak valid',
-  tupleLength: (expected: number, received: number) => `Tuple harus memiliki tepat ${expected} elemen, diterima ${received}`,
+  tupleLength: (expected: number, received: number) =>
+    `Tuple harus memiliki tepat ${expected} elemen, diterima ${received}`,
   invalidRecord: 'Record tidak valid',
   invalidSet: 'Set tidak valid',
   invalidMap: 'Map tidak valid',
-  
+
   // Transformation and refinement messages
   transformError: (error: string) => `Transformasi gagal: ${error}`,
   refinementError: (error: string) => `Penyempurnaan gagal: ${error}`,
   customValidationError: (error: string) => `Validasi kustom gagal: ${error}`,
-  
+
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `Tidak dapat memaksa ${JSON.stringify(value)} menjadi ${type}`,
-  
+  coercionFailed: (type: string, value: unknown) =>
+    `Tidak dapat memaksa ${JSON.stringify(value)} menjadi ${type}`,
+
   // Codec messages
   codecDecodeFailed: 'Failed to decode value',
   codecEncodeFailed: 'Failed to encode value',
   codecAsyncNotSupported: 'Async codec operations require using parseAsync/encodeAsync methods',
-  
+
   // Base64/Hex messages
   invalidBase64: 'Invalid base64 string',
   invalidHex: 'Invalid hexadecimal string',
-  
+
   // Uint8Array messages
   expectedUint8Array: 'Expected Uint8Array',
   uint8ArrayMinLength: (min: number) => `Uint8Array must have at least ${min} bytes`,
   uint8ArrayMaxLength: (max: number) => `Uint8Array must have at most ${max} bytes`,
   uint8ArrayExactLength: (length: number) => `Uint8Array must have exactly ${length} bytes`,
-  
+
   // Generic type error messages
   expectedString: 'Expected string',
-  stringExpected: (received: string, expected: string) => `Diharapkan ${expected}, diterima ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `String boolean tidak valid. Salah satu dari berikut diharapkan: ${validValues}, diterima: "${received}"`,
+  stringExpected: (received: string, expected: string) =>
+    `Diharapkan ${expected}, diterima ${received}`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `String boolean tidak valid. Salah satu dari berikut diharapkan: ${validValues}, diterima: "${received}"`,
   invalidJson: 'JSON tidak valid',
   stringPatternInvalid: 'String tidak cocok dengan pola yang diperlukan',
 
@@ -115,7 +121,7 @@ export const id: LocaleMessages = {
   fileNotSupported: 'File API not supported in this environment',
   fileMinSize: (min: number) => `File size must be at least ${min} bytes`,
   fileMaxSize: (max: number) => `File size must not exceed ${max} bytes`,
-  fileMimeType: (allowed: string[]) => `Invalid file type. Expected: ${allowed.join(", ")}`,
+  fileMimeType: (allowed: string[]) => `Invalid file type. Expected: ${allowed.join(', ')}`,
   // Function validation messages
   invalidFunction: 'Fungsi diharapkan',
 
@@ -124,5 +130,6 @@ export const id: LocaleMessages = {
   stringCidrv6: 'Blok CIDR IPv6 tidak valid',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `Tidak dapat menimpa kunci yang sudah ada: ${keys.join(', ')}. Gunakan extend() untuk menimpa.`
+  safeExtendOverlap: (keys: string[]) =>
+    `Tidak dapat menimpa kunci yang sudah ada: ${keys.join(', ')}. Gunakan extend() untuk menimpa.`,
 };

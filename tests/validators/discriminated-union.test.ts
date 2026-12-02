@@ -8,7 +8,8 @@ import { v } from '../../src';
 describe('VldDiscriminatedUnion', () => {
   describe('basic usage', () => {
     it('should validate based on discriminator field', () => {
-      const schema = v.discriminatedUnion('type',
+      const schema = v.discriminatedUnion(
+        'type',
         v.object({ type: v.literal('a'), value: v.string() }),
         v.object({ type: v.literal('b'), count: v.number() })
       );
@@ -21,7 +22,8 @@ describe('VldDiscriminatedUnion', () => {
     });
 
     it('should reject invalid discriminator value', () => {
-      const schema = v.discriminatedUnion('type',
+      const schema = v.discriminatedUnion(
+        'type',
         v.object({ type: v.literal('a'), value: v.string() }),
         v.object({ type: v.literal('b'), count: v.number() })
       );
@@ -34,7 +36,8 @@ describe('VldDiscriminatedUnion', () => {
     });
 
     it('should reject non-object input', () => {
-      const schema = v.discriminatedUnion('type',
+      const schema = v.discriminatedUnion(
+        'type',
         v.object({ type: v.literal('a'), value: v.string() }),
         v.object({ type: v.literal('b'), count: v.number() })
       );
@@ -44,7 +47,8 @@ describe('VldDiscriminatedUnion', () => {
     });
 
     it('should reject null', () => {
-      const schema = v.discriminatedUnion('type',
+      const schema = v.discriminatedUnion(
+        'type',
         v.object({ type: v.literal('a'), value: v.string() }),
         v.object({ type: v.literal('b'), count: v.number() })
       );
@@ -56,25 +60,26 @@ describe('VldDiscriminatedUnion', () => {
 
   describe('API response validation', () => {
     it('should handle success/error response pattern', () => {
-      const ApiResponse = v.discriminatedUnion('status',
+      const ApiResponse = v.discriminatedUnion(
+        'status',
         v.object({
           status: v.literal('success'),
-          data: v.array(v.object({ id: v.number(), name: v.string() }))
+          data: v.array(v.object({ id: v.number(), name: v.string() })),
         }),
         v.object({
           status: v.literal('error'),
-          error: v.object({ code: v.number(), message: v.string() })
+          error: v.object({ code: v.number(), message: v.string() }),
         })
       );
 
       const successResponse = {
         status: 'success' as const,
-        data: [{ id: 1, name: 'Item 1' }]
+        data: [{ id: 1, name: 'Item 1' }],
       };
 
       const errorResponse = {
         status: 'error' as const,
-        error: { code: 404, message: 'Not found' }
+        error: { code: 404, message: 'Not found' },
       };
 
       expect(ApiResponse.safeParse(successResponse).success).toBe(true);
@@ -84,7 +89,8 @@ describe('VldDiscriminatedUnion', () => {
 
   describe('with enum discriminator', () => {
     it('should work with enum as discriminator', () => {
-      const schema = v.discriminatedUnion('kind',
+      const schema = v.discriminatedUnion(
+        'kind',
         v.object({ kind: v.enum('circle'), radius: v.number() }),
         v.object({ kind: v.enum('square'), side: v.number() })
       );
@@ -99,7 +105,8 @@ describe('VldDiscriminatedUnion', () => {
 
   describe('error messages', () => {
     it('should provide helpful error for missing discriminator', () => {
-      const schema = v.discriminatedUnion('type',
+      const schema = v.discriminatedUnion(
+        'type',
         v.object({ type: v.literal('a'), value: v.string() })
       );
 
@@ -108,7 +115,8 @@ describe('VldDiscriminatedUnion', () => {
     });
 
     it('should show valid discriminator values in error', () => {
-      const schema = v.discriminatedUnion('type',
+      const schema = v.discriminatedUnion(
+        'type',
         v.object({ type: v.literal('a'), value: v.string() }),
         v.object({ type: v.literal('b'), count: v.number() })
       );
@@ -123,7 +131,8 @@ describe('VldDiscriminatedUnion', () => {
 
   describe('validation of matched schema', () => {
     it('should validate the rest of the object against matched schema', () => {
-      const schema = v.discriminatedUnion('type',
+      const schema = v.discriminatedUnion(
+        'type',
         v.object({ type: v.literal('a'), value: v.string().min(5) }),
         v.object({ type: v.literal('b'), count: v.number().min(10) })
       );
@@ -138,7 +147,8 @@ describe('VldDiscriminatedUnion', () => {
 
   describe('getDiscriminator and getOptions', () => {
     it('should return discriminator key', () => {
-      const schema = v.discriminatedUnion('type',
+      const schema = v.discriminatedUnion(
+        'type',
         v.object({ type: v.literal('a'), value: v.string() }),
         v.object({ type: v.literal('b'), count: v.number() })
       );
@@ -159,7 +169,8 @@ describe('VldDiscriminatedUnion', () => {
 
   describe('parse method', () => {
     it('should throw on invalid input', () => {
-      const schema = v.discriminatedUnion('type',
+      const schema = v.discriminatedUnion(
+        'type',
         v.object({ type: v.literal('a'), value: v.string() }),
         v.object({ type: v.literal('b'), count: v.number() })
       );
@@ -168,7 +179,8 @@ describe('VldDiscriminatedUnion', () => {
     });
 
     it('should return parsed value on valid input', () => {
-      const schema = v.discriminatedUnion('type',
+      const schema = v.discriminatedUnion(
+        'type',
         v.object({ type: v.literal('a'), value: v.string() }),
         v.object({ type: v.literal('b'), count: v.number() })
       );

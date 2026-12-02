@@ -21,7 +21,9 @@ describe('v.json()', () => {
     it('accepts arrays and plain objects, recursively', () => {
       expect(jsonValidator.parse({ key: 'value' })).toEqual({ key: 'value' });
       expect(jsonValidator.parse([1, 2, 3])).toEqual([1, 2, 3]);
-      expect(jsonValidator.parse({ a: [true, null, { b: ['x'] }] })).toEqual({ a: [true, null, { b: ['x'] }] });
+      expect(jsonValidator.parse({ a: [true, null, { b: ['x'] }] })).toEqual({
+        a: [true, null, { b: ['x'] }],
+      });
       expect(jsonValidator.parse(Object.create(null))).toBeDefined();
       expect(jsonValidator.parse([])).toEqual([]);
     });
@@ -31,7 +33,9 @@ describe('v.json()', () => {
         const result = jsonValidator.safeParse(bad);
         expect(result.success).toBe(false);
         if (!result.success) {
-          expect(result.error.issues[0]).toEqual(expect.objectContaining({ code: 'invalid_union' }));
+          expect(result.error.issues[0]).toEqual(
+            expect.objectContaining({ code: 'invalid_union' })
+          );
         }
       }
     });
@@ -48,7 +52,7 @@ describe('v.json()', () => {
     it('validates a JSON value against the schema', () => {
       const userSchema = v.object({
         name: v.string(),
-        age: v.int().min(0)
+        age: v.int().min(0),
       });
 
       const jsonValidator = v.json(userSchema);
@@ -79,10 +83,12 @@ describe('v.json()', () => {
   describe('withSchema method', () => {
     it('adds a schema to an existing validator', () => {
       const jsonValidator = v.json();
-      const withSchema = jsonValidator.withSchema(v.object({
-        id: v.int(),
-        active: v.boolean()
-      }));
+      const withSchema = jsonValidator.withSchema(
+        v.object({
+          id: v.int(),
+          active: v.boolean(),
+        })
+      );
 
       expect(withSchema.parse({ id: 123, active: true })).toEqual({ id: 123, active: true });
       expect(() => withSchema.parse({ id: 'not an int', active: true })).toThrow();
@@ -103,15 +109,12 @@ describe('v.json()', () => {
     });
 
     it('works with refine', () => {
-      const nonEmptyJson = v.json().refine(
-        (val) => {
-          if (typeof val === 'object' && val !== null && !Array.isArray(val)) {
-            return Object.keys(val).length > 0;
-          }
-          return true;
-        },
-        'JSON must not be empty object'
-      );
+      const nonEmptyJson = v.json().refine((val) => {
+        if (typeof val === 'object' && val !== null && !Array.isArray(val)) {
+          return Object.keys(val).length > 0;
+        }
+        return true;
+      }, 'JSON must not be empty object');
 
       expect(nonEmptyJson.parse({ key: 'value' })).toEqual({ key: 'value' });
       expect(() => nonEmptyJson.parse({})).toThrow();
@@ -156,14 +159,16 @@ describe('v.json()', () => {
   describe('integration with other validators', () => {
     it('works in object schemas', () => {
       const configSchema = v.object({
-        metadata: v.json(v.object({
-          version: v.string(),
-          enabled: v.boolean()
-        }))
+        metadata: v.json(
+          v.object({
+            version: v.string(),
+            enabled: v.boolean(),
+          })
+        ),
       });
 
       const result = configSchema.safeParse({
-        metadata: { version: '1.0.0', enabled: true }
+        metadata: { version: '1.0.0', enabled: true },
       });
 
       expect(result.success).toBe(true);
@@ -186,11 +191,13 @@ describe('v.json()', () => {
   describe('complex use cases', () => {
     it('validates deeply nested JSON structures', () => {
       const schema = v.object({
-        users: v.array(v.object({
-          id: v.int(),
-          name: v.string(),
-          tags: v.array(v.string())
-        }))
+        users: v.array(
+          v.object({
+            id: v.int(),
+            name: v.string(),
+            tags: v.array(v.string()),
+          })
+        ),
       });
 
       const jsonValidator = v.json(schema);
@@ -198,8 +205,8 @@ describe('v.json()', () => {
       const input = {
         users: [
           { id: 1, name: 'Alice', tags: ['admin', 'user'] },
-          { id: 2, name: 'Bob', tags: ['user'] }
-        ]
+          { id: 2, name: 'Bob', tags: ['user'] },
+        ],
       };
 
       expect(jsonValidator.parse(input)).toEqual(input);
@@ -216,7 +223,12 @@ describe('v.json()', () => {
         const issue = result.error.issues[0] as any;
         expect(issue.errors).toHaveLength(6);
         expect(issue.errors.map((optionIssues: any[]) => optionIssues[0].expected)).toEqual([
-          'string', 'number', 'boolean', 'null', 'array', 'record'
+          'string',
+          'number',
+          'boolean',
+          'null',
+          'array',
+          'record',
         ]);
       }
     });
@@ -224,7 +236,7 @@ describe('v.json()', () => {
     it('includes schema validation errors', () => {
       const schema = v.object({
         name: v.string(),
-        count: v.number()
+        count: v.number(),
       });
 
       const jsonValidator = v.json(schema);

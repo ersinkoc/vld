@@ -1,10 +1,35 @@
-import { VldBase, type ParseResult, VldOptional, VldExactOptional, VldDefault, VldCatch, VLD_VALIDATOR_TYPES, failureOf, settleFailure, applyTypeError, resolveErrorMessage, type TypeErrorParam } from './base';
+import {
+  VldBase,
+  type ParseResult,
+  VldOptional,
+  VldExactOptional,
+  VldDefault,
+  VldCatch,
+  VLD_VALIDATOR_TYPES,
+  failureOf,
+  settleFailure,
+  applyTypeError,
+  resolveErrorMessage,
+  type TypeErrorParam,
+} from './base';
 import { getMessages, fieldWrapperLength } from '../locales/runtime';
 import { VldEnum } from './enum';
 import { isDangerousKey, isProtoKey } from '../utils/security';
-import { VldError, type VldIssue, stringifyForMessage, createInvalidTypeIssue, getTypeName } from '../errors-core';
+import {
+  VldError,
+  type VldIssue,
+  stringifyForMessage,
+  createInvalidTypeIssue,
+  getTypeName,
+} from '../errors-core';
 import { isRecordLike } from './record';
-import { buildObjectParser, createParserState, type ObjectParser, type ObjectParserOp, type ObjectParserState } from './object-jit';
+import {
+  buildObjectParser,
+  createParserState,
+  type ObjectParser,
+  type ObjectParserOp,
+  type ObjectParserState,
+} from './object-jit';
 
 /**
  * Assign a shape field onto a parse result. A shape key named "__proto__" must
@@ -13,7 +38,12 @@ import { buildObjectParser, createParserState, type ObjectParser, type ObjectPar
  */
 function setResultField(result: Record<string, unknown>, key: string, value: unknown): void {
   if (key === '__proto__') {
-    Object.defineProperty(result, key, { value, writable: true, enumerable: true, configurable: true });
+    Object.defineProperty(result, key, {
+      value,
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    });
   } else {
     result[key] = value;
   }
@@ -28,7 +58,7 @@ const LEAF_FIELD_TYPES: ReadonlySet<string> = new Set([
   VLD_VALIDATOR_TYPES.SYMBOL,
   VLD_VALIDATOR_TYPES.FUNCTION,
   VLD_VALIDATOR_TYPES.FILE,
-  VLD_VALIDATOR_TYPES.DATE
+  VLD_VALIDATOR_TYPES.DATE,
 ]);
 
 /**
@@ -88,9 +118,12 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
   /** Where the last generated-parser run stopped (read right after a rejection). */
   private readonly _parserState: ObjectParserState = createParserState();
 
-
   /** Zod: after .required(), a defaulted / caught key must be present. */
-  private missingRequiredPresence(validator: unknown, key: string, obj: Record<string, unknown>): boolean {
+  private missingRequiredPresence(
+    validator: unknown,
+    key: string,
+    obj: Record<string, unknown>
+  ): boolean {
     const required = this._config.requiredPresence;
     if (required === undefined) {
       return false;
@@ -98,13 +131,17 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
     if (required !== true && !required.has(key)) {
       return false;
     }
-    return (validator instanceof VldDefault || validator instanceof VldCatch)
-      && !Object.prototype.hasOwnProperty.call(obj, key);
+    return (
+      (validator instanceof VldDefault || validator instanceof VldCatch) &&
+      !Object.prototype.hasOwnProperty.call(obj, key)
+    );
   }
 
   private requiredPresenceIssue(key: string): VldIssue {
     return {
-      code: 'invalid_type', path: [key], expected: 'nonoptional',
+      code: 'invalid_type',
+      path: [key],
+      expected: 'nonoptional',
       message: getMessages().objectField(key, getMessages().requiredField(key)),
     };
   }
@@ -112,22 +149,33 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
   private createSafeParseError(messageOrError: unknown, fieldKey?: string | number): VldError {
     if (messageOrError instanceof VldError) {
       if (fieldKey !== undefined) {
-        return new VldError(messageOrError.issues.map(iss => ({
-          ...iss,
-          path: iss.path ? [fieldKey, ...iss.path] : [fieldKey],
-          message: fieldWrapperLength(iss.message) > 0 ? iss.message : getMessages().objectField(String(fieldKey), iss.message)
-        })));
+        return new VldError(
+          messageOrError.issues.map((iss) => ({
+            ...iss,
+            path: iss.path ? [fieldKey, ...iss.path] : [fieldKey],
+            message:
+              fieldWrapperLength(iss.message) > 0
+                ? iss.message
+                : getMessages().objectField(String(fieldKey), iss.message),
+          }))
+        );
       }
       return messageOrError;
     }
-    const message = messageOrError instanceof Error ? messageOrError.message : String(messageOrError);
+    const message =
+      messageOrError instanceof Error ? messageOrError.message : String(messageOrError);
     const expected = this.expectedForField(fieldKey);
-    return new VldError([{
-      code: 'invalid_type',
-      path: fieldKey !== undefined ? [fieldKey] : [],
-      ...(expected !== undefined ? { expected } : {}),
-      message: fieldKey !== undefined && fieldWrapperLength(message) === 0 ? getMessages().objectField(String(fieldKey), message) : message
-    }]);
+    return new VldError([
+      {
+        code: 'invalid_type',
+        path: fieldKey !== undefined ? [fieldKey] : [],
+        ...(expected !== undefined ? { expected } : {}),
+        message:
+          fieldKey !== undefined && fieldWrapperLength(message) === 0
+            ? getMessages().objectField(String(fieldKey), message)
+            : message,
+      },
+    ]);
   }
 
   /**
@@ -136,18 +184,26 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
    */
   private fieldParseError(error: unknown, fieldKey: string): VldError {
     if (error instanceof VldError) {
-      return new VldError(error.issues.map(iss => ({
-        ...iss,
-        path: iss.path ? [fieldKey, ...iss.path] : [fieldKey],
-        message: getMessages().objectField(fieldKey, iss.message.slice(fieldWrapperLength(iss.message)))
-      })));
+      return new VldError(
+        error.issues.map((iss) => ({
+          ...iss,
+          path: iss.path ? [fieldKey, ...iss.path] : [fieldKey],
+          message: getMessages().objectField(
+            fieldKey,
+            iss.message.slice(fieldWrapperLength(iss.message))
+          ),
+        }))
+      );
     }
     const message = error instanceof Error ? error.message : String(error);
-    return new VldError([{
-      code: 'invalid_type',
-      path: [fieldKey],
-      message: fieldWrapperLength(message) > 0 ? message : getMessages().objectField(fieldKey, message)
-    }]);
+    return new VldError([
+      {
+        code: 'invalid_type',
+        path: [fieldKey],
+        message:
+          fieldWrapperLength(message) > 0 ? message : getMessages().objectField(fieldKey, message),
+      },
+    ]);
   }
 
   /** Zod's `expected` for a simple-mode field failure; inner schemas already carry it. */
@@ -188,13 +244,17 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
     this._shapeKeys = Object.keys(config.shape);
     this._shapeKeysSet = new Set(this._shapeKeys);
     this._hasProtoKey = this._shapeKeysSet.has('__proto__');
-    this._validators = this._shapeKeys.map(k => this.tryGetFieldValidator(k));
+    this._validators = this._shapeKeys.map((k) => this.tryGetFieldValidator(k));
     // Pre-compute validator types when possible. Getter-based recursive schemas
     // may reference the object being constructed, so unresolved getters fall
     // back to the generic path and are resolved at parse time.
-    this._validatorTypes = this._shapeKeys.map((k, i) => this._validators[i]?.validatorType || this.getValidatorType(k));
+    this._validatorTypes = this._shapeKeys.map(
+      (k, i) => this._validators[i]?.validatorType || this.getValidatorType(k)
+    );
     this._simpleFieldModes = this._validators.map((validator, i) =>
-      this._shapeKeys[i] === '__proto__' ? undefined : this.getSimpleFieldMode(validator, this._validatorTypes[i]!)
+      this._shapeKeys[i] === '__proto__'
+        ? undefined
+        : this.getSimpleFieldMode(validator, this._validatorTypes[i]!)
     );
     this._simpleFieldValues = this._validators.map((validator, i) =>
       this._simpleFieldModes[i] === 'literal' ? (validator as any).literal : undefined
@@ -204,9 +264,9 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
       !config.passthrough &&
       !config.catchall &&
       this._shapeKeys.length > 0 &&
-      this._simpleFieldModes.every(mode => mode !== undefined);
+      this._simpleFieldModes.every((mode) => mode !== undefined);
     this._canUseSafeParseFastPath =
-      this._validators.every(validator => validator instanceof VldBase) &&
+      this._validators.every((validator) => validator instanceof VldBase) &&
       (config.catchall === undefined || config.catchall instanceof VldBase);
   }
 
@@ -284,14 +344,17 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
         const innerMode = this.getSimpleFieldMode(inner, inner.validatorType);
         if (innerMode !== undefined) {
           ops.push({
-            kind: 'default', key, mode: innerMode, literal: (inner as any).literal,
-            defaultValue: validator._defaultValue
+            kind: 'default',
+            key,
+            mode: innerMode,
+            literal: (inner as any).literal,
+            defaultValue: validator._defaultValue,
           });
           continue;
         }
       }
 
-      ops.push({ kind: 'generic', key, parse: value => validator.parse(value) });
+      ops.push({ kind: 'generic', key, parse: (value) => validator.parse(value) });
     }
 
     return ops;
@@ -331,7 +394,10 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
     }
   }
 
-  private getSimpleFieldMode(validator: VldBase<unknown, any> | undefined, type: string): SimpleFieldMode {
+  private getSimpleFieldMode(
+    validator: VldBase<unknown, any> | undefined,
+    type: string
+  ): SimpleFieldMode {
     if (!validator || (validator as any).isSimple !== true) {
       return undefined;
     }
@@ -363,7 +429,11 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
     }
   }
 
-  private getSimpleFieldError(mode: SimpleFieldMode, expected?: unknown, received?: unknown): string {
+  private getSimpleFieldError(
+    mode: SimpleFieldMode,
+    expected?: unknown,
+    received?: unknown
+  ): string {
     switch (mode) {
       case 'string':
         return getMessages().invalidString;
@@ -380,7 +450,10 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
       case 'undefinedValue':
         return getMessages().expectedUndefined;
       case 'literal':
-        return getMessages().literalExpected(stringifyForMessage(expected), stringifyForMessage(received));
+        return getMessages().literalExpected(
+          stringifyForMessage(expected),
+          stringifyForMessage(received)
+        );
       case 'passthrough':
         return getMessages().invalidObject;
       default:
@@ -400,7 +473,11 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
       }
     }
 
-    if (type === VLD_VALIDATOR_TYPES.NUMBER && typeof value === 'number' && Number.isFinite(value)) {
+    if (
+      type === VLD_VALIDATOR_TYPES.NUMBER &&
+      typeof value === 'number' &&
+      Number.isFinite(value)
+    ) {
       const parseKnownNumber = (validator as any).parseKnownNumber;
       if (typeof parseKnownNumber === 'function') {
         return parseKnownNumber.call(validator, value);
@@ -439,10 +516,8 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
       type === VLD_VALIDATOR_TYPES.FILE &&
       typeof value === 'object' &&
       value !== null &&
-      (
-        ('size' in value && 'type' in value) ||
-        (typeof File !== 'undefined' && value instanceof File)
-      )
+      (('size' in value && 'type' in value) ||
+        (typeof File !== 'undefined' && value instanceof File))
     ) {
       const parseKnownFile = (validator as any).parseKnownFile;
       if (typeof parseKnownFile === 'function') {
@@ -483,10 +558,7 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
       }
     }
 
-    if (
-      type === VLD_VALIDATOR_TYPES.RECORD &&
-      isRecordLike(value)
-    ) {
+    if (type === VLD_VALIDATOR_TYPES.RECORD && isRecordLike(value)) {
       const parseKnownRecord = (validator as any).parseKnownRecord;
       if (typeof parseKnownRecord === 'function') {
         return parseKnownRecord.call(validator, value);
@@ -549,10 +621,9 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
       const value0 = obj[key0];
       const literal0 = this._simpleFieldValues[0];
       if (!(skipTrustedLiteralCheck && key0 === trustedKey) && value0 !== literal0) {
-        throw new Error(getMessages().objectField(
-          key0,
-          this.getSimpleFieldError('literal', literal0, value0)
-        ));
+        throw new Error(
+          getMessages().objectField(key0, this.getSimpleFieldError('literal', literal0, value0))
+        );
       }
 
       const key1 = this._shapeKeys[1]!;
@@ -614,18 +685,25 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
           break;
         case 'null':
           if (fieldValue !== null) {
-            throw new Error(getMessages().objectField(key, this.getSimpleFieldError(simpleMode, undefined, fieldValue)));
+            throw new Error(
+              getMessages().objectField(
+                key,
+                this.getSimpleFieldError(simpleMode, undefined, fieldValue)
+              )
+            );
           }
           result[key] = null;
           break;
         case 'undefinedValue':
           if (!Object.prototype.hasOwnProperty.call(obj, key)) {
-            throw new VldError([{
-              code: 'invalid_type',
-              path: [key],
-              expected: 'undefined',
-              message: getMessages().objectField(key, getMessages().requiredField(key))
-            }]);
+            throw new VldError([
+              {
+                code: 'invalid_type',
+                path: [key],
+                expected: 'undefined',
+                message: getMessages().objectField(key, getMessages().requiredField(key)),
+              },
+            ]);
           }
           if (fieldValue !== undefined) {
             throw new Error(getMessages().objectField(key, getMessages().expectedUndefined));
@@ -638,20 +716,24 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
             break;
           }
           if (fieldValue !== this._simpleFieldValues[i]) {
-            throw new Error(getMessages().objectField(
-              key,
-              this.getSimpleFieldError(simpleMode, this._simpleFieldValues[i], fieldValue)
-            ));
+            throw new Error(
+              getMessages().objectField(
+                key,
+                this.getSimpleFieldError(simpleMode, this._simpleFieldValues[i], fieldValue)
+              )
+            );
           }
           result[key] = this._simpleFieldValues[i];
           break;
         case 'passthrough':
           if (!Object.prototype.hasOwnProperty.call(obj, key)) {
-            throw new VldError([{
-              code: 'invalid_type',
-              path: [key],
-              message: getMessages().objectField(key, getMessages().requiredField(key))
-            }]);
+            throw new VldError([
+              {
+                code: 'invalid_type',
+                path: [key],
+                message: getMessages().objectField(key, getMessages().requiredField(key)),
+              },
+            ]);
           }
           result[key] = fieldValue;
           break;
@@ -685,7 +767,7 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
   get shapeKeysSet(): Set<string> {
     return this._shapeKeysSet;
   }
-  
+
   /**
    * Create a new object validator
    */
@@ -695,7 +777,7 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
   ): VldObject<T> {
     return new VldObject(params === undefined ? { shape } : { shape, errorMessage: params });
   }
-  
+
   /**
    * Parse and validate an object value
    * Ultra-optimized with inline type checks and minimal overhead
@@ -703,7 +785,13 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
   parse(value: unknown): T {
     // Fast type check
     if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-      throw new VldError([applyTypeError(createInvalidTypeIssue('object', getTypeName(value), getMessages().invalidObject), this._config.errorMessage || undefined, value)]);
+      throw new VldError([
+        applyTypeError(
+          createInvalidTypeIssue('object', getTypeName(value), getMessages().invalidObject),
+          this._config.errorMessage || undefined,
+          value
+        ),
+      ]);
     }
 
     return this.parseObject(value as Record<string, unknown>);
@@ -741,8 +829,9 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
         // parse() reports the first failing field; safeParse() would finish
         // the remaining fields from exactly this state, so a collection
         // parent reports this object from it instead of parsing it again.
-        throw settleFailure(this.fieldParseError(error, this._shapeKeys[index]!), this, value,
-          () => this.safeParseFrom(value, data, index, error));
+        throw settleFailure(this.fieldParseError(error, this._shapeKeys[index]!), this, value, () =>
+          this.safeParseFrom(value, data, index, error)
+        );
       }
     }
 
@@ -758,7 +847,9 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
     } catch (error) {
       if (progress !== undefined && error instanceof VldError && progress.result !== undefined) {
         const stopped = progress;
-        throw settleFailure(error, this, value, () => this.safeParseFrom(value, {}, 0, null, stopped));
+        throw settleFailure(error, this, value, () =>
+          this.safeParseFrom(value, {}, 0, null, stopped)
+        );
       }
       return this.rethrowWithIssues(value, error);
     }
@@ -856,22 +947,30 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
               continue;
             case 'undefinedValue':
               if (!Object.prototype.hasOwnProperty.call(obj, currentKey)) {
-                throw new Error(getMessages().objectField(currentKey, getMessages().requiredField(currentKey)));
+                throw new Error(
+                  getMessages().objectField(currentKey, getMessages().requiredField(currentKey))
+                );
               }
               if (fieldValue !== undefined) {
-                throw new Error(getMessages().objectField(currentKey, getMessages().expectedUndefined));
+                throw new Error(
+                  getMessages().objectField(currentKey, getMessages().expectedUndefined)
+                );
               }
               result[currentKey] = undefined;
               continue;
             case 'literal':
               if (fieldValue !== this._simpleFieldValues[i]) {
-                throw new Error(this.getSimpleFieldError(simpleMode, this._simpleFieldValues[i], fieldValue));
+                throw new Error(
+                  this.getSimpleFieldError(simpleMode, this._simpleFieldValues[i], fieldValue)
+                );
               }
               result[currentKey] = this._simpleFieldValues[i];
               continue;
             case 'passthrough':
               if (!Object.prototype.hasOwnProperty.call(obj, currentKey)) {
-                throw new Error(getMessages().objectField(currentKey, getMessages().requiredField(currentKey)));
+                throw new Error(
+                  getMessages().objectField(currentKey, getMessages().requiredField(currentKey))
+                );
               }
               result[currentKey] = fieldValue;
               continue;
@@ -881,10 +980,17 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
 
         const validator = this.getFieldValidator(currentKey, i);
         // Zod: an exactOptional key may be absent; the field is never invoked.
-        if (validator instanceof VldExactOptional && !Object.prototype.hasOwnProperty.call(obj, currentKey)) {
+        if (
+          validator instanceof VldExactOptional &&
+          !Object.prototype.hasOwnProperty.call(obj, currentKey)
+        ) {
           continue;
         }
-        const fieldResult = this.parseCheckedField(validator, this._validatorTypes[i]!, obj[currentKey]);
+        const fieldResult = this.parseCheckedField(
+          validator,
+          this._validatorTypes[i]!,
+          obj[currentKey]
+        );
         // An optional key that is absent from the input stays absent in the output.
         if (fieldResult !== undefined || currentKey in obj) {
           if (this._hasProtoKey) {
@@ -922,7 +1028,18 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
         }
 
         if (extraKeys.length > 0) {
-          throw new VldError([applyTypeError({ code: 'unrecognized_keys', path: [], keys: extraKeys, message: getMessages().unexpectedKeys(extraKeys) }, this._config.errorMessage || undefined, obj)]);
+          throw new VldError([
+            applyTypeError(
+              {
+                code: 'unrecognized_keys',
+                path: [],
+                keys: extraKeys,
+                message: getMessages().unexpectedKeys(extraKeys),
+              },
+              this._config.errorMessage || undefined,
+              obj
+            ),
+          ]);
         }
       }
 
@@ -955,7 +1072,7 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
 
     return result as T;
   }
-  
+
   /**
    * Safely parse and validate an object value
    * Optimized version using pre-computed keys
@@ -965,7 +1082,13 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
     if (typeof value !== 'object' || value === null || Array.isArray(value)) {
       return {
         success: false,
-        error: new VldError([applyTypeError(createInvalidTypeIssue('object', getTypeName(value), getMessages().invalidObject), this._config.errorMessage || undefined, value)])
+        error: new VldError([
+          applyTypeError(
+            createInvalidTypeIssue('object', getTypeName(value), getMessages().invalidObject),
+            this._config.errorMessage || undefined,
+            value
+          ),
+        ]),
       };
     }
 
@@ -1016,7 +1139,12 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
       }
     }
 
-    if (stopped === undefined && issues.length === 0 && resumeFrom === 0 && this._canUseSimpleObjectFastPath) {
+    if (
+      stopped === undefined &&
+      issues.length === 0 &&
+      resumeFrom === 0 &&
+      this._canUseSimpleObjectFastPath
+    ) {
       try {
         return { success: true, data: this.parseSimpleObjectValue(obj) };
       } catch {
@@ -1059,13 +1187,15 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
             code: 'invalid_type',
             path: [key],
             ...(simpleMode === 'undefinedValue' ? { expected: 'undefined' as const } : {}),
-            message: getMessages().objectField(key, getMessages().requiredField(key))
+            message: getMessages().objectField(key, getMessages().requiredField(key)),
           });
           continue;
         }
         if (
           (simpleMode === 'string' && typeof fieldValue === 'string') ||
-          (simpleMode === 'number' && typeof fieldValue === 'number' && Number.isFinite(fieldValue)) ||
+          (simpleMode === 'number' &&
+            typeof fieldValue === 'number' &&
+            Number.isFinite(fieldValue)) ||
           (simpleMode === 'boolean' && typeof fieldValue === 'boolean') ||
           (simpleMode === 'bigint' && typeof fieldValue === 'bigint') ||
           (simpleMode === 'symbol' && typeof fieldValue === 'symbol') ||
@@ -1074,11 +1204,12 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
           (simpleMode === 'literal' && fieldValue === this._simpleFieldValues[i]) ||
           simpleMode === 'passthrough'
         ) {
-          result[key] = simpleMode === 'literal'
-            ? this._simpleFieldValues[i]
-            : simpleMode === 'null'
-              ? null
-              : fieldValue;
+          result[key] =
+            simpleMode === 'literal'
+              ? this._simpleFieldValues[i]
+              : simpleMode === 'null'
+                ? null
+                : fieldValue;
           continue;
         }
 
@@ -1087,7 +1218,10 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
           code: 'invalid_type',
           path: [key],
           ...(expected !== undefined ? { expected } : {}),
-          message: getMessages().objectField(key, this.getSimpleFieldError(simpleMode, this._simpleFieldValues[i], fieldValue))
+          message: getMessages().objectField(
+            key,
+            this.getSimpleFieldError(simpleMode, this._simpleFieldValues[i], fieldValue)
+          ),
         });
         continue;
       }
@@ -1101,7 +1235,10 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
         continue;
       }
       // Zod: an exactOptional key may be absent; the field is never invoked.
-      if (validator instanceof VldExactOptional && !Object.prototype.hasOwnProperty.call(obj, key)) {
+      if (
+        validator instanceof VldExactOptional &&
+        !Object.prototype.hasOwnProperty.call(obj, key)
+      ) {
         continue;
       }
       if (this.missingRequiredPresence(validator, key, obj)) {
@@ -1110,7 +1247,11 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
       }
       try {
         if (validator instanceof VldBase && LEAF_FIELD_TYPES.has(this._validatorTypes[i]!)) {
-          const fieldResult = this.parseCheckedField(validator, this._validatorTypes[i]!, fieldValue);
+          const fieldResult = this.parseCheckedField(
+            validator,
+            this._validatorTypes[i]!,
+            fieldValue
+          );
           if (fieldResult !== undefined || key in obj) {
             setResultField(result, key, fieldResult);
           }
@@ -1119,9 +1260,10 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
         // Containers and wrappers go through the child's safeParse so every
         // nested issue is collected with its full path. The field the fast
         // path stopped at is reported from what it threw when that settles it.
-        const parseResult = i === failedIndex && validator instanceof VldBase
-          ? failureOf(validator, fieldValue, failedWith)
-          : (validator as any).safeParse(fieldValue);
+        const parseResult =
+          i === failedIndex && validator instanceof VldBase
+            ? failureOf(validator, fieldValue, failedWith)
+            : (validator as any).safeParse(fieldValue);
         if (!parseResult.success) {
           const err = this.createSafeParseError(parseResult.error, key);
           issues.push(...err.issues);
@@ -1151,7 +1293,18 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
 
         if (extraKeys.length > 0) {
           // Zod: one issue at the object's path listing every extra key.
-          issues.push(applyTypeError({ code: 'unrecognized_keys', path: [], keys: extraKeys, message: getMessages().unexpectedKeys(extraKeys) }, this._config.errorMessage || undefined, obj));
+          issues.push(
+            applyTypeError(
+              {
+                code: 'unrecognized_keys',
+                path: [],
+                keys: extraKeys,
+                message: getMessages().unexpectedKeys(extraKeys),
+              },
+              this._config.errorMessage || undefined,
+              obj
+            )
+          );
         }
       }
 
@@ -1216,15 +1369,26 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
     for (let i = 0; i < this._shapeKeys.length; i++) {
       const key = this._shapeKeys[i]!;
       const simpleMode = this._simpleFieldModes[i];
-      if ((simpleMode === 'passthrough' || simpleMode === 'undefinedValue') && !Object.prototype.hasOwnProperty.call(obj, key)) {
-        issues.push({ code: 'invalid_type', path: [key], ...(simpleMode === 'undefinedValue' ? { expected: 'undefined' as const } : {}), message: getMessages().objectField(key, getMessages().requiredField(key)) });
+      if (
+        (simpleMode === 'passthrough' || simpleMode === 'undefinedValue') &&
+        !Object.prototype.hasOwnProperty.call(obj, key)
+      ) {
+        issues.push({
+          code: 'invalid_type',
+          path: [key],
+          ...(simpleMode === 'undefinedValue' ? { expected: 'undefined' as const } : {}),
+          message: getMessages().objectField(key, getMessages().requiredField(key)),
+        });
         continue;
       }
       let fieldResult: ParseResult<unknown>;
       try {
         const asyncValidator = this.getFieldValidator(key, i);
         // Zod: an exactOptional key may be absent; the field is never invoked.
-        if (asyncValidator instanceof VldExactOptional && !Object.prototype.hasOwnProperty.call(obj, key)) {
+        if (
+          asyncValidator instanceof VldExactOptional &&
+          !Object.prototype.hasOwnProperty.call(obj, key)
+        ) {
           continue;
         }
         if (this.missingRequiredPresence(asyncValidator, key, obj)) {
@@ -1260,7 +1424,18 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
         }
       }
       if (extraKeys.length > 0) {
-        issues.push(applyTypeError({ code: 'unrecognized_keys', path: [], keys: extraKeys, message: getMessages().unexpectedKeys(extraKeys) }, this._config.errorMessage || undefined, obj));
+        issues.push(
+          applyTypeError(
+            {
+              code: 'unrecognized_keys',
+              path: [],
+              keys: extraKeys,
+              message: getMessages().unexpectedKeys(extraKeys),
+            },
+            this._config.errorMessage || undefined,
+            obj
+          )
+        );
       }
     }
 
@@ -1272,7 +1447,9 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
 
   override encode(value: T): unknown {
     if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-      throw new Error(resolveErrorMessage(this._config.errorMessage || undefined, getMessages().invalidObject));
+      throw new Error(
+        resolveErrorMessage(this._config.errorMessage || undefined, getMessages().invalidObject)
+      );
     }
     return this.encodeObjectSync(value);
   }
@@ -1287,7 +1464,9 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
 
   override async encodeAsync(value: T): Promise<unknown> {
     if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-      throw new Error(resolveErrorMessage(this._config.errorMessage || undefined, getMessages().invalidObject));
+      throw new Error(
+        resolveErrorMessage(this._config.errorMessage || undefined, getMessages().invalidObject)
+      );
     }
     return this.encodeObjectAsync(value);
   }
@@ -1338,7 +1517,7 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
   }
 
   private getEncodedExtraKeys(obj: Record<string, unknown>): string[] {
-    const extraKeys = Object.keys(obj).filter(key => !this._shapeKeysSet.has(key));
+    const extraKeys = Object.keys(obj).filter((key) => !this._shapeKeysSet.has(key));
     if (this._config.strict && extraKeys.length > 0) {
       throw new Error(getMessages().unexpectedKeys(extraKeys));
     }
@@ -1366,13 +1545,13 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
       ...this._config,
       strict: true,
       passthrough: false,
-      errorMessage: message ?? this._config.errorMessage
+      errorMessage: message ?? this._config.errorMessage,
     };
     // The latest unknown-key policy wins: strict replaces an earlier catchall.
     delete (config as { catchall?: VldBase<unknown, any> }).catchall;
     return new VldObject(config);
   }
-  
+
   /**
    * Create a new validator in passthrough mode (extra keys are preserved)
    */
@@ -1380,7 +1559,7 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
     const config: ObjectValidatorConfig<T> = {
       ...this._config,
       strict: false,
-      passthrough: true
+      passthrough: true,
     };
     // The latest unknown-key policy wins: passthrough replaces an earlier catchall.
     delete (config as { catchall?: VldBase<unknown, any> }).catchall;
@@ -1395,7 +1574,7 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
     const config: ObjectValidatorConfig<T> = {
       ...this._config,
       strict: false,
-      passthrough: false
+      passthrough: false,
     };
     delete (config as { catchall?: VldBase<unknown, any> }).catchall;
     return new VldObject(config);
@@ -1421,18 +1600,21 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
    * Create a new validator with all fields optional
    */
   partial(): VldObject<{ [K in keyof T]?: T[K] }>;
-  partial<M extends { [K in keyof T]?: true }>(mask: M): VldObject<Omit<T, keyof M> & { [K in keyof M & keyof T]?: T[K] }>;
+  partial<M extends { [K in keyof T]?: true }>(
+    mask: M
+  ): VldObject<Omit<T, keyof M> & { [K in keyof M & keyof T]?: T[K] }>;
   partial(mask?: Record<string, unknown>): VldObject<any> {
     const selected = this._maskedKeys(mask);
     const partialShape: any = {};
     for (const key in this._config.shape) {
-      partialShape[key] = selected === undefined || selected.has(key)
-        ? new VldOptional(this._config.shape[key])
-        : this._config.shape[key];
+      partialShape[key] =
+        selected === undefined || selected.has(key)
+          ? new VldOptional(this._config.shape[key])
+          : this._config.shape[key];
     }
     return new VldObject({
       ...this._config,
-      shape: partialShape
+      shape: partialShape,
     }) as any;
   }
 
@@ -1451,7 +1633,7 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
     }
     return new VldObject({
       ...this._config,
-      shape: deepPartialShape
+      shape: deepPartialShape,
     });
   }
 
@@ -1468,19 +1650,26 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
     }
     return new VldObject({
       ...this._config,
-      shape: exactPartialShape
+      shape: exactPartialShape,
     }) as any;
   }
 
   /**
    * Create a new validator with only specified keys
    */
-  pick<Mask extends { [k in keyof T]?: true }>(mask: Mask): VldObject<Pick<T, Extract<keyof Mask, keyof T>>>;
+  pick<Mask extends { [k in keyof T]?: true }>(
+    mask: Mask
+  ): VldObject<Pick<T, Extract<keyof Mask, keyof T>>>;
   pick<K extends keyof T>(...keys: K[]): VldObject<Pick<T, K>>;
   pick(...args: any[]): any {
     const pickedShape: any = {};
     let keyList: string[];
-    if (args.length === 1 && typeof args[0] === 'object' && args[0] !== null && !Array.isArray(args[0])) {
+    if (
+      args.length === 1 &&
+      typeof args[0] === 'object' &&
+      args[0] !== null &&
+      !Array.isArray(args[0])
+    ) {
       keyList = [...this._maskedKeys(args[0])!];
     } else {
       keyList = args.flat();
@@ -1492,18 +1681,25 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
     }
     return new VldObject({
       ...this._config,
-      shape: pickedShape
+      shape: pickedShape,
     });
   }
 
   /**
    * Create a new validator without specified keys
    */
-  omit<Mask extends { [k in keyof T]?: true }>(mask: Mask): VldObject<Omit<T, Extract<keyof Mask, keyof T>>>;
+  omit<Mask extends { [k in keyof T]?: true }>(
+    mask: Mask
+  ): VldObject<Omit<T, Extract<keyof Mask, keyof T>>>;
   omit<K extends keyof T>(...keys: K[]): VldObject<Omit<T, K>>;
   omit(...args: any[]): any {
     let keysToOmit: Set<string>;
-    if (args.length === 1 && typeof args[0] === 'object' && args[0] !== null && !Array.isArray(args[0])) {
+    if (
+      args.length === 1 &&
+      typeof args[0] === 'object' &&
+      args[0] !== null &&
+      !Array.isArray(args[0])
+    ) {
       keysToOmit = this._maskedKeys(args[0])!;
     } else {
       keysToOmit = new Set(args.flat());
@@ -1516,34 +1712,32 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
     }
     return new VldObject({
       ...this._config,
-      shape: omittedShape
+      shape: omittedShape,
     });
   }
 
   /**
    * Create a new validator with additional fields
    */
-  extend<U extends Record<string, any>>(
-    extension: { [K in keyof U]: VldBase<unknown, U[K]> }
-  ): VldObject<T & U> {
+  extend<U extends Record<string, any>>(extension: {
+    [K in keyof U]: VldBase<unknown, U[K]>;
+  }): VldObject<T & U> {
     return new VldObject({
       ...this._config,
-      shape: { ...this._config.shape, ...extension } as any
+      shape: { ...this._config.shape, ...extension } as any,
     });
   }
 
   /**
    * Create a new validator by merging with another object validator
    */
-  merge<U extends Record<string, any>>(
-    other: VldObject<U>
-  ): VldObject<T & U> {
+  merge<U extends Record<string, any>>(other: VldObject<U>): VldObject<T & U> {
     const config: ObjectValidatorConfig<any> = {
       ...this._config,
       shape: { ...this._config.shape, ...other.config.shape },
       // Like Zod, the merged schema takes the argument's unknown-key policy.
       strict: other.config.strict === true,
-      passthrough: other.config.passthrough === true
+      passthrough: other.config.passthrough === true,
     };
     delete (config as { catchall?: VldBase<unknown, any> }).catchall;
     if (other.config.catchall) {
@@ -1556,14 +1750,19 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
    * Create a new validator with all fields required (removes optional)
    */
   required(): VldObject<{ [K in keyof T]-?: T[K] }>;
-  required<M extends { [K in keyof T]?: true }>(mask: M): VldObject<Omit<T, keyof M> & { [K in keyof M & keyof T]-?: T[K] }>;
+  required<M extends { [K in keyof T]?: true }>(
+    mask: M
+  ): VldObject<Omit<T, keyof M> & { [K in keyof M & keyof T]-?: T[K] }>;
   required(mask?: Record<string, unknown>): VldObject<any> {
     const selected = this._maskedKeys(mask);
     const requiredShape: any = {};
     for (const key in this._config.shape) {
       const validator = this._config.shape[key];
       // If it's optional (and selected by the mask), unwrap it
-      if ((selected === undefined || selected.has(key)) && (validator instanceof VldOptional || validator instanceof VldExactOptional)) {
+      if (
+        (selected === undefined || selected.has(key)) &&
+        (validator instanceof VldOptional || validator instanceof VldExactOptional)
+      ) {
         // Peel every optional layer: `.partial()` over an already optional
         // field nests them, and Zod's required() makes the key required.
         let unwrapped: any = validator;
@@ -1571,19 +1770,22 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
           // BUG-001 FIX: Add defensive check for baseValidator property
           const inner = (unwrapped as any).baseValidator;
           if (!inner || typeof inner.parse !== 'function') {
-            throw new Error(`Invalid VldOptional structure for field "${key}": missing or invalid baseValidator`);
+            throw new Error(
+              `Invalid VldOptional structure for field "${key}": missing or invalid baseValidator`
+            );
           }
           unwrapped = inner;
         }
         // Zod: a required() field reports `expected: "nonoptional"` for a
         // missing key / explicit undefined. Defaulted and caught fields keep
         // their own presence semantics (handled below via requiredPresence).
-        requiredShape[key] = (unwrapped instanceof VldDefault || unwrapped instanceof VldCatch)
-          ? unwrapped
-          // optional() lets undefined reach the nonoptional check, so a
-          // missing key reports Zod's expected: nonoptional instead of the
-          // base schema's type error.
-          : VldOptional.create(unwrapped).nonoptional();
+        requiredShape[key] =
+          unwrapped instanceof VldDefault || unwrapped instanceof VldCatch
+            ? unwrapped
+            : // optional() lets undefined reach the nonoptional check, so a
+              // missing key reports Zod's expected: nonoptional instead of the
+              // base schema's type error.
+              VldOptional.create(unwrapped).nonoptional();
       } else {
         requiredShape[key] = validator;
       }
@@ -1601,11 +1803,12 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
         }
       }
     }
-    const presence = presenceKeys.size > 0 ? (selected === undefined ? true : presenceKeys) : undefined;
+    const presence =
+      presenceKeys.size > 0 ? (selected === undefined ? true : presenceKeys) : undefined;
     return new VldObject({
       ...this._config,
       shape: requiredShape,
-      ...(presence !== undefined ? { requiredPresence: presence } : {})
+      ...(presence !== undefined ? { requiredPresence: presence } : {}),
     }) as any;
   }
 
@@ -1618,7 +1821,7 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
       ...this._config,
       catchall: schema,
       strict: false, // catchall overrides strict
-      passthrough: false // catchall overrides passthrough
+      passthrough: false, // catchall overrides passthrough
     }) as any;
   }
 
@@ -1653,9 +1856,9 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
    * const extended = base.safeExtend({ age: v.number() }); // OK
    * const invalid = base.safeExtend({ name: v.number() }); // Throws error
    */
-  safeExtend<U extends Record<string, any>>(
-    extension: { [K in keyof U]: VldBase<unknown, U[K]> }
-  ): VldObject<T & U> {
+  safeExtend<U extends Record<string, any>>(extension: {
+    [K in keyof U]: VldBase<unknown, U[K]>;
+  }): VldObject<T & U> {
     // Check for overlapping keys
     const existingKeys = new Set(Object.keys(this._config.shape));
     const extensionKeys = Object.keys(extension);
@@ -1673,7 +1876,7 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
 
     return new VldObject({
       ...this._config,
-      shape: { ...this._config.shape, ...extension } as any
+      shape: { ...this._config.shape, ...extension } as any,
     });
   }
 }

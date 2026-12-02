@@ -63,10 +63,12 @@ export const ro: LocaleMessages = {
   intersectionError: (error: string) => `Eroare de validare a intersecției: ${error}`,
 
   // Literal validation messages
-  literalExpected: (expected: string, received: string) => `Se aștepta ${expected}, s-a primit ${received}`,
+  literalExpected: (expected: string, received: string) =>
+    `Se aștepta ${expected}, s-a primit ${received}`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `Se aștepta una din [${values.join(', ')}], s-a primit ${received}`,
+  enumExpected: (values: any[], received: string) =>
+    `Se aștepta una din [${values.join(', ')}], s-a primit ${received}`,
 
   // Special type validation messages
   expectedUndefined: 'Se aștepta undefined',
@@ -76,7 +78,8 @@ export const ro: LocaleMessages = {
   invalidBigint: 'BigInt invalid',
   invalidSymbol: 'Symbol invalid',
   invalidTuple: 'Tuplu invalid',
-  tupleLength: (expected: number, received: number) => `Tuplul trebuie să aibă exact ${expected} elemente, s-au primit ${received}`,
+  tupleLength: (expected: number, received: number) =>
+    `Tuplul trebuie să aibă exact ${expected} elemente, s-au primit ${received}`,
   invalidRecord: 'Înregistrare invalidă',
   invalidSet: 'Set invalid',
   invalidMap: 'Map invalid',
@@ -87,12 +90,14 @@ export const ro: LocaleMessages = {
   customValidationError: (error: string) => `Eroare de validare personalizată: ${error}`,
 
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `Nu se poate converti ${JSON.stringify(value)} în ${type}`,
+  coercionFailed: (type: string, value: unknown) =>
+    `Nu se poate converti ${JSON.stringify(value)} în ${type}`,
 
   // Codec messages
   codecDecodeFailed: 'Decodarea valorii a eșuat',
   codecEncodeFailed: 'Codarea valorii a eșuat',
-  codecAsyncNotSupported: 'Operațiunile asincrone de codec necesită metodele parseAsync/encodeAsync',
+  codecAsyncNotSupported:
+    'Operațiunile asincrone de codec necesită metodele parseAsync/encodeAsync',
 
   // Base64/Hex messages
   invalidBase64: 'Șir base64 invalid',
@@ -106,8 +111,10 @@ export const ro: LocaleMessages = {
 
   // Generic type error messages
   expectedString: 'Se aștepta un șir',
-  stringExpected: (received: string, expected: string) => `Se aștepta ${expected}, s-a primit ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `Șir boolean invalid. Se aștepta una din: ${validValues}, s-a primit "${received}"`,
+  stringExpected: (received: string, expected: string) =>
+    `Se aștepta ${expected}, s-a primit ${received}`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `Șir boolean invalid. Se aștepta una din: ${validValues}, s-a primit "${received}"`,
   invalidJson: 'JSON invalid',
   stringPatternInvalid: 'Șirul nu corespunde tiparului necesar',
 
@@ -126,5 +133,6 @@ export const ro: LocaleMessages = {
   stringCidrv6: 'Bloc CIDR IPv6 invalid',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `Cheile existente nu pot fi suprascrise: ${keys.join(', ')}. Folosiți extend() dacă doriți să le suprascrieți.`,
+  safeExtendOverlap: (keys: string[]) =>
+    `Cheile existente nu pot fi suprascrise: ${keys.join(', ')}. Folosiți extend() dacă doriți să le suprascrieți.`,
 };

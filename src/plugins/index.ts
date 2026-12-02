@@ -16,14 +16,8 @@ export type {
   HookContext,
   PluginBuilder,
   PluginMeta,
-  PluginHooks
+  PluginHooks,
 } from './types';
 
 // Re-export kernel functionality
-export {
-  createVldKernel,
-  definePlugin,
-  getVldKernel,
-  resetVldKernel,
-  usePlugin
-} from '../kernel';
+export { createVldKernel, definePlugin, getVldKernel, resetVldKernel, usePlugin } from '../kernel';

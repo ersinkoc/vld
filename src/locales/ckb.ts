@@ -63,10 +63,12 @@ export const ckb: LocaleMessages = {
   intersectionError: (error: string) => `هەڵەی پشکنینی لێکدان: ${error}`,
 
   // Literal validation messages
-  literalExpected: (expected: string, received: string) => `چاوەڕوانی ${expected} بوو، ${received} وەرگیرا`,
+  literalExpected: (expected: string, received: string) =>
+    `چاوەڕوانی ${expected} بوو، ${received} وەرگیرا`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `چاوەڕوانی یەکێک لە [${values.join(', ')}] بوو، ${received} وەرگیرا`,
+  enumExpected: (values: any[], received: string) =>
+    `چاوەڕوانی یەکێک لە [${values.join(', ')}] بوو، ${received} وەرگیرا`,
 
   // Special type validation messages
   expectedUndefined: 'چاوەڕوانی undefined بوو',
@@ -76,7 +78,8 @@ export const ckb: LocaleMessages = {
   invalidBigint: 'bigint ی نادروست',
   invalidSymbol: 'symbol ی نادروست',
   invalidTuple: 'تیوپڵێکی نادروست',
-  tupleLength: (expected: number, received: number) => `تیوپڵ دەبێت بە تەواوی ${expected} توخم بێت، ${received} وەرگیرا`,
+  tupleLength: (expected: number, received: number) =>
+    `تیوپڵ دەبێت بە تەواوی ${expected} توخم بێت، ${received} وەرگیرا`,
   invalidRecord: 'تۆمارێکی نادروست',
   invalidSet: `کۆمەڵێکی نادروست`,
   invalidMap: `نەخشێکی نادروست`,
@@ -87,12 +90,14 @@ export const ckb: LocaleMessages = {
   customValidationError: (error: string) => `هەڵەی پشکنینی تایبەت: ${error}`,
 
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `ناتوانرێت ${JSON.stringify(value)} بۆ ${type} بگۆڕدرێت`,
+  coercionFailed: (type: string, value: unknown) =>
+    `ناتوانرێت ${JSON.stringify(value)} بۆ ${type} بگۆڕدرێت`,
 
   // Codec messages
   codecDecodeFailed: 'دیکۆدکردنی بەها سەرکەوتوو نەبوو',
   codecEncodeFailed: 'ئینکۆدکردنی بەها سەرکەوتوو نەبوو',
-  codecAsyncNotSupported: 'کردارە ناهاوسەنگەکانی کۆدێک پێویستیان بە میتۆدەکانی parseAsync/encodeAsync هەیە',
+  codecAsyncNotSupported:
+    'کردارە ناهاوسەنگەکانی کۆدێک پێویستیان بە میتۆدەکانی parseAsync/encodeAsync هەیە',
 
   // Base64/Hex messages
   invalidBase64: 'زنجیرەی base64 ی نادروست',
@@ -106,8 +111,10 @@ export const ckb: LocaleMessages = {
 
   // Generic type error messages
   expectedString: 'چاوەڕوانی زنجیرە بوو',
-  stringExpected: (received: string, expected: string) => `چاوەڕوانی ${expected} بوو، ${received} وەرگیرا`,
-  stringBoolExpected: (validValues: string, received: string) => `زنجیرەی بولینی نادروست: چاوەڕوانی یەکێک لە ${validValues} بوو، "${received}" وەرگیرا`,
+  stringExpected: (received: string, expected: string) =>
+    `چاوەڕوانی ${expected} بوو، ${received} وەرگیرا`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `زنجیرەی بولینی نادروست: چاوەڕوانی یەکێک لە ${validValues} بوو، "${received}" وەرگیرا`,
   invalidJson: 'JSON ی نادروست',
   stringPatternInvalid: 'زنجیرە لەگەڵ نموونەی پێویست یەکناگرێتەوە',
 
@@ -126,5 +133,6 @@ export const ckb: LocaleMessages = {
   stringCidrv6: 'بلۆکی IPv6 CIDR ی نادروست',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `ناتوانرێت کلیلەکانی ئێستا بنووسرێنەوە: ${keys.join(', ')}. ئەگەر دەتەوێت بیاننووسیتەوە، extend() بەکاربهێنە.`,
+  safeExtendOverlap: (keys: string[]) =>
+    `ناتوانرێت کلیلەکانی ئێستا بنووسرێنەوە: ${keys.join(', ')}. ئەگەر دەتەوێت بیاننووسیتەوە، extend() بەکاربهێنە.`,
 };

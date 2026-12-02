@@ -24,21 +24,21 @@ function measureMemory(name, fn, iterations = 10000) {
 
   const startMemory = process.memoryUsage();
   const startTime = process.hrtime.bigint();
-  
+
   // Run the function multiple times
   const results = [];
   for (let i = 0; i < iterations; i++) {
     results.push(fn());
   }
-  
+
   const endTime = process.hrtime.bigint();
   const endMemory = process.memoryUsage();
-  
+
   // Calculate differences
   const heapUsed = endMemory.heapUsed - startMemory.heapUsed;
   const external = endMemory.external - startMemory.external;
   const time = Number(endTime - startTime) / 1000000; // Convert to milliseconds
-  
+
   return {
     name,
     heapUsed,
@@ -46,7 +46,7 @@ function measureMemory(name, fn, iterations = 10000) {
     time,
     opsPerSecond: (iterations / time) * 1000,
     memoryPerOp: heapUsed / iterations,
-    results: results.length // Keep results to prevent optimization
+    results: results.length, // Keep results to prevent optimization
   };
 }
 
@@ -54,28 +54,36 @@ function measureMemory(name, fn, iterations = 10000) {
 function printComparison(vldResult, zodResult) {
   const speedRatio = (vldResult.opsPerSecond / zodResult.opsPerSecond).toFixed(2);
   const memoryRatio = (zodResult.heapUsed / vldResult.heapUsed).toFixed(2);
-  
+
   console.log('\nSUMMARY Results:');
   console.log('+-----------------+------------------+------------------+');
   console.log('| Metric          | VLD              | Zod              |');
   console.log('+-----------------+------------------+------------------+');
-  console.log(`| Heap Used       | ${formatBytes(vldResult.heapUsed).padEnd(16)} | ${formatBytes(zodResult.heapUsed).padEnd(16)} |`);
-  console.log(`| Memory/Op       | ${formatBytes(vldResult.memoryPerOp).padEnd(16)} | ${formatBytes(zodResult.memoryPerOp).padEnd(16)} |`);
-  console.log(`| Time (ms)       | ${vldResult.time.toFixed(2).padEnd(16)} | ${zodResult.time.toFixed(2).padEnd(16)} |`);
-  console.log(`| Ops/Second      | ${vldResult.opsPerSecond.toFixed(0).padEnd(16)} | ${zodResult.opsPerSecond.toFixed(0).padEnd(16)} |`);
+  console.log(
+    `| Heap Used       | ${formatBytes(vldResult.heapUsed).padEnd(16)} | ${formatBytes(zodResult.heapUsed).padEnd(16)} |`
+  );
+  console.log(
+    `| Memory/Op       | ${formatBytes(vldResult.memoryPerOp).padEnd(16)} | ${formatBytes(zodResult.memoryPerOp).padEnd(16)} |`
+  );
+  console.log(
+    `| Time (ms)       | ${vldResult.time.toFixed(2).padEnd(16)} | ${zodResult.time.toFixed(2).padEnd(16)} |`
+  );
+  console.log(
+    `| Ops/Second      | ${vldResult.opsPerSecond.toFixed(0).padEnd(16)} | ${zodResult.opsPerSecond.toFixed(0).padEnd(16)} |`
+  );
   console.log('+-----------------+------------------+------------------+');
-  
+
   console.log('\nSUMMARY Performance Summary:');
   if (speedRatio > 1) {
     console.log(`  PASS VLD is ${speedRatio}x faster`);
   } else {
-    console.log(`  WARN  Zod is ${(1/speedRatio).toFixed(2)}x faster`);
+    console.log(`  WARN  Zod is ${(1 / speedRatio).toFixed(2)}x faster`);
   }
-  
+
   if (memoryRatio > 1) {
     console.log(`  PASS VLD uses ${memoryRatio}x less memory`);
   } else {
-    console.log(`  WARN  Zod uses ${(1/memoryRatio).toFixed(2)}x less memory`);
+    console.log(`  WARN  Zod uses ${(1 / memoryRatio).toFixed(2)}x less memory`);
   }
 }
 
@@ -121,8 +129,8 @@ const vldObject = v.object({
   metadata: v.object({
     created: v.date(),
     updated: v.date(),
-    active: v.boolean()
-  })
+    active: v.boolean(),
+  }),
 });
 
 const zodObject = z.object({
@@ -134,8 +142,8 @@ const zodObject = z.object({
   metadata: z.object({
     created: z.date(),
     updated: z.date(),
-    active: z.boolean()
-  })
+    active: z.boolean(),
+  }),
 });
 
 const testObject = {
@@ -147,8 +155,8 @@ const testObject = {
   metadata: {
     created: new Date(),
     updated: new Date(),
-    active: true
-  }
+    active: true,
+  },
 };
 
 const vldObjectResult = measureMemory('VLD Object', () => {
@@ -174,13 +182,21 @@ const zodArray = z.array(z.number().positive());
 
 const largeArray = Array.from({ length: 1000 }, (_, i) => i + 1);
 
-const vldArrayResult = measureMemory('VLD Array', () => {
-  return vldArray.parse(largeArray);
-}, 1000);
+const vldArrayResult = measureMemory(
+  'VLD Array',
+  () => {
+    return vldArray.parse(largeArray);
+  },
+  1000
+);
 
-const zodArrayResult = measureMemory('Zod Array', () => {
-  return zodArray.parse(largeArray);
-}, 1000);
+const zodArrayResult = measureMemory(
+  'Zod Array',
+  () => {
+    return zodArray.parse(largeArray);
+  },
+  1000
+);
 
 printComparison(vldArrayResult, zodArrayResult);
 
@@ -203,7 +219,7 @@ const zodUnion = z.union([
   z.string(),
   z.number(),
   z.boolean(),
-  z.object({ type: z.literal('custom'), value: z.any() })
+  z.object({ type: z.literal('custom'), value: z.any() }),
 ]);
 
 const vldUnionResult = measureMemory('VLD Union', () => {
@@ -232,25 +248,33 @@ console.log('\n========================================');
 console.log('Test 5: Schema Creation Memory');
 console.log('========================================');
 
-const vldSchemaResult = measureMemory('VLD Schema Creation', () => {
-  return v.object({
-    id: v.string(),
-    name: v.string(),
-    age: v.number(),
-    email: v.string().email(),
-    active: v.boolean()
-  });
-}, 1000);
+const vldSchemaResult = measureMemory(
+  'VLD Schema Creation',
+  () => {
+    return v.object({
+      id: v.string(),
+      name: v.string(),
+      age: v.number(),
+      email: v.string().email(),
+      active: v.boolean(),
+    });
+  },
+  1000
+);
 
-const zodSchemaResult = measureMemory('Zod Schema Creation', () => {
-  return z.object({
-    id: z.string(),
-    name: z.string(),
-    age: z.number(),
-    email: z.string().email(),
-    active: z.boolean()
-  });
-}, 1000);
+const zodSchemaResult = measureMemory(
+  'Zod Schema Creation',
+  () => {
+    return z.object({
+      id: z.string(),
+      name: z.string(),
+      age: z.number(),
+      email: z.string().email(),
+      active: z.boolean(),
+    });
+  },
+  1000
+);
 
 printComparison(vldSchemaResult, zodSchemaResult);
 
@@ -262,13 +286,19 @@ console.log('\n========================================');
 console.log('SUMMARY Overall Memory Usage Summary');
 console.log('========================================');
 
-const totalVldMemory = vldStringResult.heapUsed + vldObjectResult.heapUsed + 
-                       vldArrayResult.heapUsed + vldUnionResult.heapUsed + 
-                       vldSchemaResult.heapUsed;
+const totalVldMemory =
+  vldStringResult.heapUsed +
+  vldObjectResult.heapUsed +
+  vldArrayResult.heapUsed +
+  vldUnionResult.heapUsed +
+  vldSchemaResult.heapUsed;
 
-const totalZodMemory = zodStringResult.heapUsed + zodObjectResult.heapUsed + 
-                       zodArrayResult.heapUsed + zodUnionResult.heapUsed + 
-                       zodSchemaResult.heapUsed;
+const totalZodMemory =
+  zodStringResult.heapUsed +
+  zodObjectResult.heapUsed +
+  zodArrayResult.heapUsed +
+  zodUnionResult.heapUsed +
+  zodSchemaResult.heapUsed;
 
 console.log(`\nTotal Memory Used:`);
 console.log(`  VLD: ${formatBytes(totalVldMemory)}`);
@@ -278,7 +308,7 @@ const overallRatio = (totalZodMemory / totalVldMemory).toFixed(2);
 if (overallRatio > 1) {
   console.log(`\nPASS VLD uses ${overallRatio}x less memory overall`);
 } else {
-  console.log(`\nWARN  Zod uses ${(1/overallRatio).toFixed(2)}x less memory overall`);
+  console.log(`\nWARN  Zod uses ${(1 / overallRatio).toFixed(2)}x less memory overall`);
 }
 
 console.log('\nDONE Benchmark completed\n');

@@ -176,7 +176,11 @@ describe('Mini API', () => {
     });
 
     test('stringbool() with custom options', () => {
-      const schema = stringbool({ truthy: ['yes', 'on'], falsy: ['no', 'off'], caseSensitive: false });
+      const schema = stringbool({
+        truthy: ['yes', 'on'],
+        falsy: ['no', 'off'],
+        caseSensitive: false,
+      });
       expect(schema.parse('YES')).toBe(true);
       expect(schema.parse('no')).toBe(false);
     });
@@ -210,7 +214,10 @@ describe('Mini API', () => {
       const schema = looseObject({
         name: string(),
       });
-      expect(schema.parse({ name: 'John', extra: 'field' })).toEqual({ name: 'John', extra: 'field' });
+      expect(schema.parse({ name: 'John', extra: 'field' })).toEqual({
+        name: 'John',
+        extra: 'field',
+      });
     });
 
     test('tuple() creates a tuple validator', () => {
@@ -244,7 +251,10 @@ describe('Mini API', () => {
 
     test('map() creates a map validator', () => {
       const schema = map(string(), number());
-      const input = new Map([['a', 1], ['b', 2]]);
+      const input = new Map([
+        ['a', 1],
+        ['b', 2],
+      ]);
       const result = schema.parse(input);
       expect(result).toBeInstanceOf(Map);
       expect(result.get('a')).toBe(1);
@@ -260,10 +270,7 @@ describe('Mini API', () => {
     });
 
     test('intersection() creates an intersection validator', () => {
-      const schema = intersection(
-        object({ name: string() }),
-        object({ age: number() })
-      );
+      const schema = intersection(object({ name: string() }), object({ age: number() }));
       expect(schema.parse({ name: 'John', age: 30 })).toEqual({ name: 'John', age: 30 });
     });
 
@@ -278,10 +285,7 @@ describe('Mini API', () => {
     });
 
     test('xor() creates an XOR validator', () => {
-      const schema = xor(
-        object({ a: string() }),
-        object({ b: number() })
-      );
+      const schema = xor(object({ a: string() }), object({ b: number() }));
       expect(schema.parse({ a: 'hello' })).toEqual({ a: 'hello' });
       expect(schema.parse({ b: 42 })).toEqual({ b: 42 });
     });
@@ -356,10 +360,12 @@ describe('Mini API', () => {
   describe('Utility Validators', () => {
     test('lazy() creates a lazy validator', () => {
       // Recursive schema for tree-like structures
-      const nodeSchema: any = lazy(() => object({
-        value: string(),
-        children: optional(array(nodeSchema)),
-      }));
+      const nodeSchema: any = lazy(() =>
+        object({
+          value: string(),
+          children: optional(array(nodeSchema)),
+        })
+      );
 
       const result = nodeSchema.parse({ value: 'root', children: [{ value: 'child' }] });
       expect(result.value).toBe('root');
@@ -400,10 +406,7 @@ describe('Mini API', () => {
     });
 
     test('preprocess() preprocesses input', () => {
-      const schema = preprocess(
-        (val) => String(val).trim(),
-        string()
-      );
+      const schema = preprocess((val) => String(val).trim(), string());
       expect(schema.parse('  hello  ')).toBe('hello');
     });
   });

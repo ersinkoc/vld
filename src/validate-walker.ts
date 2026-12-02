@@ -99,7 +99,7 @@ function isWalkable(schema: VldBase<any, any>, seen: Set<object>): boolean {
     case 'VldArray': {
       const cfg = (anySchema.config ?? anySchema._config) as ArrayConfig | undefined;
       if (cfg?.unique) return false;
-      const element = (cfg?.itemValidator ?? cfg?.element);
+      const element = cfg?.itemValidator ?? cfg?.element;
       if (!element) return false;
       return isWalkable(element, seen);
     }
@@ -125,7 +125,9 @@ function isWalkable(schema: VldBase<any, any>, seen: Set<object>): boolean {
     }
     case 'VldUnion':
     case 'VldXor': {
-      const options = (anySchema.options ?? anySchema._options ?? anySchema.validators) as VldBase<any, any>[] | undefined;
+      const options = (anySchema.options ?? anySchema._options ?? anySchema.validators) as
+        | VldBase<any, any>[]
+        | undefined;
       if (!options || options.length === 0) return false;
       for (const option of options) {
         if (!isWalkable(option, seen)) return false;
@@ -210,7 +212,7 @@ export function walkValid(schema: VldBase<any, any>, value: unknown): boolean | 
       const cfg = (anySchema.config ?? anySchema._config) as
         | (ArrayConfig & { minLength?: number; maxLength?: number; exactLength?: number })
         | undefined;
-      const element = (cfg?.itemValidator ?? cfg?.element);
+      const element = cfg?.itemValidator ?? cfg?.element;
       if (!element) return null;
       if (!Array.isArray(value)) return false;
       if (typeof cfg?.exactLength === 'number') {
@@ -247,7 +249,12 @@ export function walkValid(schema: VldBase<any, any>, value: unknown): boolean | 
         // A missing key reads as undefined; any/unknown/undefined/void fields
         // accept that value, but the runtime parser still requires the key
         // itself to be present (mirrors the AOT presence check).
-        if (fieldKind === 'VldAny' || fieldKind === 'VldUnknown' || fieldKind === 'VldUndefined' || fieldKind === 'VldVoid') {
+        if (
+          fieldKind === 'VldAny' ||
+          fieldKind === 'VldUnknown' ||
+          fieldKind === 'VldUndefined' ||
+          fieldKind === 'VldVoid'
+        ) {
           if (!Object.prototype.hasOwnProperty.call(value, key)) return false;
         }
         if (walkValid(field, (value as Record<string, unknown>)[key]) !== true) return false;
@@ -256,7 +263,9 @@ export function walkValid(schema: VldBase<any, any>, value: unknown): boolean | 
     }
     case 'VldUnion':
     case 'VldXor': {
-      const options = (anySchema.options ?? anySchema._options ?? anySchema.validators) as VldBase<any, any>[] | undefined;
+      const options = (anySchema.options ?? anySchema._options ?? anySchema.validators) as
+        | VldBase<any, any>[]
+        | undefined;
       if (!options || options.length === 0) return null;
       const xor = kind === 'VldXor';
       let matches = 0;

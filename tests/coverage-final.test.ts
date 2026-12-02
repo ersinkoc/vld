@@ -3,11 +3,7 @@
  */
 
 import { v } from '../src';
-import {
-  stringToURL,
-  stringToHttpURL,
-  jwtPayload
-} from '../src/codecs/index';
+import { stringToURL, stringToHttpURL, jwtPayload } from '../src/codecs/index';
 
 describe('Final Coverage Tests', () => {
   describe('VldPrefault - non-undefined values (base.ts:375)', () => {
@@ -169,7 +165,9 @@ describe('Final Coverage Tests', () => {
       expect(emailSchema.parse('test@example.com')).toBe('test@example.com');
 
       const uuidSchema = v.uuid();
-      expect(uuidSchema.parse('550e8400-e29b-41d4-a716-446655440000')).toBe('550e8400-e29b-41d4-a716-446655440000');
+      expect(uuidSchema.parse('550e8400-e29b-41d4-a716-446655440000')).toBe(
+        '550e8400-e29b-41d4-a716-446655440000'
+      );
     });
   });
 
@@ -181,7 +179,7 @@ describe('Final Coverage Tests', () => {
       const problematic = {
         toJSON() {
           throw new Error('toJSON throws');
-        }
+        },
       };
 
       // Should not crash, will use String() fallback
@@ -198,7 +196,7 @@ describe('Final Coverage Tests', () => {
         },
         toString() {
           return '[custom]';
-        }
+        },
       };
 
       const result = schema.safeParse([obj]);

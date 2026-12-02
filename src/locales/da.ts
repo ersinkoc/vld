@@ -62,10 +62,12 @@ export const da: LocaleMessages = {
   intersectionError: (error: string) => `Intersection validering fejlede: ${error}`,
 
   // Literal validation messages
-  literalExpected: (expected: string, received: string) => `Forventede ${expected}, fik ${received}`,
+  literalExpected: (expected: string, received: string) =>
+    `Forventede ${expected}, fik ${received}`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `Forventede en af [${values.join(', ')}], fik ${received}`,
+  enumExpected: (values: any[], received: string) =>
+    `Forventede en af [${values.join(', ')}], fik ${received}`,
 
   // Special type validation messages
   expectedUndefined: 'Forventede undefined',
@@ -75,38 +77,41 @@ export const da: LocaleMessages = {
   invalidBigint: 'Ugyldig bigint',
   invalidSymbol: 'Ugyldigt symbol',
   invalidTuple: 'Ugyldig tupel',
-  tupleLength: (expected: number, received: number) => `Tupel skal have præcis ${expected} elementer, fik ${received}`,
+  tupleLength: (expected: number, received: number) =>
+    `Tupel skal have præcis ${expected} elementer, fik ${received}`,
   invalidRecord: 'Ugyldig post',
   invalidSet: 'Ugyldigt Set',
   invalidMap: 'Ugyldig Map',
-  
+
   // Transformation and refinement messages
   transformError: (error: string) => `Transformation fejlede: ${error}`,
   refinementError: (error: string) => `Forfinelse fejlede: ${error}`,
   customValidationError: (error: string) => `Brugerdefineret validering mislykkedes: ${error}`,
-  
+
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `Kan ikke konvertere ${JSON.stringify(value)} til ${type}`,
-  
+  coercionFailed: (type: string, value: unknown) =>
+    `Kan ikke konvertere ${JSON.stringify(value)} til ${type}`,
+
   // Codec messages
   codecDecodeFailed: 'Failed to decode value',
   codecEncodeFailed: 'Failed to encode value',
   codecAsyncNotSupported: 'Async codec operations require using parseAsync/encodeAsync methods',
-  
+
   // Base64/Hex messages
   invalidBase64: 'Invalid base64 string',
   invalidHex: 'Invalid hexadecimal string',
-  
+
   // Uint8Array messages
   expectedUint8Array: 'Expected Uint8Array',
   uint8ArrayMinLength: (min: number) => `Uint8Array must have at least ${min} bytes`,
   uint8ArrayMaxLength: (max: number) => `Uint8Array must have at most ${max} bytes`,
   uint8ArrayExactLength: (length: number) => `Uint8Array must have exactly ${length} bytes`,
-  
+
   // Generic type error messages
   expectedString: 'Expected string',
   stringExpected: (received: string, expected: string) => `Forventede ${expected}, fik ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `Ugyldig boolean streng. En af følgende forventet: ${validValues}, fik: "${received}"`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `Ugyldig boolean streng. En af følgende forventet: ${validValues}, fik: "${received}"`,
   invalidJson: 'Ugyldig JSON',
   stringPatternInvalid: 'Streng matcher ikke det krævede mønster',
 
@@ -115,7 +120,7 @@ export const da: LocaleMessages = {
   fileNotSupported: 'File API not supported in this environment',
   fileMinSize: (min: number) => `File size must be at least ${min} bytes`,
   fileMaxSize: (max: number) => `File size must not exceed ${max} bytes`,
-  fileMimeType: (allowed: string[]) => `Invalid file type. Expected: ${allowed.join(", ")}`,
+  fileMimeType: (allowed: string[]) => `Invalid file type. Expected: ${allowed.join(', ')}`,
   // Function validation messages
   invalidFunction: 'En funktion forventes',
 
@@ -124,5 +129,6 @@ export const da: LocaleMessages = {
   stringCidrv6: 'Ugyldig IPv6 CIDR-blok',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `Kan ikke overskrive eksisterende nøgler: ${keys.join(', ')}. Brug extend() for at overskrive.`
+  safeExtendOverlap: (keys: string[]) =>
+    `Kan ikke overskrive eksisterende nøgler: ${keys.join(', ')}. Brug extend() for at overskrive.`,
 };

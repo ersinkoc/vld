@@ -46,14 +46,17 @@ export const gu: LocaleMessages = {
   objectField: (field: string, error: string) => `ફીલ્ડ "${field}": ${error}`,
   unionNoMatch: (errors: string[]) => `કોઈ યુનિયન વિકલ્પ મેચ થતો નથી: ${errors.join('; ')}`,
   intersectionError: (error: string) => `છેદતાલિકા ભૂલ: ${error}`,
-  literalExpected: (expected: string, received: string) => `અપેક્ષિત ${expected}, પ્રાપ્ત ${received}`,
-  enumExpected: (values: unknown[], received: string) => `અપેક્ષિત એનમ મૂલ્ય ${values.join(', ')}, પ્રાપ્ત ${received}`,
+  literalExpected: (expected: string, received: string) =>
+    `અપેક્ષિત ${expected}, પ્રાપ્ત ${received}`,
+  enumExpected: (values: unknown[], received: string) =>
+    `અપેક્ષિત એનમ મૂલ્ય ${values.join(', ')}, પ્રાપ્ત ${received}`,
   expectedUndefined: 'અપેક્ષિત undefined',
   neverType: 'ક્યારેય મેચ થતું નથી',
   invalidBigint: 'અમાન્ય bigint',
   invalidSymbol: 'અમાન્ય પ્રતીક',
   invalidTuple: 'અમાન્ય tuple',
-  tupleLength: (expected: number, received: number) => `અપેક્ષિત ${expected} તત્વો, પ્રાપ્ત ${received}`,
+  tupleLength: (expected: number, received: number) =>
+    `અપેક્ષિત ${expected} તત્વો, પ્રાપ્ત ${received}`,
   invalidRecord: 'અમાન્ય રેકોર્ડ',
   invalidSet: 'અમાન્ય સેટ',
   invalidMap: 'અમાન્ય મેપ',
@@ -71,8 +74,10 @@ export const gu: LocaleMessages = {
   uint8ArrayMaxLength: (max: number) => `Uint8Array વધુમાં વધુ ${max} લંબાઈ હોવી જોઈએ`,
   uint8ArrayExactLength: (length: number) => `Uint8Array બરાબર ${length} લંબાઈ હોવી જોઈએ`,
   expectedString: 'સ્ટ્રિંગ અપેક્ષિત',
-  stringExpected: (received: string, expected: string) => `અપેક્ષિત ${expected}, પ્રાપ્ત ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `સ્ટ્રિંગ-બૂલિયન મૂલ્ય ${validValues} માંથી હોવું જોઈએ, પ્રાપ્ત ${received}`,
+  stringExpected: (received: string, expected: string) =>
+    `અપેક્ષિત ${expected}, પ્રાપ્ત ${received}`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `સ્ટ્રિંગ-બૂલિયન મૂલ્ય ${validValues} માંથી હોવું જોઈએ, પ્રાપ્ત ${received}`,
   invalidJson: 'અમાન્ય JSON',
   stringPatternInvalid: 'સ્ટ્રિંગ પેટર્ન મેચ થતો નથી',
   invalidFile: 'અમાન્ય ફાઈલ',
@@ -83,5 +88,5 @@ export const gu: LocaleMessages = {
   invalidFunction: 'અમાન્ય કાર્ય',
   stringCidrv4: 'અમાન્ય IPv4 CIDR',
   stringCidrv6: 'અમાન્ય IPv6 CIDR',
-  safeExtendOverlap: (keys: string[]) => `safeExtend overlap: ${keys.join(', ')}`
+  safeExtendOverlap: (keys: string[]) => `safeExtend overlap: ${keys.join(', ')}`,
 };

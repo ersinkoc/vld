@@ -162,9 +162,7 @@ describe('Zod 4.6 parity', () => {
       expect(vSchema().validate(new Bucket('sand', 20))).toBe(
         zSchema().validate(new Bucket('sand', 20))
       );
-      expect(vSchema().validate({ name: 'sand' })).toBe(
-        zSchema().validate({ name: 'sand' })
-      );
+      expect(vSchema().validate({ name: 'sand' })).toBe(zSchema().validate({ name: 'sand' }));
     });
 
     it('reports field errors with the field name in the path', () => {
@@ -189,7 +187,11 @@ describe('Zod 4.6 parity', () => {
     it('installs an external parser as the fast path', () => {
       const base = v.z.object({ a: v.z.number() });
       const schema = v.z.withParser(base, (input) => {
-        if (typeof input === 'object' && input !== null && typeof (input as { a: unknown }).a === 'number') {
+        if (
+          typeof input === 'object' &&
+          input !== null &&
+          typeof (input as { a: unknown }).a === 'number'
+        ) {
           return { a: (input as { a: number }).a * 2 };
         }
         return v.INVALID;
@@ -291,7 +293,12 @@ describe('Zod 4.6 parity', () => {
   describe('behavior changes in Zod 4.6', () => {
     it('emoji rejects component-only strings, keeps keycaps/flags', () => {
       const rejected = ['hello', '123', '\u25AB\uFE0E'];
-      const accepted = ['\uD83D\uDE00', '1\uFE0F\u20E3', '\uD83C\uDDF9\uD83C\uDDF7', '\u2764\uFE0F'];
+      const accepted = [
+        '\uD83D\uDE00',
+        '1\uFE0F\u20E3',
+        '\uD83C\uDDF9\uD83C\uDDF7',
+        '\u2764\uFE0F',
+      ];
       for (const value of rejected) {
         expect(v.z.emoji().validate(value)).toBe(zod.emoji().validate(value));
         expect(v.z.emoji().validate(value)).toBe(false);
@@ -310,16 +317,12 @@ describe('Zod 4.6 parity', () => {
 
     it('base64 keeps accepting the same strings as zod', () => {
       for (const value of ['', 'aGVsbG8=', 'aGVsbG8', '!!!', 'a=b']) {
-        expect(v.z.string().base64().validate(value)).toBe(
-          zod.base64().validate(value)
-        );
+        expect(v.z.string().base64().validate(value)).toBe(zod.base64().validate(value));
       }
     });
 
     it('exposes the full Zod 4.6 regex namespace', () => {
-      const zodKeys = Object.keys(zod.regexes).filter(
-        (key) => !(key in v.regexes)
-      );
+      const zodKeys = Object.keys(zod.regexes).filter((key) => !(key in v.regexes));
       expect(zodKeys).toEqual([]);
       expect(v.regexes.currencyCode.test('TRY')).toBe(true);
       expect(v.regexes.anyString.test('anything')).toBe(true);
@@ -331,8 +334,12 @@ describe('Zod 4.6 parity', () => {
       const vResult = v.z.object({ name: v.z.string() })['~standard'].validate({ name: 5 });
       const zResult = zod.object({ name: zod.string() })['~standard'].validate({ name: 5 });
       expect('issues' in vResult).toBe('issues' in zResult);
-      const vIssues = (vResult as { issues: Array<{ code: string; path: unknown[]; message: string }> }).issues;
-      const zIssues = (zResult as { issues: Array<{ code: string; path: unknown[]; message: string }> }).issues;
+      const vIssues = (
+        vResult as { issues: Array<{ code: string; path: unknown[]; message: string }> }
+      ).issues;
+      const zIssues = (
+        zResult as { issues: Array<{ code: string; path: unknown[]; message: string }> }
+      ).issues;
       expect(vIssues[0]!.code).toBe(zIssues[0]!.code);
       expect(vIssues[0]!.path).toEqual(zIssues[0]!.path);
       expect(typeof vIssues[0]!.message).toBe('string');

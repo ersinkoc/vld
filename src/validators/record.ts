@@ -1,7 +1,21 @@
-import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES, failureOf, registerParseFailureMapper, applyTypeError, type TypeErrorParam } from './base';
+import {
+  VldBase,
+  type ParseResult,
+  VLD_VALIDATOR_TYPES,
+  failureOf,
+  registerParseFailureMapper,
+  applyTypeError,
+  type TypeErrorParam,
+} from './base';
 import { getMessages } from '../locales/runtime';
 import { isDangerousKey, isProtoKey } from '../utils/security';
-import { VldError, nestIssues, type VldIssue, createInvalidTypeIssue, getTypeName } from '../errors-core';
+import {
+  VldError,
+  nestIssues,
+  type VldIssue,
+  createInvalidTypeIssue,
+  getTypeName,
+} from '../errors-core';
 
 /**
  * Zod's record input check (isPlainObject): plain / null-prototype objects and
@@ -14,7 +28,11 @@ export function isRecordLike(value: unknown): value is Record<string, unknown> {
   const ctor = (value as { constructor?: unknown }).constructor;
   if (ctor === undefined || typeof ctor !== 'function') return true;
   const proto = (ctor as { prototype?: unknown }).prototype;
-  return typeof proto === 'object' && proto !== null && Object.prototype.hasOwnProperty.call(proto, 'isPrototypeOf');
+  return (
+    typeof proto === 'object' &&
+    proto !== null &&
+    Object.prototype.hasOwnProperty.call(proto, 'isPrototypeOf')
+  );
 }
 
 type SimpleRecordValueMode =
@@ -46,7 +64,7 @@ function finiteKeyValues(schema: any): readonly unknown[] | undefined {
     case VLD_VALIDATOR_TYPES.UNION: {
       const options: any[] = schema.validators ?? schema.__def?.validators ?? [];
       const sets = options.map(finiteKeyValues);
-      return options.length > 0 && sets.every(set => set !== undefined) ? sets.flat() : undefined;
+      return options.length > 0 && sets.every((set) => set !== undefined) ? sets.flat() : undefined;
     }
     case VLD_VALIDATOR_TYPES.PIPE:
       return finiteKeyValues(schema.first);
@@ -80,7 +98,8 @@ export class VldRecord<T, K extends PropertyKey = string> extends VldBase<unknow
   ) {
     super(VLD_VALIDATOR_TYPES.RECORD);
     this._simpleValueMode = this.getSimpleValueMode(valueValidator);
-    this._simpleValue = this._simpleValueMode === 'literal' ? (valueValidator as any).literal : undefined;
+    this._simpleValue =
+      this._simpleValueMode === 'literal' ? (valueValidator as any).literal : undefined;
   }
 
   private readonly _simpleValueMode: SimpleRecordValueMode;
@@ -101,7 +120,7 @@ export class VldRecord<T, K extends PropertyKey = string> extends VldBase<unknow
   get keyType(): VldBase<unknown, K> | undefined {
     return this.keyValidator;
   }
-  
+
   /**
    * Create a new record validator
    */
@@ -150,7 +169,13 @@ export class VldRecord<T, K extends PropertyKey = string> extends VldBase<unknow
    */
   parse(value: unknown): Record<K, T> {
     if (!isRecordLike(value)) {
-      throw new VldError([applyTypeError(createInvalidTypeIssue('record', getTypeName(value), getMessages().invalidRecord), this.errorMessage || undefined, value)]);
+      throw new VldError([
+        applyTypeError(
+          createInvalidTypeIssue('record', getTypeName(value), getMessages().invalidRecord),
+          this.errorMessage || undefined,
+          value
+        ),
+      ]);
     }
 
     return this.parseKnownRecord(value);
@@ -249,17 +274,22 @@ export class VldRecord<T, K extends PropertyKey = string> extends VldBase<unknow
    * Re-validates every entry in issue-collection mode and throws a VldError
    * with one nested issue per failing value at path `[key]` (Zod).
    */
-  private throwRecordIssues(obj: Record<string, unknown>, failedKey?: PropertyKey, thrown?: unknown): never {
+  private throwRecordIssues(
+    obj: Record<string, unknown>,
+    failedKey?: PropertyKey,
+    thrown?: unknown
+  ): never {
     const issues: VldIssue[] = [];
     for (const key of Object.keys(obj)) {
       if (isProtoKey(key)) continue;
       // The value at failedKey already failed: report it from that failure
       // instead of validating it again (see failureOf in ./base).
-      const item = key === failedKey
-        ? failureOf(this.valueValidator, obj[key], thrown)
-        : this.valueValidator.safeParse(obj[key]);
+      const item =
+        key === failedKey
+          ? failureOf(this.valueValidator, obj[key], thrown)
+          : this.valueValidator.safeParse(obj[key]);
       if (!item.success) {
-        issues.push(...nestIssues(item.error, key, message => message));
+        issues.push(...nestIssues(item.error, key, (message) => message));
       }
     }
     throw new VldError(issues);
@@ -270,8 +300,16 @@ export class VldRecord<T, K extends PropertyKey = string> extends VldBase<unknow
     const keys = Reflect.ownKeys(obj);
     // Enum / literal keys form a finite key set: like Zod, a key outside it is
     // an unrecognized key (not an invalid one) and the record is exhaustive.
-    const finiteKeys = this.keyValidator === undefined ? undefined : finiteKeyValues(this.keyValidator);
-    const finiteKeySet = finiteKeys === undefined ? undefined : new Set(finiteKeys.filter(key => typeof key === 'string' || typeof key === 'number').map(String));
+    const finiteKeys =
+      this.keyValidator === undefined ? undefined : finiteKeyValues(this.keyValidator);
+    const finiteKeySet =
+      finiteKeys === undefined
+        ? undefined
+        : new Set(
+            finiteKeys
+              .filter((key) => typeof key === 'string' || typeof key === 'number')
+              .map(String)
+          );
     const unrecognized: string[] = [];
 
     for (const rawKey of keys) {
@@ -290,7 +328,12 @@ export class VldRecord<T, K extends PropertyKey = string> extends VldBase<unknow
       let parsedKey = this.keyValidator!.safeParse(rawKey);
       // Object keys are always strings; for numeric key schemas (v.number(),
       // v.literal(1), ...) retry a canonical numeric key ("1", "-2.5") as a number.
-      if (!parsedKey.success && typeof rawKey === 'string' && rawKey !== '' && String(Number(rawKey)) === rawKey) {
+      if (
+        !parsedKey.success &&
+        typeof rawKey === 'string' &&
+        rawKey !== '' &&
+        String(Number(rawKey)) === rawKey
+      ) {
         const numericKey = this.keyValidator!.safeParse(Number(rawKey));
         if (numericKey.success) {
           parsedKey = numericKey;
@@ -299,7 +342,11 @@ export class VldRecord<T, K extends PropertyKey = string> extends VldBase<unknow
       if (!parsedKey.success) {
         this.throwKeyedRecordIssues(obj);
       }
-      if (typeof parsedKey.data !== 'string' && typeof parsedKey.data !== 'number' && typeof parsedKey.data !== 'symbol') {
+      if (
+        typeof parsedKey.data !== 'string' &&
+        typeof parsedKey.data !== 'number' &&
+        typeof parsedKey.data !== 'symbol'
+      ) {
         this.throwKeyedRecordIssues(obj);
       }
       if (typeof parsedKey.data === 'string' && isProtoKey(parsedKey.data)) {
@@ -320,20 +367,26 @@ export class VldRecord<T, K extends PropertyKey = string> extends VldBase<unknow
     if (finiteKeys !== undefined) {
       const missingIssues: VldIssue[] = [];
       for (const key of finiteKeys) {
-        if ((typeof key !== 'string' && typeof key !== 'number') || Object.prototype.hasOwnProperty.call(obj, String(key))) {
+        if (
+          (typeof key !== 'string' && typeof key !== 'number') ||
+          Object.prototype.hasOwnProperty.call(obj, String(key))
+        ) {
           continue;
         }
         const keyResult = this.keyValidator!.safeParse(key);
         if (!keyResult.success) {
           missingIssues.push({
-            code: 'invalid_key', origin: 'record', path: [String(key)],
-            message: 'Invalid key in record', issues: keyResult.error.issues,
+            code: 'invalid_key',
+            origin: 'record',
+            path: [String(key)],
+            message: 'Invalid key in record',
+            issues: keyResult.error.issues,
           });
           continue;
         }
         const missing = this.valueValidator.safeParse(undefined);
         if (!missing.success) {
-          missingIssues.push(...nestIssues(missing.error, key, message => message));
+          missingIssues.push(...nestIssues(missing.error, key, (message) => message));
           continue;
         }
         if (missing.data !== undefined) {
@@ -344,13 +397,25 @@ export class VldRecord<T, K extends PropertyKey = string> extends VldBase<unknow
         // Zod reports the missing exhaustive keys and the unrecognized ones
         // together when both are present.
         if (unrecognized.length > 0) {
-          missingIssues.push({ code: 'unrecognized_keys', path: [], keys: unrecognized, message: getMessages().unexpectedKeys(unrecognized) });
+          missingIssues.push({
+            code: 'unrecognized_keys',
+            path: [],
+            keys: unrecognized,
+            message: getMessages().unexpectedKeys(unrecognized),
+          });
         }
         throw new VldError(missingIssues);
       }
     }
     if (unrecognized.length > 0) {
-      throw new VldError([{ code: 'unrecognized_keys', path: [], keys: unrecognized, message: getMessages().unexpectedKeys(unrecognized) }]);
+      throw new VldError([
+        {
+          code: 'unrecognized_keys',
+          path: [],
+          keys: unrecognized,
+          message: getMessages().unexpectedKeys(unrecognized),
+        },
+      ]);
     }
 
     return result;
@@ -362,10 +427,22 @@ export class VldRecord<T, K extends PropertyKey = string> extends VldBase<unknow
    * with origin `record` and the nested key issues; a failing value nests its
    * issues at `[key]`; missing exhaustive keys and unrecognized keys follow.
    */
-  private throwKeyedRecordIssues(obj: Record<string, unknown>, failedKey?: PropertyKey, thrown?: unknown): never {
+  private throwKeyedRecordIssues(
+    obj: Record<string, unknown>,
+    failedKey?: PropertyKey,
+    thrown?: unknown
+  ): never {
     const issues: VldIssue[] = [];
-    const finiteKeys = this.keyValidator === undefined ? undefined : finiteKeyValues(this.keyValidator);
-    const finiteKeySet = finiteKeys === undefined ? undefined : new Set(finiteKeys.filter(key => typeof key === 'string' || typeof key === 'number').map(String));
+    const finiteKeys =
+      this.keyValidator === undefined ? undefined : finiteKeyValues(this.keyValidator);
+    const finiteKeySet =
+      finiteKeys === undefined
+        ? undefined
+        : new Set(
+            finiteKeys
+              .filter((key) => typeof key === 'string' || typeof key === 'number')
+              .map(String)
+          );
     const unrecognized: string[] = [];
 
     for (const rawKey of Reflect.ownKeys(obj)) {
@@ -380,7 +457,12 @@ export class VldRecord<T, K extends PropertyKey = string> extends VldBase<unknow
         continue;
       }
       let parsedKey = this.keyValidator!.safeParse(rawKey);
-      if (!parsedKey.success && typeof rawKey === 'string' && rawKey !== '' && String(Number(rawKey)) === rawKey) {
+      if (
+        !parsedKey.success &&
+        typeof rawKey === 'string' &&
+        rawKey !== '' &&
+        String(Number(rawKey)) === rawKey
+      ) {
         const numericKey = this.keyValidator!.safeParse(Number(rawKey));
         if (numericKey.success) {
           parsedKey = numericKey;
@@ -388,14 +470,23 @@ export class VldRecord<T, K extends PropertyKey = string> extends VldBase<unknow
       }
       if (!parsedKey.success) {
         issues.push({
-          code: 'invalid_key', origin: 'record', path: [rawKey],
-          message: 'Invalid key in record', issues: parsedKey.error.issues,
+          code: 'invalid_key',
+          origin: 'record',
+          path: [rawKey],
+          message: 'Invalid key in record',
+          issues: parsedKey.error.issues,
         });
         continue;
       }
-      if (typeof parsedKey.data !== 'string' && typeof parsedKey.data !== 'number' && typeof parsedKey.data !== 'symbol') {
+      if (
+        typeof parsedKey.data !== 'string' &&
+        typeof parsedKey.data !== 'number' &&
+        typeof parsedKey.data !== 'symbol'
+      ) {
         issues.push({
-          code: 'invalid_key', origin: 'record', path: [rawKey],
+          code: 'invalid_key',
+          origin: 'record',
+          path: [rawKey],
           message: 'Record key transform must return a property key',
         });
         continue;
@@ -403,39 +494,51 @@ export class VldRecord<T, K extends PropertyKey = string> extends VldBase<unknow
       if (typeof parsedKey.data === 'string' && isProtoKey(parsedKey.data)) {
         continue;
       }
-      const item = rawKey === failedKey
-        ? failureOf(this.valueValidator, obj[rawKey as keyof typeof obj], thrown)
-        : this.valueValidator.safeParse(obj[rawKey as keyof typeof obj]);
+      const item =
+        rawKey === failedKey
+          ? failureOf(this.valueValidator, obj[rawKey as keyof typeof obj], thrown)
+          : this.valueValidator.safeParse(obj[rawKey as keyof typeof obj]);
       if (!item.success) {
-        issues.push(...nestIssues(item.error, rawKey, message => message));
+        issues.push(...nestIssues(item.error, rawKey, (message) => message));
       }
     }
 
     if (finiteKeys !== undefined) {
       for (const key of finiteKeys) {
-        if ((typeof key !== 'string' && typeof key !== 'number') || Object.prototype.hasOwnProperty.call(obj, String(key))) {
+        if (
+          (typeof key !== 'string' && typeof key !== 'number') ||
+          Object.prototype.hasOwnProperty.call(obj, String(key))
+        ) {
           continue;
         }
         const keyResult = this.keyValidator!.safeParse(key);
         if (!keyResult.success) {
           issues.push({
-            code: 'invalid_key', origin: 'record', path: [String(key)],
-            message: 'Invalid key in record', issues: keyResult.error.issues,
+            code: 'invalid_key',
+            origin: 'record',
+            path: [String(key)],
+            message: 'Invalid key in record',
+            issues: keyResult.error.issues,
           });
           continue;
         }
         const missing = this.valueValidator.safeParse(undefined);
         if (!missing.success) {
-          issues.push(...nestIssues(missing.error, key, message => message));
+          issues.push(...nestIssues(missing.error, key, (message) => message));
         }
       }
     }
     if (unrecognized.length > 0) {
-      issues.push({ code: 'unrecognized_keys', path: [], keys: unrecognized, message: getMessages().unexpectedKeys(unrecognized) });
+      issues.push({
+        code: 'unrecognized_keys',
+        path: [],
+        keys: unrecognized,
+        message: getMessages().unexpectedKeys(unrecognized),
+      });
     }
     throw new VldError(issues);
   }
-  
+
   /**
    * Safely parse and validate a record value
    */
@@ -458,11 +561,21 @@ export class VldRecord<T, K extends PropertyKey = string> extends VldBase<unknow
     const result = {} as Record<PropertyKey, T>;
     const issues: VldIssue[] = [];
     const finiteKeys = keyValidator === undefined ? undefined : finiteKeyValues(keyValidator);
-    const finiteKeySet = finiteKeys === undefined ? undefined : new Set(finiteKeys.filter(key => typeof key === 'string' || typeof key === 'number').map(String));
+    const finiteKeySet =
+      finiteKeys === undefined
+        ? undefined
+        : new Set(
+            finiteKeys
+              .filter((key) => typeof key === 'string' || typeof key === 'number')
+              .map(String)
+          );
     const unrecognized: string[] = [];
-    const rawKeys = keyValidator === undefined
-      ? Object.keys(obj)
-      : Reflect.ownKeys(obj).filter(key => Object.prototype.propertyIsEnumerable.call(obj, key));
+    const rawKeys =
+      keyValidator === undefined
+        ? Object.keys(obj)
+        : Reflect.ownKeys(obj).filter((key) =>
+            Object.prototype.propertyIsEnumerable.call(obj, key)
+          );
     for (const rawKey of rawKeys) {
       if (typeof rawKey === 'string' && isProtoKey(rawKey)) continue;
       let key: PropertyKey = rawKey;
@@ -472,12 +585,23 @@ export class VldRecord<T, K extends PropertyKey = string> extends VldBase<unknow
       }
       if (keyValidator !== undefined) {
         let parsedKey = await keyValidator.safeParseAsync(rawKey);
-        if (!parsedKey.success && typeof rawKey === 'string' && rawKey !== '' && String(Number(rawKey)) === rawKey) {
+        if (
+          !parsedKey.success &&
+          typeof rawKey === 'string' &&
+          rawKey !== '' &&
+          String(Number(rawKey)) === rawKey
+        ) {
           const numericKey = await keyValidator.safeParseAsync(Number(rawKey));
           if (numericKey.success) parsedKey = numericKey;
         }
         if (!parsedKey.success) {
-          issues.push({ code: 'invalid_key', origin: 'record', path: [rawKey], message: 'Invalid key in record', issues: parsedKey.error.issues });
+          issues.push({
+            code: 'invalid_key',
+            origin: 'record',
+            path: [rawKey],
+            message: 'Invalid key in record',
+            issues: parsedKey.error.issues,
+          });
           continue;
         }
         key = parsedKey.data;
@@ -485,22 +609,37 @@ export class VldRecord<T, K extends PropertyKey = string> extends VldBase<unknow
       }
       const item = await this.valueValidator.safeParseAsync(obj[rawKey]);
       if (item.success) result[key] = item.data;
-      else issues.push(...nestIssues(item.error, rawKey, message => message));
+      else issues.push(...nestIssues(item.error, rawKey, (message) => message));
     }
     for (const key of finiteKeys ?? []) {
-      if ((typeof key !== 'string' && typeof key !== 'number') || Object.prototype.hasOwnProperty.call(obj, String(key))) continue;
+      if (
+        (typeof key !== 'string' && typeof key !== 'number') ||
+        Object.prototype.hasOwnProperty.call(obj, String(key))
+      )
+        continue;
       // Zod runs the key schema on the declared key first (invalid_key on failure).
       const keyResult = await keyValidator!.safeParseAsync(key);
       if (!keyResult.success) {
-        issues.push({ code: 'invalid_key', origin: 'record', path: [String(key)], message: 'Invalid key in record', issues: keyResult.error.issues });
+        issues.push({
+          code: 'invalid_key',
+          origin: 'record',
+          path: [String(key)],
+          message: 'Invalid key in record',
+          issues: keyResult.error.issues,
+        });
         continue;
       }
       const missing = await this.valueValidator.safeParseAsync(undefined);
-      if (!missing.success) issues.push(...nestIssues(missing.error, key, message => message));
+      if (!missing.success) issues.push(...nestIssues(missing.error, key, (message) => message));
       else if (missing.data !== undefined) result[key] = missing.data;
     }
     if (unrecognized.length > 0) {
-      issues.push({ code: 'unrecognized_keys', path: [], keys: unrecognized, message: getMessages().unexpectedKeys(unrecognized) });
+      issues.push({
+        code: 'unrecognized_keys',
+        path: [],
+        keys: unrecognized,
+        message: getMessages().unexpectedKeys(unrecognized),
+      });
     }
     if (issues.length > 0) throw new VldError(issues);
     return result;
@@ -545,7 +684,9 @@ class VldLooseRecord<T, K extends PropertyKey = string> extends VldBase<unknown,
 
   parse(value: unknown): Record<K, T> {
     if (!isRecordLike(value)) {
-      throw new VldError([createInvalidTypeIssue('record', getTypeName(value), getMessages().invalidRecord)]);
+      throw new VldError([
+        createInvalidTypeIssue('record', getTypeName(value), getMessages().invalidRecord),
+      ]);
     }
 
     const result = {} as Record<K, T>;
@@ -565,7 +706,11 @@ class VldLooseRecord<T, K extends PropertyKey = string> extends VldBase<unknown,
         continue;
       }
       const outputKey = parsedKey?.data ?? key;
-      if (typeof outputKey !== 'string' && typeof outputKey !== 'number' && typeof outputKey !== 'symbol') {
+      if (
+        typeof outputKey !== 'string' &&
+        typeof outputKey !== 'number' &&
+        typeof outputKey !== 'symbol'
+      ) {
         continue;
       }
       if (typeof outputKey === 'string' && isDangerousKey(outputKey)) {
@@ -607,4 +752,4 @@ class VldLooseRecord<T, K extends PropertyKey = string> extends VldBase<unknown,
 }
 
 // safeParse() is `try { parse() } catch`: a failure parse() threw is its result.
-registerParseFailureMapper(VldRecord, thrown => thrown as VldError);
+registerParseFailureMapper(VldRecord, (thrown) => thrown as VldError);

@@ -1,9 +1,17 @@
-import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES, applyTypeError, type TypeErrorParam } from './base';
+import {
+  VldBase,
+  type ParseResult,
+  VLD_VALIDATOR_TYPES,
+  applyTypeError,
+  type TypeErrorParam,
+} from './base';
 import { getMessages } from '../locales/runtime';
 import { VldError, type VldIssue } from '../errors-core';
 
 function stringifyLiteral(value: unknown): string {
-  const serialized = JSON.stringify(value, (_key, item) => typeof item === 'bigint' ? item.toString() : item);
+  const serialized = JSON.stringify(value, (_key, item) =>
+    typeof item === 'bigint' ? item.toString() : item
+  );
   return serialized === undefined ? String(value) : serialized;
 }
 
@@ -50,18 +58,21 @@ export class VldLiteral<T extends LiteralValue> extends VldBase<T, T> {
     const expected = this._values.length === 1 ? this._values[0] : this._values;
     return stringifyLiteral(expected);
   }
-  
+
   /**
    * Create a new literal validator
    */
-  static create<T extends LiteralValue>(literal: T | readonly T[], params?: TypeErrorParam): VldLiteral<T> {
+  static create<T extends LiteralValue>(
+    literal: T | readonly T[],
+    params?: TypeErrorParam
+  ): VldLiteral<T> {
     const values = Array.isArray(literal) ? literal : [literal];
     if (values.length === 0) {
       throw new Error('Cannot create literal schema with no valid values');
     }
     return new VldLiteral(values as readonly T[], params);
   }
-  
+
   /**
    * Parse and validate a literal value
    */
@@ -77,7 +88,7 @@ export class VldLiteral<T extends LiteralValue> extends VldBase<T, T> {
       code: 'invalid_value',
       path: [],
       values: [...this._values],
-      message: getMessages().literalExpected(this.expectedDisplay, stringifyLiteral(value))
+      message: getMessages().literalExpected(this.expectedDisplay, stringifyLiteral(value)),
     };
     // Schema-level error param (`v.literal(value, { error })`), per issue with the input.
     return new VldError([applyTypeError(issue, this.errorMessage || undefined, value)]);
@@ -92,7 +103,7 @@ export class VldLiteral<T extends LiteralValue> extends VldBase<T, T> {
     }
     return {
       success: false,
-      error: this._createLiteralError(value)
+      error: this._createLiteralError(value),
     };
   }
 }

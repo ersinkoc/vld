@@ -8,7 +8,7 @@ import {
   isLocaleSupported as isLocaleSupportedImpl,
   registerFallbackLocale,
   registerLocale,
-  setLocale as setLocaleImpl
+  setLocale as setLocaleImpl,
 } from './runtime';
 
 // Import all language files
@@ -89,60 +89,207 @@ import { ptBR } from './pt-BR';
 import { esMX } from './es-MX';
 
 const translatedLocaleCodes = [
-  'en', 'tr', 'es', 'fr', 'de', 'it', 'pt', 'ru', 'ja', 'ko', 'zh', 'ar', 'hi', 'nl', 'pl',
-  'da', 'sv', 'no', 'fi',
-  'th', 'vi', 'id', 'bn',
-  'gu', 'kn', 'ne', 'sk',
-  'sw', 'af',
+  'en',
+  'tr',
+  'es',
+  'fr',
+  'de',
+  'it',
+  'pt',
+  'ru',
+  'ja',
+  'ko',
+  'zh',
+  'ar',
+  'hi',
+  'nl',
+  'pl',
+  'da',
+  'sv',
+  'no',
+  'fi',
+  'th',
+  'vi',
+  'id',
+  'bn',
+  'gu',
+  'kn',
+  'ne',
+  'sk',
+  'sw',
+  'af',
   'tg',
 
   // 2026-10-27 port
-  'uk', 'be', 'bg', 'cs', 'el', 'hu', 'ro', 'hr', 'sl', 'he',
+  'uk',
+  'be',
+  'bg',
+  'cs',
+  'el',
+  'hu',
+  'ro',
+  'hr',
+  'sl',
+  'he',
 
   // 2026-10-27 second round
-  'az', 'ca', 'eo', 'fa', 'fr-CA', 'is', 'lt', 'mk', 'ms', 'nn', 'ur', 'uz', 'zh-CN', 'zh-TW',
+  'az',
+  'ca',
+  'eo',
+  'fa',
+  'fr-CA',
+  'is',
+  'lt',
+  'mk',
+  'ms',
+  'nn',
+  'ur',
+  'uz',
+  'zh-CN',
+  'zh-TW',
 
   // 2026-10-27 final round - every zod locale code now covered
-  'hy', 'ka', 'ta', 'tk', 'ps', 'ckb', 'yo', 'km', 'ota', 'kh', 'ua',
+  'hy',
+  'ka',
+  'ta',
+  'tk',
+  'ps',
+  'ckb',
+  'yo',
+  'km',
+  'ota',
+  'kh',
+  'ua',
 
-  'pt-BR', 'es-MX'
+  'pt-BR',
+  'es-MX',
 ] as const satisfies readonly Locale[];
 
 const fallbackLocaleCodes = [
-         'lv',  'et',
-    'sq', 'sr', 'bs', 'me', 'mt', 'ga', 'cy', 'eu', 
-   'tl',     'am',   'kk', 'ky',
-   'mn', 'my',  'lo', 'si',  'te', 'ml',
-  'pa', 'or', 'as', 'mr', 'sd', 'dv',
-  'ha',  'ig', 'zu', 'xh', 'st', 'tn', 'ts', 've', 'nr', 'ss',
-  'es-AR',  'qu', 'gn', 'ay'
+  'lv',
+  'et',
+  'sq',
+  'sr',
+  'bs',
+  'me',
+  'mt',
+  'ga',
+  'cy',
+  'eu',
+  'tl',
+  'am',
+  'kk',
+  'ky',
+  'mn',
+  'my',
+  'lo',
+  'si',
+  'te',
+  'ml',
+  'pa',
+  'or',
+  'as',
+  'mr',
+  'sd',
+  'dv',
+  'ha',
+  'ig',
+  'zu',
+  'xh',
+  'st',
+  'tn',
+  'ts',
+  've',
+  'nr',
+  'ss',
+  'es-AR',
+  'qu',
+  'gn',
+  'ay',
 ] as const satisfies readonly Locale[];
 
-const translatedLocales: Record<typeof translatedLocaleCodes[number], LocaleMessages> = {
+const translatedLocales: Record<(typeof translatedLocaleCodes)[number], LocaleMessages> = {
   // Base languages
-  en, tr, es, fr, de, it, pt, ru, ja, ko, zh, ar, hi, nl, pl,
+  en,
+  tr,
+  es,
+  fr,
+  de,
+  it,
+  pt,
+  ru,
+  ja,
+  ko,
+  zh,
+  ar,
+  hi,
+  nl,
+  pl,
 
   // Major European Languages
-  da, sv, no, fi, sk,
+  da,
+  sv,
+  no,
+  fi,
+  sk,
 
   // Major Asian Languages
-  th, vi, id, bn, gu, kn, ne,
+  th,
+  vi,
+  id,
+  bn,
+  gu,
+  kn,
+  ne,
 
   // African Languages
-  sw, af,
+  sw,
+  af,
 
   // Tajik
   tg,
 
   // 2026-10-27 port: Ukrainian, Belarusian, Bulgarian, Czech, Greek,
   // Hungarian, Romanian, Croatian, Slovenian, Hebrew
-  uk, be, bg, cs, el, hu, ro, hr, sl, he,
+  uk,
+  be,
+  bg,
+  cs,
+  el,
+  hu,
+  ro,
+  hr,
+  sl,
+  he,
 
   // 2026-10-27 second round
-  az, ca, eo, fa, 'fr-CA': frCA, is, lt, mk, ms, nn, ur, uz, 'zh-CN': zhCN, 'zh-TW': zhTW,
+  az,
+  ca,
+  eo,
+  fa,
+  'fr-CA': frCA,
+  is,
+  lt,
+  mk,
+  ms,
+  nn,
+  ur,
+  uz,
+  'zh-CN': zhCN,
+  'zh-TW': zhTW,
 
   // 2026-10-27 final round
-  hy, ka, ta, tk, ps, ckb, yo, km, ota, kh, ua,
+  hy,
+  ka,
+  ta,
+  tk,
+  ps,
+  ckb,
+  yo,
+  km,
+  ota,
+  kh,
+  ua,
 
   // American Languages
   'pt-BR': ptBR,
@@ -214,11 +361,7 @@ export function getMessagesForLocale(locale: Locale): LocaleMessages {
   return getMessagesForLocaleImpl(locale);
 }
 
-export {
-  getLocale,
-  getMessages,
-  registerLocale
-};
+export { getLocale, getMessages, registerLocale };
 
 // Re-export types
 export type { Locale, LocaleMessages } from './types';

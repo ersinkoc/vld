@@ -68,9 +68,17 @@ export interface VldIssue {
  * elements). Non-VldError failures become one custom issue.
  * @internal
  */
-export function nestIssues(error: unknown, segment: PropertyKey, format: (message: string) => string): VldIssue[] {
+export function nestIssues(
+  error: unknown,
+  segment: PropertyKey,
+  format: (message: string) => string
+): VldIssue[] {
   if (error instanceof VldError) {
-    return error.issues.map(issue => ({ ...issue, path: [segment, ...issue.path], message: format(issue.message) }));
+    return error.issues.map((issue) => ({
+      ...issue,
+      path: [segment, ...issue.path],
+      message: format(issue.message),
+    }));
   }
   const message = error instanceof Error ? error.message : String(error);
   return [{ code: 'custom', path: [segment], message: format(message) }];
@@ -83,7 +91,9 @@ export function nestIssues(error: unknown, segment: PropertyKey, format: (messag
  */
 export function stringifyForMessage(value: unknown): string {
   try {
-    const json = JSON.stringify(value, (_key, item) => (typeof item === 'bigint' ? `${item}n` : item));
+    const json = JSON.stringify(value, (_key, item) =>
+      typeof item === 'bigint' ? `${item}n` : item
+    );
     if (json !== undefined) return json;
   } catch {
     // fall through to String()
@@ -120,7 +130,11 @@ export function getTypeName(value: unknown): string {
 /**
  * Build a Zod 4-compatible `invalid_type` issue.
  */
-export function createInvalidTypeIssue(expected: string, received: string, message?: string): VldIssue {
+export function createInvalidTypeIssue(
+  expected: string,
+  received: string,
+  message?: string
+): VldIssue {
   // Zod 4 exposes `expected` only; the received type lives in the message.
   return {
     code: 'invalid_type',
@@ -168,7 +182,9 @@ type VldIssueJSON = VldErrorJSON['issues'][number];
  * @internal
  */
 export function getOwnKey<T>(target: object, key: PropertyKey): T | undefined {
-  return Object.prototype.hasOwnProperty.call(target, key) ? (target as any)[key] as T : undefined;
+  return Object.prototype.hasOwnProperty.call(target, key)
+    ? ((target as any)[key] as T)
+    : undefined;
 }
 
 /**
@@ -177,7 +193,12 @@ export function getOwnKey<T>(target: object, key: PropertyKey): T | undefined {
  * @internal
  */
 export function setOwnKey<T>(target: object, key: PropertyKey, value: T): T {
-  Object.defineProperty(target, key, { value, writable: true, enumerable: true, configurable: true });
+  Object.defineProperty(target, key, {
+    value,
+    writable: true,
+    enumerable: true,
+    configurable: true,
+  });
   return value;
 }
 
@@ -190,7 +211,7 @@ function serializeIssue(issue: VldIssue): VldIssueJSON {
   const result: VldIssueJSON = {
     code: issue.code,
     path: issue.path,
-    message: issue.message
+    message: issue.message,
   };
 
   if (issue.expected !== undefined) result.expected = issue.expected;
@@ -212,7 +233,7 @@ function deserializeIssue(issue: VldIssueJSON): VldIssue {
   const result: VldIssue = {
     code: issue.code as VldErrorCode,
     path: issue.path,
-    message: issue.message
+    message: issue.message,
   };
 
   if (issue.expected !== undefined) result.expected = issue.expected;
@@ -237,7 +258,10 @@ function deserializeIssue(issue: VldIssueJSON): VldIssue {
  * its one summary line.
  * @internal
  */
-export function expandNestedIssues(issues: readonly VldIssue[], prefix: readonly PropertyKey[] = []): VldIssue[] {
+export function expandNestedIssues(
+  issues: readonly VldIssue[],
+  prefix: readonly PropertyKey[] = []
+): VldIssue[] {
   const out: VldIssue[] = [];
   for (const issue of issues) {
     const path = [...prefix, ...issue.path];
@@ -247,7 +271,10 @@ export function expandNestedIssues(issues: readonly VldIssue[], prefix: readonly
       for (const branch of branches) {
         if (Array.isArray(branch)) out.push(...expandNestedIssues(branch as VldIssue[], path));
       }
-    } else if ((issue.code === 'invalid_key' || issue.code === 'invalid_element') && Array.isArray(nested)) {
+    } else if (
+      (issue.code === 'invalid_key' || issue.code === 'invalid_element') &&
+      Array.isArray(nested)
+    ) {
       out.push(...expandNestedIssues(nested as VldIssue[], path));
     } else {
       out.push(prefix.length === 0 ? issue : { ...issue, path: path });
@@ -262,7 +289,10 @@ export function expandNestedIssues(issues: readonly VldIssue[], prefix: readonly
  * current node (matching Zod's formatError output).
  * @internal
  */
-export function formatChild(node: Record<PropertyKey, any>, key: PropertyKey): Record<PropertyKey, any> {
+export function formatChild(
+  node: Record<PropertyKey, any>,
+  key: PropertyKey
+): Record<PropertyKey, any> {
   const existing = getOwnKey<any>(node, key);
   if (Array.isArray(existing)) return node;
   return existing ?? setOwnKey(node, key, { _errors: [] });
@@ -302,7 +332,12 @@ function getLazyMessage(this: VldError): string {
 
 function setLazyMessage(this: VldError, value: string): void {
   // Plain assignment semantics: the message becomes an ordinary own property.
-  Object.defineProperty(this, 'message', { value, writable: true, enumerable: false, configurable: true });
+  Object.defineProperty(this, 'message', {
+    value,
+    writable: true,
+    enumerable: false,
+    configurable: true,
+  });
 }
 
 /**
@@ -338,7 +373,12 @@ export class VldError extends Error {
     // Node's util.inspect treats an Error with an array `errors` like an
     // AggregateError and reads its OWN property descriptor; a prototype-only
     // getter made console.log(error) throw. Expose it as an own, hidden alias.
-    Object.defineProperty(this, 'errors', { value: issues, enumerable: false, configurable: true, writable: true });
+    Object.defineProperty(this, 'errors', {
+      value: issues,
+      enumerable: false,
+      configurable: true,
+      writable: true,
+    });
 
     // super() above already records a stack (the Error constructor always
     // does), so `error.stack` is always set. Setting globalThis.VLD_CAPTURE_STACK
@@ -402,7 +442,9 @@ export class VldError extends Error {
     return result;
   }
 
-  flatten<U = string>(mapper?: (issue: VldIssue) => U): {
+  flatten<U = string>(
+    mapper?: (issue: VldIssue) => U
+  ): {
     formErrors: U[];
     fieldErrors: { [k: string]: U[] };
   } {
@@ -414,7 +456,9 @@ export class VldError extends Error {
         formErrors.push(mapFn(issue));
       } else {
         const key = String(issue.path[0]);
-        (getOwnKey<U[]>(fieldErrors, key) ?? setOwnKey<U[]>(fieldErrors, key, [])).push(mapFn(issue));
+        (getOwnKey<U[]>(fieldErrors, key) ?? setOwnKey<U[]>(fieldErrors, key, [])).push(
+          mapFn(issue)
+        );
       }
     }
     return { formErrors, fieldErrors };
@@ -425,7 +469,7 @@ export class VldError extends Error {
       name: this.name,
       message: this.message,
       code: 'VLD_VALIDATION_ERROR',
-      issues: this.issues.map(serializeIssue)
+      issues: this.issues.map(serializeIssue),
     };
   }
 
@@ -449,7 +493,7 @@ const VLD_ERROR_ZOD_COMPAT = {
   get constr(): any {
     return VldError;
   },
-  traits: new Set<string>(['ZodError', '$ZodError'])
+  traits: new Set<string>(['ZodError', '$ZodError']),
 };
 
 // Zod parity for duck-typed checks like `error.constructor.name === "ZodError"`.

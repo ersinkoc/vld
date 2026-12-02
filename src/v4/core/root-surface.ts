@@ -110,7 +110,8 @@ const finalize = (schema: unknown) => schema;
 const toDotPath = (path: readonly unknown[]): string => {
   const segments: string[] = [];
   for (const raw of path) {
-    const segment = typeof raw === 'object' && raw !== null ? (raw as { key: PropertyKey }).key : raw;
+    const segment =
+      typeof raw === 'object' && raw !== null ? (raw as { key: PropertyKey }).key : raw;
     if (typeof segment === 'number') segments.push(`[${segment}]`);
     else if (typeof segment === 'symbol') segments.push(`[${JSON.stringify(String(segment))}]`);
     else if (/[^\w$]/.test(String(segment))) segments.push(`[${JSON.stringify(segment)}]`);
@@ -163,7 +164,8 @@ const mergeValues = (
 const standardProps = (schema: unknown): object => {
   const target = schema as { '~standard'?: unknown; safeParse?: (value: unknown) => any };
   if (target?.['~standard'] && typeof target['~standard'] === 'object') return target['~standard'];
-  if (typeof target?.safeParse !== 'function') throw new TypeError('standardProps expects a VLD schema');
+  if (typeof target?.safeParse !== 'function')
+    throw new TypeError('standardProps expects a VLD schema');
   return {
     validate: (value: unknown) => {
       const result = target.safeParse!(value);
@@ -172,7 +174,7 @@ const standardProps = (schema: unknown): object => {
         : { issues: [{ message: result.error?.message ?? 'Invalid input' }] };
     },
     vendor: 'vld',
-    version: 1
+    version: 1,
   };
 };
 
@@ -189,8 +191,15 @@ const canParseURL = (input: string): boolean => {
   }
 };
 
-const parseURLObject = (trimmed: string, def: { normalize?: unknown; protocol?: RegExp } = {}): URL | number => {
-  if (!def.normalize && def.protocol?.source === HTTP_PROTOCOL_SOURCE && !/^https?:\/\//i.test(trimmed)) {
+const parseURLObject = (
+  trimmed: string,
+  def: { normalize?: unknown; protocol?: RegExp } = {}
+): URL | number => {
+  if (
+    !def.normalize &&
+    def.protocol?.source === HTTP_PROTOCOL_SOURCE &&
+    !/^https?:\/\//i.test(trimmed)
+  ) {
     return URL_BAD_FORMAT;
   }
   try {
@@ -228,7 +237,9 @@ const isValidCIDRv6 = (value: string): boolean => api().cidrv6().safeParse(value
 const isValidCreditCard = (value: string): boolean => api().creditCard().safeParse(value).success;
 const isValidIBAN = (value: string): boolean => api().iban().safeParse(value).success;
 const isValidJWT = (value: string, algorithm: string | null = null): boolean =>
-  api().jwt(algorithm ? { alg: algorithm } : undefined).safeParse(value).success;
+  api()
+    .jwt(algorithm ? { alg: algorithm } : undefined)
+    .safeParse(value).success;
 
 /** Zod's JSON Schema escape hatch for values it cannot represent. */
 const handleUnrepresentable = (
@@ -240,7 +251,11 @@ const handleUnrepresentable = (
 ): boolean => {
   const behavior =
     typeof ctx.unrepresentable === 'function'
-      ? (ctx.unrepresentable as (info: unknown) => unknown)({ zodSchema: schema, path: params.path, message })
+      ? (ctx.unrepresentable as (info: unknown) => unknown)({
+          zodSchema: schema,
+          path: params.path,
+          message,
+        })
       : ctx.unrepresentable;
   if (behavior === 'any') return false;
   if (behavior === undefined || behavior === 'throw') throw new Error(message);
@@ -260,12 +275,12 @@ const isRecursiveSchema = (schema: unknown): boolean => {
     if (Lazy && node instanceof Lazy) {
       // A throwing getter means the target is still being defined; the caller
       // counts that as a cycle, as the `v4/core` helper and Zod do.
-      return [(node).unwrap()];
+      return [node.unwrap()];
     }
     const out: unknown[] = [];
     const collect = (value: unknown, depth: number): void => {
       if (!value || typeof value !== 'object' || depth > 2) return;
-      if (value instanceof (Type)) {
+      if (value instanceof Type) {
         out.push(value);
         return;
       }
@@ -306,7 +321,6 @@ const isRecursiveSchema = (schema: unknown): boolean => {
   return visit(schema);
 };
 
-
 /**
  * Zod call-shape adapters for the `_*` factories.
  *
@@ -320,13 +334,14 @@ type Any = any;
 type CoreArgs = unknown[];
 const hasClassArg = (args: CoreArgs): boolean => typeof args[0] === 'function' && args.length > 1;
 const schemaArg = (args: CoreArgs, index = 0): Any => args[hasClassArg(args) ? index + 1 : index];
-const valueArg = <T>(args: CoreArgs, index = 0): T => args[hasClassArg(args) ? index + 1 : index] as T;
+const valueArg = <T>(args: CoreArgs, index = 0): T =>
+  args[hasClassArg(args) ? index + 1 : index] as T;
 const schemaArrayArg = (args: CoreArgs, index = 0): Any[] => {
   const value = valueArg<unknown>(args, index);
-  return Array.isArray(value) ? (value) : (args.slice(index) as Any[]);
+  return Array.isArray(value) ? value : (args.slice(index) as Any[]);
 };
 
-const adapterDefault = (...args: CoreArgs) => (schemaArg(args)).default(valueArg(args, 1));
+const adapterDefault = (...args: CoreArgs) => schemaArg(args).default(valueArg(args, 1));
 const adapterString = () => (v as unknown as AnyApi)['string']();
 const adapterNumber = () => (v as unknown as AnyApi)['number']();
 const adapterBoolean = () => (v as unknown as AnyApi)['boolean']();
@@ -342,38 +357,51 @@ const adapterDate = () => (v as unknown as AnyApi)['date']();
 const adapterFile = () => (v as unknown as AnyApi)['file']();
 const adapterNan = () => (v as unknown as AnyApi)['nan']();
 const adapterArray = (...args: CoreArgs) => (v as unknown as AnyApi)['array'](schemaArg(args));
-const adapterUnion = (...args: CoreArgs) => (v as unknown as AnyApi)['union'](...schemaArrayArg(args));
+const adapterUnion = (...args: CoreArgs) =>
+  (v as unknown as AnyApi)['union'](...schemaArrayArg(args));
 const adapterIntersection = (...args: CoreArgs) =>
   (v as unknown as AnyApi)['intersection'](schemaArg(args), schemaArg(args, 1));
 const adapterTuple = (...args: CoreArgs) => {
   const rest = valueArg<unknown>(args, 1);
   const items = schemaArrayArg(args);
   const tuple = (v as unknown as AnyApi)['tuple'];
-  return rest && typeof (rest as Any).safeParse === 'function' ? tuple(items, rest) : tuple(...items);
+  return rest && typeof (rest as Any).safeParse === 'function'
+    ? tuple(items, rest)
+    : tuple(...items);
 };
-const adapterRecord = (...args: CoreArgs) => (v as unknown as AnyApi)['record'](schemaArg(args), schemaArg(args, 1));
-const adapterMap = (...args: CoreArgs) => (v as unknown as AnyApi)['map'](schemaArg(args), schemaArg(args, 1));
+const adapterRecord = (...args: CoreArgs) =>
+  (v as unknown as AnyApi)['record'](schemaArg(args), schemaArg(args, 1));
+const adapterMap = (...args: CoreArgs) =>
+  (v as unknown as AnyApi)['map'](schemaArg(args), schemaArg(args, 1));
 const adapterSet = (...args: CoreArgs) => (v as unknown as AnyApi)['set'](schemaArg(args));
 const adapterEnum = (...args: CoreArgs) => {
   const values = valueArg<unknown>(args);
   const api = v as unknown as AnyApi;
-  return Array.isArray(values) ? api['enum'](...(values)) : api['nativeEnum'](values);
+  return Array.isArray(values) ? api['enum'](...values) : api['nativeEnum'](values);
 };
-const adapterNativeEnum = (...args: CoreArgs) => (v as unknown as AnyApi)['nativeEnum'](valueArg(args));
+const adapterNativeEnum = (...args: CoreArgs) =>
+  (v as unknown as AnyApi)['nativeEnum'](valueArg(args));
 const adapterLiteral = (...args: CoreArgs) => (v as unknown as AnyApi)['literal'](valueArg(args));
 const adapterLazy = (...args: CoreArgs) => (v as unknown as AnyApi)['lazy'](valueArg(args));
 const adapterPromise = (...args: CoreArgs) => (v as unknown as AnyApi)['promise'](schemaArg(args));
-const adapterOptional = (...args: CoreArgs) => (v as unknown as AnyApi)['optional'](schemaArg(args));
-const adapterNullable = (...args: CoreArgs) => (v as unknown as AnyApi)['nullable'](schemaArg(args));
-const adapterNonOptional = (...args: CoreArgs) => (v as unknown as AnyApi)['nonoptional'](schemaArg(args));
-const adapterReadonly = (...args: CoreArgs) => (v as unknown as AnyApi)['readonly'](schemaArg(args));
+const adapterOptional = (...args: CoreArgs) =>
+  (v as unknown as AnyApi)['optional'](schemaArg(args));
+const adapterNullable = (...args: CoreArgs) =>
+  (v as unknown as AnyApi)['nullable'](schemaArg(args));
+const adapterNonOptional = (...args: CoreArgs) =>
+  (v as unknown as AnyApi)['nonoptional'](schemaArg(args));
+const adapterReadonly = (...args: CoreArgs) =>
+  (v as unknown as AnyApi)['readonly'](schemaArg(args));
 const adapterTemplateLiteral = (...args: CoreArgs) =>
   (v as unknown as AnyApi)['templateLiteral'](...schemaArrayArg(args));
 const adapterStringbool = (...args: CoreArgs) => {
   // Zod: `_stringbool(Classes, params)` - a leading class map is not options.
   const first = args[0] as Record<string, unknown> | undefined;
   const isClassMap =
-    args.length > 1 && !!first && typeof first === 'object' && ('Codec' in first || 'Boolean' in first || 'String' in first);
+    args.length > 1 &&
+    !!first &&
+    typeof first === 'object' &&
+    ('Codec' in first || 'Boolean' in first || 'String' in first);
   return (v as unknown as AnyApi)['stringbool'](isClassMap ? args[1] : args[0]);
 };
 const adapterCheck = (...args: CoreArgs) => {
@@ -382,7 +410,8 @@ const adapterCheck = (...args: CoreArgs) => {
   return (v as unknown as AnyApi)['superRefine']((value: unknown, ctx: Any) => {
     const payload = { value, issues: [] as Any[] };
     run(payload);
-    for (const issue of payload.issues) ctx.addIssue({ ...issue, message: issue?.['message'] ?? 'Invalid input' });
+    for (const issue of payload.issues)
+      ctx.addIssue({ ...issue, message: issue?.['message'] ?? 'Invalid input' });
   });
 };
 const adapterCustom = (...args: CoreArgs) =>
@@ -391,9 +420,12 @@ const adapterRefine = (...args: CoreArgs) =>
   (v as unknown as AnyApi)['refine'](valueArg(args), valueArg(args, 1));
 const adapterSuperRefine = (...args: CoreArgs) =>
   (v as unknown as AnyApi)['superRefine'](schemaArg(args), valueArg(args, 1));
-const adapterTransform = (...args: CoreArgs) => (v as unknown as AnyApi)['transform'](valueArg(args));
-const adapterOverwrite = (...args: CoreArgs) => (v as unknown as AnyApi)['overwrite'](valueArg(args));
-const adapterPipe = (...args: CoreArgs) => (v as unknown as AnyApi)['pipe'](schemaArg(args), schemaArg(args, 1));
+const adapterTransform = (...args: CoreArgs) =>
+  (v as unknown as AnyApi)['transform'](valueArg(args));
+const adapterOverwrite = (...args: CoreArgs) =>
+  (v as unknown as AnyApi)['overwrite'](valueArg(args));
+const adapterPipe = (...args: CoreArgs) =>
+  (v as unknown as AnyApi)['pipe'](schemaArg(args), schemaArg(args, 1));
 const adapterCatch = (...args: CoreArgs) =>
   (v as unknown as AnyApi)['catch'](schemaArg(args), valueArg(args, 1));
 const adapterSuccess = (...args: CoreArgs) => (v as unknown as AnyApi)['success'](valueArg(args));
@@ -402,7 +434,8 @@ const adapterProperty = (...args: CoreArgs) =>
 const adapterDiscriminatedUnion = (...args: CoreArgs) =>
   (v as unknown as AnyApi)['discriminatedUnion'](valueArg(args), ...schemaArrayArg(args, 1));
 const adapterXor = (...args: CoreArgs) => (v as unknown as AnyApi)['xor'](...schemaArrayArg(args));
-const adapterCreditCard = (...args: CoreArgs) => (v as unknown as AnyApi)['creditCard'](valueArg(args));
+const adapterCreditCard = (...args: CoreArgs) =>
+  (v as unknown as AnyApi)['creditCard'](valueArg(args));
 const adapterIban = (...args: CoreArgs) => (v as unknown as AnyApi)['iban'](valueArg(args));
 
 /**
@@ -415,940 +448,940 @@ const adapterIban = (...args: CoreArgs) => (v as unknown as AnyApi)['iban'](valu
  * dynamic, which makes bundlers keep the whole namespace.
  */
 export const rootCoreSurface = {
-  get "util"() {
+  get util() {
     return (v as unknown as AnyApi)['util'];
   },
-  get "toZod"() {
+  get toZod() {
     return (v as unknown as AnyApi)['toZod'];
   },
-  get "regexes"() {
+  get regexes() {
     return (v as unknown as AnyApi)['regexes'];
   },
-  get "locales"() {
+  get locales() {
     return (v as unknown as AnyApi)['locales'];
   },
-  get "toJSONSchema"() {
+  get toJSONSchema() {
     return (v as unknown as AnyApi)['toJSONSchema'];
   },
-  get "JSONSchemaGenerator"() {
+  get JSONSchemaGenerator() {
     return EmptyDoc;
   },
-  get "JSONSchema"() {
+  get JSONSchema() {
     return EMPTY_JSON_SCHEMA;
   },
-  get "NEVER"() {
+  get NEVER() {
     return (v as unknown as AnyApi)['NEVER'];
   },
-  get "$brand"() {
+  get $brand() {
     return (v as unknown as AnyApi)['$brand'];
   },
-  get "$ZodAsyncError"() {
+  get $ZodAsyncError() {
     return ZodAsyncError;
   },
-  get "$ZodEncodeError"() {
+  get $ZodEncodeError() {
     return ZodEncodeError;
   },
-  get "globalConfig"() {
+  get globalConfig() {
     return GLOBAL_CONFIG;
   },
-  get "$constructor"() {
+  get $constructor() {
     return constructorShim;
   },
-  get "config"() {
+  get config() {
     return (v as unknown as AnyApi)['config'];
   },
-  get "_parse"() {
+  get _parse() {
     return (v as unknown as AnyApi)['parse'];
   },
-  get "parse"() {
+  get parse() {
     return (v as unknown as AnyApi)['parse'];
   },
-  get "_parseAsync"() {
+  get _parseAsync() {
     return (v as unknown as AnyApi)['parseAsync'];
   },
-  get "parseAsync"() {
+  get parseAsync() {
     return (v as unknown as AnyApi)['parseAsync'];
   },
-  get "_safeParse"() {
+  get _safeParse() {
     return (v as unknown as AnyApi)['safeParse'];
   },
-  get "safeParse"() {
+  get safeParse() {
     return (v as unknown as AnyApi)['safeParse'];
   },
-  get "_safeParseAsync"() {
+  get _safeParseAsync() {
     return (v as unknown as AnyApi)['safeParseAsync'];
   },
-  get "safeParseAsync"() {
+  get safeParseAsync() {
     return (v as unknown as AnyApi)['safeParseAsync'];
   },
-  get "validate"() {
+  get validate() {
     return (v as unknown as AnyApi)['validate'];
   },
-  get "validateAsync"() {
+  get validateAsync() {
     return (v as unknown as AnyApi)['validateAsync'];
   },
-  get "_encode"() {
+  get _encode() {
     return (v as unknown as AnyApi)['encode'];
   },
-  get "encode"() {
+  get encode() {
     return (v as unknown as AnyApi)['encode'];
   },
-  get "_decode"() {
+  get _decode() {
     return (v as unknown as AnyApi)['decode'];
   },
-  get "decode"() {
+  get decode() {
     return (v as unknown as AnyApi)['decode'];
   },
-  get "_encodeAsync"() {
+  get _encodeAsync() {
     return (v as unknown as AnyApi)['encodeAsync'];
   },
-  get "encodeAsync"() {
+  get encodeAsync() {
     return (v as unknown as AnyApi)['encodeAsync'];
   },
-  get "_decodeAsync"() {
+  get _decodeAsync() {
     return (v as unknown as AnyApi)['decodeAsync'];
   },
-  get "decodeAsync"() {
+  get decodeAsync() {
     return (v as unknown as AnyApi)['decodeAsync'];
   },
-  get "_safeEncode"() {
+  get _safeEncode() {
     return (v as unknown as AnyApi)['safeEncode'];
   },
-  get "safeEncode"() {
+  get safeEncode() {
     return (v as unknown as AnyApi)['safeEncode'];
   },
-  get "_safeDecode"() {
+  get _safeDecode() {
     return (v as unknown as AnyApi)['safeDecode'];
   },
-  get "safeDecode"() {
+  get safeDecode() {
     return (v as unknown as AnyApi)['safeDecode'];
   },
-  get "_safeEncodeAsync"() {
+  get _safeEncodeAsync() {
     return (v as unknown as AnyApi)['safeEncodeAsync'];
   },
-  get "safeEncodeAsync"() {
+  get safeEncodeAsync() {
     return (v as unknown as AnyApi)['safeEncodeAsync'];
   },
-  get "_safeDecodeAsync"() {
+  get _safeDecodeAsync() {
     return (v as unknown as AnyApi)['safeDecodeAsync'];
   },
-  get "safeDecodeAsync"() {
+  get safeDecodeAsync() {
     return (v as unknown as AnyApi)['safeDecodeAsync'];
   },
-  get "$ZodError"() {
+  get $ZodError() {
     return (v as unknown as AnyApi)['ZodError'];
   },
-  get "$ZodRealError"() {
+  get $ZodRealError() {
     return (v as unknown as AnyApi)['ZodError'];
   },
-  get "flattenError"() {
+  get flattenError() {
     return (v as unknown as AnyApi)['flattenError'];
   },
-  get "formatError"() {
+  get formatError() {
     return (v as unknown as AnyApi)['formatError'];
   },
-  get "treeifyError"() {
+  get treeifyError() {
     return (v as unknown as AnyApi)['treeifyError'];
   },
-  get "toDotPath"() {
+  get toDotPath() {
     return toDotPath;
   },
-  get "prettifyError"() {
+  get prettifyError() {
     return (v as unknown as AnyApi)['prettifyError'];
   },
-  get "$ZodType"() {
+  get $ZodType() {
     return (v as unknown as AnyApi)['ZodType'];
   },
-  get "clone"() {
+  get clone() {
     return (v as unknown as AnyApi)['clone'];
   },
-  get "$ZodString"() {
+  get $ZodString() {
     return (v as unknown as AnyApi)['ZodString'];
   },
-  get "$ZodStringFormat"() {
+  get $ZodStringFormat() {
     return (v as unknown as AnyApi)['ZodStringFormat'];
   },
-  get "$ZodGUID"() {
+  get $ZodGUID() {
     return (v as unknown as AnyApi)['ZodGUID'];
   },
-  get "$ZodUUID"() {
+  get $ZodUUID() {
     return (v as unknown as AnyApi)['ZodUUID'];
   },
-  get "$ZodEmail"() {
+  get $ZodEmail() {
     return (v as unknown as AnyApi)['ZodEmail'];
   },
-  get "URL_BAD_FORMAT"() {
+  get URL_BAD_FORMAT() {
     return URL_BAD_FORMAT;
   },
-  get "URL_UNPARSEABLE"() {
+  get URL_UNPARSEABLE() {
     return URL_UNPARSEABLE;
   },
-  get "$ZodURL"() {
+  get $ZodURL() {
     return (v as unknown as AnyApi)['ZodURL'];
   },
-  get "$ZodEmoji"() {
+  get $ZodEmoji() {
     return (v as unknown as AnyApi)['ZodEmoji'];
   },
-  get "$ZodNanoID"() {
+  get $ZodNanoID() {
     return (v as unknown as AnyApi)['ZodNanoID'];
   },
-  get "$ZodCUID"() {
+  get $ZodCUID() {
     return (v as unknown as AnyApi)['ZodCUID'];
   },
-  get "$ZodCUID2"() {
+  get $ZodCUID2() {
     return (v as unknown as AnyApi)['ZodCUID2'];
   },
-  get "$ZodULID"() {
+  get $ZodULID() {
     return (v as unknown as AnyApi)['ZodULID'];
   },
-  get "$ZodXID"() {
+  get $ZodXID() {
     return (v as unknown as AnyApi)['ZodXID'];
   },
-  get "$ZodKSUID"() {
+  get $ZodKSUID() {
     return (v as unknown as AnyApi)['ZodKSUID'];
   },
-  get "$ZodISODateTime"() {
+  get $ZodISODateTime() {
     return (v as unknown as AnyApi)['ZodISODateTime'];
   },
-  get "$ZodISODate"() {
+  get $ZodISODate() {
     return (v as unknown as AnyApi)['ZodISODate'];
   },
-  get "$ZodISOTime"() {
+  get $ZodISOTime() {
     return (v as unknown as AnyApi)['ZodISOTime'];
   },
-  get "$ZodISODuration"() {
+  get $ZodISODuration() {
     return (v as unknown as AnyApi)['ZodISODuration'];
   },
-  get "$ZodIPv4"() {
+  get $ZodIPv4() {
     return (v as unknown as AnyApi)['ZodIPv4'];
   },
-  get "$ZodIPv6"() {
+  get $ZodIPv6() {
     return (v as unknown as AnyApi)['ZodIPv6'];
   },
-  get "$ZodMAC"() {
+  get $ZodMAC() {
     return (v as unknown as AnyApi)['ZodMAC'];
   },
-  get "$ZodCIDRv4"() {
+  get $ZodCIDRv4() {
     return (v as unknown as AnyApi)['ZodCIDRv4'];
   },
-  get "$ZodCIDRv6"() {
+  get $ZodCIDRv6() {
     return (v as unknown as AnyApi)['ZodCIDRv6'];
   },
-  get "base64Charset"() {
+  get base64Charset() {
     return BASE64_CHARSET;
   },
-  get "$ZodBase64"() {
+  get $ZodBase64() {
     return (v as unknown as AnyApi)['ZodBase64'];
   },
-  get "base64urlCharset"() {
+  get base64urlCharset() {
     return BASE64URL_CHARSET;
   },
-  get "$ZodBase64URL"() {
+  get $ZodBase64URL() {
     return (v as unknown as AnyApi)['ZodBase64URL'];
   },
-  get "$ZodE164"() {
+  get $ZodE164() {
     return (v as unknown as AnyApi)['ZodE164'];
   },
-  get "$ZodCreditCard"() {
+  get $ZodCreditCard() {
     return (v as unknown as AnyApi)['ZodStringFormat'];
   },
-  get "$ZodIBAN"() {
+  get $ZodIBAN() {
     return (v as unknown as AnyApi)['ZodStringFormat'];
   },
-  get "$ZodJWT"() {
+  get $ZodJWT() {
     return (v as unknown as AnyApi)['ZodJWT'];
   },
-  get "$ZodCustomStringFormat"() {
+  get $ZodCustomStringFormat() {
     return (v as unknown as AnyApi)['ZodCustomStringFormat'];
   },
-  get "$ZodNumber"() {
+  get $ZodNumber() {
     return (v as unknown as AnyApi)['ZodNumber'];
   },
-  get "$ZodNumberFormat"() {
+  get $ZodNumberFormat() {
     return (v as unknown as AnyApi)['ZodNumberFormat'];
   },
-  get "$ZodBoolean"() {
+  get $ZodBoolean() {
     return (v as unknown as AnyApi)['ZodBoolean'];
   },
-  get "$ZodBigInt"() {
+  get $ZodBigInt() {
     return (v as unknown as AnyApi)['ZodBigInt'];
   },
-  get "$ZodBigIntFormat"() {
+  get $ZodBigIntFormat() {
     return (v as unknown as AnyApi)['ZodBigIntFormat'];
   },
-  get "$ZodSymbol"() {
+  get $ZodSymbol() {
     return (v as unknown as AnyApi)['ZodSymbol'];
   },
-  get "$ZodUndefined"() {
+  get $ZodUndefined() {
     return (v as unknown as AnyApi)['ZodUndefined'];
   },
-  get "$ZodNull"() {
+  get $ZodNull() {
     return (v as unknown as AnyApi)['ZodNull'];
   },
-  get "$ZodAny"() {
+  get $ZodAny() {
     return (v as unknown as AnyApi)['ZodAny'];
   },
-  get "$ZodUnknown"() {
+  get $ZodUnknown() {
     return (v as unknown as AnyApi)['ZodUnknown'];
   },
-  get "$ZodNever"() {
+  get $ZodNever() {
     return (v as unknown as AnyApi)['ZodNever'];
   },
-  get "$ZodVoid"() {
+  get $ZodVoid() {
     return (v as unknown as AnyApi)['ZodVoid'];
   },
-  get "$ZodDate"() {
+  get $ZodDate() {
     return (v as unknown as AnyApi)['ZodDate'];
   },
-  get "$ZodArray"() {
+  get $ZodArray() {
     return (v as unknown as AnyApi)['ZodArray'];
   },
-  get "$ZodObject"() {
+  get $ZodObject() {
     return (v as unknown as AnyApi)['ZodObject'];
   },
-  get "$ZodObjectJIT"() {
+  get $ZodObjectJIT() {
     return (v as unknown as AnyApi)['ZodObject'];
   },
-  get "$ZodUnion"() {
+  get $ZodUnion() {
     return (v as unknown as AnyApi)['ZodUnion'];
   },
-  get "$ZodXor"() {
+  get $ZodXor() {
     return (v as unknown as AnyApi)['ZodXor'];
   },
-  get "$ZodDiscriminatedUnion"() {
+  get $ZodDiscriminatedUnion() {
     return (v as unknown as AnyApi)['ZodDiscriminatedUnion'];
   },
-  get "$ZodIntersection"() {
+  get $ZodIntersection() {
     return (v as unknown as AnyApi)['ZodIntersection'];
   },
-  get "$ZodTuple"() {
+  get $ZodTuple() {
     return (v as unknown as AnyApi)['ZodTuple'];
   },
-  get "$ZodRecord"() {
+  get $ZodRecord() {
     return (v as unknown as AnyApi)['ZodRecord'];
   },
-  get "$ZodMap"() {
+  get $ZodMap() {
     return (v as unknown as AnyApi)['ZodMap'];
   },
-  get "$ZodSet"() {
+  get $ZodSet() {
     return (v as unknown as AnyApi)['ZodSet'];
   },
-  get "$ZodEnum"() {
+  get $ZodEnum() {
     return (v as unknown as AnyApi)['ZodEnum'];
   },
-  get "$ZodLiteral"() {
+  get $ZodLiteral() {
     return (v as unknown as AnyApi)['ZodLiteral'];
   },
-  get "$ZodFile"() {
+  get $ZodFile() {
     return (v as unknown as AnyApi)['ZodFile'];
   },
-  get "$ZodTransform"() {
+  get $ZodTransform() {
     return (v as unknown as AnyApi)['ZodTransform'];
   },
-  get "$ZodOptional"() {
+  get $ZodOptional() {
     return (v as unknown as AnyApi)['ZodOptional'];
   },
-  get "$ZodExactOptional"() {
+  get $ZodExactOptional() {
     return (v as unknown as AnyApi)['ZodExactOptional'];
   },
-  get "$ZodNullable"() {
+  get $ZodNullable() {
     return (v as unknown as AnyApi)['ZodNullable'];
   },
-  get "$ZodDefault"() {
+  get $ZodDefault() {
     return (v as unknown as AnyApi)['ZodDefault'];
   },
-  get "$ZodPrefault"() {
+  get $ZodPrefault() {
     return (v as unknown as AnyApi)['ZodPrefault'];
   },
-  get "$ZodNonOptional"() {
+  get $ZodNonOptional() {
     return (v as unknown as AnyApi)['ZodNonOptional'];
   },
-  get "$ZodSuccess"() {
+  get $ZodSuccess() {
     return (v as unknown as AnyApi)['ZodSuccess'];
   },
-  get "$ZodCatch"() {
+  get $ZodCatch() {
     return (v as unknown as AnyApi)['ZodCatch'];
   },
-  get "$ZodNaN"() {
+  get $ZodNaN() {
     return (v as unknown as AnyApi)['ZodNaN'];
   },
-  get "$ZodPipe"() {
+  get $ZodPipe() {
     return (v as unknown as AnyApi)['ZodPipe'];
   },
-  get "$ZodCodec"() {
+  get $ZodCodec() {
     return (v as unknown as AnyApi)['ZodCodec'];
   },
-  get "$ZodPreprocess"() {
+  get $ZodPreprocess() {
     return (v as unknown as AnyApi)['ZodPreprocess'];
   },
-  get "$ZodReadonly"() {
+  get $ZodReadonly() {
     return (v as unknown as AnyApi)['ZodReadonly'];
   },
-  get "$ZodTemplateLiteral"() {
+  get $ZodTemplateLiteral() {
     return (v as unknown as AnyApi)['ZodTemplateLiteral'];
   },
-  get "$ZodFunction"() {
+  get $ZodFunction() {
     return (v as unknown as AnyApi)['ZodFunction'];
   },
-  get "$ZodPromise"() {
+  get $ZodPromise() {
     return (v as unknown as AnyApi)['ZodPromise'];
   },
-  get "$ZodLazy"() {
+  get $ZodLazy() {
     return (v as unknown as AnyApi)['ZodLazy'];
   },
-  get "$ZodCustom"() {
+  get $ZodCustom() {
     return (v as unknown as AnyApi)['ZodCustom'];
   },
-  get "standardProps"() {
+  get standardProps() {
     return standardProps;
   },
-  get "canParseURL"() {
+  get canParseURL() {
     return canParseURL;
   },
-  get "validateURL"() {
+  get validateURL() {
     return validateURL;
   },
-  get "parseURLObject"() {
+  get parseURLObject() {
     return parseURLObject;
   },
-  get "stripTabAndNewline"() {
+  get stripTabAndNewline() {
     return stripTabAndNewline;
   },
-  get "urlHostnameOk"() {
+  get urlHostnameOk() {
     return urlHostnameOk;
   },
-  get "urlProtocolOk"() {
+  get urlProtocolOk() {
     return urlProtocolOk;
   },
-  get "isValidIPv6"() {
+  get isValidIPv6() {
     return isValidIPv6;
   },
-  get "isValidCIDRv6"() {
+  get isValidCIDRv6() {
     return isValidCIDRv6;
   },
-  get "isValidBase64"() {
+  get isValidBase64() {
     return isValidBase64;
   },
-  get "isValidBase64URL"() {
+  get isValidBase64URL() {
     return isValidBase64URL;
   },
-  get "isValidCreditCard"() {
+  get isValidCreditCard() {
     return isValidCreditCard;
   },
-  get "isValidIBAN"() {
+  get isValidIBAN() {
     return isValidIBAN;
   },
-  get "isValidJWT"() {
+  get isValidJWT() {
     return isValidJWT;
   },
-  get "getDiscriminatedOption"() {
+  get getDiscriminatedOption() {
     return (v as unknown as AnyApi)['getDiscriminatedOption'];
   },
-  get "mergeValues"() {
+  get mergeValues() {
     return mergeValues;
   },
-  get "$ZodCyclicError"() {
+  get $ZodCyclicError() {
     return unsupported('$ZodCyclicError');
   },
-  get "isRecursiveSchema"() {
+  get isRecursiveSchema() {
     return isRecursiveSchema;
   },
-  get "memoizer"() {
+  get memoizer() {
     return (v as unknown as AnyApi)['memoizer'];
   },
-  get "isBackEdge"() {
+  get isBackEdge() {
     return unsupported('isBackEdge');
   },
-  get "$ZodCheck"() {
+  get $ZodCheck() {
     return ZodCheck;
   },
-  get "$ZodCheckLessThan"() {
+  get $ZodCheckLessThan() {
     return ZodCheck;
   },
-  get "$ZodCheckGreaterThan"() {
+  get $ZodCheckGreaterThan() {
     return ZodCheck;
   },
-  get "$ZodCheckMultipleOf"() {
+  get $ZodCheckMultipleOf() {
     return ZodCheck;
   },
-  get "$ZodCheckNumberFormat"() {
+  get $ZodCheckNumberFormat() {
     return ZodCheck;
   },
-  get "$ZodCheckBigIntFormat"() {
+  get $ZodCheckBigIntFormat() {
     return ZodCheck;
   },
-  get "$ZodCheckMaxSize"() {
+  get $ZodCheckMaxSize() {
     return ZodCheck;
   },
-  get "$ZodCheckMinSize"() {
+  get $ZodCheckMinSize() {
     return ZodCheck;
   },
-  get "$ZodCheckSizeEquals"() {
+  get $ZodCheckSizeEquals() {
     return ZodCheck;
   },
-  get "$ZodCheckMaxLength"() {
+  get $ZodCheckMaxLength() {
     return ZodCheck;
   },
-  get "$ZodCheckMinLength"() {
+  get $ZodCheckMinLength() {
     return ZodCheck;
   },
-  get "$ZodCheckLengthEquals"() {
+  get $ZodCheckLengthEquals() {
     return ZodCheck;
   },
-  get "$ZodCheckStringFormat"() {
+  get $ZodCheckStringFormat() {
     return ZodCheck;
   },
-  get "$ZodCheckRegex"() {
+  get $ZodCheckRegex() {
     return ZodCheck;
   },
-  get "$ZodCheckLowerCase"() {
+  get $ZodCheckLowerCase() {
     return ZodCheck;
   },
-  get "$ZodCheckUpperCase"() {
+  get $ZodCheckUpperCase() {
     return ZodCheck;
   },
-  get "$ZodCheckIncludes"() {
+  get $ZodCheckIncludes() {
     return ZodCheck;
   },
-  get "$ZodCheckStartsWith"() {
+  get $ZodCheckStartsWith() {
     return ZodCheck;
   },
-  get "$ZodCheckEndsWith"() {
+  get $ZodCheckEndsWith() {
     return ZodCheck;
   },
-  get "$ZodCheckProperty"() {
+  get $ZodCheckProperty() {
     return ZodCheck;
   },
-  get "$ZodCheckProperties"() {
+  get $ZodCheckProperties() {
     return ZodCheck;
   },
-  get "$ZodCheckMimeType"() {
+  get $ZodCheckMimeType() {
     return ZodCheck;
   },
-  get "$ZodCheckOverwrite"() {
+  get $ZodCheckOverwrite() {
     return ZodCheck;
   },
-  get "version"() {
+  get version() {
     return VERSION;
   },
-  get "$output"() {
+  get $output() {
     return (v as unknown as AnyApi)['$output'];
   },
-  get "$input"() {
+  get $input() {
     return (v as unknown as AnyApi)['$input'];
   },
-  get "$ZodRegistry"() {
+  get $ZodRegistry() {
     return (v as unknown as AnyApi)['registry'];
   },
-  get "globalRegistry"() {
+  get globalRegistry() {
     return (v as unknown as AnyApi)['globalRegistry'];
   },
-  get "registry"() {
+  get registry() {
     return (v as unknown as AnyApi)['registry'];
   },
-  get "Doc"() {
+  get Doc() {
     return EmptyDoc;
   },
-  get "INVALID"() {
+  get INVALID() {
     return (v as unknown as AnyApi)['INVALID'];
   },
-  get "ZodCompileAsyncError"() {
+  get ZodCompileAsyncError() {
     return (v as unknown as AnyApi)['ZodCompileAsyncError'];
   },
-  get "ZodCompileUnsupportedError"() {
+  get ZodCompileUnsupportedError() {
     return (v as unknown as AnyApi)['ZodCompileUnsupportedError'];
   },
-  get "compile"() {
+  get compile() {
     return (v as unknown as AnyApi)['compile'];
   },
-  get "withParser"() {
+  get withParser() {
     return (v as unknown as AnyApi)['withParser'];
   },
-  get "compileFn"() {
+  get compileFn() {
     return (v as unknown as AnyApi)['compile'];
   },
-  get "TimePrecision"() {
+  get TimePrecision() {
     return (v as unknown as AnyApi)['TimePrecision'];
   },
-  get "_string"() {
+  get _string() {
     return adapterString;
   },
-  get "_coercedString"() {
+  get _coercedString() {
     return (v as unknown as AnyApi)['coerce']['string'];
   },
-  get "_email"() {
+  get _email() {
     return (v as unknown as AnyApi)['email'];
   },
-  get "_guid"() {
+  get _guid() {
     return (v as unknown as AnyApi)['guid'];
   },
-  get "_uuid"() {
+  get _uuid() {
     return (v as unknown as AnyApi)['uuid'];
   },
-  get "_uuidv4"() {
+  get _uuidv4() {
     return (v as unknown as AnyApi)['uuidv4'];
   },
-  get "_uuidv6"() {
+  get _uuidv6() {
     return (v as unknown as AnyApi)['uuidv6'];
   },
-  get "_uuidv7"() {
+  get _uuidv7() {
     return (v as unknown as AnyApi)['uuidv7'];
   },
-  get "_url"() {
+  get _url() {
     return (v as unknown as AnyApi)['url'];
   },
-  get "_emoji"() {
+  get _emoji() {
     return (v as unknown as AnyApi)['emoji'];
   },
-  get "_nanoid"() {
+  get _nanoid() {
     return (v as unknown as AnyApi)['nanoid'];
   },
-  get "_cuid"() {
+  get _cuid() {
     return (v as unknown as AnyApi)['cuid'];
   },
-  get "_cuid2"() {
+  get _cuid2() {
     return (v as unknown as AnyApi)['cuid2'];
   },
-  get "_ulid"() {
+  get _ulid() {
     return (v as unknown as AnyApi)['ulid'];
   },
-  get "_xid"() {
+  get _xid() {
     return (v as unknown as AnyApi)['xid'];
   },
-  get "_ksuid"() {
+  get _ksuid() {
     return (v as unknown as AnyApi)['ksuid'];
   },
-  get "_ipv4"() {
+  get _ipv4() {
     return (v as unknown as AnyApi)['ipv4'];
   },
-  get "_ipv6"() {
+  get _ipv6() {
     return (v as unknown as AnyApi)['ipv6'];
   },
-  get "_mac"() {
+  get _mac() {
     return (v as unknown as AnyApi)['mac'];
   },
-  get "_cidrv4"() {
+  get _cidrv4() {
     return (v as unknown as AnyApi)['cidrv4'];
   },
-  get "_cidrv6"() {
+  get _cidrv6() {
     return (v as unknown as AnyApi)['cidrv6'];
   },
-  get "_base64"() {
+  get _base64() {
     return (v as unknown as AnyApi)['base64'];
   },
-  get "_base64url"() {
+  get _base64url() {
     return (v as unknown as AnyApi)['base64url'];
   },
-  get "_e164"() {
+  get _e164() {
     return (v as unknown as AnyApi)['e164'];
   },
-  get "_creditCard"() {
+  get _creditCard() {
     return adapterCreditCard;
   },
-  get "_iban"() {
+  get _iban() {
     return adapterIban;
   },
-  get "_jwt"() {
+  get _jwt() {
     return (v as unknown as AnyApi)['jwt'];
   },
-  get "_isoDateTime"() {
+  get _isoDateTime() {
     return (v as unknown as AnyApi)['iso']['dateTime'];
   },
-  get "_isoDate"() {
+  get _isoDate() {
     return (v as unknown as AnyApi)['iso']['date'];
   },
-  get "_isoTime"() {
+  get _isoTime() {
     return (v as unknown as AnyApi)['iso']['time'];
   },
-  get "_isoDuration"() {
+  get _isoDuration() {
     return (v as unknown as AnyApi)['iso']['duration'];
   },
-  get "_number"() {
+  get _number() {
     return adapterNumber;
   },
-  get "_coercedNumber"() {
+  get _coercedNumber() {
     return (v as unknown as AnyApi)['coerce']['number'];
   },
-  get "_int"() {
+  get _int() {
     return (v as unknown as AnyApi)['int'];
   },
-  get "_float32"() {
+  get _float32() {
     return (v as unknown as AnyApi)['float32'];
   },
-  get "_float64"() {
+  get _float64() {
     return (v as unknown as AnyApi)['float64'];
   },
-  get "_int32"() {
+  get _int32() {
     return (v as unknown as AnyApi)['int32'];
   },
-  get "_uint32"() {
+  get _uint32() {
     return (v as unknown as AnyApi)['uint32'];
   },
-  get "_boolean"() {
+  get _boolean() {
     return adapterBoolean;
   },
-  get "_coercedBoolean"() {
+  get _coercedBoolean() {
     return (v as unknown as AnyApi)['coerce']['boolean'];
   },
-  get "_bigint"() {
+  get _bigint() {
     return adapterBigint;
   },
-  get "_coercedBigint"() {
+  get _coercedBigint() {
     return (v as unknown as AnyApi)['coerce']['bigint'];
   },
-  get "_int64"() {
+  get _int64() {
     return (v as unknown as AnyApi)['int64'];
   },
-  get "_uint64"() {
+  get _uint64() {
     return (v as unknown as AnyApi)['uint64'];
   },
-  get "_symbol"() {
+  get _symbol() {
     return adapterSymbol;
   },
-  get "_undefined"() {
+  get _undefined() {
     return adapterUndefined;
   },
-  get "_null"() {
+  get _null() {
     return adapterNull;
   },
-  get "_any"() {
+  get _any() {
     return adapterAny;
   },
-  get "_unknown"() {
+  get _unknown() {
     return adapterUnknown;
   },
-  get "_never"() {
+  get _never() {
     return adapterNever;
   },
-  get "_void"() {
+  get _void() {
     return adapterVoid;
   },
-  get "_date"() {
+  get _date() {
     return adapterDate;
   },
-  get "_coercedDate"() {
+  get _coercedDate() {
     return (v as unknown as AnyApi)['coerce']['date'];
   },
-  get "_nan"() {
+  get _nan() {
     return adapterNan;
   },
-  get "_lt"() {
+  get _lt() {
     return lt;
   },
-  get "_lte"() {
+  get _lte() {
     return max;
   },
-  get "_max"() {
+  get _max() {
     return max;
   },
-  get "_gt"() {
+  get _gt() {
     return gt;
   },
-  get "_gte"() {
+  get _gte() {
     return min;
   },
-  get "_min"() {
+  get _min() {
     return min;
   },
-  get "_positive"() {
+  get _positive() {
     return (v as unknown as AnyApi)['positive'];
   },
-  get "_negative"() {
+  get _negative() {
     return (v as unknown as AnyApi)['negative'];
   },
-  get "_nonpositive"() {
+  get _nonpositive() {
     return (v as unknown as AnyApi)['nonpositive'];
   },
-  get "_nonnegative"() {
+  get _nonnegative() {
     return (v as unknown as AnyApi)['nonnegative'];
   },
-  get "_multipleOf"() {
+  get _multipleOf() {
     return (v as unknown as AnyApi)['multipleOf'];
   },
-  get "_maxSize"() {
+  get _maxSize() {
     return (v as unknown as AnyApi)['maxSize'];
   },
-  get "_minSize"() {
+  get _minSize() {
     return (v as unknown as AnyApi)['minSize'];
   },
-  get "_size"() {
+  get _size() {
     return (v as unknown as AnyApi)['size'];
   },
-  get "_maxLength"() {
+  get _maxLength() {
     return (v as unknown as AnyApi)['maxLength'];
   },
-  get "_minLength"() {
+  get _minLength() {
     return (v as unknown as AnyApi)['minLength'];
   },
-  get "_length"() {
+  get _length() {
     return (v as unknown as AnyApi)['length'];
   },
-  get "_regex"() {
+  get _regex() {
     return (v as unknown as AnyApi)['regex'];
   },
-  get "_lowercase"() {
+  get _lowercase() {
     return (v as unknown as AnyApi)['lowercase'];
   },
-  get "_uppercase"() {
+  get _uppercase() {
     return (v as unknown as AnyApi)['uppercase'];
   },
-  get "_includes"() {
+  get _includes() {
     return (v as unknown as AnyApi)['includes'];
   },
-  get "_startsWith"() {
+  get _startsWith() {
     return (v as unknown as AnyApi)['startsWith'];
   },
-  get "_endsWith"() {
+  get _endsWith() {
     return (v as unknown as AnyApi)['endsWith'];
   },
-  get "_property"() {
+  get _property() {
     return adapterProperty;
   },
-  get "_properties"() {
+  get _properties() {
     return (v as unknown as AnyApi)['properties'];
   },
-  get "_mime"() {
+  get _mime() {
     return (v as unknown as AnyApi)['mime'];
   },
-  get "_overwrite"() {
+  get _overwrite() {
     return adapterOverwrite;
   },
-  get "_normalize"() {
+  get _normalize() {
     return (v as unknown as AnyApi)['normalize'];
   },
-  get "_trim"() {
+  get _trim() {
     return (v as unknown as AnyApi)['trim'];
   },
-  get "_toLowerCase"() {
+  get _toLowerCase() {
     return (v as unknown as AnyApi)['toLowerCase'];
   },
-  get "_toUpperCase"() {
+  get _toUpperCase() {
     return (v as unknown as AnyApi)['toUpperCase'];
   },
-  get "_slugify"() {
+  get _slugify() {
     return (v as unknown as AnyApi)['slugify'];
   },
-  get "_array"() {
+  get _array() {
     return adapterArray;
   },
-  get "_union"() {
+  get _union() {
     return adapterUnion;
   },
-  get "_xor"() {
+  get _xor() {
     return adapterXor;
   },
-  get "_discriminatedUnion"() {
+  get _discriminatedUnion() {
     return adapterDiscriminatedUnion;
   },
-  get "_intersection"() {
+  get _intersection() {
     return adapterIntersection;
   },
-  get "_tuple"() {
+  get _tuple() {
     return adapterTuple;
   },
-  get "_record"() {
+  get _record() {
     return adapterRecord;
   },
-  get "_map"() {
+  get _map() {
     return adapterMap;
   },
-  get "_set"() {
+  get _set() {
     return adapterSet;
   },
-  get "_enum"() {
+  get _enum() {
     return adapterEnum;
   },
-  get "_nativeEnum"() {
+  get _nativeEnum() {
     return adapterNativeEnum;
   },
-  get "_literal"() {
+  get _literal() {
     return adapterLiteral;
   },
-  get "_file"() {
+  get _file() {
     return adapterFile;
   },
-  get "_transform"() {
+  get _transform() {
     return adapterTransform;
   },
-  get "_optional"() {
+  get _optional() {
     return adapterOptional;
   },
-  get "_nullable"() {
+  get _nullable() {
     return adapterNullable;
   },
-  get "_default"() {
+  get _default() {
     return adapterDefault;
   },
-  get "_nonoptional"() {
+  get _nonoptional() {
     return adapterNonOptional;
   },
-  get "_success"() {
+  get _success() {
     return adapterSuccess;
   },
-  get "_catch"() {
+  get _catch() {
     return adapterCatch;
   },
-  get "_pipe"() {
+  get _pipe() {
     return adapterPipe;
   },
-  get "_readonly"() {
+  get _readonly() {
     return adapterReadonly;
   },
-  get "_templateLiteral"() {
+  get _templateLiteral() {
     return adapterTemplateLiteral;
   },
-  get "_lazy"() {
+  get _lazy() {
     return adapterLazy;
   },
-  get "_promise"() {
+  get _promise() {
     return adapterPromise;
   },
-  get "_custom"() {
+  get _custom() {
     return adapterCustom;
   },
-  get "_refine"() {
+  get _refine() {
     return adapterRefine;
   },
-  get "_superRefine"() {
+  get _superRefine() {
     return adapterSuperRefine;
   },
-  get "_check"() {
+  get _check() {
     return adapterCheck;
   },
-  get "describe"() {
+  get describe() {
     return (v as unknown as AnyApi)['describe'];
   },
-  get "meta"() {
+  get meta() {
     return (v as unknown as AnyApi)['meta'];
   },
-  get "_stringbool"() {
+  get _stringbool() {
     return adapterStringbool;
   },
-  get "_stringFormat"() {
+  get _stringFormat() {
     return (v as unknown as AnyApi)['stringFormat'];
   },
-  get "createToJSONSchemaMethod"() {
+  get createToJSONSchemaMethod() {
     return toJSONSchemaMethod;
   },
-  get "createStandardJSONSchemaMethod"() {
+  get createStandardJSONSchemaMethod() {
     return toJSONSchemaMethod;
   },
-  get "initializeContext"() {
+  get initializeContext() {
     return initializeContext;
   },
-  get "handleUnrepresentable"() {
+  get handleUnrepresentable() {
     return handleUnrepresentable;
   },
-  get "processSchema"() {
+  get processSchema() {
     return processSchema;
   },
-  get "process"() {
+  get process() {
     return process;
   },
-  get "extractDefs"() {
+  get extractDefs() {
     return extractDefs;
   },
-  get "finalize"() {
+  get finalize() {
     return finalize;
   },
 } as const;

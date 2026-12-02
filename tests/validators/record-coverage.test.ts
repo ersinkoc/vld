@@ -74,7 +74,7 @@ describe('VldRecord Coverage Tests', () => {
         const input = {
           safe: 'value',
           __proto__: 'dangerous',
-          constructor: 'also dangerous'
+          constructor: 'also dangerous',
         };
 
         const result = schema.parse(input);
@@ -91,7 +91,7 @@ describe('VldRecord Coverage Tests', () => {
         const input = {
           valid: 123,
           invalid: 'not a number',
-          anotherValid: 456
+          anotherValid: 456,
         };
 
         const result = schema.parse(input);
@@ -128,11 +128,18 @@ describe('VldRecord Coverage Tests', () => {
           const r = schema.safeParse({ a: bad });
           expect(r.success).toBe(false);
           if (!r.success) {
-            expect(r.error.issues[0]).toEqual(expect.objectContaining({ code: 'invalid_type', path: ['a'], expected }));
+            expect(r.error.issues[0]).toEqual(
+              expect.objectContaining({ code: 'invalid_type', path: ['a'], expected })
+            );
           }
         }
 
-        expect((v.record(v.string()) as any).getSimpleValueMode({ isSimple: true, validatorType: 'unsupported' })).toBeUndefined();
+        expect(
+          (v.record(v.string()) as any).getSimpleValueMode({
+            isSimple: true,
+            validatorType: 'unsupported',
+          })
+        ).toBeUndefined();
         const complex = v.record(v.array(v.string())).safeParse({ a: 1 });
         expect(complex.success).toBe(false);
       });

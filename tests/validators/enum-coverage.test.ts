@@ -79,7 +79,15 @@ describe('VldEnum Coverage Tests', () => {
     });
 
     it('should use the Set-backed lookup path for larger enums', () => {
-      const schema = v.enum('draft', 'queued', 'running', 'done', 'failed', 'cancelled', 'archived');
+      const schema = v.enum(
+        'draft',
+        'queued',
+        'running',
+        'done',
+        'failed',
+        'cancelled',
+        'archived'
+      );
 
       expect(schema.parse('archived')).toBe('archived');
       expect(schema.safeParse('running')).toEqual({ success: true, data: 'running' });
@@ -121,7 +129,10 @@ describe('VldEnum Coverage Tests', () => {
       expect(v.enum('a', 'b', 'c', 'd', 'e').safeParse('e')).toEqual({ success: true, data: 'e' });
       expect(v.enum('a', 'b', 'c', 'd', 'e').safeParse('missing').success).toBe(false);
 
-      expect(v.enum('a', 'b', 'c', 'd', 'e', 'f').safeParse('f')).toEqual({ success: true, data: 'f' });
+      expect(v.enum('a', 'b', 'c', 'd', 'e', 'f').safeParse('f')).toEqual({
+        success: true,
+        data: 'f',
+      });
       expect(v.enum('a', 'b', 'c', 'd', 'e', 'f').safeParse('missing').success).toBe(false);
     });
 
@@ -129,7 +140,9 @@ describe('VldEnum Coverage Tests', () => {
       const schema = v.enum('red', 'green', 'blue');
 
       expect(schema.exclude('red').parse('green')).toBe('green');
-      expect(() => schema.exclude('red', 'green', 'blue')).toThrow('Cannot exclude all enum values');
+      expect(() => schema.exclude('red', 'green', 'blue')).toThrow(
+        'Cannot exclude all enum values'
+      );
       expect(schema.extract('blue').parse('blue')).toBe('blue');
       expect(() => schema.extract('yellow')).toThrow('Cannot extract non-existent enum values');
     });

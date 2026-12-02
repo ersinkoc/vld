@@ -48,7 +48,7 @@ describe('Scalar validator fast paths', () => {
     const createdAt = new Date('2026-01-01T00:00:00.000Z');
     const schema = v.object({
       count: v.bigint().positive(),
-      createdAt: v.date()
+      createdAt: v.date(),
     });
 
     expect(schema.parse({ count: 1n, createdAt })).toEqual({ count: 1n, createdAt });
@@ -85,7 +85,7 @@ describe('Scalar validator fast paths', () => {
       token: v.symbol(),
       nil: v.null(),
       undef: v.undefined(),
-      empty: v.void()
+      empty: v.void(),
     });
 
     const payload = {
@@ -93,7 +93,7 @@ describe('Scalar validator fast paths', () => {
       token,
       nil: null,
       undef: undefined,
-      empty: undefined
+      empty: undefined,
     };
 
     expect(schema.parse(payload)).toEqual(payload);
@@ -114,19 +114,19 @@ describe('Scalar validator fast paths', () => {
     const payload = { nested: true };
     const schema = v.object({
       anyValue: v.any(),
-      unknownValue: v.unknown()
+      unknownValue: v.unknown(),
     });
 
     expect(schema.parse({ anyValue: payload, unknownValue: payload })).toEqual({
       anyValue: payload,
-      unknownValue: payload
+      unknownValue: payload,
     });
     expect(schema.safeParse({ anyValue: undefined, unknownValue: null })).toEqual({
       success: true,
       data: {
         anyValue: undefined,
-        unknownValue: null
-      }
+        unknownValue: null,
+      },
     });
 
     expect(v.any().safeParse(payload)).toEqual({ success: true, data: payload });
@@ -135,25 +135,27 @@ describe('Scalar validator fast paths', () => {
 
   it('should pass any and unknown fields through non-simple object paths unchanged', () => {
     const payload = { nested: true };
-    const strictSchema = v.object({
-      anyValue: v.any(),
-      unknownValue: v.unknown()
-    }).strict();
+    const strictSchema = v
+      .object({
+        anyValue: v.any(),
+        unknownValue: v.unknown(),
+      })
+      .strict();
     const customSafeParseSchema = v.object({
       anyValue: v.any(),
-      customValue: v.custom({ parse: value => value })
+      customValue: v.custom({ parse: (value) => value }),
     });
 
     expect(strictSchema.parse({ anyValue: payload, unknownValue: payload })).toEqual({
       anyValue: payload,
-      unknownValue: payload
+      unknownValue: payload,
     });
     expect(customSafeParseSchema.safeParse({ anyValue: payload, customValue: 'ok' })).toEqual({
       success: true,
       data: {
         anyValue: payload,
-        customValue: 'ok'
-      }
+        customValue: 'ok',
+      },
     });
   });
 
@@ -182,11 +184,11 @@ describe('Scalar validator fast paths', () => {
     expect(v.string().catch('fallback').validatorType).toBe('catch');
     expect(v.string().readonly().validatorType).toBe('readonly');
     expect(v.string().brand<'Token'>().validatorType).toBe('brand');
-    expect(v.string().refine(value => value.length > 0).validatorType).toBe('refine');
-    expect(v.string().transform(value => value.length).validatorType).toBe('transform');
+    expect(v.string().refine((value) => value.length > 0).validatorType).toBe('refine');
+    expect(v.string().transform((value) => value.length).validatorType).toBe('transform');
     expect(v.string().pipe(v.number()).validatorType).toBe('pipe');
     expect(v.string().superRefine(() => undefined).validatorType).toBe('superRefine');
-    expect(v.preprocess(value => value, v.string()).validatorType).toBe('preprocess');
+    expect(v.preprocess((value) => value, v.string()).validatorType).toBe('preprocess');
     expect(v.string().meta({ description: 'Token' }).validatorType).toBe('meta');
   });
 
@@ -219,18 +221,22 @@ describe('Scalar validator fast paths', () => {
     expect(v.email().validatorType).toBe('stringFormat');
     expect(v.stringbool().validatorType).toBe('stringBool');
     expect(v.lazy(() => v.string()).validatorType).toBe('lazy');
-    expect(v.custom({ parse: value => value }).validatorType).toBe('custom');
-    expect(v.intersection(v.object({ a: v.string() }), v.object({ b: v.number() })).validatorType).toBe('intersection');
+    expect(v.custom({ parse: (value) => value }).validatorType).toBe('custom');
+    expect(
+      v.intersection(v.object({ a: v.string() }), v.object({ b: v.number() })).validatorType
+    ).toBe('intersection');
     expect(v.xor(v.string(), v.number()).validatorType).toBe('xor');
     expect(v.templateLiteral('id-', v.number()).validatorType).toBe('templateLiteral');
     expect(v.promise(v.string()).validatorType).toBe('promise');
     expect(v.base64Bytes().validatorType).toBe('base64');
     expect(v.hexBytes().validatorType).toBe('hex');
     expect(v.uint8Array().validatorType).toBe('uint8Array');
-    expect(v.codec(v.string(), v.number(), {
-      decode: value => Number(value),
-      encode: value => String(value)
-    }).validatorType).toBe('codec');
+    expect(
+      v.codec(v.string(), v.number(), {
+        decode: (value) => Number(value),
+        encode: (value) => String(value),
+      }).validatorType
+    ).toBe('codec');
   });
 
   it('should keep optimized string format and stringbool behavior stable', () => {

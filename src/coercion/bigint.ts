@@ -5,7 +5,9 @@ import { VldError, createInvalidTypeIssue, getTypeName } from '../errors-core';
 
 /** Zod: a value that does not coerce fails the type check (invalid_type). */
 function coercionError(value: unknown, received: string): VldError {
-  return new VldError([createInvalidTypeIssue('bigint', received, getMessages().coercionFailed('bigint', value))]);
+  return new VldError([
+    createInvalidTypeIssue('bigint', received, getMessages().coercionFailed('bigint', value)),
+  ]);
 }
 
 /**
@@ -15,40 +17,40 @@ export class VldCoerceBigInt extends VldBigInt {
   protected constructor(config?: any) {
     super({ ...config, validatorType: VLD_VALIDATOR_TYPES.COERCE_BIGINT });
   }
-  
+
   /**
    * Create a new coerce bigint validator
    */
   static override create(): VldCoerceBigInt {
     return new VldCoerceBigInt();
   }
-  
+
   // Chain methods are inherited (they keep the subclass via derive());
   // these overrides only narrow the return type.
   override min(value: bigint, message?: string): VldCoerceBigInt {
     return super.min(value, message);
   }
-  
+
   override max(value: bigint, message?: string): VldCoerceBigInt {
     return super.max(value, message);
   }
-  
+
   override positive(message?: string): VldCoerceBigInt {
     return super.positive(message);
   }
-  
+
   override negative(message?: string): VldCoerceBigInt {
     return super.negative(message);
   }
-  
+
   override nonnegative(message?: string): VldCoerceBigInt {
     return super.nonnegative(message);
   }
-  
+
   override nonpositive(message?: string): VldCoerceBigInt {
     return super.nonpositive(message);
   }
-  
+
   /**
    * Parse and coerce a value to bigint
    */
@@ -57,7 +59,7 @@ export class VldCoerceBigInt extends VldBigInt {
     if (typeof value === 'bigint') {
       return super.parse(value);
     }
-    
+
     // Handle string values
     if (typeof value === 'string') {
       // Zod: plain BigInt() semantics - BigInt('') is 0n, whitespace trims.
@@ -69,7 +71,7 @@ export class VldCoerceBigInt extends VldBigInt {
       }
       return super.parse(coerced);
     }
-    
+
     // Handle number values (must be integer)
     if (typeof value === 'number') {
       if (!Number.isInteger(value)) {
@@ -78,7 +80,7 @@ export class VldCoerceBigInt extends VldBigInt {
       const coerced = BigInt(value);
       return super.parse(coerced);
     }
-    
+
     // Handle null and undefined
     if (value === null || value === undefined) {
       throw coercionError(value, getTypeName(value));
@@ -93,7 +95,7 @@ export class VldCoerceBigInt extends VldBigInt {
     }
     return super.parse(coerced);
   }
-  
+
   /**
    * Safely parse and coerce a value to bigint
    */

@@ -24,13 +24,12 @@ import {
   getMessagesForLocale,
   isLocaleLoaded,
   registerLocale,
-  setLocale as setRuntimeLocale
+  setLocale as setRuntimeLocale,
 } from './runtime';
 
 // ============================================
 // State
 // ============================================
-
 
 // ============================================
 // Dynamic Import Registry
@@ -40,86 +39,86 @@ type LocaleLoader = () => Promise<LocaleMessages>;
 
 const localeLoaders: Partial<Record<Locale, LocaleLoader>> = {
   // Base languages
-  tr: () => import('./tr').then(m => m.tr),
-  es: () => import('./es').then(m => m.es),
-  fr: () => import('./fr').then(m => m.fr),
-  de: () => import('./de').then(m => m.de),
-  it: () => import('./it').then(m => m.it),
-  pt: () => import('./pt').then(m => m.pt),
-  ru: () => import('./ru').then(m => m.ru),
-  ja: () => import('./ja').then(m => m.ja),
-  ko: () => import('./ko').then(m => m.ko),
-  zh: () => import('./zh').then(m => m.zh),
-  ar: () => import('./ar').then(m => m.ar),
-  hi: () => import('./hi').then(m => m.hi),
-  nl: () => import('./nl').then(m => m.nl),
-  pl: () => import('./pl').then(m => m.pl),
+  tr: () => import('./tr').then((m) => m.tr),
+  es: () => import('./es').then((m) => m.es),
+  fr: () => import('./fr').then((m) => m.fr),
+  de: () => import('./de').then((m) => m.de),
+  it: () => import('./it').then((m) => m.it),
+  pt: () => import('./pt').then((m) => m.pt),
+  ru: () => import('./ru').then((m) => m.ru),
+  ja: () => import('./ja').then((m) => m.ja),
+  ko: () => import('./ko').then((m) => m.ko),
+  zh: () => import('./zh').then((m) => m.zh),
+  ar: () => import('./ar').then((m) => m.ar),
+  hi: () => import('./hi').then((m) => m.hi),
+  nl: () => import('./nl').then((m) => m.nl),
+  pl: () => import('./pl').then((m) => m.pl),
 
   // Major European Languages
-  da: () => import('./da').then(m => m.da),
-  sv: () => import('./sv').then(m => m.sv),
-  no: () => import('./no').then(m => m.no),
-  fi: () => import('./fi').then(m => m.fi),
+  da: () => import('./da').then((m) => m.da),
+  sv: () => import('./sv').then((m) => m.sv),
+  no: () => import('./no').then((m) => m.no),
+  fi: () => import('./fi').then((m) => m.fi),
 
   // Major Asian Languages
-  th: () => import('./th').then(m => m.th),
-  vi: () => import('./vi').then(m => m.vi),
-  id: () => import('./id').then(m => m.id),
-  bn: () => import('./bn').then(m => m.bn),
+  th: () => import('./th').then((m) => m.th),
+  vi: () => import('./vi').then((m) => m.vi),
+  id: () => import('./id').then((m) => m.id),
+  bn: () => import('./bn').then((m) => m.bn),
 
   // African Languages
-  sw: () => import('./sw').then(m => m.sw),
-  af: () => import('./af').then(m => m.af),
+  sw: () => import('./sw').then((m) => m.sw),
+  af: () => import('./af').then((m) => m.af),
 
   // Tajik (Zod 4.6 parity, v3.0.5)
-  tg: () => import('./tg').then(m => m.tg),
+  tg: () => import('./tg').then((m) => m.tg),
 
   // 2026-10-27 port
-  uk: () => import('./uk').then(m => m.uk),
-  be: () => import('./be').then(m => m.be),
-  bg: () => import('./bg').then(m => m.bg),
-  cs: () => import('./cs').then(m => m.cs),
-  el: () => import('./el').then(m => m.el),
-  hu: () => import('./hu').then(m => m.hu),
-  ro: () => import('./ro').then(m => m.ro),
-  hr: () => import('./hr').then(m => m.hr),
-  sl: () => import('./sl').then(m => m.sl),
-  he: () => import('./he').then(m => m.he),
-  az: () => import('./az').then(m => m.az),
-  ca: () => import('./ca').then(m => m.ca),
-  eo: () => import('./eo').then(m => m.eo),
-  fa: () => import('./fa').then(m => m.fa),
-  'fr-CA': () => import('./fr-CA').then(m => m.frCA),
-  is: () => import('./is').then(m => m.is),
-  lt: () => import('./lt').then(m => m.lt),
-  mk: () => import('./mk').then(m => m.mk),
-  ms: () => import('./ms').then(m => m.ms),
-  nn: () => import('./nn').then(m => m.nn),
-  ur: () => import('./ur').then(m => m.ur),
-  uz: () => import('./uz').then(m => m.uz),
-  'zh-CN': () => import('./zh-CN').then(m => m.zhCN),
-  'zh-TW': () => import('./zh-TW').then(m => m.zhTW),
-  hy: () => import('./hy').then(m => m.hy),
-  ka: () => import('./ka').then(m => m.ka),
-  ta: () => import('./ta').then(m => m.ta),
-  tk: () => import('./tk').then(m => m.tk),
-  ps: () => import('./ps').then(m => m.ps),
-  ckb: () => import('./ckb').then(m => m.ckb),
-  yo: () => import('./yo').then(m => m.yo),
-  km: () => import('./km').then(m => m.km),
-  ota: () => import('./ota').then(m => m.ota),
-  kh: () => import('./kh').then(m => m.kh),
-  ua: () => import('./ua').then(m => m.ua),
+  uk: () => import('./uk').then((m) => m.uk),
+  be: () => import('./be').then((m) => m.be),
+  bg: () => import('./bg').then((m) => m.bg),
+  cs: () => import('./cs').then((m) => m.cs),
+  el: () => import('./el').then((m) => m.el),
+  hu: () => import('./hu').then((m) => m.hu),
+  ro: () => import('./ro').then((m) => m.ro),
+  hr: () => import('./hr').then((m) => m.hr),
+  sl: () => import('./sl').then((m) => m.sl),
+  he: () => import('./he').then((m) => m.he),
+  az: () => import('./az').then((m) => m.az),
+  ca: () => import('./ca').then((m) => m.ca),
+  eo: () => import('./eo').then((m) => m.eo),
+  fa: () => import('./fa').then((m) => m.fa),
+  'fr-CA': () => import('./fr-CA').then((m) => m.frCA),
+  is: () => import('./is').then((m) => m.is),
+  lt: () => import('./lt').then((m) => m.lt),
+  mk: () => import('./mk').then((m) => m.mk),
+  ms: () => import('./ms').then((m) => m.ms),
+  nn: () => import('./nn').then((m) => m.nn),
+  ur: () => import('./ur').then((m) => m.ur),
+  uz: () => import('./uz').then((m) => m.uz),
+  'zh-CN': () => import('./zh-CN').then((m) => m.zhCN),
+  'zh-TW': () => import('./zh-TW').then((m) => m.zhTW),
+  hy: () => import('./hy').then((m) => m.hy),
+  ka: () => import('./ka').then((m) => m.ka),
+  ta: () => import('./ta').then((m) => m.ta),
+  tk: () => import('./tk').then((m) => m.tk),
+  ps: () => import('./ps').then((m) => m.ps),
+  ckb: () => import('./ckb').then((m) => m.ckb),
+  yo: () => import('./yo').then((m) => m.yo),
+  km: () => import('./km').then((m) => m.km),
+  ota: () => import('./ota').then((m) => m.ota),
+  kh: () => import('./kh').then((m) => m.kh),
+  ua: () => import('./ua').then((m) => m.ua),
 
   // Additional translated locales (v2.4.0)
-  sk: () => import('./sk').then(m => m.sk),
-  gu: () => import('./gu').then(m => m.gu),
-  kn: () => import('./kn').then(m => m.kn),
-  ne: () => import('./ne').then(m => m.ne),
+  sk: () => import('./sk').then((m) => m.sk),
+  gu: () => import('./gu').then((m) => m.gu),
+  kn: () => import('./kn').then((m) => m.kn),
+  ne: () => import('./ne').then((m) => m.ne),
 
   // American Languages
-  'pt-BR': () => import('./pt-BR').then(m => m.ptBR),
-  'es-MX': () => import('./es-MX').then(m => m.esMX),
+  'pt-BR': () => import('./pt-BR').then((m) => m.ptBR),
+  'es-MX': () => import('./es-MX').then((m) => m.esMX),
 };
 
 /**
@@ -127,7 +126,9 @@ const localeLoaders: Partial<Record<Locale, LocaleLoader>> = {
  * "constructor" or "toString" must not resolve through Object.prototype.
  */
 function getLoader(locale: Locale): LocaleLoader | undefined {
-  return Object.prototype.hasOwnProperty.call(localeLoaders, locale) ? localeLoaders[locale] : undefined;
+  return Object.prototype.hasOwnProperty.call(localeLoaders, locale)
+    ? localeLoaders[locale]
+    : undefined;
 }
 
 // ============================================
@@ -213,7 +214,7 @@ export function setLocale(locale: Locale): void {
 
   throw new Error(
     `Locale "${locale}" not preloaded. Use setLocaleAsync() for lazy loading ` +
-    `or import the locale directly: import { ${locale} } from '@oxog/vld/locales/${locale}'`
+      `or import the locale directly: import { ${locale} } from '@oxog/vld/locales/${locale}'`
   );
 }
 
@@ -282,10 +283,4 @@ export async function preloadLocales(locales: Locale[]): Promise<void> {
 // ============================================
 
 export type { Locale, LocaleMessages } from './types';
-export {
-  getLocale,
-  getMessages,
-  getMessagesForLocale,
-  isLocaleLoaded,
-  registerLocale
-};
+export { getLocale, getMessages, getMessagesForLocale, isLocaleLoaded, registerLocale };

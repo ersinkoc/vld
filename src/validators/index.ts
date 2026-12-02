@@ -19,7 +19,7 @@ export {
   VldBrand,
   type SuperRefineContext,
   VldSuperRefine,
-  VldPreprocess
+  VldPreprocess,
 } from './base';
 
 // Export primitive validators
@@ -105,7 +105,7 @@ export {
   type ISODateTimeOptions,
   type ISOTimeOptions,
   type URLFormatOptions,
-  type UUIDVersion
+  type UUIDVersion,
 } from './string-formats';
 
 // Import base for type inference

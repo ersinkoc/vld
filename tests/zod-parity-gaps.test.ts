@@ -16,8 +16,10 @@ import { core, v } from '../src';
 import * as zod from 'zod';
 import { buildObjectParser } from '../src/validators/object-jit';
 
-const accepts = (schema: { safeParse(value: unknown): { success: boolean } }, value: unknown): boolean =>
-  schema.safeParse(value).success;
+const accepts = (
+  schema: { safeParse(value: unknown): { success: boolean } },
+  value: unknown
+): boolean => schema.safeParse(value).success;
 
 describe('string format chaining', () => {
   it('applies length checks after the format check, like zod', () => {
@@ -34,7 +36,12 @@ describe('string format chaining', () => {
     const short = v.email().min(20).safeParse('a@b.co');
     expect(short.success).toBe(false);
     if (!short.success) {
-      expect(short.error.issues[0]).toMatchObject({ code: 'too_small', origin: 'string', minimum: 20, inclusive: true });
+      expect(short.error.issues[0]).toMatchObject({
+        code: 'too_small',
+        origin: 'string',
+        minimum: 20,
+        inclusive: true,
+      });
     }
 
     const long = v.email().max(8).safeParse('user@example.com');
@@ -70,13 +77,18 @@ describe('string format chaining', () => {
     expect(regex.safeParse('1234').success).toBe(true);
     const regexed = regex.safeParse('zzzz');
     expect(regexed.success).toBe(false);
-    if (!regexed.success) expect(regexed.error.issues[0]).toMatchObject({ code: 'invalid_format', format: 'regex' });
+    if (!regexed.success)
+      expect(regexed.error.issues[0]).toMatchObject({ code: 'invalid_format', format: 'regex' });
 
     const url = v.url().startsWith('https://');
     expect(url.safeParse('https://example.com').success).toBe(true);
     const notHttps = url.safeParse('http://example.com');
     expect(notHttps.success).toBe(false);
-    if (!notHttps.success) expect(notHttps.error.issues[0]).toMatchObject({ code: 'invalid_format', format: 'starts_with' });
+    if (!notHttps.success)
+      expect(notHttps.error.issues[0]).toMatchObject({
+        code: 'invalid_format',
+        format: 'starts_with',
+      });
 
     const ends = v.url().endsWith('.dev');
     expect(ends.safeParse('https://vld.oxog.dev').success).toBe(true);
@@ -88,7 +100,8 @@ describe('string format chaining', () => {
     expect(includes.safeParse('user@example.com').success).toBe(true);
     const notIncluded = includes.safeParse('user@other.com');
     expect(notIncluded.success).toBe(false);
-    if (!notIncluded.success) expect(notIncluded.error.issues[0]).toMatchObject({ format: 'includes' });
+    if (!notIncluded.success)
+      expect(notIncluded.error.issues[0]).toMatchObject({ format: 'includes' });
   });
 
   it('distinguishes lowercase/uppercase checks from case transforms', () => {
@@ -123,7 +136,10 @@ describe('string format chaining', () => {
     expect(v.email().includes('@example.com').parse('user@example.com')).toBe('user@example.com');
 
     // A transform that throws a non-VldError is reported as a custom issue.
-    const broken = v.email().normalize('BOGUS' as unknown as 'NFC').safeParse('a@b.co');
+    const broken = v
+      .email()
+      .normalize('BOGUS' as unknown as 'NFC')
+      .safeParse('a@b.co');
     expect(broken.success).toBe(false);
     if (!broken.success) expect(broken.error.issues[0]!.code).toBe('custom');
   });
@@ -131,7 +147,8 @@ describe('string format chaining', () => {
   it('reports a non-string input as invalid_type before chained checks', () => {
     const result = v.email().min(3).safeParse(42);
     expect(result.success).toBe(false);
-    if (!result.success) expect(result.error.issues[0]).toMatchObject({ code: 'invalid_type', expected: 'string' });
+    if (!result.success)
+      expect(result.error.issues[0]).toMatchObject({ code: 'invalid_type', expected: 'string' });
   });
 });
 
@@ -157,7 +174,11 @@ describe('tuple.partial()', () => {
   });
 
   it('reports a non-validation error from an item as a tuple failure', () => {
-    const boom = v.tuple([v.string().transform((): string => { throw new Error('boom'); })]);
+    const boom = v.tuple([
+      v.string().transform((): string => {
+        throw new Error('boom');
+      }),
+    ]);
     const result = boom.safeParse(['x']);
 
     expect(result.success).toBe(false);
@@ -223,7 +244,9 @@ describe('z.function({ input, output })', () => {
   });
 
   it('accepts params through the core-style _function entry point', () => {
-    const withParams = (v as unknown as { _function: (params: unknown) => any })._function({ input: [v.string()] });
+    const withParams = (v as unknown as { _function: (params: unknown) => any })._function({
+      input: [v.string()],
+    });
     expect(withParams.input().safeParse(['a']).success).toBe(true);
 
     const noParams = (v as unknown as { _function: () => any })._function();
@@ -234,7 +257,9 @@ describe('z.function({ input, output })', () => {
     const schema = v.function({ input: [v.string()], output: v.number() });
     const asyncLength = schema.implementAsync(async (text: string) => text.length);
     await expect(asyncLength('abcd')).resolves.toBe(4);
-    await expect(schema.implementAsync(async () => 'nope' as unknown as number)('a')).rejects.toThrow();
+    await expect(
+      schema.implementAsync(async () => 'nope' as unknown as number)('a')
+    ).rejects.toThrow();
 
     const bare = v.function().implementAsync(async () => 'raw');
     await expect(bare()).resolves.toBe('raw');
@@ -256,8 +281,29 @@ describe('generated object parser', () => {
       an: v.any(),
     });
 
-    expect(schema.parse({ s: 'x', n: 1, b: true, bi: 1n, sy: symbol, nu: null, un: undefined, li: 'active', an: { deep: 1 } }))
-      .toEqual({ s: 'x', n: 1, b: true, bi: 1n, sy: symbol, nu: null, un: undefined, li: 'active', an: { deep: 1 } });
+    expect(
+      schema.parse({
+        s: 'x',
+        n: 1,
+        b: true,
+        bi: 1n,
+        sy: symbol,
+        nu: null,
+        un: undefined,
+        li: 'active',
+        an: { deep: 1 },
+      })
+    ).toEqual({
+      s: 'x',
+      n: 1,
+      b: true,
+      bi: 1n,
+      sy: symbol,
+      nu: null,
+      un: undefined,
+      li: 'active',
+      an: { deep: 1 },
+    });
   });
 
   it('rejects with the interpreter issues, not the generated parser', () => {
@@ -266,7 +312,11 @@ describe('generated object parser', () => {
 
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.issues[0]).toMatchObject({ code: 'invalid_type', path: ['age'], expected: 'number' });
+      expect(result.error.issues[0]).toMatchObject({
+        code: 'invalid_type',
+        path: ['age'],
+        expected: 'number',
+      });
     }
     expect(() => schema.parse({ name: 1, age: 2 })).toThrow(/name/);
   });
@@ -280,9 +330,20 @@ describe('generated object parser', () => {
       profile: v.object({ id: v.number() }),
     });
 
-    expect(schema.parse({ profile: { id: 1 } })).toEqual({ host: 'localhost', port: 8080, profile: { id: 1 } });
-    expect(schema.parse({ host: 'example.com', port: 443, debug: false, list: ['a'], profile: { id: 2 } }))
-      .toEqual({ host: 'example.com', port: 443, debug: false, list: ['a'], profile: { id: 2 } });
+    expect(schema.parse({ profile: { id: 1 } })).toEqual({
+      host: 'localhost',
+      port: 8080,
+      profile: { id: 1 },
+    });
+    expect(
+      schema.parse({
+        host: 'example.com',
+        port: 443,
+        debug: false,
+        list: ['a'],
+        profile: { id: 2 },
+      })
+    ).toEqual({ host: 'example.com', port: 443, debug: false, list: ['a'], profile: { id: 2 } });
     expect(schema.safeParse({ profile: { id: 'x' } }).success).toBe(false);
   });
 
@@ -346,7 +407,7 @@ describe('generated object parser', () => {
     expect(buildObjectParser([{ kind: 'copy', key: 'a', mode: 'bogus' as never }])).toBeNull();
   });
 
-  it('covers the interpreter\'s known-value paths for non-simple leaves', () => {
+  it("covers the interpreter's known-value paths for non-simple leaves", () => {
     // A bool / bigint / file leaf with checks is not a simple field, so the
     // interpreter validates it through parseCheckedField's known-value helpers.
     const schema = v.object({
@@ -355,7 +416,11 @@ describe('generated object parser', () => {
       upload: v.file(),
     });
     const file = { size: 3, type: 'text/plain' };
-    expect(schema.parse({ flag: true, big: 5n, upload: file })).toEqual({ flag: true, big: 5n, upload: file });
+    expect(schema.parse({ flag: true, big: 5n, upload: file })).toEqual({
+      flag: true,
+      big: 5n,
+      upload: file,
+    });
     expect(schema.safeParse({ flag: false, big: 5n, upload: file }).success).toBe(false);
     expect(schema.safeParse({ flag: true, big: -1n, upload: file }).success).toBe(false);
     expect(schema.safeParse({ flag: true, big: 5n, upload: 1 }).success).toBe(false);
@@ -370,10 +435,27 @@ describe('generated object parser', () => {
 
       const symbol = Symbol('s');
       const simple = v.object({
-        s: v.string(), n: v.number(), b: v.boolean(), bi: v.bigint(),
-        sy: v.symbol(), nu: v.null(), un: v.undefined(), li: v.literal('x'), an: v.any(),
+        s: v.string(),
+        n: v.number(),
+        b: v.boolean(),
+        bi: v.bigint(),
+        sy: v.symbol(),
+        nu: v.null(),
+        un: v.undefined(),
+        li: v.literal('x'),
+        an: v.any(),
       });
-      const value = { s: 'a', n: 1, b: true, bi: 2n, sy: symbol, nu: null, un: undefined, li: 'x', an: { deep: true } };
+      const value = {
+        s: 'a',
+        n: 1,
+        b: true,
+        bi: 2n,
+        sy: symbol,
+        nu: null,
+        un: undefined,
+        li: 'x',
+        an: { deep: true },
+      };
       expect(simple.parse(value)).toEqual(value);
       expect(simple.safeParse({ ...value, b: 'no' }).success).toBe(false);
       expect(simple.safeParse({ ...value, li: 'y' }).success).toBe(false);
@@ -386,22 +468,35 @@ describe('generated object parser', () => {
       expect(pair.parse({ name: 'Ada', age: 36 })).toEqual({ name: 'Ada', age: 36 });
       expect(pair.safeParse({ name: 'Ada', age: 'x' }).success).toBe(false);
       const triple = v.object({ kind: v.literal('a'), name: v.string(), age: v.number() });
-      expect(triple.parse({ kind: 'a', name: 'Ada', age: 36 })).toEqual({ kind: 'a', name: 'Ada', age: 36 });
+      expect(triple.parse({ kind: 'a', name: 'Ada', age: 36 })).toEqual({
+        kind: 'a',
+        name: 'Ada',
+        age: 36,
+      });
 
       // trusted-key literal skipping on both interpreter loops.
-      expect(triple.parseTrustedKnownObject({ kind: 'a', name: 'Ada', age: 36 }, 'kind')).toEqual({ kind: 'a', name: 'Ada', age: 36 });
+      expect(triple.parseTrustedKnownObject({ kind: 'a', name: 'Ada', age: 36 }, 'kind')).toEqual({
+        kind: 'a',
+        name: 'Ada',
+        age: 36,
+      });
       expect(triple.safeParse({ kind: 'a', name: 'Ada', age: 36 }).success).toBe(true);
 
       // Trusted-key literal skipping in the interpreter loop (not the
       // all-simple unrolled shape).
       const checked = v.object({ kind: v.literal('a'), name: v.string().min(2) });
-      expect(checked.parseTrustedKnownObject({ kind: 'a', name: 'ok' }, 'kind')).toEqual({ kind: 'a', name: 'ok' });
+      expect(checked.parseTrustedKnownObject({ kind: 'a', name: 'ok' }, 'kind')).toEqual({
+        kind: 'a',
+        name: 'ok',
+      });
 
       // The known-object entry points without a generated parser.
       const known = v.object({ kind: v.literal('a'), name: v.string() });
       expect(known.parseKnownObject({ kind: 'a', name: 'ok' })).toEqual({ kind: 'a', name: 'ok' });
       expect(() => known.parseKnownObject({ kind: 'a', name: 1 })).toThrow();
-      expect(() => triple.parseTrustedKnownObject({ kind: 'a', name: 1, age: 36 }, 'kind')).toThrow();
+      expect(() =>
+        triple.parseTrustedKnownObject({ kind: 'a', name: 1, age: 36 }, 'kind')
+      ).toThrow();
       // A boolean leaf with a check reaches parseCheckedField's known path.
       const flags = v.object({ flag: v.boolean().true() });
       expect(flags.parse({ flag: true })).toEqual({ flag: true });
@@ -419,12 +514,23 @@ describe('generated object parser', () => {
 
     expect(() => schema.parseKnownObject({ kind: 'a', name: 1 })).toThrow();
     expect(() => schema.parseTrustedKnownObject({ kind: 'a', name: 1 }, 'kind')).toThrow();
-    expect(schema.parseTrustedKnownObject({ kind: 'a', name: 'ok' }, 'kind')).toEqual({ kind: 'a', name: 'ok' });
+    expect(schema.parseTrustedKnownObject({ kind: 'a', name: 'ok' }, 'kind')).toEqual({
+      kind: 'a',
+      name: 'ok',
+    });
   });
 
   it('generates parsers that agree with the runtime parser on shared shapes', () => {
-    const zodSchema = zod.object({ a: zod.string(), b: zod.number().default(1), c: zod.boolean().optional() });
-    const vldSchema = v.object({ a: v.string(), b: v.number().default(1), c: v.boolean().optional() });
+    const zodSchema = zod.object({
+      a: zod.string(),
+      b: zod.number().default(1),
+      c: zod.boolean().optional(),
+    });
+    const vldSchema = v.object({
+      a: v.string(),
+      b: v.number().default(1),
+      c: v.boolean().optional(),
+    });
 
     for (const value of [{ a: 'x' }, { a: 'x', b: 2, c: true }, { a: 1 }, { a: 'x', c: 'no' }]) {
       const vldResult = vldSchema.safeParse(value);

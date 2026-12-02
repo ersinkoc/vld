@@ -11,53 +11,157 @@ import { v, z, core, util } from '../src/index';
 
 // Zod alias re-exports
 import {
-  ZodType, ZodString, ZodNumber, ZodBoolean, ZodArray, ZodObject,
-  ZodUnion, ZodLiteral, ZodEnum, ZodRecord, ZodTuple, ZodAny,
-  ZodUnknown, ZodNull, ZodUndefined, ZodVoid, ZodNever, ZodDate,
-  ZodBigInt, ZodSymbol, ZodSet, ZodMap, ZodLazy, ZodDiscriminatedUnion,
-  ZodXor, ZodIntersection, ZodNullable, ZodOptional, ZodReadonly,
-  ZodFunction, ZodFile, ZodCatch, ZodDefault, ZodPreprocess, ZodPrefault,
-  ZodPromise, ZodTransform, ZodPipe, ZodNaN,
-  ZodError, ZodRealError,
-  ZodEmail, ZodURL, ZodUUID, ZodIPv4, ZodIPv6, ZodBase64, ZodJWT,
-  ZodEmoji, ZodCUID, ZodCUID2, ZodULID, ZodNanoID, ZodMAC,
-  ZodKSUID, ZodGUID, ZodXID, ZodE164, ZodISODate, ZodISODateTime,
-  ZodISOTime, ZodISODuration, ZodCIDRv4, ZodCIDRv6, ZodStringFormat,
-  ZodCustomStringFormat, ZodBase64URL,
-  ZodBranded, ZodSuccess, ZodExactOptional, ZodJSON, ZodMeta,
-  ZodNumberFormat, ZodNonOptional,
-  ZodBigIntFormat, ZodCustom
+  ZodType,
+  ZodString,
+  ZodNumber,
+  ZodBoolean,
+  ZodArray,
+  ZodObject,
+  ZodUnion,
+  ZodLiteral,
+  ZodEnum,
+  ZodRecord,
+  ZodTuple,
+  ZodAny,
+  ZodUnknown,
+  ZodNull,
+  ZodUndefined,
+  ZodVoid,
+  ZodNever,
+  ZodDate,
+  ZodBigInt,
+  ZodSymbol,
+  ZodSet,
+  ZodMap,
+  ZodLazy,
+  ZodDiscriminatedUnion,
+  ZodXor,
+  ZodIntersection,
+  ZodNullable,
+  ZodOptional,
+  ZodReadonly,
+  ZodFunction,
+  ZodFile,
+  ZodCatch,
+  ZodDefault,
+  ZodPreprocess,
+  ZodPrefault,
+  ZodPromise,
+  ZodTransform,
+  ZodPipe,
+  ZodNaN,
+  ZodError,
+  ZodRealError,
+  ZodEmail,
+  ZodURL,
+  ZodUUID,
+  ZodIPv4,
+  ZodIPv6,
+  ZodBase64,
+  ZodJWT,
+  ZodEmoji,
+  ZodCUID,
+  ZodCUID2,
+  ZodULID,
+  ZodNanoID,
+  ZodMAC,
+  ZodKSUID,
+  ZodGUID,
+  ZodXID,
+  ZodE164,
+  ZodISODate,
+  ZodISODateTime,
+  ZodISOTime,
+  ZodISODuration,
+  ZodCIDRv4,
+  ZodCIDRv6,
+  ZodStringFormat,
+  ZodCustomStringFormat,
+  ZodBase64URL,
+  ZodBranded,
+  ZodSuccess,
+  ZodExactOptional,
+  ZodJSON,
+  ZodMeta,
+  ZodNumberFormat,
+  ZodNonOptional,
+  ZodBigIntFormat,
+  ZodCustom,
 } from '../src/index';
-import {
-  VldIntersection, VldMeta
-} from '../src/index';
+import { VldIntersection, VldMeta } from '../src/index';
 
 // Locale re-exports
 import {
-  setLocale, getLocale, getMessages, isLocaleSupported, getSupportedLocales, isLocaleLoaded
+  setLocale,
+  getLocale,
+  getMessages,
+  isLocaleSupported,
+  getSupportedLocales,
+  isLocaleLoaded,
 } from '../src/index';
 
 // Result pattern re-exports
 import {
-  Ok, Err, success, failure, isOk, isErr, isResult,
-  unwrap, unwrapOr, mapErr, flatMap, match, tryCatch,
-  fromNullable, ResultUtils
+  Ok,
+  Err,
+  success,
+  failure,
+  isOk,
+  isErr,
+  isResult,
+  unwrap,
+  unwrapOr,
+  mapErr,
+  flatMap,
+  match,
+  tryCatch,
+  fromNullable,
+  ResultUtils,
 } from '../src/index';
 
 // Emitter re-exports
 import { createEmitter, createEventBus, withEmitter } from '../src/index';
 
 // Kernel re-exports
-import { createVldKernel, getVldKernel, resetVldKernel, usePlugin, definePlugin } from '../src/index';
+import {
+  createVldKernel,
+  getVldKernel,
+  resetVldKernel,
+  usePlugin,
+  definePlugin,
+} from '../src/index';
 
 // Logger re-exports
-import { createLogger, initLogger, getLogger, setLogLevel, enableDebug, disableLogging, createNoOpLogger } from '../src/index';
+import {
+  createLogger,
+  initLogger,
+  getLogger,
+  setLogLevel,
+  enableDebug,
+  disableLogging,
+  createNoOpLogger,
+} from '../src/index';
 
 // Pigment re-exports
 import {
-  pigment, supportsColor, bold, dim, italic, underline,
-  red, green, yellow, blue, magenta, cyan, white, gray,
-  grey, strip, vldTheme, createTheme
+  pigment,
+  supportsColor,
+  bold,
+  dim,
+  italic,
+  underline,
+  red,
+  green,
+  yellow,
+  blue,
+  magenta,
+  cyan,
+  white,
+  gray,
+  grey,
+  strip,
+  vldTheme,
+  createTheme,
 } from '../src/index';
 
 // JSON Schema re-exports
@@ -66,32 +170,72 @@ import { toJSONSchema, fromJSONSchema } from '../src/index';
 // Error re-exports (values only, types imported separately if needed)
 import {
   VldError,
-  treeifyError, prettifyError, prettifyErrorColored,
-  prettifyErrorPlain, flattenError
+  treeifyError,
+  prettifyError,
+  prettifyErrorColored,
+  prettifyErrorPlain,
+  flattenError,
 } from '../src/index';
 
 // Codec util re-exports
 import {
-  base64ToUint8Array, uint8ArrayToBase64, uint8ArrayToBase64Url,
-  hexToUint8Array, uint8ArrayToHex, stringToUint8Array, uint8ArrayToString
+  base64ToUint8Array,
+  uint8ArrayToBase64,
+  uint8ArrayToBase64Url,
+  hexToUint8Array,
+  uint8ArrayToHex,
+  stringToUint8Array,
+  uint8ArrayToString,
 } from '../src/index';
 
 // Codec function re-exports
 import {
-  invertCodec, stringToNumber, stringToInt, stringToBigInt,
-  numberToBigInt, stringToBoolean,
-  isoDatetimeToDate, epochSecondsToDate, epochMillisToDate,
-  jsonCodec, stringToURL, stringToHttpURL, uriComponent,
-  base64ToBytes, base64UrlToBytes, base64urlToBytes,
-  hexToBytes, hexLowerToBytes, utf8ToBytes, bytesToUtf8,
-  base64Json, jwtPayload
+  invertCodec,
+  stringToNumber,
+  stringToInt,
+  stringToBigInt,
+  numberToBigInt,
+  stringToBoolean,
+  isoDatetimeToDate,
+  epochSecondsToDate,
+  epochMillisToDate,
+  jsonCodec,
+  stringToURL,
+  stringToHttpURL,
+  uriComponent,
+  base64ToBytes,
+  base64UrlToBytes,
+  base64urlToBytes,
+  hexToBytes,
+  hexLowerToBytes,
+  utf8ToBytes,
+  bytesToUtf8,
+  base64Json,
+  jwtPayload,
 } from '../src/index';
 
 // Standalone export functions
 import {
-  map, minLength, maxLength, length, regex, startsWith, endsWith,
-  includes, trim, toLowerCase, toUpperCase, gt, gte, lt, lte,
-  positive, negative, nonnegative, nonpositive, multipleOf
+  map,
+  minLength,
+  maxLength,
+  length,
+  regex,
+  startsWith,
+  endsWith,
+  includes,
+  trim,
+  toLowerCase,
+  toUpperCase,
+  gt,
+  gte,
+  lt,
+  lte,
+  positive,
+  negative,
+  nonnegative,
+  nonpositive,
+  multipleOf,
 } from '../src/index';
 
 describe('src/index.ts - Full Function Coverage', () => {
@@ -164,10 +308,7 @@ describe('src/index.ts - Full Function Coverage', () => {
       expect(u.parse('hello')).toBe('hello');
       expect(u.parse(42)).toBe(42);
 
-      const i = v.intersection(
-        v.object({ a: v.string() }),
-        v.object({ b: v.number() })
-      );
+      const i = v.intersection(v.object({ a: v.string() }), v.object({ b: v.number() }));
       expect(i.parse({ a: 'x', b: 1 })).toEqual({ a: 'x', b: 1 });
 
       const xu = v.xor(v.string(), v.number());
@@ -175,7 +316,7 @@ describe('src/index.ts - Full Function Coverage', () => {
 
       const du = v.discriminatedUnion('type', [
         v.object({ type: v.literal('a'), val: v.string() }),
-        v.object({ type: v.literal('b'), val: v.number() })
+        v.object({ type: v.literal('b'), val: v.number() }),
       ]);
       expect(du.parse({ type: 'a', val: 'x' })).toEqual({ type: 'a', val: 'x' });
     });
@@ -196,7 +337,10 @@ describe('src/index.ts - Full Function Coverage', () => {
       expect(en.parse('a')).toBe('a');
 
       // nativeEnum with object
-      enum MyEnum { X = 'x', Y = 'y' }
+      enum MyEnum {
+        X = 'x',
+        Y = 'y',
+      }
       const nen = v.nativeEnum(MyEnum);
       expect(nen.parse('x')).toBe('x');
     });
@@ -239,7 +383,10 @@ describe('src/index.ts - Full Function Coverage', () => {
       expect(v.readonly(v.string()).parse('ro')).toBe('ro');
 
       // Use a pipe with string -> number via a transform
-      const pipeSchema = v.pipe(v.string(), v.transform((s: string) => Number(s)));
+      const pipeSchema = v.pipe(
+        v.string(),
+        v.transform((s: string) => Number(s))
+      );
       expect(pipeSchema.parse('42')).toBe(42);
 
       const orig = v.string();
@@ -265,7 +412,7 @@ describe('src/index.ts - Full Function Coverage', () => {
 
     it('should exercise transform/overwrite', () => {
       // transform with schema + transformer
-      expect(v.transform(v.string(), s => (s as string).toUpperCase()).parse('hi')).toBe('HI');
+      expect(v.transform(v.string(), (s) => (s as string).toUpperCase()).parse('hi')).toBe('HI');
       // transform with just a function (no schema)
       const tFn = v.transform((s: string) => s + '!');
       expect(tFn).toBeDefined();
@@ -284,7 +431,12 @@ describe('src/index.ts - Full Function Coverage', () => {
       const c = v.check(({ value, issues }: { value: string; issues: any[] }) => {
         if (value.length === 0) issues.push({ code: 'custom', message: 'empty' });
       });
-      expect(v.string().check(c as any).safeParse('').success).toBe(false);
+      expect(
+        v
+          .string()
+          .check(c as any)
+          .safeParse('').success
+      ).toBe(false);
       // check with schema
       const c2 = v.check(v.string(), ({ value, issues }: { value: string; issues: any[] }) => {
         if (value.length === 0) issues.push({ code: 'custom', message: 'empty' });
@@ -327,7 +479,7 @@ describe('src/index.ts - Full Function Coverage', () => {
         parse: (val: unknown) => {
           if (typeof val !== 'string') throw new Error('not a string');
           return val;
-        }
+        },
       });
       expect(cu.parse('test')).toBe('test');
 
@@ -388,7 +540,9 @@ describe('src/index.ts - Full Function Coverage', () => {
       expect(v.cuid2().parse('z6n0h3jq4k5l7m8n9p0q1r2s')).toBeTruthy();
       expect(v.ulid().parse('01ARZ3NDEKTSV4RRFFQ69G5FAV')).toBeTruthy();
       expect(v.ipv4().parse('192.168.1.1')).toBe('192.168.1.1');
-      expect(v.ipv6().parse('2001:0db8:0000:0000:0000:0000:0000:0001')).toBe('2001:0db8:0000:0000:0000:0000:0000:0001');
+      expect(v.ipv6().parse('2001:0db8:0000:0000:0000:0000:0000:0001')).toBe(
+        '2001:0db8:0000:0000:0000:0000:0000:0001'
+      );
       expect(v.mac().parse('00:1b:63:84:45:e6')).toBe('00:1b:63:84:45:e6');
       expect(v.cidrv4().parse('192.168.1.0/24')).toBe('192.168.1.0/24');
       expect(v.cidrv6().parse('::1/128')).toBe('::1/128');
@@ -398,9 +552,23 @@ describe('src/index.ts - Full Function Coverage', () => {
     it('should exercise hash with all algorithms', () => {
       expect(v.hash('md5').parse('d41d8cd98f00b204e9800998ecf8427e')).toBeTruthy();
       expect(v.hash('sha1').parse('da39a3ee5e6b4b0d3255bfef95601890afd80709')).toBeTruthy();
-      expect(v.hash('sha256').parse('e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855')).toBeTruthy();
-      expect(v.hash('sha384').parse('38b060a751ac96384cd9327eb1b1e36a21fdb71114be07434c0cc7bf63f6e1da274edebfe76f65fbd51ad2f14898b95b')).toBeTruthy();
-      expect(v.hash('sha512').parse('cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e')).toBeTruthy();
+      expect(
+        v.hash('sha256').parse('e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855')
+      ).toBeTruthy();
+      expect(
+        v
+          .hash('sha384')
+          .parse(
+            '38b060a751ac96384cd9327eb1b1e36a21fdb71114be07434c0cc7bf63f6e1da274edebfe76f65fbd51ad2f14898b95b'
+          )
+      ).toBeTruthy();
+      expect(
+        v
+          .hash('sha512')
+          .parse(
+            'cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e'
+          )
+      ).toBeTruthy();
     });
 
     it('should exercise iso format factories', () => {
@@ -869,7 +1037,7 @@ describe('src/index.ts - Full Function Coverage', () => {
 
       expect(unwrap(ok)).toBe('value');
       expect(unwrapOr(err, 'default')).toBe('default');
-      expect(mapErr(err, _e => new Error('mapped'))).toBeDefined();
+      expect(mapErr(err, (_e) => new Error('mapped'))).toBeDefined();
       expect(flatMap(ok, (s: string) => Ok(s.length))).toBeDefined();
       expect(match(ok, { ok: (v: string) => v.length, err: (_e: Error) => 0 })).toBe(5);
       expect(tryCatch(() => 'ok')).toBeDefined();

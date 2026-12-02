@@ -46,10 +46,7 @@ export interface Emitter<TEvents extends EventMap = EventMap> {
   ): () => void;
 
   /** Subscribe to an event once */
-  once<K extends keyof TEvents>(
-    event: K,
-    handler: EventHandler<TEvents[K]>
-  ): () => void;
+  once<K extends keyof TEvents>(event: K, handler: EventHandler<TEvents[K]>): () => void;
 
   /** Unsubscribe from an event */
   off<K extends keyof TEvents>(event: K, handler: EventHandler<TEvents[K]>): void;
@@ -84,7 +81,10 @@ export function createEmitter<TEvents extends EventMap = EventMap>(): Emitter<TE
   };
 
   /** Remove one specific registration (not every registration of its handler). */
-  const removeEntry = <K extends keyof TEvents>(event: K, entry: ListenerEntry<TEvents[K]>): void => {
+  const removeEntry = <K extends keyof TEvents>(
+    event: K,
+    entry: ListenerEntry<TEvents[K]>
+  ): void => {
     const eventListeners = listeners.get(event);
     if (!eventListeners) return;
     const index = eventListeners.indexOf(entry as ListenerEntry<unknown>);
@@ -106,7 +106,7 @@ export function createEmitter<TEvents extends EventMap = EventMap>(): Emitter<TE
     const entry: ListenerEntry<TEvents[K]> = {
       handler,
       once: options.once ?? false,
-      priority: options.priority ?? 0
+      priority: options.priority ?? 0,
     };
 
     getListeners(event).push(entry);
@@ -125,10 +125,7 @@ export function createEmitter<TEvents extends EventMap = EventMap>(): Emitter<TE
     return on(event, handler, { once: true });
   };
 
-  const off = <K extends keyof TEvents>(
-    event: K,
-    handler: EventHandler<TEvents[K]>
-  ): void => {
+  const off = <K extends keyof TEvents>(event: K, handler: EventHandler<TEvents[K]>): void => {
     const eventListeners = listeners.get(event);
     if (!eventListeners) return;
 
@@ -154,7 +151,11 @@ export function createEmitter<TEvents extends EventMap = EventMap>(): Emitter<TE
         const result = entry.handler(payload) as unknown;
         // An async handler's rejection must be isolated like a sync throw,
         // not escape as an unhandled rejection.
-        if (result !== null && typeof result === 'object' && typeof (result as PromiseLike<unknown>).then === 'function') {
+        if (
+          result !== null &&
+          typeof result === 'object' &&
+          typeof (result as PromiseLike<unknown>).then === 'function'
+        ) {
           (result as PromiseLike<unknown>).then(undefined, (error: unknown) => {
             console.error(`Error in event handler for "${String(event)}":`, error);
           });
@@ -217,7 +218,7 @@ export function createEmitter<TEvents extends EventMap = EventMap>(): Emitter<TE
     emitAsync,
     removeAllListeners,
     listenerCount,
-    eventNames
+    eventNames,
   };
 }
 
@@ -250,10 +251,7 @@ export function withEmitter<TEvents extends EventMap>() {
         this._emitter.emit(event, payload);
       }
 
-      async emitAsync<K extends keyof TEvents>(
-        event: K,
-        payload: TEvents[K]
-      ): Promise<void> {
+      async emitAsync<K extends keyof TEvents>(event: K, payload: TEvents[K]): Promise<void> {
         await this._emitter.emitAsync(event, payload);
       }
     };
@@ -272,9 +270,14 @@ export function createEventBus<TEvents extends EventMap>(): Emitter<TEvents> & {
   const createScope = (): Emitter<TEvents> & { dispose(): void } => {
     // Registrations made through this scope: off/removeAllListeners/dispose
     // may only touch these, never listeners owned by the bus or other scopes.
-    const owned: { event: keyof TEvents; handler: EventHandler<never>; unsubscribe: () => void }[] = [];
+    const owned: { event: keyof TEvents; handler: EventHandler<never>; unsubscribe: () => void }[] =
+      [];
 
-    const track = (event: keyof TEvents, handler: EventHandler<never>, unsubscribe: () => void): void => {
+    const track = (
+      event: keyof TEvents,
+      handler: EventHandler<never>,
+      unsubscribe: () => void
+    ): void => {
       owned.push({ event, handler, unsubscribe });
     };
 
@@ -290,7 +293,9 @@ export function createEventBus<TEvents extends EventMap>(): Emitter<TEvents> & {
         return unsubscribe;
       },
       off: (event, handler) => {
-        const index = owned.findIndex((entry) => entry.event === event && entry.handler === handler);
+        const index = owned.findIndex(
+          (entry) => entry.event === event && entry.handler === handler
+        );
         if (index !== -1) {
           owned[index]!.unsubscribe();
           owned.splice(index, 1);
@@ -317,7 +322,7 @@ export function createEventBus<TEvents extends EventMap>(): Emitter<TEvents> & {
           entry.unsubscribe();
         }
         owned.length = 0;
-      }
+      },
     };
 
     return scopedEmitter;
@@ -325,7 +330,7 @@ export function createEventBus<TEvents extends EventMap>(): Emitter<TEvents> & {
 
   return {
     ...emitter,
-    createScope
+    createScope,
   };
 }
 

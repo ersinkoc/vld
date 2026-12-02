@@ -62,10 +62,12 @@ export const vi: LocaleMessages = {
   intersectionError: (error: string) => `Xác thực intersection thất bại: ${error}`,
 
   // Literal validation messages
-  literalExpected: (expected: string, received: string) => `Mong đợi ${expected}, nhận được ${received}`,
+  literalExpected: (expected: string, received: string) =>
+    `Mong đợi ${expected}, nhận được ${received}`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `Mong đợi một trong [${values.join(', ')}], nhận được ${received}`,
+  enumExpected: (values: any[], received: string) =>
+    `Mong đợi một trong [${values.join(', ')}], nhận được ${received}`,
 
   // Special type validation messages
   expectedUndefined: 'Mong đợi undefined',
@@ -75,38 +77,42 @@ export const vi: LocaleMessages = {
   invalidBigint: 'Bigint không hợp lệ',
   invalidSymbol: 'Ký hiệu không hợp lệ',
   invalidTuple: 'Tuple không hợp lệ',
-  tupleLength: (expected: number, received: number) => `Tuple phải có chính xác ${expected} phần tử, nhận được ${received}`,
+  tupleLength: (expected: number, received: number) =>
+    `Tuple phải có chính xác ${expected} phần tử, nhận được ${received}`,
   invalidRecord: 'Record không hợp lệ',
   invalidSet: 'Set không hợp lệ',
   invalidMap: 'Map không hợp lệ',
-  
+
   // Transformation and refinement messages
   transformError: (error: string) => `Biến đổi thất bại: ${error}`,
   refinementError: (error: string) => `Tinh chế thất bại: ${error}`,
   customValidationError: (error: string) => `Xác thực tùy chỉnh thất bại: ${error}`,
-  
+
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `Không thể ép kiểu ${JSON.stringify(value)} thành ${type}`,
-  
+  coercionFailed: (type: string, value: unknown) =>
+    `Không thể ép kiểu ${JSON.stringify(value)} thành ${type}`,
+
   // Codec messages
   codecDecodeFailed: 'Failed to decode value',
   codecEncodeFailed: 'Failed to encode value',
   codecAsyncNotSupported: 'Async codec operations require using parseAsync/encodeAsync methods',
-  
+
   // Base64/Hex messages
   invalidBase64: 'Invalid base64 string',
   invalidHex: 'Invalid hexadecimal string',
-  
+
   // Uint8Array messages
   expectedUint8Array: 'Expected Uint8Array',
   uint8ArrayMinLength: (min: number) => `Uint8Array must have at least ${min} bytes`,
   uint8ArrayMaxLength: (max: number) => `Uint8Array must have at most ${max} bytes`,
   uint8ArrayExactLength: (length: number) => `Uint8Array must have exactly ${length} bytes`,
-  
+
   // Generic type error messages
   expectedString: 'Expected string',
-  stringExpected: (received: string, expected: string) => `Mong đợi ${expected}, nhận được ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `Chuỗi boolean không hợp lệ. Mong đợi một trong các: ${validValues}, nhận được: "${received}"`,
+  stringExpected: (received: string, expected: string) =>
+    `Mong đợi ${expected}, nhận được ${received}`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `Chuỗi boolean không hợp lệ. Mong đợi một trong các: ${validValues}, nhận được: "${received}"`,
   invalidJson: 'JSON không hợp lệ',
   stringPatternInvalid: 'Chuỗi không khớp với mẫu bắt buộc',
 
@@ -115,7 +121,7 @@ export const vi: LocaleMessages = {
   fileNotSupported: 'File API not supported in this environment',
   fileMinSize: (min: number) => `File size must be at least ${min} bytes`,
   fileMaxSize: (max: number) => `File size must not exceed ${max} bytes`,
-  fileMimeType: (allowed: string[]) => `Invalid file type. Expected: ${allowed.join(", ")}`,
+  fileMimeType: (allowed: string[]) => `Invalid file type. Expected: ${allowed.join(', ')}`,
   // Function validation messages
   invalidFunction: 'Mong đợi một hàm',
 
@@ -124,5 +130,6 @@ export const vi: LocaleMessages = {
   stringCidrv6: 'Khối CIDR IPv6 không hợp lệ',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `Không thể ghi đè các khóa hiện có: ${keys.join(', ')}. Sử dụng extend() để ghi đè.`
+  safeExtendOverlap: (keys: string[]) =>
+    `Không thể ghi đè các khóa hiện có: ${keys.join(', ')}. Sử dụng extend() để ghi đè.`,
 };

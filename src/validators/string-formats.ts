@@ -4,8 +4,25 @@
  * Provides convenient validators for common string formats
  */
 
-import { VldBase, VLD_VALIDATOR_TYPES, resolveErrorMessage, messageFnOf, applyIssueMessage, abortOf, markAborted, isAborted, ensureVldError, type ErrorParam, type IssueMessageFn } from './base';
-import { codePointLength, hasExactLength, hasMaxLength, hasMinLength } from '../utils/string-length';
+import {
+  VldBase,
+  VLD_VALIDATOR_TYPES,
+  resolveErrorMessage,
+  messageFnOf,
+  applyIssueMessage,
+  abortOf,
+  markAborted,
+  isAborted,
+  ensureVldError,
+  type ErrorParam,
+  type IssueMessageFn,
+} from './base';
+import {
+  codePointLength,
+  hasExactLength,
+  hasMaxLength,
+  hasMinLength,
+} from '../utils/string-length';
 import { getMessages, localized, messageText, type Message } from '../locales/runtime';
 import { isValidCidrV6, isValidIPv6Address } from '../utils/ip-validation';
 import { VldError, getTypeName, createInvalidTypeIssue, type VldIssue } from '../errors-core';
@@ -19,12 +36,7 @@ export interface URLFormatOptions {
   protocol?: RegExp;
 }
 
-export {
-  isValidJwtToken,
-  isoDateTimeRegex,
-  isoFormatOptions,
-  regexes
-} from './regexes';
+export { isValidJwtToken, isoDateTimeRegex, isoFormatOptions, regexes } from './regexes';
 export type { ISODateTimeOptions, ISOTimeOptions, RegexNamespace } from './regexes';
 
 import {
@@ -34,7 +46,7 @@ import {
   testRegex,
   uuidRegex,
   type ISODateTimeOptions,
-  type ISOTimeOptions
+  type ISOTimeOptions,
 } from './regexes';
 
 /** A chained string constraint: the issue to report when `value` fails, else null. */
@@ -47,20 +59,36 @@ const NO_TRANSFORMS: ReadonlyArray<FormatTransform> = [];
 
 function tooSmallIssue(minimum: number, message: Message, exact?: number): VldIssue {
   return {
-    code: 'too_small', path: [], origin: 'string', minimum, inclusive: true,
-    ...(exact === undefined ? {} : { exact }), message: messageText(message)
+    code: 'too_small',
+    path: [],
+    origin: 'string',
+    minimum,
+    inclusive: true,
+    ...(exact === undefined ? {} : { exact }),
+    message: messageText(message),
   };
 }
 
 function tooBigIssue(maximum: number, message: Message, exact?: number): VldIssue {
   return {
-    code: 'too_big', path: [], origin: 'string', maximum, inclusive: true,
-    ...(exact === undefined ? {} : { exact }), message: messageText(message)
+    code: 'too_big',
+    path: [],
+    origin: 'string',
+    maximum,
+    inclusive: true,
+    ...(exact === undefined ? {} : { exact }),
+    message: messageText(message),
   };
 }
 
 function formatCheckIssue(format: string, message: Message, pattern?: string): VldIssue {
-  const issue: VldIssue = { code: 'invalid_format', path: [], origin: 'string', format, message: messageText(message) };
+  const issue: VldIssue = {
+    code: 'invalid_format',
+    path: [],
+    origin: 'string',
+    format,
+    message: messageText(message),
+  };
   if (pattern !== undefined) issue.pattern = pattern;
   return issue;
 }
@@ -78,7 +106,7 @@ export class VldStringFormat extends VldBase<unknown, string> {
     public readonly _format: string,
     public readonly _validator: (value: string) => boolean,
     public readonly _errorMessage?: string,
-    private readonly _normalize: (value: string) => string = value => value,
+    private readonly _normalize: (value: string) => string = (value) => value,
     private readonly _patternSource?: string,
     private readonly _checks: ReadonlyArray<FormatCheck> = NO_CHECKS,
     private readonly _transforms: ReadonlyArray<FormatTransform> = NO_TRANSFORMS,
@@ -106,27 +134,60 @@ export class VldStringFormat extends VldBase<unknown, string> {
    */
   _withMessage(params: unknown): VldStringFormat {
     if (params === undefined || params === null) return this;
-    const message = resolveErrorMessage(params as ErrorParam, '', { code: 'invalid_format', origin: 'string', format: this._format });
+    const message = resolveErrorMessage(params as ErrorParam, '', {
+      code: 'invalid_format',
+      origin: 'string',
+      format: this._format,
+    });
     const messageFn = messageFnOf(params as ErrorParam);
     const abort = abortOf(params);
     return message || messageFn || abort
-      ? new VldStringFormat(this._format, this._validator, message || this._errorMessage, this._normalize, this._patternSource, this._checks, this._transforms, messageFn, abort)
+      ? new VldStringFormat(
+          this._format,
+          this._validator,
+          message || this._errorMessage,
+          this._normalize,
+          this._patternSource,
+          this._checks,
+          this._transforms,
+          messageFn,
+          abort
+        )
       : this;
   }
 
   private _withCheck(abort: boolean, check: FormatCheck): VldStringFormat {
     // An aborting check marks its issue, which stops the checks after it.
-    const run: FormatCheck = abort ? value => { const issue = check(value); return issue === null ? null : markAborted(issue); } : check;
+    const run: FormatCheck = abort
+      ? (value) => {
+          const issue = check(value);
+          return issue === null ? null : markAborted(issue);
+        }
+      : check;
     return new VldStringFormat(
-      this._format, this._validator, this._errorMessage, this._normalize, this._patternSource,
-      [...this._checks, run], this._transforms, this._messageFn, this._abort
+      this._format,
+      this._validator,
+      this._errorMessage,
+      this._normalize,
+      this._patternSource,
+      [...this._checks, run],
+      this._transforms,
+      this._messageFn,
+      this._abort
     );
   }
 
   private _withTransform(transform: FormatTransform): VldStringFormat {
     return new VldStringFormat(
-      this._format, this._validator, this._errorMessage, this._normalize, this._patternSource,
-      this._checks, [...this._transforms, transform], this._messageFn, this._abort
+      this._format,
+      this._validator,
+      this._errorMessage,
+      this._normalize,
+      this._patternSource,
+      this._checks,
+      [...this._transforms, transform],
+      this._messageFn,
+      this._abort
     );
   }
 
@@ -134,25 +195,33 @@ export class VldStringFormat extends VldBase<unknown, string> {
   min(length: number, message?: ErrorParam): VldStringFormat {
     const text = resolveErrorMessage(message, localized.stringMin(length));
     const fn = messageFnOf(message);
-    return this._withCheck(abortOf(message), value => (hasMinLength(value, length) ? null : applyIssueMessage(tooSmallIssue(length, text), fn, value)));
+    return this._withCheck(abortOf(message), (value) =>
+      hasMinLength(value, length) ? null : applyIssueMessage(tooSmallIssue(length, text), fn, value)
+    );
   }
 
   /** Zod: maximum length in code points. */
   max(length: number, message?: ErrorParam): VldStringFormat {
     const text = resolveErrorMessage(message, localized.stringMax(length));
     const fn = messageFnOf(message);
-    return this._withCheck(abortOf(message), value => (hasMaxLength(value, length) ? null : applyIssueMessage(tooBigIssue(length, text), fn, value)));
+    return this._withCheck(abortOf(message), (value) =>
+      hasMaxLength(value, length) ? null : applyIssueMessage(tooBigIssue(length, text), fn, value)
+    );
   }
 
   /** Zod: exact length in code points. */
   length(length: number, message?: ErrorParam): VldStringFormat {
     const text = resolveErrorMessage(message, localized.stringLength(length));
     const fn = messageFnOf(message);
-    return this._withCheck(abortOf(message), value => {
+    return this._withCheck(abortOf(message), (value) => {
       if (hasExactLength(value, length)) return null;
-      return applyIssueMessage(codePointLength(value) < length
-        ? tooSmallIssue(length, text, length)
-        : tooBigIssue(length, text, length), fn, value);
+      return applyIssueMessage(
+        codePointLength(value) < length
+          ? tooSmallIssue(length, text, length)
+          : tooBigIssue(length, text, length),
+        fn,
+        value
+      );
     });
   }
 
@@ -160,79 +229,109 @@ export class VldStringFormat extends VldBase<unknown, string> {
   nonempty(message?: ErrorParam): VldStringFormat {
     const text = resolveErrorMessage(message, localized.stringEmpty);
     const fn = messageFnOf(message);
-    return this._withCheck(abortOf(message), value => (value.length > 0 ? null : applyIssueMessage(tooSmallIssue(1, text), fn, value)));
+    return this._withCheck(abortOf(message), (value) =>
+      value.length > 0 ? null : applyIssueMessage(tooSmallIssue(1, text), fn, value)
+    );
   }
 
   regex(pattern: RegExp, message?: ErrorParam): VldStringFormat {
     const text = resolveErrorMessage(message, localized.stringRegex);
     const fn = messageFnOf(message);
     const source = pattern.source;
-    return this._withCheck(abortOf(message), value => {
+    return this._withCheck(abortOf(message), (value) => {
       // A /g or /y pattern keeps lastIndex between calls; reset it so the same
       // input always gets the same answer.
       pattern.lastIndex = 0;
-      return pattern.test(value) ? null : applyIssueMessage(formatCheckIssue('regex', text, source), fn, value);
+      return pattern.test(value)
+        ? null
+        : applyIssueMessage(formatCheckIssue('regex', text, source), fn, value);
     });
   }
 
   startsWith(str: string, message?: ErrorParam): VldStringFormat {
     const text = resolveErrorMessage(message, localized.stringStartsWith(str));
     const fn = messageFnOf(message);
-    return this._withCheck(abortOf(message), value => (value.startsWith(str) ? null : applyIssueMessage(formatCheckIssue('starts_with', text), fn, value)));
+    return this._withCheck(abortOf(message), (value) =>
+      value.startsWith(str)
+        ? null
+        : applyIssueMessage(formatCheckIssue('starts_with', text), fn, value)
+    );
   }
 
   endsWith(str: string, message?: ErrorParam): VldStringFormat {
     const text = resolveErrorMessage(message, localized.stringEndsWith(str));
     const fn = messageFnOf(message);
-    return this._withCheck(abortOf(message), value => (value.endsWith(str) ? null : applyIssueMessage(formatCheckIssue('ends_with', text), fn, value)));
+    return this._withCheck(abortOf(message), (value) =>
+      value.endsWith(str) ? null : applyIssueMessage(formatCheckIssue('ends_with', text), fn, value)
+    );
   }
 
-  includes(str: string, message?: ErrorParam | { position?: number; message?: string }): VldStringFormat {
-    const position = typeof message === 'object' && message !== null && typeof (message as { position?: unknown }).position === 'number'
-      ? (message as { position: number }).position
-      : undefined;
+  includes(
+    str: string,
+    message?: ErrorParam | { position?: number; message?: string }
+  ): VldStringFormat {
+    const position =
+      typeof message === 'object' &&
+      message !== null &&
+      typeof (message as { position?: unknown }).position === 'number'
+        ? (message as { position: number }).position
+        : undefined;
     const text = resolveErrorMessage(message as ErrorParam, localized.stringIncludes(str));
     const fn = messageFnOf(message as ErrorParam);
-    return this._withCheck(abortOf(message), value => (value.includes(str, position) ? null : applyIssueMessage(formatCheckIssue('includes', text), fn, value)));
+    return this._withCheck(abortOf(message), (value) =>
+      value.includes(str, position)
+        ? null
+        : applyIssueMessage(formatCheckIssue('includes', text), fn, value)
+    );
   }
 
   /** Zod: a check (invalid_format), unlike toLowerCase() which transforms. */
   lowercase(message?: ErrorParam): VldStringFormat {
     const text = resolveErrorMessage(message, 'Invalid lowercase');
     const fn = messageFnOf(message);
-    return this._withCheck(abortOf(message), value => (value === value.toLowerCase() ? null : applyIssueMessage(formatCheckIssue('lowercase', text), fn, value)));
+    return this._withCheck(abortOf(message), (value) =>
+      value === value.toLowerCase()
+        ? null
+        : applyIssueMessage(formatCheckIssue('lowercase', text), fn, value)
+    );
   }
 
   /** Zod: a check (invalid_format), unlike toUpperCase() which transforms. */
   uppercase(message?: ErrorParam): VldStringFormat {
     const text = resolveErrorMessage(message, 'Invalid uppercase');
     const fn = messageFnOf(message);
-    return this._withCheck(abortOf(message), value => (value === value.toUpperCase() ? null : applyIssueMessage(formatCheckIssue('uppercase', text), fn, value)));
+    return this._withCheck(abortOf(message), (value) =>
+      value === value.toUpperCase()
+        ? null
+        : applyIssueMessage(formatCheckIssue('uppercase', text), fn, value)
+    );
   }
 
   trim(): VldStringFormat {
-    return this._withTransform(value => value.trim());
+    return this._withTransform((value) => value.trim());
   }
 
   toLowerCase(): VldStringFormat {
-    return this._withTransform(value => value.toLowerCase());
+    return this._withTransform((value) => value.toLowerCase());
   }
 
   toUpperCase(): VldStringFormat {
-    return this._withTransform(value => value.toUpperCase());
+    return this._withTransform((value) => value.toUpperCase());
   }
 
   normalize(form?: 'NFC' | 'NFD' | 'NFKC' | 'NFKD'): VldStringFormat {
-    return this._withTransform(value => value.normalize(form));
+    return this._withTransform((value) => value.normalize(form));
   }
 
   slugify(): VldStringFormat {
-    return this._withTransform(value => value
-      .toLowerCase()
-      .trim()
-      .replace(/[^\w\s-]/g, '')
-      .replace(/[\s_-]+/g, '-')
-      .replace(/^-+|-+$/g, ''));
+    return this._withTransform((value) =>
+      value
+        .toLowerCase()
+        .trim()
+        .replace(/[^\w\s-]/g, '')
+        .replace(/[\s_-]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+    );
   }
 
   private _createFormatIssue(value: string): VldIssue {
@@ -257,7 +356,8 @@ export class VldStringFormat extends VldBase<unknown, string> {
     let issues: VldIssue[] | null = null;
     if (!this._validator(value)) {
       issues = [this._createFormatIssue(value)];
-      if (this._abort || (this._checks.length === 0 && this._transforms.length === 0)) return { issues };
+      if (this._abort || (this._checks.length === 0 && this._transforms.length === 0))
+        return { issues };
     } else if (this._checks.length === 0 && this._transforms.length === 0) {
       return { value: this._normalize(value) };
     }
@@ -279,7 +379,9 @@ export class VldStringFormat extends VldBase<unknown, string> {
 
   parse(value: unknown): string {
     if (typeof value !== 'string') {
-      throw new VldError([createInvalidTypeIssue('string', getTypeName(value), getMessages().invalidString)]);
+      throw new VldError([
+        createInvalidTypeIssue('string', getTypeName(value), getMessages().invalidString),
+      ]);
     }
     const outcome = this._run(value);
     if ('issues' in outcome) throw new VldError(outcome.issues);
@@ -288,7 +390,12 @@ export class VldStringFormat extends VldBase<unknown, string> {
 
   safeParse(value: unknown): ParseResult<string> {
     if (typeof value !== 'string') {
-      return { success: false, error: new VldError([createInvalidTypeIssue('string', getTypeName(value), getMessages().invalidString)]) };
+      return {
+        success: false,
+        error: new VldError([
+          createInvalidTypeIssue('string', getTypeName(value), getMessages().invalidString),
+        ]),
+      };
     }
     try {
       const outcome = this._run(value);
@@ -303,7 +410,13 @@ export class VldStringFormat extends VldBase<unknown, string> {
 
 export const email = (options?: { pattern?: RegExp }): VldStringFormat => {
   const pattern = options?.pattern ?? REGEXES.email;
-  return VldStringFormat.create('email', value => testRegex(pattern, value), undefined, undefined, pattern.source);
+  return VldStringFormat.create(
+    'email',
+    (value) => testRegex(pattern, value),
+    undefined,
+    undefined,
+    pattern.source
+  );
 };
 
 // Zod returns an accepted URL trimmed and without ASCII tabs / newlines (which
@@ -320,14 +433,16 @@ export const url = (options: URLFormatOptions = {}): VldStringFormat => {
   };
   return VldStringFormat.create(
     'url',
-    value => {
+    (value) => {
       const parsed = parseUrl(value);
-      return parsed !== undefined
-        && (!options.hostname || testRegex(options.hostname, parsed.hostname))
-        && (!options.protocol || testRegex(options.protocol, parsed.protocol.slice(0, -1)));
+      return (
+        parsed !== undefined &&
+        (!options.hostname || testRegex(options.hostname, parsed.hostname)) &&
+        (!options.protocol || testRegex(options.protocol, parsed.protocol.slice(0, -1)))
+      );
     },
     undefined,
-    options.normalize ? value => new URL(value).href : cleanUrl
+    options.normalize ? (value) => new URL(value).href : cleanUrl
   );
 };
 
@@ -341,47 +456,98 @@ export const isValidUrl = (value: string): boolean => parsesAsUrl(value);
 export const uuid = (options?: { version?: UUIDVersion }): VldStringFormat => {
   const version = options?.version === undefined ? undefined : Number(options.version.slice(1));
   const pattern = uuidRegex(version);
-  return VldStringFormat.create('uuid', value => testRegex(pattern, value), undefined, undefined, pattern.source);
+  return VldStringFormat.create(
+    'uuid',
+    (value) => testRegex(pattern, value),
+    undefined,
+    undefined,
+    pattern.source
+  );
 };
 
-export const uuidv4 = (): VldStringFormat => VldStringFormat.create('uuid', value => testRegex(REGEXES.uuid4, value));
-export const uuidv6 = (): VldStringFormat => VldStringFormat.create('uuid', value => testRegex(REGEXES.uuid6, value));
-export const uuidv7 = (): VldStringFormat => VldStringFormat.create('uuid', value => testRegex(REGEXES.uuid7, value));
-export const hostname = (): VldStringFormat => VldStringFormat.create('hostname', value => testRegex(REGEXES.hostname, value));
-export const emoji = (): VldStringFormat => VldStringFormat.create('emoji', value => testRegex(REGEXES.emoji(), value));
-export const base64 = (): VldStringFormat => VldStringFormat.create('base64', value => testRegex(REGEXES.base64, value));
-export const base64url = (): VldStringFormat => VldStringFormat.create('base64url', value => testRegex(REGEXES.base64url, value));
-export const hex = (): VldStringFormat => VldStringFormat.create('hex', value => testRegex(REGEXES.hex, value));
+export const uuidv4 = (): VldStringFormat =>
+  VldStringFormat.create('uuid', (value) => testRegex(REGEXES.uuid4, value));
+export const uuidv6 = (): VldStringFormat =>
+  VldStringFormat.create('uuid', (value) => testRegex(REGEXES.uuid6, value));
+export const uuidv7 = (): VldStringFormat =>
+  VldStringFormat.create('uuid', (value) => testRegex(REGEXES.uuid7, value));
+export const hostname = (): VldStringFormat =>
+  VldStringFormat.create('hostname', (value) => testRegex(REGEXES.hostname, value));
+export const emoji = (): VldStringFormat =>
+  VldStringFormat.create('emoji', (value) => testRegex(REGEXES.emoji(), value));
+export const base64 = (): VldStringFormat =>
+  VldStringFormat.create('base64', (value) => testRegex(REGEXES.base64, value));
+export const base64url = (): VldStringFormat =>
+  VldStringFormat.create('base64url', (value) => testRegex(REGEXES.base64url, value));
+export const hex = (): VldStringFormat =>
+  VldStringFormat.create('hex', (value) => testRegex(REGEXES.hex, value));
 export const jwt = (options?: { alg?: string }): VldStringFormat =>
-  VldStringFormat.create('jwt', value => isValidJwtToken(value, options?.alg ?? null));
-export const nanoid = (): VldStringFormat => VldStringFormat.create('nanoid', value => testRegex(REGEXES.nanoid, value));
-export const cuid = (): VldStringFormat => VldStringFormat.create('cuid', value => testRegex(REGEXES.cuid, value));
-export const cuid2 = (): VldStringFormat => VldStringFormat.create('cuid2', value => testRegex(REGEXES.cuid2, value));
-export const ulid = (): VldStringFormat => VldStringFormat.create('ulid', value => testRegex(REGEXES.ulid, value));
-export const ipv4 = (): VldStringFormat => VldStringFormat.create('ipv4', value => testRegex(REGEXES.ipv4, value), undefined, undefined, REGEXES.ipv4.source);
-export const ipv6 = (): VldStringFormat => VldStringFormat.create('ipv6', isValidIPv6Address, undefined, undefined, '^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:))$');
+  VldStringFormat.create('jwt', (value) => isValidJwtToken(value, options?.alg ?? null));
+export const nanoid = (): VldStringFormat =>
+  VldStringFormat.create('nanoid', (value) => testRegex(REGEXES.nanoid, value));
+export const cuid = (): VldStringFormat =>
+  VldStringFormat.create('cuid', (value) => testRegex(REGEXES.cuid, value));
+export const cuid2 = (): VldStringFormat =>
+  VldStringFormat.create('cuid2', (value) => testRegex(REGEXES.cuid2, value));
+export const ulid = (): VldStringFormat =>
+  VldStringFormat.create('ulid', (value) => testRegex(REGEXES.ulid, value));
+export const ipv4 = (): VldStringFormat =>
+  VldStringFormat.create(
+    'ipv4',
+    (value) => testRegex(REGEXES.ipv4, value),
+    undefined,
+    undefined,
+    REGEXES.ipv4.source
+  );
+export const ipv6 = (): VldStringFormat =>
+  VldStringFormat.create(
+    'ipv6',
+    isValidIPv6Address,
+    undefined,
+    undefined,
+    '^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:))$'
+  );
 export const mac = (options?: { delimiter?: string }): VldStringFormat => {
   const pattern = REGEXES.mac(options?.delimiter);
-  return VldStringFormat.create('mac', value => testRegex(pattern, value));
+  return VldStringFormat.create('mac', (value) => testRegex(pattern, value));
 };
-export const cidrv4 = (): VldStringFormat => VldStringFormat.create('cidrv4', value => testRegex(REGEXES.cidrv4, value));
+export const cidrv4 = (): VldStringFormat =>
+  VldStringFormat.create('cidrv4', (value) => testRegex(REGEXES.cidrv4, value));
 // Number('') / Number(' 64') / Number('1e2') / Number('0x40') all parse, so the
 // prefix is matched as canonical digits instead.
-export const cidrv6 = (): VldStringFormat => VldStringFormat.create('cidrv6', isValidCidrV6, undefined, undefined, '^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:)/(12[0-8]|1[01][0-9]|[1-9]?[0-9])$');
-export const e164 = (): VldStringFormat => VldStringFormat.create('e164', value => testRegex(REGEXES.e164, value));
-export const xid = (): VldStringFormat => VldStringFormat.create('xid', value => testRegex(REGEXES.xid, value));
-export const guid = (): VldStringFormat => VldStringFormat.create('guid', value => testRegex(REGEXES.guid, value));
+export const cidrv6 = (): VldStringFormat =>
+  VldStringFormat.create(
+    'cidrv6',
+    isValidCidrV6,
+    undefined,
+    undefined,
+    '^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:)/(12[0-8]|1[01][0-9]|[1-9]?[0-9])$'
+  );
+export const e164 = (): VldStringFormat =>
+  VldStringFormat.create('e164', (value) => testRegex(REGEXES.e164, value));
+export const xid = (): VldStringFormat =>
+  VldStringFormat.create('xid', (value) => testRegex(REGEXES.xid, value));
+export const guid = (): VldStringFormat =>
+  VldStringFormat.create('guid', (value) => testRegex(REGEXES.guid, value));
 // Zod's httpUrl: a URL with an http(s) protocol whose hostname is a domain
 // name (a dotted name with a 2-63 letter TLD - not localhost or an IP).
-const HTTP_URL_DOMAIN = /^(?=.{1,253}$)([a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$/;
+const HTTP_URL_DOMAIN =
+  /^(?=.{1,253}$)([a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$/;
 export const httpUrl = (): VldStringFormat =>
-  VldStringFormat.create('httpUrl', url({ protocol: /^https?$/, hostname: HTTP_URL_DOMAIN })._validator, undefined, cleanUrl);
-export const ksuid = (): VldStringFormat => VldStringFormat.create('ksuid', value => testRegex(REGEXES.ksuid, value));
+  VldStringFormat.create(
+    'httpUrl',
+    url({ protocol: /^https?$/, hostname: HTTP_URL_DOMAIN })._validator,
+    undefined,
+    cleanUrl
+  );
+export const ksuid = (): VldStringFormat =>
+  VldStringFormat.create('ksuid', (value) => testRegex(REGEXES.ksuid, value));
 
 export const hash = (algorithm: 'md5' | 'sha1' | 'sha256' | 'sha384' | 'sha512'): VldStringFormat =>
   VldStringFormat.create(
     'hash',
-    value => ((REGEXES as unknown) as Record<string, RegExp | undefined>)[algorithm]?.test(value) ?? false,
+    (value) =>
+      (REGEXES as unknown as Record<string, RegExp | undefined>)[algorithm]?.test(value) ?? false,
     `Invalid ${algorithm} hash`
   );
 
@@ -441,19 +607,13 @@ export function isValidIBAN(input: string): boolean {
 }
 
 export const iban = (params?: { message?: string }): VldStringFormat =>
-  VldStringFormat.create(
-    'iban',
-    isValidIBAN,
-    params?.message,
-    undefined,
-    REGEXES.iban.source
-  );
+  VldStringFormat.create('iban', isValidIBAN, params?.message, undefined, REGEXES.iban.source);
 
 // Zod 4.6 currency-code format: ISO 4217 three-letter codes.
 export const currencyCode = (params?: { message?: string }): VldStringFormat =>
   VldStringFormat.create(
     'currency_code',
-    value => testRegex(REGEXES.currencyCode, value),
+    (value) => testRegex(REGEXES.currencyCode, value),
     params?.message,
     undefined,
     REGEXES.currencyCode.source
@@ -471,29 +631,34 @@ export const iso = {
   ZodISODateTime: VldStringFormat,
   ZodISODuration: VldStringFormat,
   ZodISOTime: VldStringFormat,
-  date: () => VldStringFormat.create('date', value => testRegex(REGEXES.date, value), undefined, undefined, REGEXES.date.source),
+  date: () =>
+    VldStringFormat.create(
+      'date',
+      (value) => testRegex(REGEXES.date, value),
+      undefined,
+      undefined,
+      REGEXES.date.source
+    ),
   time: (options: ISOTimeOptions = {}) => {
     const pattern = REGEXES.time(options);
-    return VldStringFormat.create('time', value => testRegex(pattern, value));
+    return VldStringFormat.create('time', (value) => testRegex(pattern, value));
   },
   datetime: (options: ISODateTimeOptions = {}) => {
     const pattern = isoDateTimeRegex(options);
-    return VldStringFormat.create('datetime', value => testRegex(pattern, value));
+    return VldStringFormat.create('datetime', (value) => testRegex(pattern, value));
   },
   dateTime: (options: ISODateTimeOptions = { local: true }) => {
     const pattern = isoDateTimeRegex(options);
-    return VldStringFormat.create('datetime', value => testRegex(pattern, value));
+    return VldStringFormat.create('datetime', (value) => testRegex(pattern, value));
   },
-  duration: () => VldStringFormat.create('duration', value => testRegex(REGEXES.duration, value))
+  duration: () => VldStringFormat.create('duration', (value) => testRegex(REGEXES.duration, value)),
 } as const;
 
 export const stringFormat = (
   name: string,
   validator: ((value: string) => boolean) | RegExp
 ): VldStringFormat => {
-  const check = validator instanceof RegExp
-    ? (value: string) => testRegex(validator, value)
-    : validator;
+  const check =
+    validator instanceof RegExp ? (value: string) => testRegex(validator, value) : validator;
   return VldStringFormat.create(name, check);
 };
-

@@ -59,7 +59,10 @@ export interface Cli {
 /**
  * Parse command line arguments
  */
-function parseArgs(args: string[], options: CliOption[] = []): {
+function parseArgs(
+  args: string[],
+  options: CliOption[] = []
+): {
   positional: string[];
   options: Record<string, unknown>;
   errors: string[];
@@ -67,7 +70,7 @@ function parseArgs(args: string[], options: CliOption[] = []): {
   const result = {
     positional: [] as string[],
     options: {} as Record<string, unknown>,
-    errors: [] as string[]
+    errors: [] as string[],
   };
 
   // Number options reject non-numeric values instead of storing NaN.
@@ -83,7 +86,8 @@ function parseArgs(args: string[], options: CliOption[] = []): {
   // A following argument is the option's value unless it looks like another
   // option; negative numbers (-5) are values for number options.
   const takesNext = (option: CliOption, next: string | undefined): next is string =>
-    next !== undefined && (!next.startsWith('-') || (option.type === 'number' && /^-\d/.test(next)));
+    next !== undefined &&
+    (!next.startsWith('-') || (option.type === 'number' && /^-\d/.test(next)));
 
   // Set defaults
   for (const opt of options) {
@@ -285,7 +289,7 @@ export function createCli(name: string, version: string, description: string): C
         console.error(pigment.red('Error:'), (error as Error).message);
         process.exitCode = 1;
       }
-    }
+    },
   };
 
   return cli;

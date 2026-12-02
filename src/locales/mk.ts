@@ -63,10 +63,12 @@ export const mk: LocaleMessages = {
   intersectionError: (error: string) => `Грешка при валидација на пресек: ${error}`,
 
   // Literal validation messages
-  literalExpected: (expected: string, received: string) => `Се очекуваше ${expected}, се доби ${received}`,
+  literalExpected: (expected: string, received: string) =>
+    `Се очекуваше ${expected}, се доби ${received}`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `Се очекуваше една од [${values.join(', ')}], се доби ${received}`,
+  enumExpected: (values: any[], received: string) =>
+    `Се очекуваше една од [${values.join(', ')}], се доби ${received}`,
 
   // Special type validation messages
   expectedUndefined: 'Се очекуваше undefined',
@@ -76,7 +78,8 @@ export const mk: LocaleMessages = {
   invalidBigint: 'Невалиден bigint',
   invalidSymbol: 'Невалиден symbol',
   invalidTuple: 'Невалидна торка',
-  tupleLength: (expected: number, received: number) => `Торката мора да има точно ${expected} елементи, се добија ${received}`,
+  tupleLength: (expected: number, received: number) =>
+    `Торката мора да има точно ${expected} елементи, се добија ${received}`,
   invalidRecord: 'Невалиден запис',
   invalidSet: 'Невалидно множество',
   invalidMap: 'Невалидна мапа',
@@ -87,7 +90,8 @@ export const mk: LocaleMessages = {
   customValidationError: (error: string) => `Грешка при прилагодена валидација: ${error}`,
 
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `Не може да се конвертира ${JSON.stringify(value)} во ${type}`,
+  coercionFailed: (type: string, value: unknown) =>
+    `Не може да се конвертира ${JSON.stringify(value)} во ${type}`,
 
   // Codec messages
   codecDecodeFailed: 'Декодирањето на вредноста не успеа',
@@ -106,8 +110,10 @@ export const mk: LocaleMessages = {
 
   // Generic type error messages
   expectedString: 'Се очекуваше стринг',
-  stringExpected: (received: string, expected: string) => `Се очекуваше ${expected}, се доби ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `Невалиден булов стринг. Се очекуваше една од: ${validValues}, се доби "${received}"`,
+  stringExpected: (received: string, expected: string) =>
+    `Се очекуваше ${expected}, се доби ${received}`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `Невалиден булов стринг. Се очекуваше една од: ${validValues}, се доби "${received}"`,
   invalidJson: 'Невалиден JSON',
   stringPatternInvalid: 'Стрингот не одговара на бараниот шаблон',
 
@@ -116,7 +122,8 @@ export const mk: LocaleMessages = {
   fileNotSupported: 'File API не е поддржан во оваа околина',
   fileMinSize: (min: number) => `Големината на датотеката мора да биде најмалку ${min} бајти`,
   fileMaxSize: (max: number) => `Големината на датотеката не смее да надмине ${max} бајти`,
-  fileMimeType: (allowed: string[]) => `Невалиден тип на датотека. Се очекуваше: ${allowed.join(', ')}`,
+  fileMimeType: (allowed: string[]) =>
+    `Невалиден тип на датотека. Се очекуваше: ${allowed.join(', ')}`,
 
   // Function validation messages
   invalidFunction: 'Се очекуваше функција',
@@ -126,5 +133,6 @@ export const mk: LocaleMessages = {
   stringCidrv6: 'Невалиден IPv6 CIDR блок',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `Постоечките клучеви не можат да се пребришат: ${keys.join(', ')}. Користете extend() ако сакате да ги пребришете.`,
+  safeExtendOverlap: (keys: string[]) =>
+    `Постоечките клучеви не можат да се пребришат: ${keys.join(', ')}. Користете extend() ако сакате да ги пребришете.`,
 };

@@ -62,10 +62,12 @@ export const af: LocaleMessages = {
   intersectionError: (error: string) => `Intersection validasie het gefaal: ${error}`,
 
   // Literal validation messages
-  literalExpected: (expected: string, received: string) => `Verwag ${expected}, ontvang ${received}`,
+  literalExpected: (expected: string, received: string) =>
+    `Verwag ${expected}, ontvang ${received}`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `Verwag een van [${values.join(', ')}], ontvang ${received}`,
+  enumExpected: (values: any[], received: string) =>
+    `Verwag een van [${values.join(', ')}], ontvang ${received}`,
 
   // Special type validation messages
   expectedUndefined: 'Verwag undefined',
@@ -75,38 +77,41 @@ export const af: LocaleMessages = {
   invalidBigint: 'Ongeldige bigint',
   invalidSymbol: 'Ongeldige simbool',
   invalidTuple: 'Ongeldige tupel',
-  tupleLength: (expected: number, received: number) => `Tupel moet presies ${expected} elemente hê, ontvang ${received}`,
+  tupleLength: (expected: number, received: number) =>
+    `Tupel moet presies ${expected} elemente hê, ontvang ${received}`,
   invalidRecord: 'Ongeldige rekord',
   invalidSet: 'Ongeldige Set',
   invalidMap: 'Ongeldige Map',
-  
+
   // Transformation and refinement messages
   transformError: (error: string) => `Transformasie het gefaal: ${error}`,
   refinementError: (error: string) => `Verfyning het gefaal: ${error}`,
   customValidationError: (error: string) => `Pasgemaakte validasie het misluk: ${error}`,
-  
+
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `Kan nie ${JSON.stringify(value)} na ${type} dwing nie`,
-  
+  coercionFailed: (type: string, value: unknown) =>
+    `Kan nie ${JSON.stringify(value)} na ${type} dwing nie`,
+
   // Codec messages
   codecDecodeFailed: 'Failed to decode value',
   codecEncodeFailed: 'Failed to encode value',
   codecAsyncNotSupported: 'Async codec operations require using parseAsync/encodeAsync methods',
-  
+
   // Base64/Hex messages
   invalidBase64: 'Invalid base64 string',
   invalidHex: 'Invalid hexadecimal string',
-  
+
   // Uint8Array messages
   expectedUint8Array: 'Expected Uint8Array',
   uint8ArrayMinLength: (min: number) => `Uint8Array must have at least ${min} bytes`,
   uint8ArrayMaxLength: (max: number) => `Uint8Array must have at most ${max} bytes`,
   uint8ArrayExactLength: (length: number) => `Uint8Array must have exactly ${length} bytes`,
-  
+
   // Generic type error messages
   expectedString: 'Expected string',
   stringExpected: (received: string, expected: string) => `Verwag ${expected}, ontvang ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `Ongeldige boolean string. Een van die volgende verwag: ${validValues}, ontvang: "${received}"`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `Ongeldige boolean string. Een van die volgende verwag: ${validValues}, ontvang: "${received}"`,
   invalidJson: 'Ongeldige JSON',
   stringPatternInvalid: 'String stem nie ooreen met die vereiste patroon nie',
 
@@ -125,5 +130,6 @@ export const af: LocaleMessages = {
   stringCidrv6: 'Ongeldige IPv6 CIDR-blok',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `Kan nie bestaande sleutels oorskryf nie: ${keys.join(', ')}. Gebruik extend() om te oorskryf.`
+  safeExtendOverlap: (keys: string[]) =>
+    `Kan nie bestaande sleutels oorskryf nie: ${keys.join(', ')}. Gebruik extend() om te oorskryf.`,
 };

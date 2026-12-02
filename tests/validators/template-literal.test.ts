@@ -70,10 +70,9 @@ describe('v.templateLiteral()', () => {
     });
 
     it('should work with refine', () => {
-      const schema = v.templateLiteral('user-', v.string()).refine(
-        (val) => val.length > 8,
-        'Username must be at least 9 characters'
-      );
+      const schema = v
+        .templateLiteral('user-', v.string())
+        .refine((val) => val.length > 8, 'Username must be at least 9 characters');
 
       expect(schema.parse('user-johndoe')).toBe('user-johndoe');
       expect(() => schema.parse('user-joe')).toThrow();
@@ -94,12 +93,12 @@ describe('v.templateLiteral()', () => {
     it('should work in object schemas', () => {
       const schema = v.object({
         email: v.templateLiteral(v.string(), '@', v.string()),
-        userId: v.templateLiteral('user-', v.int())
+        userId: v.templateLiteral('user-', v.int()),
       });
 
       const result = schema.safeParse({
         email: 'john@example.com',
-        userId: 'user-123'
+        userId: 'user-123',
       });
 
       expect(result.success).toBe(true);
@@ -211,7 +210,7 @@ describe('v.templateLiteral()', () => {
         parse: (val: unknown) => {
           if (typeof val !== 'string') throw new Error('Expected string');
           return val;
-        }
+        },
       });
       const schema = v.templateLiteral('custom-', customValidator);
 

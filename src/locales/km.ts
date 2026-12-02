@@ -63,10 +63,12 @@ export const km: LocaleMessages = {
   intersectionError: (error: string) => `កំហុសក្នុងការផ្ទៀងផ្ទាត់ការកាត់ចំណុច៖ ${error}`,
 
   // Literal validation messages
-  literalExpected: (expected: string, received: string) => `រំពឹងទុក ${expected} បានទទួល ${received}`,
+  literalExpected: (expected: string, received: string) =>
+    `រំពឹងទុក ${expected} បានទទួល ${received}`,
 
   // Enum validation messages
-  enumExpected: (values: any[], received: string) => `រំពឹងទុកមួយក្នុងចំណោម [${values.join(', ')}] បានទទួល ${received}`,
+  enumExpected: (values: any[], received: string) =>
+    `រំពឹងទុកមួយក្នុងចំណោម [${values.join(', ')}] បានទទួល ${received}`,
 
   // Special type validation messages
   expectedUndefined: 'រំពឹងទុក undefined',
@@ -76,7 +78,8 @@ export const km: LocaleMessages = {
   invalidBigint: 'bigint មិនត្រឹមត្រូវ',
   invalidSymbol: 'symbol មិនត្រឹមត្រូវ',
   invalidTuple: 'ធូបលមិនត្រឹមត្រូវ',
-  tupleLength: (expected: number, received: number) => `ធូបលត្រូវមាន ${expected} ធាតុពេញលេញ បានទទួល ${received}`,
+  tupleLength: (expected: number, received: number) =>
+    `ធូបលត្រូវមាន ${expected} ធាតុពេញលេញ បានទទួល ${received}`,
   invalidRecord: 'កំណត់ត្រាមិនត្រឹមត្រូវ',
   invalidSet: 'សំណុំមិនត្រឹមត្រូវ',
   invalidMap: 'ផែនទីមិនត្រឹមត្រូវ',
@@ -87,7 +90,8 @@ export const km: LocaleMessages = {
   customValidationError: (error: string) => `កំហុសផ្ទៀងផ្ទាត់ផ្ទាល់ខ្លួន៖ ${error}`,
 
   // Coercion messages
-  coercionFailed: (type: string, value: unknown) => `មិនអាចបំលែង ${JSON.stringify(value)} ទៅជា ${type} បានទេ`,
+  coercionFailed: (type: string, value: unknown) =>
+    `មិនអាចបំលែង ${JSON.stringify(value)} ទៅជា ${type} បានទេ`,
 
   // Codec messages
   codecDecodeFailed: 'បរាជ័យក្នុងការដោះលេខតម្លៃ',
@@ -106,8 +110,10 @@ export const km: LocaleMessages = {
 
   // Generic type error messages
   expectedString: 'រំពឹងទុកខ្សែអក្សរ',
-  stringExpected: (received: string, expected: string) => `រំពឹងទុក ${expected} បានទទួល ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `ខ្សែអក្សរប៊ូលីនមិនត្រឹមត្រូវ៖ រំពឹងទុកមួយក្នុងចំណោម ${validValues} បានទទួល "${received}"`,
+  stringExpected: (received: string, expected: string) =>
+    `រំពឹងទុក ${expected} បានទទួល ${received}`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `ខ្សែអក្សរប៊ូលីនមិនត្រឹមត្រូវ៖ រំពឹងទុកមួយក្នុងចំណោម ${validValues} បានទទួល "${received}"`,
   invalidJson: 'JSON មិនត្រឹមត្រូវ',
   stringPatternInvalid: 'ខ្សែអក្សរមិនស្របតាមលំនាំដែលត្រូវការ',
 
@@ -126,5 +132,6 @@ export const km: LocaleMessages = {
   stringCidrv6: 'ប្លុក IPv6 CIDR មិនត្រឹមត្រូវ',
 
   // Safe extend validation messages
-  safeExtendOverlap: (keys: string[]) => `មិនអាចសរសេរជាន់ពីលើកូនសοίដែលមានស្រាប់ទេ៖ ${keys.join(', ')}. ប្រើ extend() ប្រសិនបើអ្នកចង់សរសេរជាន់ពីលើវាចុះ។`,
+  safeExtendOverlap: (keys: string[]) =>
+    `មិនអាចសរសេរជាន់ពីលើកូនសοίដែលមានស្រាប់ទេ៖ ${keys.join(', ')}. ប្រើ extend() ប្រសិនបើអ្នកចង់សរសេរជាន់ពីលើវាចុះ។`,
 };

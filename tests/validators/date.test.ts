@@ -9,12 +9,8 @@ describe('VldDate', () => {
       .min(minDate, 'Date must be after 2023-01-01')
       .max(maxDate, 'Date must be before 2023-12-31');
 
-    expect(() => validator.parse(new Date('2022-12-31'))).toThrow(
-      'Date must be after 2023-01-01'
-    );
+    expect(() => validator.parse(new Date('2022-12-31'))).toThrow('Date must be after 2023-01-01');
 
-    expect(() => validator.parse(new Date('2024-01-01'))).toThrow(
-      'Date must be before 2023-12-31'
-    );
+    expect(() => validator.parse(new Date('2024-01-01'))).toThrow('Date must be before 2023-12-31');
   });
 });

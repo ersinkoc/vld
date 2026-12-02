@@ -46,9 +46,7 @@ const createTypescriptPlugin = (options = {}) =>
 // validatorType fallback for half of them; mangling breaks toJSONSchema on
 // the published (minified) build even though the jest suite (unminified src)
 // stays green. Everything else stays mangled.
-const productionPlugins = isProduction
-  ? [terser({ mangle: { keep_classnames: /^Vld/ } })]
-  : [];
+const productionPlugins = isProduction ? [terser({ mangle: { keep_classnames: /^Vld/ } })] : [];
 
 // ============================================
 // Entry Points
@@ -76,7 +74,12 @@ const zodCompatEntries = {
 
 // Locale entry points (for individual imports)
 const localeFiles = globSync('src/locales/*.ts', {
-  ignore: ['src/locales/index.ts', 'src/locales/lazy.ts', 'src/locales/types.ts', 'src/locales/backup-*.ts'],
+  ignore: [
+    'src/locales/index.ts',
+    'src/locales/lazy.ts',
+    'src/locales/types.ts',
+    'src/locales/backup-*.ts',
+  ],
 });
 
 const localeEntries = Object.fromEntries(
@@ -185,7 +188,10 @@ export default [
       sourcemap: false,
       interop: 'auto',
     },
-    plugins: [createTypescriptPlugin({ compilerOptions: { outDir: 'dist/cjs' } }), ...productionPlugins],
+    plugins: [
+      createTypescriptPlugin({ compilerOptions: { outDir: 'dist/cjs' } }),
+      ...productionPlugins,
+    ],
     external: nodeBuiltins,
   },
 ];

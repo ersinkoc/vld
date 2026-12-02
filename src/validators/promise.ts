@@ -3,7 +3,14 @@
  * Validates that the resolved value matches the inner schema
  */
 
-import { VldBase, type ParseResult, type StandardSchemaV1Props, type StandardSchemaV1Result, VLD_VALIDATOR_TYPES, ensureVldError } from './base';
+import {
+  VldBase,
+  type ParseResult,
+  type StandardSchemaV1Props,
+  type StandardSchemaV1Result,
+  VLD_VALIDATOR_TYPES,
+  ensureVldError,
+} from './base';
 
 type PromiseInner<T> = {
   parse(value: unknown): T;
@@ -38,7 +45,7 @@ export class VldPromise<T> extends VldBase<unknown, Promise<T>> {
         // Full issue objects, matching the base Standard Schema surface.
         return { issues: result.error.issues };
       },
-      types: undefined
+      types: undefined,
     };
   }
 
@@ -47,8 +54,11 @@ export class VldPromise<T> extends VldBase<unknown, Promise<T>> {
    * Must be called BEFORE wrapping in Promise.resolve
    */
   private _isThenable(value: unknown): boolean {
-    return (typeof value === 'object' || typeof value === 'function') && value !== null &&
-      typeof (value as any).then === 'function';
+    return (
+      (typeof value === 'object' || typeof value === 'function') &&
+      value !== null &&
+      typeof (value as any).then === 'function'
+    );
   }
 
   unwrap(): PromiseInner<T> {
@@ -84,7 +94,7 @@ export class VldPromise<T> extends VldBase<unknown, Promise<T>> {
     if (!this._isThenable(value)) {
       return Promise.resolve({
         success: false as const,
-        error: ensureVldError('Expected a Promise value')
+        error: ensureVldError('Expected a Promise value'),
       });
     }
 
@@ -104,7 +114,7 @@ export class VldPromise<T> extends VldBase<unknown, Promise<T>> {
       } catch (err) {
         return {
           success: false as const,
-          error: ensureVldError(err)
+          error: ensureVldError(err),
         };
       }
     })();

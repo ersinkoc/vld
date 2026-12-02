@@ -58,7 +58,7 @@ describe('v.stringbool()', () => {
   describe('with custom truthy/falsy sets', () => {
     it('should use custom truthy values', () => {
       const customValidator = v.stringbool({
-        truthy: ['active', 'open']
+        truthy: ['active', 'open'],
       });
 
       expect(customValidator.parse('active')).toBe(true);
@@ -68,7 +68,7 @@ describe('v.stringbool()', () => {
 
     it('should use custom falsy values', () => {
       const customValidator = v.stringbool({
-        falsy: ['inactive', 'closed']
+        falsy: ['inactive', 'closed'],
       });
 
       expect(customValidator.parse('inactive')).toBe(false);
@@ -79,7 +79,7 @@ describe('v.stringbool()', () => {
     it('should work with both custom truthy and falsy', () => {
       const customValidator = v.stringbool({
         truthy: ['start', 'begin'],
-        falsy: ['stop', 'end']
+        falsy: ['stop', 'end'],
       });
 
       expect(customValidator.parse('start')).toBe(true);
@@ -198,12 +198,12 @@ describe('v.stringbool()', () => {
     it('should work in object schemas', () => {
       const configSchema = v.object({
         debugMode: v.stringbool(),
-        loggingEnabled: v.stringbool()
+        loggingEnabled: v.stringbool(),
       });
 
       const result = configSchema.safeParse({
         debugMode: 'true',
-        loggingEnabled: 'yes'
+        loggingEnabled: 'yes',
       });
 
       expect(result.success).toBe(true);
@@ -240,7 +240,7 @@ describe('v.stringbool()', () => {
     it('should list valid values in error message', () => {
       const customValidator = v.stringbool({
         truthy: ['start'],
-        falsy: ['stop']
+        falsy: ['stop'],
       });
 
       const result = customValidator.safeParse('invalid');

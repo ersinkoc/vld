@@ -1,10 +1,5 @@
 export * from '../../index';
-export {
-  core as default,
-  core,
-  util,
-  ZodIssueCode
-} from '../../index';
+export { core as default, core, util, ZodIssueCode } from '../../index';
 export { VldError as $ZodError, VldError as $ZodRealError } from '../../errors';
 export {
   VldBase as $ZodType,
@@ -15,7 +10,7 @@ export {
   VldPipe as $ZodPipe,
   VldPrefault as $ZodPrefault,
   VldReadonly as $ZodReadonly,
-  VldTransform as $ZodTransform
+  VldTransform as $ZodTransform,
 } from '../../validators/base';
 export { VldString as $ZodString } from '../../validators/string';
 export { VldNumber as $ZodNumber } from '../../validators/number';
@@ -43,10 +38,7 @@ export { VldFile as $ZodFile } from '../../validators/file';
 export { VldLazy as $ZodLazy } from '../../validators/lazy';
 export { VldPromise as $ZodPromise } from '../../validators/promise';
 export { VldCustom as $ZodCustom } from '../../validators/custom';
-export {
-  VldBase64 as $ZodBase64,
-  VldBase64 as $ZodBase64URL
-} from '../../validators/base64';
+export { VldBase64 as $ZodBase64, VldBase64 as $ZodBase64URL } from '../../validators/base64';
 export { VldCodec as $ZodCodec } from '../../validators/codec';
 export { VldDiscriminatedUnion as $ZodDiscriminatedUnion } from '../../validators/discriminated-union';
 export { VldFunction as $ZodFunction } from '../../validators/function';
@@ -54,7 +46,11 @@ export { VldJson as $ZodSuccess } from '../../validators/json';
 export { VldNan as $ZodNaN } from '../../validators/nan';
 export { VldTemplateLiteral as $ZodTemplateLiteral } from '../../validators/template-literal';
 export { VldXor as $ZodXor } from '../../validators/xor';
-export { VldExactOptional as $ZodExactOptional, VldPreprocess as $ZodPreprocess, VldRefine as $ZodNonOptional } from '../../validators/base';
+export {
+  VldExactOptional as $ZodExactOptional,
+  VldPreprocess as $ZodPreprocess,
+  VldRefine as $ZodNonOptional,
+} from '../../validators/base';
 export {
   VldStringFormat as $ZodBigIntFormat,
   VldStringFormat as $ZodCIDRv4,
@@ -82,7 +78,7 @@ export {
   VldStringFormat as $ZodULID,
   VldStringFormat as $ZodURL,
   VldStringFormat as $ZodUUID,
-  VldStringFormat as $ZodXID
+  VldStringFormat as $ZodXID,
 } from '../../validators/string-formats';
 export { registry as $ZodRegistry } from '../../registry';
 
@@ -107,7 +103,7 @@ const valueArg = <T>(args: unknown[], directIndex = 0): T =>
 
 const schemaArrayArg = (args: unknown[], directIndex = 0): AnySchema[] => {
   const value = valueArg<unknown>(args, directIndex);
-  return Array.isArray(value) ? value as AnySchema[] : args.slice(directIndex) as AnySchema[];
+  return Array.isArray(value) ? (value as AnySchema[]) : (args.slice(directIndex) as AnySchema[]);
 };
 
 const unsupportedCoreFactory = (name: string) => (): never => {
@@ -145,7 +141,10 @@ export class JSONSchemaGenerator {}
 export const globalConfig = {};
 // Tracks the Zod parity baseline (zod 4.6.5).
 export const version = { major: 4, minor: 6, patch: 5 };
-export const $constructor = (name: string, initializer?: (instance: unknown, def: unknown) => void) =>
+export const $constructor = (
+  name: string,
+  initializer?: (instance: unknown, def: unknown) => void
+) =>
   class {
     constructor(def?: unknown) {
       Object.defineProperty(this, '_zod', { value: { def }, enumerable: false });
@@ -185,9 +184,11 @@ export const _never = (..._args: unknown[]) => root.never();
 export const _void = (..._args: unknown[]) => root.void();
 export const _date = (..._args: unknown[]) => root.date();
 export const _array = (...args: unknown[]) => root.array(schemaArg(args));
-export const _object = (...args: unknown[]) => root.object(valueArg<Record<string, AnySchema>>(args));
+export const _object = (...args: unknown[]) =>
+  root.object(valueArg<Record<string, AnySchema>>(args));
 export const _union = (...args: unknown[]) => root.union(...schemaArrayArg(args));
-export const _intersection = (...args: unknown[]) => root.intersection(schemaArg(args), schemaArg(args, 1));
+export const _intersection = (...args: unknown[]) =>
+  root.intersection(schemaArg(args), schemaArg(args, 1));
 export const _tuple = (...args: unknown[]) => {
   // Zod: _tuple(Class?, items, rest?, params?) - keep the rest element.
   const rest = valueArg<unknown>(args, 1);
@@ -203,11 +204,12 @@ export const _set = (...args: unknown[]) => root.set(schemaArg(args));
 export const _enum = (...args: unknown[]) => {
   const values = valueArg<unknown>(args);
   if (Array.isArray(values)) {
-    return root.enum(...values as [string | number, ...(string | number)[]]);
+    return root.enum(...(values as [string | number, ...(string | number)[]]));
   }
   return root.nativeEnum(values as Record<string, string | number>);
 };
-export const _nativeEnum = (...args: unknown[]) => root.nativeEnum(valueArg<Record<string, string | number>>(args));
+export const _nativeEnum = (...args: unknown[]) =>
+  root.nativeEnum(valueArg<Record<string, string | number>>(args));
 export const _literal = (...args: unknown[]) => root.literal(valueArg<any>(args));
 export const _file = (..._args: unknown[]) => root.file();
 export const _lazy = (...args: unknown[]) => root.lazy(valueArg<() => AnySchema>(args));
@@ -216,11 +218,16 @@ export const _optional = (...args: unknown[]) => root.optional(schemaArg(args));
 export const _nullable = (...args: unknown[]) => root.nullable(schemaArg(args));
 export const _nonoptional = (...args: unknown[]) => root.nonoptional(schemaArg(args));
 export const _readonly = (...args: unknown[]) => root.readonly(schemaArg(args));
-export const _templateLiteral = (...args: unknown[]) => root.templateLiteral(...schemaArrayArg(args));
+export const _templateLiteral = (...args: unknown[]) =>
+  root.templateLiteral(...schemaArrayArg(args));
 // Zod: _stringbool(Classes, params) - the first argument is a class map, not options.
 export const _stringbool = (...args: unknown[]) => {
   const first = args[0] as Record<string, unknown> | undefined;
-  const isClassMap = args.length > 1 && !!first && typeof first === 'object' && ('Codec' in first || 'Boolean' in first || 'String' in first);
+  const isClassMap =
+    args.length > 1 &&
+    !!first &&
+    typeof first === 'object' &&
+    ('Codec' in first || 'Boolean' in first || 'String' in first);
   return root.stringbool((isClassMap ? args[1] : args[0]) as any);
 };
 export const _nan = (..._args: unknown[]) => root.nan();
@@ -303,16 +310,21 @@ export const _toUpperCase = root.toUpperCase;
 // Zod: _check(fn) where fn receives a payload { value, issues } and reports by
 // pushing issues (it does not return a boolean).
 export const _check = (...args: unknown[]) => {
-  const fn = valueArg<(payload: { value: unknown; issues: Array<Record<string, any>> }) => unknown>(args);
+  const fn =
+    valueArg<(payload: { value: unknown; issues: Array<Record<string, any>> }) => unknown>(args);
   return root.superRefine((value: unknown, ctx) => {
     const payload = { value, issues: [] as Array<Record<string, any>> };
     fn(payload);
-    for (const issue of payload.issues) ctx.addIssue({ ...issue, message: issue['message'] ?? 'Invalid input' });
+    for (const issue of payload.issues)
+      ctx.addIssue({ ...issue, message: issue['message'] ?? 'Invalid input' });
   });
 };
-export const _custom = (...args: unknown[]) => root.custom(valueArg<any>(args), valueArg<any>(args, 1));
-export const _refine = (...args: unknown[]) => root.refine(valueArg<any>(args), valueArg<any>(args, 1));
-export const _superRefine = (...args: unknown[]) => root.superRefine(schemaArg(args), valueArg<any>(args, 1));
+export const _custom = (...args: unknown[]) =>
+  root.custom(valueArg<any>(args), valueArg<any>(args, 1));
+export const _refine = (...args: unknown[]) =>
+  root.refine(valueArg<any>(args), valueArg<any>(args, 1));
+export const _superRefine = (...args: unknown[]) =>
+  root.superRefine(schemaArg(args), valueArg<any>(args, 1));
 export const _transform = (...args: unknown[]) => root.transform(valueArg<any>(args));
 export const _overwrite = (...args: unknown[]) => root.overwrite(valueArg<any>(args));
 export const _pipe = (...args: unknown[]) => root.pipe(schemaArg(args), schemaArg(args, 1));
@@ -321,15 +333,18 @@ export const _catch = (...args: unknown[]) => root.catch(schemaArg(args), valueA
 // `success` export is the ParseResult helper, not the factory, so reach for the
 // factory on `v`.
 export const _success = (..._args: unknown[]) => root.v.success();
-export const _property = (...args: unknown[]) => root.property(valueArg<any>(args), schemaArg(args, 1), valueArg<any>(args, 2));
+export const _property = (...args: unknown[]) =>
+  root.property(valueArg<any>(args), schemaArg(args, 1), valueArg<any>(args, 2));
 export const _coercedString = root.coerce.string;
 export const _coercedNumber = root.coerce.number;
 export const _coercedBoolean = root.coerce.boolean;
 export const _coercedBigint = root.coerce.bigint;
 export const _coercedDate = root.coerce.date;
-export const _codec = (...args: unknown[]) => root.codec(schemaArg(args), schemaArg(args, 1), valueArg<any>(args, 2));
+export const _codec = (...args: unknown[]) =>
+  root.codec(schemaArg(args), schemaArg(args, 1), valueArg<any>(args, 2));
 export const _function = (..._args: unknown[]) => root.function();
-export const _discriminatedUnion = (...args: unknown[]) => root.discriminatedUnion(valueArg<any>(args), ...schemaArrayArg(args, 1));
+export const _discriminatedUnion = (...args: unknown[]) =>
+  root.discriminatedUnion(valueArg<any>(args), ...schemaArrayArg(args, 1));
 export const _xor = (...args: unknown[]) => root.xor(...schemaArrayArg(args));
 
 export const createToJSONSchemaMethod = () => root.toJSONSchema;
@@ -356,12 +371,19 @@ export const toDotPath = (path: readonly unknown[]): string => {
 };
 export const isValidBase64 = (value: string) => root.base64().safeParse(value).success;
 export const isValidBase64URL = (value: string) => root.base64url().safeParse(value).success;
-export const isValidJWT = (value: string, algorithm: string | null = null): boolean => isValidJwtToken(value, algorithm);
+export const isValidJWT = (value: string, algorithm: string | null = null): boolean =>
+  isValidJwtToken(value, algorithm);
 
 // Zod canary core additions. `standardProps` returns the Standard Schema v1
 // property bag; `handleUnrepresentable` mirrors the canary's JSON Schema
 // fallback semantics for types with no JSON representation.
-import { isValidCreditCard, isValidIBAN, base64Charset, base64urlCharset, isValidJwtToken } from '../../validators/string-formats';
+import {
+  isValidCreditCard,
+  isValidIBAN,
+  base64Charset,
+  base64urlCharset,
+  isValidJwtToken,
+} from '../../validators/string-formats';
 
 export { isValidCreditCard, isValidIBAN, base64Charset, base64urlCharset };
 
@@ -376,7 +398,10 @@ export { VldCustom as $ZodCheckProperties } from '../../validators/custom';
 // on failure) using the URL_BAD_FORMAT / URL_UNPARSEABLE markers below.
 export function canParseURL(input: string): boolean {
   try {
-    if (typeof URL !== 'undefined' && typeof (URL as unknown as { canParse?: (v: string) => boolean }).canParse === 'function') {
+    if (
+      typeof URL !== 'undefined' &&
+      typeof (URL as unknown as { canParse?: (v: string) => boolean }).canParse === 'function'
+    ) {
       return (URL as unknown as { canParse: (v: string) => boolean }).canParse(input);
     }
     new URL(input);
@@ -398,13 +423,16 @@ export function validateURL(
 
 // Zod 4.6 renamed the JSON Schema processing internal to `processSchema`.
 export const processSchema = (schema: unknown, _ctx?: unknown, _params?: unknown) => schema;
-export const _creditCard = (...args: unknown[]) => root.creditCard(valueArg<{ message?: string }>(args));
+export const _creditCard = (...args: unknown[]) =>
+  root.creditCard(valueArg<{ message?: string }>(args));
 export const standardProps = (schema: unknown): object => {
   const target = schema as { '~standard'?: unknown };
   if (target && typeof target['~standard'] === 'object' && target['~standard'] !== null) {
     return target['~standard'];
   }
-  const base = schema as { safeParse?: (value: unknown) => { success: boolean; data?: unknown; error?: Error } };
+  const base = schema as {
+    safeParse?: (value: unknown) => { success: boolean; data?: unknown; error?: Error };
+  };
   if (typeof base?.safeParse !== 'function') {
     throw new TypeError('standardProps expects a VLD schema');
   }
@@ -415,7 +443,7 @@ export const standardProps = (schema: unknown): object => {
       return { issues: [{ message: result.error?.message ?? 'Invalid input' }] };
     },
     vendor: 'vld',
-    version: 1
+    version: 1,
   };
 };
 export const handleUnrepresentable = (
@@ -427,10 +455,16 @@ export const handleUnrepresentable = (
 ): boolean => {
   const behavior =
     typeof ctx.unrepresentable === 'function'
-      ? (ctx.unrepresentable as (info: { zodSchema: unknown; path: (string | number)[]; message: string }) => unknown)({
+      ? (
+          ctx.unrepresentable as (info: {
+            zodSchema: unknown;
+            path: (string | number)[];
+            message: string;
+          }) => unknown
+        )({
           zodSchema: schema,
           path: params.path,
-          message
+          message,
         })
       : ctx.unrepresentable;
   if (behavior === 'any') return false;
@@ -465,7 +499,7 @@ export {
   ZodCompileAsyncError,
   ZodCompileUnsupportedError,
   applyCompiled,
-  properties
+  properties,
 } from '../../compile';
 
 // `_properties` is the camelCase alias Zod 4 core uses; `properties` is the
@@ -548,7 +582,11 @@ export const parseURLObject = (
   trimmed: string,
   def: { normalize?: unknown; protocol?: unknown } = {}
 ): URL | typeof URL_BAD_FORMAT | typeof URL_UNPARSEABLE => {
-  if (!def.normalize && (def.protocol as RegExp | undefined)?.source === HTTP_PROTOCOL_SOURCE && !/^https?:\/\//i.test(trimmed)) {
+  if (
+    !def.normalize &&
+    (def.protocol as RegExp | undefined)?.source === HTTP_PROTOCOL_SOURCE &&
+    !/^https?:\/\//i.test(trimmed)
+  ) {
     return URL_BAD_FORMAT;
   }
   try {
@@ -558,7 +596,9 @@ export const parseURLObject = (
   }
 };
 export const stripTabAndNewline = (value: string): string => value.replace(/[\t\n\r]/g, '');
-type MergeResult = { valid: true; data: unknown } | { valid: false; mergeErrorPath: (string | number)[] };
+type MergeResult =
+  | { valid: true; data: unknown }
+  | { valid: false; mergeErrorPath: (string | number)[] };
 const isPlainRecord = (value: unknown): value is Record<string, unknown> => {
   if (typeof value !== 'object' || value === null) return false;
   const proto = Object.getPrototypeOf(value);

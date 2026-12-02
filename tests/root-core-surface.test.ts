@@ -39,7 +39,7 @@ const behavior = (schema: Any, values: unknown[]): unknown[] =>
 const expectSameSchema = (name: string, buildArgs: () => unknown[], values: unknown[]): void => {
   expect([name, behavior(root[name](...buildArgs()), values)]).toEqual([
     name,
-    behavior(subpath[name](...buildArgs()), values)
+    behavior(subpath[name](...buildArgs()), values),
   ]);
 };
 
@@ -58,7 +58,7 @@ describe('v.core helpers match the v4/core subpath', () => {
       ['a', 0, 'b-c'],
       [{ key: 'x' }, { key: 3 }],
       [Symbol('s'), 'a'],
-      ['a b', '$c']
+      ['a b', '$c'],
     ]) {
       expectSame('toDotPath', () => [path]);
     }
@@ -75,10 +75,13 @@ describe('v.core helpers match the v4/core subpath', () => {
       [{ a: { b: 1 } }, { a: { b: 2 } }],
       [{ a: [{ b: 1 }] }, { a: [{ c: 2 }] }],
       [{ a: 1 }, null],
-      [[1, 2], [1, 2]],
+      [
+        [1, 2],
+        [1, 2],
+      ],
       [[1], [1, 2]],
       [[{ a: 1 }], [{ a: 1 }]],
-      [null, null]
+      [null, null],
     ];
     for (const args of cases) {
       expectSame('mergeValues', () => args);
@@ -127,7 +130,7 @@ describe('v.core helpers match the v4/core subpath', () => {
       isValidIPv6: ['::1', '2001:db8::1', '1.2.3.4', ''],
       isValidCIDRv6: ['::1/128', '2001:db8::/32', '10.0.0.0/8', ''],
       isValidCreditCard: ['4111111111111111', '4111', ''],
-      isValidIBAN: ['TR330006100519786457841326', 'DE89370400440532013000', 'TR1', '']
+      isValidIBAN: ['TR330006100519786457841326', 'DE89370400440532013000', 'TR1', ''],
     };
     for (const [name, values] of Object.entries(samples)) {
       for (const value of values) expectSame(name, () => [value]);
@@ -154,14 +157,20 @@ describe('v.core helpers match the v4/core subpath', () => {
       () => ['schema', { unrepresentable: 'any' }, {}, { path: ['a'] }, 'no json'],
       () => ['schema', {}, {}, { path: ['a'] }, 'no json'],
       () => ['schema', { unrepresentable: 'throw' }, {}, { path: ['a'] }, 'no json'],
-      () => ['schema', { unrepresentable: { type: 'string' } }, { type: 'object' }, { path: [] }, 'fallback'],
+      () => [
+        'schema',
+        { unrepresentable: { type: 'string' } },
+        { type: 'object' },
+        { path: [] },
+        'fallback',
+      ],
       () => [
         'schema',
         { unrepresentable: (info: unknown) => ({ anyOf: [info] }) },
         {},
         { path: ['b', 0] },
-        'callback'
-      ]
+        'callback',
+      ],
     ];
     for (const buildArgs of cases) expectSame('handleUnrepresentable', buildArgs);
   });
@@ -195,13 +204,17 @@ describe('v.core helpers match the v4/core subpath', () => {
     }
     expect(typeof root['createToJSONSchemaMethod']()).toBe('function');
     expect(root['createToJSONSchemaMethod']()).toBe(subpath['createToJSONSchemaMethod']());
-    expect(root['createStandardJSONSchemaMethod']()).toBe(subpath['createStandardJSONSchemaMethod']());
+    expect(root['createStandardJSONSchemaMethod']()).toBe(
+      subpath['createStandardJSONSchemaMethod']()
+    );
   });
 
   it('keeps the documented placeholders', () => {
     for (const name of ['$ZodCyclicError', 'isBackEdge']) {
       expect(typeof root[name]).toBe('function');
-      expect(() => root[name]()).toThrow(`${name} is an internal Zod core compatibility placeholder`);
+      expect(() => root[name]()).toThrow(
+        `${name} is an internal Zod core compatibility placeholder`
+      );
     }
     // Every `$ZodCheck*` name Zod publishes is a marker class of the one shape.
     const zodCoreNames = Object.keys((zod as unknown as { core: Record<string, unknown> }).core);
@@ -255,23 +268,58 @@ describe('v.core _* adapters match the v4/core subpath', () => {
     classArgs?: () => unknown[]
   ): void => {
     expect({ [name]: describeResult(() => root[name](...plainArgs()), values) }).toEqual({
-      [name]: describeResult(() => subpath[name](...plainArgs()), values)
+      [name]: describeResult(() => subpath[name](...plainArgs()), values),
     });
     if (classArgs) {
       expect({ [name]: describeResult(() => root[name](...classArgs()), values) }).toEqual({
-        [name]: describeResult(() => subpath[name](...classArgs()), values)
+        [name]: describeResult(() => subpath[name](...classArgs()), values),
       });
     }
   };
 
   it('builds the container factories', () => {
-    expectSameAdapter('_array', () => [S], [['x'], [1], 'x'], () => [C('$ZodArray'), S]);
-    expectSameAdapter('_tuple', () => [[S, N]], [['x', 1], ['x']], () => [C('$ZodTuple'), [S, N]]);
-    expectSameAdapter('_record', () => [S, N], [{ k: 1 }, { k: 'x' }], () => [C('$ZodRecord'), S, N]);
-    expectSameAdapter('_map', () => [S, N], [new Map([['k', 1]]), 'x'], () => [C('$ZodMap'), S, N]);
-    expectSameAdapter('_set', () => [S], [new Set(['x']), new Set([1])], () => [C('$ZodSet'), S]);
-    expectSameAdapter('_union', () => [[S, N]], ['x', 1, true], () => [C('$ZodUnion'), [S, N]]);
-    expectSameAdapter('_xor', () => [[S, N]], ['x', 1], () => [C('$ZodXor'), [S, N]]);
+    expectSameAdapter(
+      '_array',
+      () => [S],
+      [['x'], [1], 'x'],
+      () => [C('$ZodArray'), S]
+    );
+    expectSameAdapter(
+      '_tuple',
+      () => [[S, N]],
+      [['x', 1], ['x']],
+      () => [C('$ZodTuple'), [S, N]]
+    );
+    expectSameAdapter(
+      '_record',
+      () => [S, N],
+      [{ k: 1 }, { k: 'x' }],
+      () => [C('$ZodRecord'), S, N]
+    );
+    expectSameAdapter(
+      '_map',
+      () => [S, N],
+      [new Map([['k', 1]]), 'x'],
+      () => [C('$ZodMap'), S, N]
+    );
+    expectSameAdapter(
+      '_set',
+      () => [S],
+      [new Set(['x']), new Set([1])],
+      () => [C('$ZodSet'), S]
+    );
+    expectSameAdapter(
+      '_union',
+      () => [[S, N]],
+      ['x', 1, true],
+      () => [C('$ZodUnion'), [S, N]]
+    );
+    expectSameAdapter(
+      '_xor',
+      () => [[S, N]],
+      ['x', 1],
+      () => [C('$ZodXor'), [S, N]]
+    );
     expectSameAdapter(
       '_intersection',
       () => [v.object({ a: S }), v.object({ b: N })],
@@ -281,45 +329,145 @@ describe('v.core _* adapters match the v4/core subpath', () => {
   });
 
   it('builds the leaf and wrapper factories', () => {
-    expectSameAdapter('_enum', () => [['a', 'b']], ['a', 'c'], () => [C('$ZodEnum'), ['a', 'b']]);
-    expectSameAdapter('_literal', () => ['a'], ['a', 'b'], () => [C('$ZodLiteral'), 'a']);
-    expectSameAdapter('_lazy', () => [() => S], ['x'], () => [C('$ZodLazy'), () => S]);
-    expectSameAdapter('_optional', () => [S], [undefined, 'x'], () => [C('$ZodOptional'), S]);
-    expectSameAdapter('_nullable', () => [S], [null, 'x'], () => [C('$ZodNullable'), S]);
-    expectSameAdapter('_nonoptional', () => [S], [undefined, 'x'], () => [C('$ZodNonOptional'), S]);
-    expectSameAdapter('_readonly', () => [S], ['x'], () => [C('$ZodReadonly'), S]);
-    expectSameAdapter('_default', () => [S, 'd'], [undefined, 'x'], () => [C('$ZodDefault'), S, 'd']);
-    expectSameAdapter('_catch', () => [S, 'c'], [1, 'x'], () => [C('$ZodCatch'), S, 'c']);
-    expectSameAdapter('_promise', () => [S], [Promise.resolve('x'), 'x'], () => [C('$ZodPromise'), S]);
-    expectSameAdapter('_pipe', () => [S, S], ['x', 1], () => [C('$ZodPipe'), S, S]);
-    expectSameAdapter('_success', () => [S], ['x'], () => [C('$ZodSuccess'), S]);
-    expectSameAdapter('_stringbool', () => [true], ['true', 'x'], () => [C('$ZodCodec'), true]);
+    expectSameAdapter(
+      '_enum',
+      () => [['a', 'b']],
+      ['a', 'c'],
+      () => [C('$ZodEnum'), ['a', 'b']]
+    );
+    expectSameAdapter(
+      '_literal',
+      () => ['a'],
+      ['a', 'b'],
+      () => [C('$ZodLiteral'), 'a']
+    );
+    expectSameAdapter(
+      '_lazy',
+      () => [() => S],
+      ['x'],
+      () => [C('$ZodLazy'), () => S]
+    );
+    expectSameAdapter(
+      '_optional',
+      () => [S],
+      [undefined, 'x'],
+      () => [C('$ZodOptional'), S]
+    );
+    expectSameAdapter(
+      '_nullable',
+      () => [S],
+      [null, 'x'],
+      () => [C('$ZodNullable'), S]
+    );
+    expectSameAdapter(
+      '_nonoptional',
+      () => [S],
+      [undefined, 'x'],
+      () => [C('$ZodNonOptional'), S]
+    );
+    expectSameAdapter(
+      '_readonly',
+      () => [S],
+      ['x'],
+      () => [C('$ZodReadonly'), S]
+    );
+    expectSameAdapter(
+      '_default',
+      () => [S, 'd'],
+      [undefined, 'x'],
+      () => [C('$ZodDefault'), S, 'd']
+    );
+    expectSameAdapter(
+      '_catch',
+      () => [S, 'c'],
+      [1, 'x'],
+      () => [C('$ZodCatch'), S, 'c']
+    );
+    expectSameAdapter(
+      '_promise',
+      () => [S],
+      [Promise.resolve('x'), 'x'],
+      () => [C('$ZodPromise'), S]
+    );
+    expectSameAdapter(
+      '_pipe',
+      () => [S, S],
+      ['x', 1],
+      () => [C('$ZodPipe'), S, S]
+    );
+    expectSameAdapter(
+      '_success',
+      () => [S],
+      ['x'],
+      () => [C('$ZodSuccess'), S]
+    );
+    expectSameAdapter(
+      '_stringbool',
+      () => [true],
+      ['true', 'x'],
+      () => [C('$ZodCodec'), true]
+    );
     // Zod's class-first form carries the params after the class.
-    expectSameAdapter('_creditCard', () => [], ['4111111111111111', '4111'], () => [
-      C('$ZodCreditCard'),
-      'must be a card'
-    ]);
-    expectSameAdapter('_iban', () => [], ['DE89370400440532013000', 'x'], () => [
-      C('$ZodIBAN'),
-      'must be an iban'
-    ]);
+    expectSameAdapter(
+      '_creditCard',
+      () => [],
+      ['4111111111111111', '4111'],
+      () => [C('$ZodCreditCard'), 'must be a card']
+    );
+    expectSameAdapter(
+      '_iban',
+      () => [],
+      ['DE89370400440532013000', 'x'],
+      () => [C('$ZodIBAN'), 'must be an iban']
+    );
   });
 
   it('builds the no-argument factories', () => {
-    for (const name of ['_string', '_number', '_boolean', '_bigint', '_symbol', '_date', '_any', '_unknown', '_never', '_void', '_null', '_undefined', '_nan']) {
+    for (const name of [
+      '_string',
+      '_number',
+      '_boolean',
+      '_bigint',
+      '_symbol',
+      '_date',
+      '_any',
+      '_unknown',
+      '_never',
+      '_void',
+      '_null',
+      '_undefined',
+      '_nan',
+    ]) {
       expectSameAdapter(name, () => [], ['x', 1, undefined, null]);
       // A leading class must be ignored, not treated as factory options.
-      expectSameAdapter(name, () => [], ['x'], () => [C('$ZodType')]);
+      expectSameAdapter(
+        name,
+        () => [],
+        ['x'],
+        () => [C('$ZodType')]
+      );
     }
   });
 
   it('builds the refinement and transform adapters', () => {
     const check = (payload: Any) => payload.issues.push({ message: 'bad' });
-    expectSameAdapter('_check', () => [check], ['x'], () => [C('$ZodCheck'), check]);
+    expectSameAdapter(
+      '_check',
+      () => [check],
+      ['x'],
+      () => [C('$ZodCheck'), check]
+    );
     expectSameAdapter('_refine', () => [(value: string) => value === 'x', 'msg'], ['x', 'y']);
-    expectSameAdapter('_superRefine', () => [S, (value: string, ctx: Any) => {
-      if (value !== 'x') ctx.addIssue({ message: 'no' });
-    }], ['x', 'y']);
+    expectSameAdapter(
+      '_superRefine',
+      () => [
+        S,
+        (value: string, ctx: Any) => {
+          if (value !== 'x') ctx.addIssue({ message: 'no' });
+        },
+      ],
+      ['x', 'y']
+    );
     expectSameAdapter('_transform', () => [(value: string) => value.length], ['abc', 1]);
   });
 });

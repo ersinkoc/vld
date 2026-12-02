@@ -44,21 +44,25 @@ export const sk: LocaleMessages = {
   objectField: (field: string, error: string) => `Pole "${field}": ${error}`,
   unionNoMatch: (errors: string[]) => `Žiadna možnosť únie nezodpovedá: ${errors.join('; ')}`,
   intersectionError: (error: string) => `Chyba prieniku: ${error}`,
-  literalExpected: (expected: string, received: string) => `Očakávané ${expected}, prijaté ${received}`,
-  enumExpected: (values: unknown[], received: string) => `Očakávaná enum hodnota ${values.join(', ')}, prijaté ${received}`,
+  literalExpected: (expected: string, received: string) =>
+    `Očakávané ${expected}, prijaté ${received}`,
+  enumExpected: (values: unknown[], received: string) =>
+    `Očakávaná enum hodnota ${values.join(', ')}, prijaté ${received}`,
   expectedUndefined: 'Očakávané undefined',
   neverType: 'Nikdy nezodpovedá',
   invalidBigint: 'Neplatný bigint',
   invalidSymbol: 'Neplatný symbol',
   invalidTuple: 'Neplatná n-tica',
-  tupleLength: (expected: number, received: number) => `Očakávaných ${expected} prvkov, prijatých ${received}`,
+  tupleLength: (expected: number, received: number) =>
+    `Očakávaných ${expected} prvkov, prijatých ${received}`,
   invalidRecord: 'Neplatný záznam',
   invalidSet: 'Neplatná množina',
   invalidMap: 'Neplatná mapa',
   transformError: (error: string) => `Chyba transformácie: ${error}`,
   refinementError: (error: string) => `Chyba spresnenia: ${error}`,
   customValidationError: (error: string) => `Vlastná kontrola: ${error}`,
-  coercionFailed: (type: string, value: unknown) => `Konverzia na ${type} zlyhala: ${String(value)}`,
+  coercionFailed: (type: string, value: unknown) =>
+    `Konverzia na ${type} zlyhala: ${String(value)}`,
   codecDecodeFailed: 'Dekódovanie codec zlyhalo',
   codecEncodeFailed: 'Kódovanie codec zlyhalo',
   codecAsyncNotSupported: 'Sync codec nepodporuje async',
@@ -69,8 +73,10 @@ export const sk: LocaleMessages = {
   uint8ArrayMaxLength: (max: number) => `Uint8Array musí mať nanajvýš ${max} dĺžku`,
   uint8ArrayExactLength: (length: number) => `Uint8Array musí mať presne ${length} dĺžku`,
   expectedString: 'Očakávaný reťazec',
-  stringExpected: (received: string, expected: string) => `Očakávané ${expected}, prijaté ${received}`,
-  stringBoolExpected: (validValues: string, received: string) => `Hodnota reťazcovej bool musí byť z ${validValues}, prijaté ${received}`,
+  stringExpected: (received: string, expected: string) =>
+    `Očakávané ${expected}, prijaté ${received}`,
+  stringBoolExpected: (validValues: string, received: string) =>
+    `Hodnota reťazcovej bool musí byť z ${validValues}, prijaté ${received}`,
   invalidJson: 'Neplatný JSON',
   stringPatternInvalid: 'Vzor reťazca nezodpovedá',
   invalidFile: 'Neplatný súbor',
@@ -81,5 +87,5 @@ export const sk: LocaleMessages = {
   invalidFunction: 'Neplatná funkcia',
   stringCidrv4: 'Neplatný IPv4 CIDR',
   stringCidrv6: 'Neplatný IPv6 CIDR',
-  safeExtendOverlap: (keys: string[]) => `safeExtend prekryv: ${keys.join(', ')}`
+  safeExtendOverlap: (keys: string[]) => `safeExtend prekryv: ${keys.join(', ')}`,
 };

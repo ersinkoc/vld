@@ -12,7 +12,7 @@ export {
   toZod,
   ZodCompileError,
   ZodCompileAsyncError,
-  ZodCompileUnsupportedError
+  ZodCompileUnsupportedError,
 } from '../compile';
 
 // A function default is a per-parse factory (VldDefault calls it on every

@@ -8,7 +8,7 @@ import {
   stringToHttpURL,
   uriComponent,
   hexLowerToBytes,
-  jwtPayload
+  jwtPayload,
 } from '../../src/codecs';
 
 describe('Codecs Coverage Tests', () => {
@@ -83,14 +83,14 @@ describe('Codecs Coverage Tests', () => {
 
   describe('hexLowerToBytes codec', () => {
     it('should encode bytes to lowercase hex', () => {
-      const bytes = new Uint8Array([0xAB, 0xCD, 0xEF]);
+      const bytes = new Uint8Array([0xab, 0xcd, 0xef]);
       const hex = hexLowerToBytes.encode(bytes);
       expect(hex).toBe('abcdef');
     });
 
     it('should parse lowercase hex to bytes', () => {
       const bytes = hexLowerToBytes.parse('abcdef');
-      expect(bytes).toEqual(new Uint8Array([0xAB, 0xCD, 0xEF]));
+      expect(bytes).toEqual(new Uint8Array([0xab, 0xcd, 0xef]));
     });
   });
 

@@ -20,7 +20,7 @@ export type FunctionOutput<R> = R extends VldBase<any, infer O> ? O : unknown;
 /** Zod's `z.function({ input, output })` params. */
 export interface FunctionParams<
   A extends readonly VldBase<any, any>[],
-  R extends VldBase<any, any>
+  R extends VldBase<any, any>,
 > {
   input?: A;
   output?: R;
@@ -34,7 +34,7 @@ export interface FunctionParams<
  */
 export class VldFunction<
   A extends readonly VldBase<any, any>[] = readonly VldBase<any, any>[],
-  R extends VldBase<any, any> | undefined = undefined
+  R extends VldBase<any, any> | undefined = undefined,
 > extends VldBase<unknown, AnyFunction> {
   private inputTuple: VldTuple<any, null> | undefined;
 
@@ -49,11 +49,16 @@ export class VldFunction<
    * Create a new function validator
    */
   static create(): VldFunction;
-  static create<A extends readonly VldBase<any, any>[], R extends VldBase<any, any>>(
-    params: { input: A; output: R }
-  ): VldFunction<A, R>;
-  static create<A extends readonly VldBase<any, any>[]>(params: { input: A }): VldFunction<A, undefined>;
-  static create(params?: FunctionParams<readonly VldBase<any, any>[], VldBase<any, any>>): VldFunction<any, any> {
+  static create<A extends readonly VldBase<any, any>[], R extends VldBase<any, any>>(params: {
+    input: A;
+    output: R;
+  }): VldFunction<A, R>;
+  static create<A extends readonly VldBase<any, any>[]>(params: {
+    input: A;
+  }): VldFunction<A, undefined>;
+  static create(
+    params?: FunctionParams<readonly VldBase<any, any>[], VldBase<any, any>>
+  ): VldFunction<any, any> {
     return new VldFunction(params?.input, params?.output);
   }
 
@@ -81,22 +86,26 @@ export class VldFunction<
     // eslint-disable-next-line @typescript-eslint/no-this-alias
     const schema = this;
     return function (this: unknown, ...args: unknown[]) {
-      const parsedArgs = schema.inputSchemas === undefined
-        ? args
-        : (schema.input() as VldTuple<any, null>).parse(args) as unknown[];
+      const parsedArgs =
+        schema.inputSchemas === undefined
+          ? args
+          : ((schema.input() as VldTuple<any, null>).parse(args) as unknown[]);
       const result = fn.apply(this, parsedArgs);
       return schema.outputSchema === undefined ? result : schema.outputSchema.parse(result);
     } as (...args: FunctionArgs<A>) => FunctionOutput<R>;
   }
 
   /** Zod: `implement` for functions whose result needs async validation. */
-  implementAsync(fn: (...args: any[]) => unknown): (...args: FunctionArgs<A>) => Promise<FunctionOutput<R>> {
+  implementAsync(
+    fn: (...args: any[]) => unknown
+  ): (...args: FunctionArgs<A>) => Promise<FunctionOutput<R>> {
     // eslint-disable-next-line @typescript-eslint/no-this-alias
     const schema = this;
     return async function (this: unknown, ...args: unknown[]) {
-      const parsedArgs = schema.inputSchemas === undefined
-        ? args
-        : await (schema.input() as VldTuple<any, null>).parseAsync(args) as unknown[];
+      const parsedArgs =
+        schema.inputSchemas === undefined
+          ? args
+          : ((await (schema.input() as VldTuple<any, null>).parseAsync(args)) as unknown[]);
       const result = await fn.apply(this, parsedArgs);
       return schema.outputSchema === undefined ? result : schema.outputSchema.parseAsync(result);
     } as (...args: FunctionArgs<A>) => Promise<FunctionOutput<R>>;
@@ -107,10 +116,7 @@ export class VldFunction<
    */
   parse(value: unknown): AnyFunction {
     if (typeof value !== 'function') {
-      throw createFunctionError(
-        getMessages().invalidFunction || 'Expected a function',
-        value
-      );
+      throw createFunctionError(getMessages().invalidFunction || 'Expected a function', value);
     }
 
     return value as AnyFunction;
@@ -141,10 +147,15 @@ export class VldFunction<
  * Usage: v.function() / v.function({ input: [v.string()], output: v.number() })
  */
 export function functionValidator(): VldFunction;
-export function functionValidator<A extends readonly VldBase<any, any>[], R extends VldBase<any, any>>(
-  params: { input: A; output: R }
-): VldFunction<A, R>;
-export function functionValidator<A extends readonly VldBase<any, any>[]>(params: { input: A }): VldFunction<A, undefined>;
-export function functionValidator(params?: FunctionParams<readonly VldBase<any, any>[], VldBase<any, any>>): VldFunction<any, any> {
+export function functionValidator<
+  A extends readonly VldBase<any, any>[],
+  R extends VldBase<any, any>,
+>(params: { input: A; output: R }): VldFunction<A, R>;
+export function functionValidator<A extends readonly VldBase<any, any>[]>(params: {
+  input: A;
+}): VldFunction<A, undefined>;
+export function functionValidator(
+  params?: FunctionParams<readonly VldBase<any, any>[], VldBase<any, any>>
+): VldFunction<any, any> {
   return VldFunction.create(params as any);
 }
