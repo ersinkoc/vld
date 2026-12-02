@@ -13,7 +13,7 @@ const navigation = [
   { name: 'Benchmark', href: '/benchmark' },
 ]
 
-const versionBadge = { label: 'v3.4.1', href: 'https://github.com/ersinkoc/vld/releases/tag/v3.4.1' }
+const versionBadge = { label: 'v3.5.0', href: 'https://github.com/ersinkoc/vld/releases/tag/v3.5.0' }
 
 export function Header() {
   const { theme, setTheme, resolvedTheme } = useTheme()
@@ -93,7 +93,7 @@ export function Header() {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="ml-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-vld-primary/10 text-vld-primary border border-vld-primary/20 hover:bg-vld-primary/20 transition-colors"
-                title="What's new in v3.4.1"
+                title="What's new in v3.5.0"
               >
                 <Sparkles className="w-3 h-3" />
                 {versionBadge.label}
