@@ -11,7 +11,7 @@ const footerLinks: Record<string, FooterLink[]> = {
     { name: 'Playground', href: '/playground' },
   ],
   Resources: [
-    { name: "What's new in v3.4.1", href: 'https://github.com/ersinkoc/vld/releases/tag/v3.4.1', external: true },
+    { name: "What's new in v3.6.0", href: 'https://github.com/ersinkoc/vld/releases/tag/v3.6.0', external: true },
     { name: 'Benchmarks', href: '/benchmark' },
     { name: 'Changelog', href: 'https://github.com/ersinkoc/vld/releases', external: true },
     { name: 'Contributing', href: 'https://github.com/ersinkoc/vld/blob/main/CONTRIBUTING.md', external: true },
@@ -50,7 +50,7 @@ export function Footer() {
             </p>
             <div className="mb-6 inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-vld-primary/10 border border-vld-primary/20 text-xs font-medium text-vld-primary">
               <Sparkles className="w-3 h-3" />
-              v3.4.1
+              v3.6.0
             </div>
             <div className="flex items-center gap-3">
               <a
