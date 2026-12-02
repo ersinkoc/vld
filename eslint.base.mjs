@@ -37,6 +37,8 @@ export function oxogConfig({ project = ['./tsconfig.json', './tsconfig.test.json
         'website-*/**',
         'node_modules/**',
         'examples/**',
+        // Local audit evidence (prove_/verify_ scripts), excluded from git
+        '.temp_files/**',
         // Consumer type fixtures import the package itself; check-package.mjs type-checks them
         'tests/package/**/*.{mts,cts}',
         ...ignores,
