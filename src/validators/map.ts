@@ -1,4 +1,4 @@
-import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES, failureOf, registerParseFailureMapper } from './base';
+import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES, failureOf, registerParseFailureMapper, type ErrorParam, checkMessage } from './base';
 import { getMessages } from '../locales/runtime';
 import { VldError, type VldIssue, stringifyForMessage, nestIssues, createInvalidTypeIssue, getTypeName } from '../errors-core';
 
@@ -384,28 +384,28 @@ export class VldMap<K, V> extends VldBase<unknown, Map<K, V>> {
     }
   }
 
-  min(size: number, message?: string): VldMap<K, V> {
+  min(size: number, message?: ErrorParam): VldMap<K, V> {
     return new VldMap(this.keyValidator, this.valueValidator, this.errorMessage, [
       ...this._checks,
-      { fn: (m) => m.size >= size, message: message || `Map must contain at least ${size} entries`, kind: 'min', value: size }
+      { fn: (m) => m.size >= size, message: checkMessage(message, `Map must contain at least ${size} entries`, { code: 'too_small', origin: 'map', minimum: size, inclusive: true }), kind: 'min', value: size }
     ]);
   }
 
-  max(size: number, message?: string): VldMap<K, V> {
+  max(size: number, message?: ErrorParam): VldMap<K, V> {
     return new VldMap(this.keyValidator, this.valueValidator, this.errorMessage, [
       ...this._checks,
-      { fn: (m) => m.size <= size, message: message || `Map must contain at most ${size} entries`, kind: 'max', value: size }
+      { fn: (m) => m.size <= size, message: checkMessage(message, `Map must contain at most ${size} entries`, { code: 'too_big', origin: 'map', maximum: size, inclusive: true }), kind: 'max', value: size }
     ]);
   }
 
-  size(size: number, message?: string): VldMap<K, V> {
+  size(size: number, message?: ErrorParam): VldMap<K, V> {
     return new VldMap(this.keyValidator, this.valueValidator, this.errorMessage, [
       ...this._checks,
-      { fn: (m) => m.size === size, message: message || `Map must contain exactly ${size} entries`, kind: 'size', value: size }
+      { fn: (m) => m.size === size, message: checkMessage(message, `Map must contain exactly ${size} entries`, { origin: 'map', minimum: size, maximum: size, inclusive: true }), kind: 'size', value: size }
     ]);
   }
 
-  nonempty(message?: string): VldMap<K, V> {
+  nonempty(message?: ErrorParam): VldMap<K, V> {
     return this.min(1, message || 'Map cannot be empty');
   }
 }

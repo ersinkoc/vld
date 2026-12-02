@@ -1,4 +1,4 @@
-import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES, failureOf, registerParseFailureMapper } from './base';
+import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES, failureOf, registerParseFailureMapper, type ErrorParam, checkMessage } from './base';
 import { getMessages } from '../locales/runtime';
 import { VldError, type VldIssue, createInvalidTypeIssue, getTypeName } from '../errors-core';
 
@@ -277,28 +277,28 @@ export class VldSet<T> extends VldBase<unknown, Set<T>> {
     }
   }
 
-  min(size: number, message?: string): VldSet<T> {
+  min(size: number, message?: ErrorParam): VldSet<T> {
     return new VldSet(this.itemValidator, this.errorMessage, [
       ...this._checks,
-      { fn: (s) => s.size >= size, message: message || `Set must contain at least ${size} elements`, kind: 'min', value: size }
+      { fn: (s) => s.size >= size, message: checkMessage(message, `Set must contain at least ${size} elements`, { code: 'too_small', origin: 'set', minimum: size, inclusive: true }), kind: 'min', value: size }
     ]);
   }
 
-  max(size: number, message?: string): VldSet<T> {
+  max(size: number, message?: ErrorParam): VldSet<T> {
     return new VldSet(this.itemValidator, this.errorMessage, [
       ...this._checks,
-      { fn: (s) => s.size <= size, message: message || `Set must contain at most ${size} elements`, kind: 'max', value: size }
+      { fn: (s) => s.size <= size, message: checkMessage(message, `Set must contain at most ${size} elements`, { code: 'too_big', origin: 'set', maximum: size, inclusive: true }), kind: 'max', value: size }
     ]);
   }
 
-  size(size: number, message?: string): VldSet<T> {
+  size(size: number, message?: ErrorParam): VldSet<T> {
     return new VldSet(this.itemValidator, this.errorMessage, [
       ...this._checks,
-      { fn: (s) => s.size === size, message: message || `Set must contain exactly ${size} elements`, kind: 'size', value: size }
+      { fn: (s) => s.size === size, message: checkMessage(message, `Set must contain exactly ${size} elements`, { origin: 'set', minimum: size, maximum: size, inclusive: true }), kind: 'size', value: size }
     ]);
   }
 
-  nonempty(message?: string): VldSet<T> {
+  nonempty(message?: ErrorParam): VldSet<T> {
     return this.min(1, message || 'Set cannot be empty');
   }
 }

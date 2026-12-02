@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Zod-style error params on array, set, map, date, bigint and file
+  checks.** `v.array(s).nonempty({ message: 'Pick one' })`,
+  `.min(1, { error: 'Required' })` and the same params on `v.set()`,
+  `v.map()`, `v.date()`, `v.bigint()` and `v.file()` checks used the param
+  object itself as the issue message, and inside `v.object()` `safeParse()`
+  threw `TypeError: iss.message.startsWith is not a function` instead of
+  returning a result. The checks now accept the same params as the string
+  and number checks: a string, `{ message }`, `{ error }` or a message
+  function (called with the check's issue fields such as `minimum`,
+  `maximum`, `inclusive`, `divisor`). Plain string messages behave as before.
+- `v.string().length(n)` reported a too-long value as a `too_big` issue
+  without `maximum` and `inclusive`, so a message function reading
+  `iss.maximum` got `undefined`. The issue now carries both, like `max(n)`
+  and Zod (`exact` is unchanged).
+
 ## [3.5.0] - 2026-12-02
 
 ### Added

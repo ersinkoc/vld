@@ -1,4 +1,4 @@
-import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES, type ValidatorType, ensureVldError, applyTypeError, type TypeErrorParam } from './base';
+import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES, type ValidatorType, ensureVldError, applyTypeError, type TypeErrorParam, type ErrorParam, checkMessage } from './base';
 import { getMessages } from '../locales/runtime';
 import { VldError, createInvalidTypeIssue, getTypeName, type VldIssue } from '../errors-core';
 
@@ -165,7 +165,7 @@ export class VldDate extends VldBase<Date, Date> {
    * Create a new validator with minimum date constraint
    * BUG-NEW-009 FIX: Validate that min date is valid before creating validator
    */
-  min(date: Date | string | number, message?: string): VldDate {
+  min(date: Date | string | number, message?: ErrorParam): VldDate {
     const minDate = date instanceof Date ? date : new Date(date);
 
     // Validate that minDate is valid
@@ -178,7 +178,7 @@ export class VldDate extends VldBase<Date, Date> {
       ...this.config,
       checks: [...this.config.checks, {
         fn: (v: Date) => v >= minDate,
-        message: message || getMessages().dateMin(minDate),
+        message: checkMessage(message, getMessages().dateMin(minDate), tooSmall(minDate)()),
         issue: tooSmall(minDate)
       }],
       jsonSchema: { ...this.config.jsonSchema, formatMinimum: minDate.toISOString() }
@@ -189,7 +189,7 @@ export class VldDate extends VldBase<Date, Date> {
    * Create a new validator with maximum date constraint
    * BUG-NEW-009 FIX: Validate that max date is valid before creating validator
    */
-  max(date: Date | string | number, message?: string): VldDate {
+  max(date: Date | string | number, message?: ErrorParam): VldDate {
     const maxDate = date instanceof Date ? date : new Date(date);
 
     // Validate that maxDate is valid
@@ -202,7 +202,7 @@ export class VldDate extends VldBase<Date, Date> {
       ...this.config,
       checks: [...this.config.checks, {
         fn: (v: Date) => v <= maxDate,
-        message: message || getMessages().dateMax(maxDate),
+        message: checkMessage(message, getMessages().dateMax(maxDate), tooBig(maxDate)()),
         issue: tooBig(maxDate)
       }],
       jsonSchema: { ...this.config.jsonSchema, formatMaximum: maxDate.toISOString() }
@@ -216,7 +216,7 @@ export class VldDate extends VldBase<Date, Date> {
   between(
     min: Date | string | number,
     max: Date | string | number,
-    message?: string
+    message?: ErrorParam
   ): VldDate {
     const minDate = min instanceof Date ? min : new Date(min);
     const maxDate = max instanceof Date ? max : new Date(max);
@@ -235,7 +235,7 @@ export class VldDate extends VldBase<Date, Date> {
       ...this.config,
       checks: [...this.config.checks, {
         fn: (v: Date) => v >= minDate && v <= maxDate,
-        message: message || `Date must be between ${minDate.toISOString()} and ${maxDate.toISOString()}`,
+        message: checkMessage(message, `Date must be between ${minDate.toISOString()} and ${maxDate.toISOString()}`),
         issue: (v: Date) => (v < minDate ? tooSmall(minDate)() : tooBig(maxDate)())
       }],
       jsonSchema: {
@@ -251,13 +251,13 @@ export class VldDate extends VldBase<Date, Date> {
    * "Now" is read at parse time (as dateV2 does): a schema built at startup
    * must not keep accepting dates that have since moved into the past/future.
    */
-  past(message?: string): VldDate {
+  past(message?: ErrorParam): VldDate {
     const referenceDate = new Date(); // JSON Schema hint only
     return this.derive({
       ...this.config,
       checks: [...this.config.checks, {
         fn: (v: Date) => v.getTime() < Date.now(),
-        message: message || 'Date must be in the past'
+        message: checkMessage(message, 'Date must be in the past')
       }],
       jsonSchema: { ...this.config.jsonSchema, formatExclusiveMaximum: referenceDate.toISOString() }
     });
@@ -267,13 +267,13 @@ export class VldDate extends VldBase<Date, Date> {
    * Create a new validator that checks if date is in the future
    * "Now" is read at parse time (see past()).
    */
-  future(message?: string): VldDate {
+  future(message?: ErrorParam): VldDate {
     const referenceDate = new Date(); // JSON Schema hint only
     return this.derive({
       ...this.config,
       checks: [...this.config.checks, {
         fn: (v: Date) => v.getTime() > Date.now(),
-        message: message || 'Date must be in the future'
+        message: checkMessage(message, 'Date must be in the future')
       }],
       jsonSchema: { ...this.config.jsonSchema, formatExclusiveMinimum: referenceDate.toISOString() }
     });
@@ -283,7 +283,7 @@ export class VldDate extends VldBase<Date, Date> {
    * Create a new validator that checks if date is today
    * "Today" is read at parse time (see past()).
    */
-  today(message?: string): VldDate {
+  today(message?: ErrorParam): VldDate {
     return this.derive({
       ...this.config,
       checks: [...this.config.checks, {
@@ -296,7 +296,7 @@ export class VldDate extends VldBase<Date, Date> {
                  v.getMonth() === refMonth &&
                  v.getDate() === refDate;
         },
-        message: message || 'Date must be today'
+        message: checkMessage(message, 'Date must be today')
       }]
     });
   }
@@ -304,7 +304,7 @@ export class VldDate extends VldBase<Date, Date> {
   /**
    * Create a new validator that checks if date is a weekday
    */
-  weekday(message?: string): VldDate {
+  weekday(message?: ErrorParam): VldDate {
     return this.derive({
       ...this.config,
       checks: [...this.config.checks, {
@@ -312,7 +312,7 @@ export class VldDate extends VldBase<Date, Date> {
           const day = v.getDay();
           return day >= 1 && day <= 5;
         },
-        message: message || 'Date must be a weekday'
+        message: checkMessage(message, 'Date must be a weekday')
       }]
     });
   }
@@ -320,7 +320,7 @@ export class VldDate extends VldBase<Date, Date> {
   /**
    * Create a new validator that checks if date is a weekend
    */
-  weekend(message?: string): VldDate {
+  weekend(message?: ErrorParam): VldDate {
     return this.derive({
       ...this.config,
       checks: [...this.config.checks, {
@@ -328,7 +328,7 @@ export class VldDate extends VldBase<Date, Date> {
           const day = v.getDay();
           return day === 0 || day === 6;
         },
-        message: message || 'Date must be a weekend'
+        message: checkMessage(message, 'Date must be a weekend')
       }]
     });
   }
@@ -337,13 +337,13 @@ export class VldDate extends VldBase<Date, Date> {
    * Create a new validator with strict greater than constraint
    * Zod 4 API parity - strictly greater than (not equal to)
    */
-  gt(value: Date | number, message?: string): VldDate {
+  gt(value: Date | number, message?: ErrorParam): VldDate {
     const compareDate = value instanceof Date ? value : new Date(value);
     return this.derive({
       ...this.config,
       checks: [...this.config.checks, {
         fn: (v: Date) => v.getTime() > compareDate.getTime(),
-        message: message || `Date must be greater than ${compareDate.toISOString()}`
+        message: checkMessage(message, `Date must be greater than ${compareDate.toISOString()}`)
       }],
       jsonSchema: { ...this.config.jsonSchema, formatExclusiveMinimum: compareDate.toISOString() }
     });
@@ -353,13 +353,13 @@ export class VldDate extends VldBase<Date, Date> {
    * Create a new validator with strict less than constraint
    * Zod 4 API parity - strictly less than (not equal to)
    */
-  lt(value: Date | number, message?: string): VldDate {
+  lt(value: Date | number, message?: ErrorParam): VldDate {
     const compareDate = value instanceof Date ? value : new Date(value);
     return this.derive({
       ...this.config,
       checks: [...this.config.checks, {
         fn: (v: Date) => v.getTime() < compareDate.getTime(),
-        message: message || `Date must be less than ${compareDate.toISOString()}`
+        message: checkMessage(message, `Date must be less than ${compareDate.toISOString()}`)
       }],
       jsonSchema: { ...this.config.jsonSchema, formatExclusiveMaximum: compareDate.toISOString() }
     });

@@ -224,6 +224,8 @@ export class VldString extends VldBase<string, string> {
           code: 'too_big',
           path: [],
           origin: 'string',
+          maximum: meta.value!,
+          inclusive: true,
           exact: meta.value!,
           message: meta.message || `Too big: expected string to have exactly ${meta.value} characters`,
         };

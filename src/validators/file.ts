@@ -1,6 +1,11 @@
-import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES } from './base';
+import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES, type ErrorParam, type ErrorMapIssue, resolveErrorMessage } from './base';
 import { getMessages } from '../locales/runtime';
 import { VldError } from '../errors-core';
+
+/** A check method's error param as its message, or undefined for the locale default. */
+function fileCheckMessage(message: ErrorParam | undefined, issue: ErrorMapIssue): string | undefined {
+  return message === undefined ? undefined : resolveErrorMessage(message, '', issue) || undefined;
+}
 
 /**
  * File validation check types
@@ -122,29 +127,29 @@ export class VldFile extends VldBase<unknown, VldFileValue> {
   /**
    * Set minimum file size in bytes
    */
-  min(bytes: number, message?: string): VldFile {
-    return new VldFile([...this.checks, { type: 'min', value: bytes, message }]);
+  min(bytes: number, message?: ErrorParam): VldFile {
+    return new VldFile([...this.checks, { type: 'min', value: bytes, message: fileCheckMessage(message, { code: 'too_small', origin: 'file', minimum: bytes, inclusive: true }) }]);
   }
 
   /**
    * Set maximum file size in bytes
    */
-  max(bytes: number, message?: string): VldFile {
-    return new VldFile([...this.checks, { type: 'max', value: bytes, message }]);
+  max(bytes: number, message?: ErrorParam): VldFile {
+    return new VldFile([...this.checks, { type: 'max', value: bytes, message: fileCheckMessage(message, { code: 'too_big', origin: 'file', maximum: bytes, inclusive: true }) }]);
   }
 
   /**
    * Set allowed MIME types
    */
-  mime(types: string | string[], message?: string): VldFile {
+  mime(types: string | string[], message?: ErrorParam): VldFile {
     const typeArray = Array.isArray(types) ? types : [types];
-    return new VldFile([...this.checks, { type: 'mime', value: typeArray, message }]);
+    return new VldFile([...this.checks, { type: 'mime', value: typeArray, message: fileCheckMessage(message, { code: 'invalid_value', values: [...typeArray] }) }]);
   }
 
   /**
    * Set both minimum and maximum file size
    */
-  size(min: number, max: number, message?: string): VldFile {
+  size(min: number, max: number, message?: ErrorParam): VldFile {
     return this.min(min, message).max(max, message);
   }
 }

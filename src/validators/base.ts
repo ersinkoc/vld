@@ -685,6 +685,15 @@ export function optionalErrorMessage(error: ErrorParam | undefined): string | un
   return error === undefined ? undefined : resolveErrorMessage(error, '') || undefined;
 }
 
+/**
+ * @internal The message of a check method's error param - a string,
+ * `{ message }`, `{ error }` or a message function (called with the check's
+ * static issue fields) - or `fallback` when it gives none.
+ */
+export function checkMessage(error: ErrorParam | undefined, fallback: string, issue?: ErrorMapIssue): string {
+  return (error === undefined ? '' : resolveErrorMessage(error, fallback, issue)) || fallback;
+}
+
 /** @internal Attach an error param's message function to a V2 check object; the validator applies it per issue. */
 export function withMessageFn<C extends { messageFn?: IssueMessageFn | undefined }>(check: C, error: unknown): C {
   const fn = messageFnOf(error as ErrorParam | undefined);
@@ -3475,70 +3484,70 @@ export class VldArray<T> extends VldBase<unknown[], T[]> {
   /**
    * Create a new validator with minimum length constraint
    */
-  min(length: number, message?: string): VldArray<T> {
+  min(length: number, message?: ErrorParam): VldArray<T> {
     return new VldArray({
       ...this.config,
       minLength: length,
-      minMessage: message || getMessages().arrayMin(length)
+      minMessage: checkMessage(message, getMessages().arrayMin(length), { code: 'too_small', origin: 'array', minimum: length, inclusive: true })
     });
   }
   
   /**
    * Create a new validator with maximum length constraint
    */
-  max(length: number, message?: string): VldArray<T> {
+  max(length: number, message?: ErrorParam): VldArray<T> {
     return new VldArray({
       ...this.config,
       maxLength: length,
-      maxMessage: message || getMessages().arrayMax(length)
+      maxMessage: checkMessage(message, getMessages().arrayMax(length), { code: 'too_big', origin: 'array', maximum: length, inclusive: true })
     });
   }
   
   /**
    * Create a new validator with exact length constraint
    */
-  length(length: number, message?: string): VldArray<T> {
+  length(length: number, message?: ErrorParam): VldArray<T> {
     return new VldArray({
       ...this.config,
       exactLength: length,
       minLength: undefined,
       maxLength: undefined,
-      lengthMessage: message || getMessages().arrayLength(length)
+      lengthMessage: checkMessage(message, getMessages().arrayLength(length), { origin: 'array', minimum: length, maximum: length, inclusive: true, exact: true })
     });
   }
   
   /**
    * Create a new validator that ensures array is not empty
    */
-  nonempty(message?: string): VldArray<T> {
+  nonempty(message?: ErrorParam): VldArray<T> {
     return new VldArray({
       ...this.config,
       minLength: 1,
-      minMessage: message || getMessages().arrayEmpty
+      minMessage: checkMessage(message, getMessages().arrayEmpty, { code: 'too_small', origin: 'array', minimum: 1, inclusive: true })
     });
   }
   
   /**
    * Create a new validator that ensures array contains unique items
    */
-  unique(message?: string): VldArray<T> {
+  unique(message?: ErrorParam): VldArray<T> {
     return new VldArray({
       ...this.config,
       unique: true,
-      uniqueMessage: message
+      uniqueMessage: optionalErrorMessage(message)
     });
   }
   
   /**
    * Create a new validator with a range constraint for length
    */
-  between(min: number, max: number, message?: string): VldArray<T> {
+  between(min: number, max: number, message?: ErrorParam): VldArray<T> {
     return new VldArray({
       ...this.config,
       minLength: min,
       maxLength: max,
-      minMessage: message || `Array length must be between ${min} and ${max}`,
-      maxMessage: message || `Array length must be between ${min} and ${max}`
+      minMessage: checkMessage(message, `Array length must be between ${min} and ${max}`, { code: 'too_small', origin: 'array', minimum: min, inclusive: true }),
+      maxMessage: checkMessage(message, `Array length must be between ${min} and ${max}`, { code: 'too_big', origin: 'array', maximum: max, inclusive: true })
     });
   }
 }

@@ -1,4 +1,4 @@
-import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES, type ValidatorType, createTypeIssue, type TypeErrorParam } from './base';
+import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES, type ValidatorType, createTypeIssue, type TypeErrorParam, type ErrorParam, checkMessage } from './base';
 import { getMessages } from '../locales/runtime';
 import { VldError, type VldIssue } from '../errors-core';
 
@@ -19,6 +19,15 @@ interface BigIntCheckMeta {
   readonly kind: 'min' | 'max' | 'gt' | 'lt' | 'multiple_of';
   readonly value: bigint;
   readonly message: string;
+}
+
+/** A check method's error param as its message; a message function receives the check's issue fields. */
+function bigintCheckMessage(message: ErrorParam | undefined, fallback: string, kind: BigIntCheckMeta['kind'], value: bigint): string {
+  return checkMessage(message, fallback, kind === 'multiple_of'
+    ? { code: 'not_multiple_of', origin: 'bigint', divisor: value }
+    : kind === 'min' || kind === 'gt'
+      ? { code: 'too_small', origin: 'bigint', minimum: value, inclusive: kind === 'min' }
+      : { code: 'too_big', origin: 'bigint', maximum: value, inclusive: kind === 'max' });
 }
 
 interface BigIntJSONSchemaHints {
@@ -237,68 +246,68 @@ export class VldBigInt extends VldBase<bigint, bigint> {
   /**
    * Create a new validator with minimum value constraint
    */
-  min(value: bigint, message?: string): VldBigInt {
-    return this.withCheck((v: bigint) => v >= value, { kind: 'min', value: value, message: message || `BigInt must be at least ${value}` }, { ...this.config.jsonSchema, minimum: value });
+  min(value: bigint, message?: ErrorParam): VldBigInt {
+    return this.withCheck((v: bigint) => v >= value, { kind: 'min', value: value, message: bigintCheckMessage(message, `BigInt must be at least ${value}`, 'min', value) }, { ...this.config.jsonSchema, minimum: value });
   }
   
   /**
    * Create a new validator with maximum value constraint
    */
-  max(value: bigint, message?: string): VldBigInt {
-    return this.withCheck((v: bigint) => v <= value, { kind: 'max', value: value, message: message || `BigInt must be at most ${value}` }, { ...this.config.jsonSchema, maximum: value });
+  max(value: bigint, message?: ErrorParam): VldBigInt {
+    return this.withCheck((v: bigint) => v <= value, { kind: 'max', value: value, message: bigintCheckMessage(message, `BigInt must be at most ${value}`, 'max', value) }, { ...this.config.jsonSchema, maximum: value });
   }
   
   /**
    * Create a new validator that checks for positive values
    */
-  positive(message?: string): VldBigInt {
-    return this.withCheck((v: bigint) => v > 0n, { kind: 'gt', value: 0n, message: message || 'BigInt must be positive' }, { ...this.config.jsonSchema, exclusiveMinimum: 0n });
+  positive(message?: ErrorParam): VldBigInt {
+    return this.withCheck((v: bigint) => v > 0n, { kind: 'gt', value: 0n, message: bigintCheckMessage(message, 'BigInt must be positive', 'gt', 0n) }, { ...this.config.jsonSchema, exclusiveMinimum: 0n });
   }
   
   /**
    * Create a new validator that checks for negative values
    */
-  negative(message?: string): VldBigInt {
-    return this.withCheck((v: bigint) => v < 0n, { kind: 'lt', value: 0n, message: message || 'BigInt must be negative' }, { ...this.config.jsonSchema, exclusiveMaximum: 0n });
+  negative(message?: ErrorParam): VldBigInt {
+    return this.withCheck((v: bigint) => v < 0n, { kind: 'lt', value: 0n, message: bigintCheckMessage(message, 'BigInt must be negative', 'lt', 0n) }, { ...this.config.jsonSchema, exclusiveMaximum: 0n });
   }
   
   /**
    * Create a new validator that checks for non-negative values
    */
-  nonnegative(message?: string): VldBigInt {
-    return this.withCheck((v: bigint) => v >= 0n, { kind: 'min', value: 0n, message: message || 'BigInt must be non-negative' }, { ...this.config.jsonSchema, minimum: 0n });
+  nonnegative(message?: ErrorParam): VldBigInt {
+    return this.withCheck((v: bigint) => v >= 0n, { kind: 'min', value: 0n, message: bigintCheckMessage(message, 'BigInt must be non-negative', 'min', 0n) }, { ...this.config.jsonSchema, minimum: 0n });
   }
   
   /**
    * Create a new validator that checks for non-positive values
    */
-  nonpositive(message?: string): VldBigInt {
-    return this.withCheck((v: bigint) => v <= 0n, { kind: 'max', value: 0n, message: message || 'BigInt must be non-positive' }, { ...this.config.jsonSchema, maximum: 0n });
+  nonpositive(message?: ErrorParam): VldBigInt {
+    return this.withCheck((v: bigint) => v <= 0n, { kind: 'max', value: 0n, message: bigintCheckMessage(message, 'BigInt must be non-positive', 'max', 0n) }, { ...this.config.jsonSchema, maximum: 0n });
   }
 
   /**
    * Create a new validator with strict greater than constraint
    * Zod 4 API parity - strictly greater than (not equal to)
    */
-  gt(value: bigint | number, message?: string): VldBigInt {
+  gt(value: bigint | number, message?: ErrorParam): VldBigInt {
     const compareValue = typeof value === 'bigint' ? value : BigInt(value);
-    return this.withCheck((v: bigint) => v > compareValue, { kind: 'gt', value: compareValue, message: message || `BigInt must be greater than ${compareValue}` }, { ...this.config.jsonSchema, exclusiveMinimum: compareValue });
+    return this.withCheck((v: bigint) => v > compareValue, { kind: 'gt', value: compareValue, message: bigintCheckMessage(message, `BigInt must be greater than ${compareValue}`, 'gt', compareValue) }, { ...this.config.jsonSchema, exclusiveMinimum: compareValue });
   }
 
   /**
    * Create a new validator with strict less than constraint
    * Zod 4 API parity - strictly less than (not equal to)
    */
-  lt(value: bigint | number, message?: string): VldBigInt {
+  lt(value: bigint | number, message?: ErrorParam): VldBigInt {
     const compareValue = typeof value === 'bigint' ? value : BigInt(value);
-    return this.withCheck((v: bigint) => v < compareValue, { kind: 'lt', value: compareValue, message: message || `BigInt must be less than ${compareValue}` }, { ...this.config.jsonSchema, exclusiveMaximum: compareValue });
+    return this.withCheck((v: bigint) => v < compareValue, { kind: 'lt', value: compareValue, message: bigintCheckMessage(message, `BigInt must be less than ${compareValue}`, 'lt', compareValue) }, { ...this.config.jsonSchema, exclusiveMaximum: compareValue });
   }
 
   /**
    * Create a new validator with greater than or equal constraint
    * Zod 4 API parity - alias for min()
    */
-  gte(value: bigint | number, message?: string): VldBigInt {
+  gte(value: bigint | number, message?: ErrorParam): VldBigInt {
     const compareValue = typeof value === 'bigint' ? value : BigInt(value);
     return this.min(compareValue, message);
   }
@@ -307,7 +316,7 @@ export class VldBigInt extends VldBase<bigint, bigint> {
    * Create a new validator with less than or equal constraint
    * Zod 4 API parity - alias for max()
    */
-  lte(value: bigint | number, message?: string): VldBigInt {
+  lte(value: bigint | number, message?: ErrorParam): VldBigInt {
     const compareValue = typeof value === 'bigint' ? value : BigInt(value);
     return this.max(compareValue, message);
   }
@@ -315,10 +324,10 @@ export class VldBigInt extends VldBase<bigint, bigint> {
   /**
    * Create a new validator with multiple of constraint
    */
-  multipleOf(divisor: bigint, message?: string): VldBigInt {
+  multipleOf(divisor: bigint, message?: ErrorParam): VldBigInt {
     return this.withCheck(
       (v: bigint) => v % divisor === 0n,
-      { kind: 'multiple_of', value: divisor, message: message || `BigInt must be a multiple of ${divisor}` },
+      { kind: 'multiple_of', value: divisor, message: bigintCheckMessage(message, `BigInt must be a multiple of ${divisor}`, 'multiple_of', divisor) },
       { ...this.config.jsonSchema, multipleOf: divisor } as any
     );
   }
