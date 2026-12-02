@@ -1,4 +1,4 @@
-import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES, failureOf, registerParseFailureMapper } from './base';
+import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES, failureOf, registerParseFailureMapper, applyTypeError, type TypeErrorParam } from './base';
 import { getMessages } from '../locales/runtime';
 import { isDangerousKey, isProtoKey } from '../utils/security';
 import { VldError, nestIssues, type VldIssue, createInvalidTypeIssue, getTypeName } from '../errors-core';
@@ -76,7 +76,7 @@ export class VldRecord<T, K extends PropertyKey = string> extends VldBase<unknow
   protected constructor(
     protected readonly valueValidator: VldBase<unknown, T>,
     private readonly keyValidator?: VldBase<unknown, K>,
-    private readonly errorMessage?: string
+    private readonly errorMessage?: TypeErrorParam
   ) {
     super(VLD_VALIDATOR_TYPES.RECORD);
     this._simpleValueMode = this.getSimpleValueMode(valueValidator);
@@ -107,9 +107,10 @@ export class VldRecord<T, K extends PropertyKey = string> extends VldBase<unknow
    */
   static create<T, K extends PropertyKey = string>(
     valueValidator: VldBase<unknown, T>,
-    keyValidator?: VldBase<unknown, K>
+    keyValidator?: VldBase<unknown, K>,
+    params?: TypeErrorParam
   ): VldRecord<T, K> {
-    return new VldRecord(valueValidator, keyValidator);
+    return new VldRecord(valueValidator, keyValidator, params);
   }
 
   private getSimpleValueMode(valueValidator: VldBase<unknown, T>): SimpleRecordValueMode {
@@ -149,7 +150,7 @@ export class VldRecord<T, K extends PropertyKey = string> extends VldBase<unknow
    */
   parse(value: unknown): Record<K, T> {
     if (!isRecordLike(value)) {
-      throw new VldError([createInvalidTypeIssue('record', getTypeName(value), this.errorMessage || getMessages().invalidRecord)]);
+      throw new VldError([applyTypeError(createInvalidTypeIssue('record', getTypeName(value), getMessages().invalidRecord), this.errorMessage || undefined, value)]);
     }
 
     return this.parseKnownRecord(value);
@@ -511,7 +512,7 @@ export class VldRecord<T, K extends PropertyKey = string> extends VldBase<unknow
    */
   partial(): VldRecord<T | undefined, K> {
     const optionalValidator = this.valueValidator.optional();
-    return new VldRecord(optionalValidator, this.keyValidator);
+    return new VldRecord(optionalValidator, this.keyValidator, this.errorMessage);
   }
 
   /**

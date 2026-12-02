@@ -7,6 +7,68 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Default messages follow `setLocale()` made after a schema was built.**
+  Check messages (`min`, `max`, `length`, `email`, `int`, ...) were rendered
+  in the locale active when the schema was created, while object-field
+  wrappers used the locale at parse time, so schemas defined at module load -
+  before the app called `setLocale()` / `await setLocaleAsync()` - reported
+  mixed-language errors such as `Ungültiges Feld "name": String must be at
+  least 3 characters`. Default messages are now rendered when a check fails,
+  in the current locale (as Zod resolves its locale per issue); messages you
+  pass to a check are used as given. This covers `v.*`, `vV2.*` and the
+  string formats.
+- **Type errors are translated.** `invalid_type` issues (`v.string()` given a
+  number, a nested field of the wrong type, `v.undefined()`, `v.nan()`) kept
+  the English text `Invalid input: expected string, received number` in every
+  locale. Non-English locales now use their "expected X, received Y" message
+  (German: `string erwartet, number erhalten`); English keeps Zod's wording
+  and the issue fields are unchanged.
+- In non-English locales a nested object failure repeated the field prefix
+  for every level (`Ungültiges Feld "a": Ungültiges Feld "b": ...`); it now
+  keeps one prefix, as in English. `toRetryMessage()` strips the localized
+  prefix too.
+- **Schema-level error params.** `v.enum(values, params)`,
+  `v.literal(value, params)`, `v.union(options, params)`,
+  `v.object(shape, params)`, `v.strictObject()` / `v.looseObject()`,
+  `v.array(item, params)`, `v.tuple(items, params)`,
+  `v.record(key, value, params)`, `v.partialRecord()` and `v.int(params)`
+  accepted Zod's `'msg'` / `{ message }` / `{ error }` in their types but
+  ignored them. They now set the message of the schema's own issues
+  (invalid type, invalid value, unrecognized keys, invalid union, tuple
+  length); a message function is called per issue with `input`.
+  `string().lowercase(params)` / `uppercase(params)` (and the same on string
+  formats such as `v.email()`) also ignored their params.
+- `.refine()` / `.superRefine()` followed by `.lowercase()` / `.uppercase()`
+  transformed the value instead of checking it (`v.string().refine(f)
+  .lowercase()` accepted `'ABC'` as `'abc'`); they are checks there too, as
+  on `v.string()` and in Zod. `toLowerCase()` / `toUpperCase()` still
+  transform.
+- Message functions on `array().length()` / `min()` / `max()`,
+  `set()` / `map()` `size()` / `min()` / `max()`, date, bigint and file
+  checks are now called per failure with the failing issue and `input`
+  (3.5.1 called them once with fixed fields, so a `length()` function saw
+  no `code` and both `minimum` and `maximum`). Array `length()` and
+  set/map `size()` issues carry `exact: true`, and `v.int()` failures
+  `format: 'safeint'`, as in Zod.
+- The `z` namespace object was missing `z.ZodCreditCard`, `z.ZodIBAN` and
+  `z.ZodInstanceOf` (the root exports existed).
+
+### Changed
+
+- `verify:bundle` mini-string budget 84,000 -> 85,000 bytes for the
+  locale-at-parse message rendering and the schema-level error params
+  (about 84,650 bytes measured).
+
+### Documentation
+
+- README and docs no longer call `vV2` a Zod drop-in: the drop-in is
+  `import { z } from '@oxog/vld'`. `vV2` is described as what it is, a
+  36-factory performance subset returning the V2 classes. Examples that used
+  missing `vV2` members (`vV2.coerce.boolean/date/bigint`, `vV2.preprocess`,
+  `vV2.refine/transform/pipeline`) now use `v` or the `*V2` names.
+
 ## [3.5.1] - 2026-12-02
 
 ### Fixed

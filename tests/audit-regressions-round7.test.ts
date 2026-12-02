@@ -44,7 +44,7 @@ describe('F248: Zod-style error params on array/set/map/date/bigint/file checks'
 
   it('calls message functions with the check issue fields', () => {
     expect(messages(z.array(z.string()).min(2, { error: (iss) => `min ${String(iss.minimum)} ${String(iss.origin)}` }), [])).toEqual(['min 2 array']);
-    expect(messages(z.array(z.string()).length(2, (iss) => `len ${String(iss.maximum)}`), [])).toEqual(['len 2']);
+    expect(messages(z.array(z.string()).length(2, (iss) => `${String(iss.code)} ${String(iss.minimum ?? iss.maximum)}`), [])).toEqual(['too_small 2']);
     expect(messages(z.set(z.string()).max(0, (iss) => `max ${String(iss.maximum)}`), new Set(['a']))).toEqual(['max 0']);
     expect(messages(z.map(z.string(), z.number()).size(1, (iss) => `size ${String(iss.minimum)}`), new Map())).toEqual(['size 1']);
     expect(messages(z.bigint().gt(3n, { error: (iss) => `gt ${String(iss.minimum)} ${String(iss.inclusive)}` }), 1n)).toEqual(['gt 3 false']);

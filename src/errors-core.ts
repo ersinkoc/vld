@@ -1,3 +1,4 @@
+import { getMessages, isEnglishMessages } from './locales/runtime';
 export type VldErrorCode =
   | 'invalid_type'
   | 'invalid_string'
@@ -125,8 +126,15 @@ export function createInvalidTypeIssue(expected: string, received: string, messa
     code: 'invalid_type',
     path: [],
     expected,
-    message: message ?? `Invalid input: expected ${expected}, received ${received}`,
+    message: message ?? invalidTypeMessage(expected, received),
   };
+}
+
+/** Default invalid_type text: Zod's English wording, or the current locale's "expected X, received Y". */
+export function invalidTypeMessage(expected: string, received: string): string {
+  return isEnglishMessages()
+    ? `Invalid input: expected ${expected}, received ${received}`
+    : getMessages().stringExpected(received, expected);
 }
 
 export interface VldErrorJSON {

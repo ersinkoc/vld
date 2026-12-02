@@ -571,23 +571,38 @@ type ObjectOutput<T extends Record<string, ShapeSchema>> = {
   [K in keyof T as undefined extends SchemaOutput<T[K]> ? K : never]?: SchemaOutput<T[K]>;
 };
 
+/** A factory's Zod-style error param (`'msg'`, `{ error }`, `{ message }`), or undefined for anything else. */
+function schemaParams(params: unknown): TypeErrorParam | undefined {
+  if (typeof params === 'string') return params;
+  if (params !== null && typeof params === 'object' && !(params instanceof VldBase)) {
+    const param = params as { error?: unknown; message?: unknown };
+    if (typeof param.error === 'string' || typeof param.error === 'function' || typeof param.message === 'string') {
+      return param as TypeErrorParam;
+    }
+  }
+  return undefined;
+}
+
 function objectFactory<const T extends Record<string, ShapeSchema> = Record<never, never>>(
-  shape?: T
+  shape?: T,
+  params?: TypeErrorParam
 ): VldObject<ObjectOutput<T>> {
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- the cast is the declared public return type
-  return VldObject.create((shape || {}) as any) as VldObject<ObjectOutput<T>>;
+  return VldObject.create((shape || {}) as any, schemaParams(params)) as VldObject<ObjectOutput<T>>;
 }
 
 function strictObjectFactory<const T extends Record<string, ShapeSchema>>(
-  shape: T
+  shape: T,
+  params?: TypeErrorParam
 ): VldObject<ObjectOutput<T>> {
-  return objectFactory(shape).strict();
+  return objectFactory(shape, params).strict();
 }
 
 function looseObjectFactory<const T extends Record<string, ShapeSchema>>(
-  shape: T
+  shape: T,
+  params?: TypeErrorParam
 ): VldObject<ObjectOutput<T>> {
-  return objectFactory(shape).passthrough();
+  return objectFactory(shape, params).passthrough();
 }
 
 function tupleFactory<const T extends readonly AnySchema[], TRest extends AnySchema>(
@@ -600,14 +615,19 @@ function tupleFactory<const T extends readonly AnySchema[]>(...items: T): VldTup
 function tupleFactory(...args: unknown[]): any {
   const items = Array.isArray(args[0]) ? args[0] : args.filter((item): item is AnySchema => item instanceof VldBase);
   const tuple = VldTuple.create(...items);
-  return Array.isArray(args[0]) && args[1] instanceof VldBase ? tuple.rest(args[1]) : tuple;
+  if (!Array.isArray(args[0])) return tuple;
+  // Zod: tuple(items, params) / tuple(items, rest, params).
+  return args[1] instanceof VldBase
+    ? tuple.rest(args[1]).withSchemaError(schemaParams(args[2]))
+    : tuple.withSchemaError(schemaParams(args[1]));
 }
 
 function unionFactory<const T extends readonly AnySchema[]>(options: T, params?: unknown): VldUnion<T>;
 function unionFactory<const T extends readonly AnySchema[]>(...options: T): VldUnion<T>;
 function unionFactory(...args: unknown[]): VldUnion<readonly AnySchema[]> {
-  const options = Array.isArray(args[0]) ? args[0] : args.filter((item): item is AnySchema => item instanceof VldBase);
-  return VldUnion.create(...options);
+  if (!Array.isArray(args[0])) return VldUnion.create(...args.filter((item): item is AnySchema => item instanceof VldBase));
+  // Zod: union(options, params).
+  return VldUnion.create(...(args[0] as AnySchema[])).withSchemaError(schemaParams(args[1]));
 }
 
 function xorFactory<const T extends readonly AnySchema[]>(options: T, params?: unknown): VldXor<T>;
@@ -642,11 +662,12 @@ function recordFactory<K extends PropertyKey, V>(
 ): VldRecord<V, K>;
 function recordFactory<K extends PropertyKey, V>(
   first: VldBase<unknown, K | V>,
-  second?: VldBase<unknown, V>
+  second?: VldBase<unknown, V>,
+  params?: unknown
 ): any {
   return second === undefined
     ? VldRecord.create(first)
-    : VldRecord.create(second, first as VldBase<unknown, K>);
+    : VldRecord.create(second, first as VldBase<unknown, K>, schemaParams(params));
 }
 
 function partialRecordFactory<V>(value: VldBase<unknown, V>): VldRecord<V | undefined>;
@@ -657,11 +678,12 @@ function partialRecordFactory<K extends PropertyKey, V>(
 ): VldRecord<V | undefined, K>;
 function partialRecordFactory<K extends PropertyKey, V>(
   first: VldBase<unknown, K | V>,
-  second?: VldBase<unknown, V>
+  second?: VldBase<unknown, V>,
+  params?: unknown
 ): VldRecord<V | undefined, K> | VldRecord<K | V | undefined> {
   return second === undefined
     ? VldRecord.create(first).partial()
-    : VldRecord.create(second, first as VldBase<unknown, K>).partial();
+    : VldRecord.create(second, first as VldBase<unknown, K>, schemaParams(params)).partial();
 }
 
 function looseRecordFactory<V>(value: VldBase<unknown, V>): VldBase<unknown, Record<string, V>>;
@@ -681,8 +703,8 @@ function looseRecordFactory<K extends PropertyKey, V>(
 
 function literalFactory<const T extends readonly LiteralValue[]>(values: T, params?: unknown): VldLiteral<T[number]>;
 function literalFactory<const T extends LiteralValue>(value: T, params?: unknown): VldLiteral<T>;
-function literalFactory(value: LiteralValue | readonly LiteralValue[]): VldLiteral<LiteralValue> {
-  return VldLiteral.create(value);
+function literalFactory(value: LiteralValue | readonly LiteralValue[], params?: unknown): VldLiteral<LiteralValue> {
+  return VldLiteral.create(value, schemaParams(params));
 }
 
 function enumFactoryCompat<const T extends readonly [EnumValue, ...EnumValue[]]>(values: T, params?: unknown): VldEnum<T>;
@@ -695,7 +717,9 @@ function enumFactoryCompat(...args: unknown[]): VldEnum<any> {
     : first !== null && typeof first === 'object'
       ? enumValuesFromNativeEnum(first as NativeEnumLike)
       : args.filter((item): item is EnumValue => typeof item === 'string' || typeof item === 'number');
-  return VldEnum.create(values as [EnumValue, ...EnumValue[]]);
+  // Zod: enum(values, params) / enum(nativeEnum, params); the variadic form has none.
+  const params = first !== null && typeof first === 'object' ? schemaParams(args[1]) : undefined;
+  return VldEnum.create(values as [EnumValue, ...EnumValue[]], params);
 }
 
 // ============================================
@@ -929,7 +953,7 @@ export const v = {
   number: (params?: TypeErrorParam) => VldNumber.create(params),
   numberLegacy: () => VldNumber.create(),
   numberV2: () => VldNumberV2.create(),
-  int: () => VldNumber.create().int(),
+  int: (params?: TypeErrorParam) => VldNumber.create(schemaParams(params)).int(params),
   int32: () => VldNumber.create().int().min(-2147483648).max(2147483647),
   uint32: () => VldNumber.create().uint32(),
   // Zod: int64 / uint64 are bigint schemas with 64-bit range checks.
@@ -951,7 +975,7 @@ export const v = {
     VldStringBool.create(options),
   
   // Complex validators
-  array: <T>(item: VldBase<unknown, T>) => VldArray.create(item),
+  array: <T>(item: VldBase<unknown, T>, params?: TypeErrorParam) => VldArray.create(item, schemaParams(params)),
   arrayV2: <T>(item: VldBase<unknown, T>) => VldArrayV2.create(item),
   tuple: tupleFactory,
   tupleV2: <T extends readonly VldBase<any, any>[]>(...items: T) => VldTupleV2.create(...items),
@@ -1325,6 +1349,9 @@ schema: VldBase<TInput, TOutput>
   ZodE164: VldString,
   ZodJWT: VldString,
   ZodCustomStringFormat: VldString,
+  ZodCreditCard: stringFormats.VldStringFormat,
+  ZodIBAN: stringFormats.VldStringFormat,
+  ZodInstanceOf: VldInstance,
   ZodNumber: VldNumber,
   ZodNumberFormat: VldNumber,
   ZodBoolean: VldBoolean,

@@ -220,7 +220,7 @@ const apiUserSchema = v.object({
   preferences: v.record(v.any()).default({}),
   roles: v.set(v.enum('user', 'admin', 'moderator'))
     .default(new Set(['user'])),
-  createdAt: vV2.coerce.date(),
+  createdAt: v.coerce.date(),
   profile: v.object({
     bio: v.string().max(500).default(''),
     location: v.optional(v.tuple(v.number(), v.number()))

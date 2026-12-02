@@ -17,6 +17,7 @@
  */
 import type { VldBase } from './validators/base';
 import { VldError, type VldIssue } from './errors-core';
+import { fieldWrapperLength } from './locales/runtime';
 
 function kindOf(schema: VldBase<any, any>): string {
   return (schema && (schema as any).constructor && (schema as any).constructor.name) || '';
@@ -58,10 +59,10 @@ function renderReceived(value: unknown): string {
 
 /** The constraint phrase for one issue, naming what a model must match. */
 function stripFieldWrapper(message: string): string {
-  // Object-field issues wrap as 'Invalid field "x": ...'; the retry line's
-  // path prefix already says where, so the wrapper is stutter.
-  const match = /^Invalid field "[^"]*": /.exec(message);
-  return match ? message.slice(match[0].length) : message;
+  // Object-field issues wrap as 'Invalid field "x": ...' (in the current
+  // locale); the retry line's path prefix already says where, so the wrapper
+  // is stutter.
+  return message.slice(fieldWrapperLength(message));
 }
 function issueDetail(issue: VldIssue): string {
   switch (issue.code) {

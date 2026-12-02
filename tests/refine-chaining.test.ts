@@ -53,9 +53,12 @@ describe('Method Chaining after .refine(), .superRefine(), and .check()', () => 
       expect(base.nonempty().parse('ok')).toBe('ok');
       expect(base.trim().parse('  ok  ')).toBe('ok');
       expect(base.toLowerCase().parse('ABC')).toBe('abc');
-      expect(base.lowercase().parse('ABC')).toBe('abc');
+      // lowercase()/uppercase() are checks (Zod); toLowerCase()/toUpperCase() transform.
+      expect(base.lowercase().parse('abc')).toBe('abc');
+      expect(base.lowercase().safeParse('ABC').success).toBe(false);
       expect(base.toUpperCase().parse('abc')).toBe('ABC');
-      expect(base.uppercase().parse('abc')).toBe('ABC');
+      expect(base.uppercase().parse('ABC')).toBe('ABC');
+      expect(base.uppercase().safeParse('abc').success).toBe(false);
     });
 
     it('should support all string delegated methods on .superRefine()', () => {
@@ -78,9 +81,12 @@ describe('Method Chaining after .refine(), .superRefine(), and .check()', () => 
       expect(base.nonempty().parse('ok')).toBe('ok');
       expect(base.trim().parse('  ok  ')).toBe('ok');
       expect(base.toLowerCase().parse('ABC')).toBe('abc');
-      expect(base.lowercase().parse('ABC')).toBe('abc');
+      // lowercase()/uppercase() are checks (Zod); toLowerCase()/toUpperCase() transform.
+      expect(base.lowercase().parse('abc')).toBe('abc');
+      expect(base.lowercase().safeParse('ABC').success).toBe(false);
       expect(base.toUpperCase().parse('abc')).toBe('ABC');
-      expect(base.uppercase().parse('abc')).toBe('ABC');
+      expect(base.uppercase().parse('ABC')).toBe('ABC');
+      expect(base.uppercase().safeParse('abc').success).toBe(false);
     });
 
     it('should support .check().max() Zod 4 API chaining', () => {

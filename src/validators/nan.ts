@@ -5,7 +5,8 @@
 
 import { VldBase, VLD_VALIDATOR_TYPES } from './base';
 import type { ParseResult } from './base';
-import { VldError, createInvalidTypeIssue, getTypeName } from '../errors-core';
+import { VldError, createInvalidTypeIssue, getTypeName, invalidTypeMessage } from '../errors-core';
+import { isEnglishMessages } from '../locales/runtime';
 
 function createNanError(message: string, value: unknown): VldError {
   return new VldError([createInvalidTypeIssue('nan', getTypeName(value), message)]);
@@ -26,7 +27,7 @@ export class VldNan extends VldBase<unknown, number> {
 
   parse(value: unknown): number {
     if (typeof value !== 'number' || !Number.isNaN(value)) {
-      throw new Error(`Expected NaN, received ${typeof value === 'number' ? 'a valid number' : typeof value}`);
+      throw new Error(isEnglishMessages() ? `Expected NaN, received ${typeof value === 'number' ? 'a valid number' : typeof value}` : invalidTypeMessage('nan', getTypeName(value)));
     }
     return value;
   }

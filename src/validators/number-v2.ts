@@ -4,7 +4,7 @@
  */
 import { VldBase, VLD_VALIDATOR_TYPES, type ErrorParam, type ParseResult, type IssueMessageFn, resolveErrorMessage, withMessageFn, applyIssueMessage } from './base';
 import { VldError, createInvalidTypeIssue, getTypeName, type VldIssue } from '../errors-core';
-import { getMessages } from '../locales/runtime';
+import { getMessages, localized, messageText, optionalMessageText, type Message } from '../locales/runtime';
 import { FLOAT32_MAX, isMultipleOf } from './number';
 
 export abstract class VldNumberCheck {
@@ -17,208 +17,208 @@ export abstract class VldNumberCheck {
 
 export class VldNumberCheckMin extends VldNumberCheck {
   readonly kind = 'min' as const;
-  constructor(readonly threshold: number, private _msg?: string) { super(); }
+  constructor(readonly threshold: number, private _msg?: Message) { super(); }
   check(value: number): VldIssue | null {
     if (value < this.threshold) {
       return { code: 'too_small', path: [], origin: 'number', minimum: this.threshold, inclusive: true,
-        message: this._msg || `Too small: expected number to be >=${this.threshold}` };
+        message: messageText(this._msg || `Too small: expected number to be >=${this.threshold}`) };
     }
     return null;
   }
-  meta() { return { kind: 'min', value: this.threshold, inclusive: true, message: this._msg }; }
+  meta() { return { kind: 'min', value: this.threshold, inclusive: true, message: optionalMessageText(this._msg) }; }
 }
 
 export class VldNumberCheckMax extends VldNumberCheck {
   readonly kind = 'max' as const;
-  constructor(readonly threshold: number, private _msg?: string) { super(); }
+  constructor(readonly threshold: number, private _msg?: Message) { super(); }
   check(value: number): VldIssue | null {
     if (value > this.threshold) {
       return { code: 'too_big', path: [], origin: 'number', maximum: this.threshold, inclusive: true,
-        message: this._msg || `Too big: expected number to be <=${this.threshold}` };
+        message: messageText(this._msg || `Too big: expected number to be <=${this.threshold}`) };
     }
     return null;
   }
-  meta() { return { kind: 'max', value: this.threshold, inclusive: true, message: this._msg }; }
+  meta() { return { kind: 'max', value: this.threshold, inclusive: true, message: optionalMessageText(this._msg) }; }
 }
 
 export class VldNumberCheckGt extends VldNumberCheck {
   readonly kind = 'gt' as const;
-  constructor(readonly threshold: number, private _msg?: string) { super(); }
+  constructor(readonly threshold: number, private _msg?: Message) { super(); }
   check(value: number): VldIssue | null {
     if (value <= this.threshold) {
       return { code: 'too_small', path: [], origin: 'number', minimum: this.threshold, inclusive: false,
-        message: this._msg || `Too small: expected number to be >${this.threshold}` };
+        message: messageText(this._msg || `Too small: expected number to be >${this.threshold}`) };
     }
     return null;
   }
-  meta() { return { kind: 'gt', value: this.threshold, inclusive: false, message: this._msg }; }
+  meta() { return { kind: 'gt', value: this.threshold, inclusive: false, message: optionalMessageText(this._msg) }; }
 }
 
 export class VldNumberCheckLt extends VldNumberCheck {
   readonly kind = 'lt' as const;
-  constructor(readonly threshold: number, private _msg?: string) { super(); }
+  constructor(readonly threshold: number, private _msg?: Message) { super(); }
   check(value: number): VldIssue | null {
     if (value >= this.threshold) {
       return { code: 'too_big', path: [], origin: 'number', maximum: this.threshold, inclusive: false,
-        message: this._msg || `Too big: expected number to be <${this.threshold}` };
+        message: messageText(this._msg || `Too big: expected number to be <${this.threshold}`) };
     }
     return null;
   }
-  meta() { return { kind: 'lt', value: this.threshold, inclusive: false, message: this._msg }; }
+  meta() { return { kind: 'lt', value: this.threshold, inclusive: false, message: optionalMessageText(this._msg) }; }
 }
 
 export class VldNumberCheckInt extends VldNumberCheck {
   readonly kind = 'int' as const;
-  constructor(private _msg?: string) { super(); }
+  constructor(private _msg?: Message) { super(); }
   check(value: number): VldIssue | null {
     if (!Number.isInteger(value)) {
       return { code: 'invalid_type', path: [], expected: 'int', received: 'number',
-        message: this._msg || 'Invalid input: expected int, received number' };
+        message: messageText(this._msg || 'Invalid input: expected int, received number') };
     }
     // Outside the safe range: not exactly representable (Zod's int bounds).
     if (!Number.isSafeInteger(value)) {
       const tooBig = value > 0;
       return tooBig
         ? { code: 'too_big', path: [], origin: 'int', maximum: Number.MAX_SAFE_INTEGER, inclusive: true,
-          message: this._msg || `Too big: expected int to be <=${Number.MAX_SAFE_INTEGER}` }
+          message: messageText(this._msg || `Too big: expected int to be <=${Number.MAX_SAFE_INTEGER}`) }
         : { code: 'too_small', path: [], origin: 'int', minimum: Number.MIN_SAFE_INTEGER, inclusive: true,
-          message: this._msg || `Too small: expected int to be >=${Number.MIN_SAFE_INTEGER}` };
+          message: messageText(this._msg || `Too small: expected int to be >=${Number.MIN_SAFE_INTEGER}`) };
     }
     return null;
   }
-  meta() { return { kind: 'int', message: this._msg }; }
+  meta() { return { kind: 'int', message: optionalMessageText(this._msg) }; }
 }
 
 export class VldNumberCheckFinite extends VldNumberCheck {
   readonly kind = 'finite' as const;
-  constructor(private _msg?: string) { super(); }
+  constructor(private _msg?: Message) { super(); }
   check(value: number): VldIssue | null {
     if (!Number.isFinite(value)) {
-      return { code: 'custom', path: [], message: this._msg || 'Number must be finite' };
+      return { code: 'custom', path: [], message: messageText(this._msg || 'Number must be finite') };
     }
     return null;
   }
-  meta() { return { kind: 'finite', message: this._msg }; }
+  meta() { return { kind: 'finite', message: optionalMessageText(this._msg) }; }
 }
 
 export class VldNumberCheckSafe extends VldNumberCheck {
   readonly kind = 'safe' as const;
-  constructor(private _msg?: string) { super(); }
+  constructor(private _msg?: Message) { super(); }
   check(value: number): VldIssue | null {
     if (!Number.isSafeInteger(value)) {
-      return { code: 'custom', path: [], message: this._msg || 'Number must be a safe integer' };
+      return { code: 'custom', path: [], message: messageText(this._msg || 'Number must be a safe integer') };
     }
     return null;
   }
-  meta() { return { kind: 'safe', message: this._msg }; }
+  meta() { return { kind: 'safe', message: optionalMessageText(this._msg) }; }
 }
 
 export class VldNumberCheckMultipleOf extends VldNumberCheck {
   readonly kind = 'multipleOf' as const;
-  constructor(readonly divisor: number, private _msg?: string) { super(); }
+  constructor(readonly divisor: number, private _msg?: Message) { super(); }
   check(value: number): VldIssue | null {
     if (!isMultipleOf(value, this.divisor)) {
-      return { code: 'custom', path: [], message: this._msg || `Number must be a multiple of ${this.divisor}` };
+      return { code: 'custom', path: [], message: messageText(this._msg || `Number must be a multiple of ${this.divisor}`) };
     }
     return null;
   }
-  meta() { return { kind: 'multipleOf', value: this.divisor, message: this._msg }; }
+  meta() { return { kind: 'multipleOf', value: this.divisor, message: optionalMessageText(this._msg) }; }
 }
 
 export class VldNumberCheckRange extends VldNumberCheck {
   readonly kind = 'min' as const;
-  constructor(readonly min: number, readonly max: number, private _msg?: string) { super(); }
+  constructor(readonly min: number, readonly max: number, private _msg?: Message) { super(); }
   check(value: number): VldIssue | null {
     if (value < this.min || value > this.max) {
-      return { code: 'custom', path: [], message: this._msg || `Number must be between ${this.min} and ${this.max}` };
+      return { code: 'custom', path: [], message: messageText(this._msg || `Number must be between ${this.min} and ${this.max}`) };
     }
     return null;
   }
-  meta() { return { kind: 'range', min: this.min, max: this.max, message: this._msg }; }
+  meta() { return { kind: 'range', min: this.min, max: this.max, message: optionalMessageText(this._msg) }; }
 }
 
 export class VldNumberCheckEven extends VldNumberCheck {
   readonly kind = 'even' as const;
-  constructor(private _msg?: string) { super(); }
+  constructor(private _msg?: Message) { super(); }
   check(value: number): VldIssue | null {
     if (!Number.isInteger(value) || value % 2 !== 0) {
-      return { code: 'custom', path: [], message: this._msg || 'Number must be even' };
+      return { code: 'custom', path: [], message: messageText(this._msg || 'Number must be even') };
     }
     return null;
   }
-  meta() { return { kind: 'even', message: this._msg }; }
+  meta() { return { kind: 'even', message: optionalMessageText(this._msg) }; }
 }
 
 export class VldNumberCheckOdd extends VldNumberCheck {
   readonly kind = 'odd' as const;
-  constructor(private _msg?: string) { super(); }
+  constructor(private _msg?: Message) { super(); }
   check(value: number): VldIssue | null {
     if (!Number.isInteger(value) || value % 2 === 0) {
-      return { code: 'custom', path: [], message: this._msg || 'Number must be odd' };
+      return { code: 'custom', path: [], message: messageText(this._msg || 'Number must be odd') };
     }
     return null;
   }
-  meta() { return { kind: 'odd', message: this._msg }; }
+  meta() { return { kind: 'odd', message: optionalMessageText(this._msg) }; }
 }
 
 export class VldNumberCheckUInt32 extends VldNumberCheck {
   readonly kind = 'uint32' as const;
-  constructor(private _msg?: string) { super(); }
+  constructor(private _msg?: Message) { super(); }
   check(value: number): VldIssue | null {
     if (!Number.isSafeInteger(value) || value < 0 || value > 4294967295) {
-      return { code: 'custom', path: [], message: this._msg || 'Expected an unsigned 32-bit integer' };
+      return { code: 'custom', path: [], message: messageText(this._msg || 'Expected an unsigned 32-bit integer') };
     }
     return null;
   }
-  meta() { return { kind: 'uint32', message: this._msg }; }
+  meta() { return { kind: 'uint32', message: optionalMessageText(this._msg) }; }
 }
 
 export class VldNumberCheckUInt64 extends VldNumberCheck {
   readonly kind = 'uint64' as const;
-  constructor(private _msg?: string) { super(); }
+  constructor(private _msg?: Message) { super(); }
   check(value: number): VldIssue | null {
     if (!Number.isSafeInteger(value) || value < 0) {
-      return { code: 'custom', path: [], message: this._msg || 'Expected an unsigned 64-bit integer' };
+      return { code: 'custom', path: [], message: messageText(this._msg || 'Expected an unsigned 64-bit integer') };
     }
     return null;
   }
-  meta() { return { kind: 'uint64', message: this._msg }; }
+  meta() { return { kind: 'uint64', message: optionalMessageText(this._msg) }; }
 }
 
 export class VldNumberCheckInt32 extends VldNumberCheck {
   readonly kind = 'int32' as const;
-  constructor(private _msg?: string) { super(); }
+  constructor(private _msg?: Message) { super(); }
   check(value: number): VldIssue | null {
     if (!Number.isSafeInteger(value) || value < -2147483648 || value > 2147483647) {
-      return { code: 'custom', path: [], message: this._msg || 'Expected a signed 32-bit integer' };
+      return { code: 'custom', path: [], message: messageText(this._msg || 'Expected a signed 32-bit integer') };
     }
     return null;
   }
-  meta() { return { kind: 'int32', message: this._msg }; }
+  meta() { return { kind: 'int32', message: optionalMessageText(this._msg) }; }
 }
 
 export class VldNumberCheckInt64 extends VldNumberCheck {
   readonly kind = 'int64' as const;
-  constructor(private _msg?: string) { super(); }
+  constructor(private _msg?: Message) { super(); }
   check(value: number): VldIssue | null {
     if (!Number.isSafeInteger(value)) {
-      return { code: 'custom', path: [], message: this._msg || 'Expected a signed 64-bit integer' };
+      return { code: 'custom', path: [], message: messageText(this._msg || 'Expected a signed 64-bit integer') };
     }
     return null;
   }
-  meta() { return { kind: 'int64', message: this._msg }; }
+  meta() { return { kind: 'int64', message: optionalMessageText(this._msg) }; }
 }
 
 export class VldNumberCheckFloat32 extends VldNumberCheck {
   readonly kind = 'float32' as const;
-  constructor(private _msg?: string) { super(); }
+  constructor(private _msg?: Message) { super(); }
   check(value: number): VldIssue | null {
     if (!Number.isFinite(value) || Math.abs(value) > FLOAT32_MAX) {
-      return { code: 'custom', path: [], message: this._msg || 'Expected a 32-bit float' };
+      return { code: 'custom', path: [], message: messageText(this._msg || 'Expected a 32-bit float') };
     }
     return null;
   }
-  meta() { return { kind: 'float32', message: this._msg }; }
+  meta() { return { kind: 'float32', message: optionalMessageText(this._msg) }; }
 }
 
 export interface VldNumberDef {
@@ -228,7 +228,7 @@ export interface VldNumberDef {
     minimum?: number; maximum?: number; exclusiveMinimum?: number; exclusiveMaximum?: number;
     type?: 'integer' | 'number'; multipleOf?: number; format?: string;
   } | undefined;
-  readonly errorMessage?: string | undefined;
+  readonly errorMessage?: Message | undefined;
   readonly isSimple: boolean;
 }
 
@@ -238,7 +238,7 @@ const EMPTY_NUMBER_DEF: VldNumberDef = Object.freeze({
   isSimple: true,
 });
 
-function buildNumberDef(checks: ReadonlyArray<VldNumberCheck>, jsonSchema: VldNumberDef['jsonSchema'], errorMessage: string | undefined): VldNumberDef {
+function buildNumberDef(checks: ReadonlyArray<VldNumberCheck>, jsonSchema: VldNumberDef['jsonSchema'], errorMessage: Message | undefined): VldNumberDef {
   return Object.freeze({
     type: 'number' as const,
     checks,
@@ -269,7 +269,7 @@ export class VldNumberV2 extends VldBase<number, number> {
 
   parse(value: unknown): number {
     if (typeof value !== 'number' || !Number.isFinite(value)) {
-      throw new VldError([createInvalidTypeIssue('number', getTypeName(value), this.__def.errorMessage)]);
+      throw new VldError([createInvalidTypeIssue('number', getTypeName(value), optionalMessageText(this.__def.errorMessage))]);
     }
     if (this.__def.isSimple) return value;
     return this.parseKnownNumber(value);
@@ -298,16 +298,16 @@ export class VldNumberV2 extends VldBase<number, number> {
     return new (this.constructor as any)(merged);
   }
 
-  min(value: number, message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckMin(value, resolveErrorMessage(message, getMessages().numberMin(value))), message)], jsonSchema: { ...this.__def.jsonSchema, minimum: value }, errorMessage: resolveErrorMessage(message, getMessages().numberMin(value)) }); }
-  max(value: number, message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckMax(value, resolveErrorMessage(message, getMessages().numberMax(value))), message)], jsonSchema: { ...this.__def.jsonSchema, maximum: value }, errorMessage: resolveErrorMessage(message, getMessages().numberMax(value)) }); }
-  int(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckInt(resolveErrorMessage(message, getMessages().numberInt)), message)], jsonSchema: { ...this.__def.jsonSchema, type: 'integer' }, errorMessage: resolveErrorMessage(message, getMessages().numberInt) }); }
-  positive(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckGt(0, resolveErrorMessage(message, getMessages().numberPositive)), message)], jsonSchema: { ...this.__def.jsonSchema, exclusiveMinimum: 0 }, errorMessage: resolveErrorMessage(message, getMessages().numberPositive) }); }
-  negative(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckLt(0, resolveErrorMessage(message, getMessages().numberNegative)), message)], jsonSchema: { ...this.__def.jsonSchema, exclusiveMaximum: 0 }, errorMessage: resolveErrorMessage(message, getMessages().numberNegative) }); }
-  nonnegative(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckMin(0, resolveErrorMessage(message, getMessages().numberNonnegative)), message)], jsonSchema: { ...this.__def.jsonSchema, minimum: 0 }, errorMessage: resolveErrorMessage(message, getMessages().numberNonnegative) }); }
-  nonpositive(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckMax(0, resolveErrorMessage(message, getMessages().numberNonpositive)), message)], jsonSchema: { ...this.__def.jsonSchema, maximum: 0 }, errorMessage: resolveErrorMessage(message, getMessages().numberNonpositive) }); }
-  finite(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckFinite(resolveErrorMessage(message, getMessages().numberFinite)), message)], errorMessage: resolveErrorMessage(message, getMessages().numberFinite) }); }
-  safe(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckSafe(resolveErrorMessage(message, getMessages().numberSafe)), message)], jsonSchema: { ...this.__def.jsonSchema, type: 'integer' }, errorMessage: resolveErrorMessage(message, getMessages().numberSafe) }); }
-  multipleOf(value: number, message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckMultipleOf(value, resolveErrorMessage(message, getMessages().numberMultipleOf(value))), message)], jsonSchema: { ...this.__def.jsonSchema, multipleOf: value }, errorMessage: resolveErrorMessage(message, getMessages().numberMultipleOf(value)) }); }
+  min(value: number, message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckMin(value, resolveErrorMessage(message, localized.numberMin(value))), message)], jsonSchema: { ...this.__def.jsonSchema, minimum: value }, errorMessage: resolveErrorMessage(message, localized.numberMin(value)) }); }
+  max(value: number, message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckMax(value, resolveErrorMessage(message, localized.numberMax(value))), message)], jsonSchema: { ...this.__def.jsonSchema, maximum: value }, errorMessage: resolveErrorMessage(message, localized.numberMax(value)) }); }
+  int(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckInt(resolveErrorMessage(message, localized.numberInt)), message)], jsonSchema: { ...this.__def.jsonSchema, type: 'integer' }, errorMessage: resolveErrorMessage(message, localized.numberInt) }); }
+  positive(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckGt(0, resolveErrorMessage(message, localized.numberPositive)), message)], jsonSchema: { ...this.__def.jsonSchema, exclusiveMinimum: 0 }, errorMessage: resolveErrorMessage(message, localized.numberPositive) }); }
+  negative(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckLt(0, resolveErrorMessage(message, localized.numberNegative)), message)], jsonSchema: { ...this.__def.jsonSchema, exclusiveMaximum: 0 }, errorMessage: resolveErrorMessage(message, localized.numberNegative) }); }
+  nonnegative(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckMin(0, resolveErrorMessage(message, localized.numberNonnegative)), message)], jsonSchema: { ...this.__def.jsonSchema, minimum: 0 }, errorMessage: resolveErrorMessage(message, localized.numberNonnegative) }); }
+  nonpositive(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckMax(0, resolveErrorMessage(message, localized.numberNonpositive)), message)], jsonSchema: { ...this.__def.jsonSchema, maximum: 0 }, errorMessage: resolveErrorMessage(message, localized.numberNonpositive) }); }
+  finite(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckFinite(resolveErrorMessage(message, localized.numberFinite)), message)], errorMessage: resolveErrorMessage(message, localized.numberFinite) }); }
+  safe(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckSafe(resolveErrorMessage(message, localized.numberSafe)), message)], jsonSchema: { ...this.__def.jsonSchema, type: 'integer' }, errorMessage: resolveErrorMessage(message, localized.numberSafe) }); }
+  multipleOf(value: number, message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckMultipleOf(value, resolveErrorMessage(message, localized.numberMultipleOf(value))), message)], jsonSchema: { ...this.__def.jsonSchema, multipleOf: value }, errorMessage: resolveErrorMessage(message, localized.numberMultipleOf(value)) }); }
   step(value: number, message?: ErrorParam): VldNumberV2 { return this.multipleOf(value, message); }
   between(min: number, max: number, message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckRange(min, max, resolveErrorMessage(message, `Number must be between ${min} and ${max}`)), message)], jsonSchema: { ...this.__def.jsonSchema, minimum: min, maximum: max }, errorMessage: resolveErrorMessage(message, `Number must be between ${min} and ${max}`) }); }
   even(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckEven(resolveErrorMessage(message, 'Number must be even')), message)], jsonSchema: { ...this.__def.jsonSchema, type: 'integer', multipleOf: 2 }, errorMessage: resolveErrorMessage(message, 'Number must be even') }); }

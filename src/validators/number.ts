@@ -1,5 +1,5 @@
 import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES, type ValidatorType, type ErrorParam, type IssueMessageFn, type TypeErrorParam, resolveErrorMessage, messageFnOf, applyIssueMessage, createTypeIssue } from './base';
-import { getMessages } from '../locales/runtime';
+import { localized, messageText, type Message } from '../locales/runtime';
 import { VldError, type VldIssue } from '../errors-core';
 
 /**
@@ -63,7 +63,7 @@ interface NumberCheckMeta {
   readonly kind: 'min' | 'max' | 'int' | 'gt' | 'lt' | 'multiple_of' | 'finite' | 'safe' | 'bounded' | 'other';
   readonly value?: number;
   readonly inclusive?: boolean;
-  readonly message: string | undefined;
+  readonly message: Message | undefined;
   /** Message function of the check's error param, called per issue with the input. */
   readonly messageFn?: IssueMessageFn | undefined;
   /** `bounded` (uint32, int64, float32, ...): the range and integer flag of the format. */
@@ -86,7 +86,7 @@ interface NumberJSONSchemaHints {
  */
 interface NumberValidatorConfig {
   readonly checks: ReadonlyArray<NumberCheck>;
-  readonly errorMessage: string | undefined;
+  readonly errorMessage: Message | undefined;
   readonly validatorType?: ValidatorType;
   readonly jsonSchema: NumberJSONSchemaHints | undefined;
   readonly checkMetas: ReadonlyArray<NumberCheckMeta> | undefined;
@@ -233,28 +233,28 @@ export class VldNumber extends VldBase<number, number> {
    * message, which is what finite() reports.
    */
   private _typeMessage(value: unknown): string | undefined {
-    return typeof value === 'number' ? this.config.errorMessage : undefined;
+    return typeof value === 'number' && this.config.errorMessage !== undefined ? messageText(this.config.errorMessage) : undefined;
   }
 
   /**
    * Build the Zod 4-compatible VldIssue for a failed number check.
    */
-  private _createCheckIssue(kind: string, value: number | undefined, message: string | undefined): VldIssue {
+  private _createCheckIssue(kind: string, value: number | undefined, message: Message | undefined): VldIssue {
     switch (kind) {
       case 'min':
-        return { code: 'too_small', path: [], origin: 'number', minimum: value!, inclusive: true, message: message || `Too small: expected number to be >=${value}` };
+        return { code: 'too_small', path: [], origin: 'number', minimum: value!, inclusive: true, message: messageText(message || `Too small: expected number to be >=${value}`) };
       case 'max':
-        return { code: 'too_big', path: [], origin: 'number', maximum: value!, inclusive: true, message: message || `Too big: expected number to be <=${value}` };
+        return { code: 'too_big', path: [], origin: 'number', maximum: value!, inclusive: true, message: messageText(message || `Too big: expected number to be <=${value}`) };
       case 'gt':
-        return { code: 'too_small', path: [], origin: 'number', minimum: value!, inclusive: false, message: message || `Too small: expected number to be >${value}` };
+        return { code: 'too_small', path: [], origin: 'number', minimum: value!, inclusive: false, message: messageText(message || `Too small: expected number to be >${value}`) };
       case 'lt':
-        return { code: 'too_big', path: [], origin: 'number', maximum: value!, inclusive: false, message: message || `Too big: expected number to be <${value}` };
+        return { code: 'too_big', path: [], origin: 'number', maximum: value!, inclusive: false, message: messageText(message || `Too big: expected number to be <${value}`) };
       case 'int':
-        return { code: 'invalid_type', path: [], expected: 'int', received: 'number', message: message || 'Invalid input: expected int, received number' };
+        return { code: 'invalid_type', path: [], expected: 'int', format: 'safeint', received: 'number', message: messageText(message || 'Invalid input: expected int, received number') };
       case 'multiple_of':
-        return { code: 'not_multiple_of', path: [], origin: 'number', divisor: value!, message: message || `Invalid number: must be a multiple of ${value}` };
+        return { code: 'not_multiple_of', path: [], origin: 'number', divisor: value!, message: messageText(message || `Invalid number: must be a multiple of ${value}`) };
       default:
-        return { code: 'custom', path: [], message: message || 'Invalid number' };
+        return { code: 'custom', path: [], message: messageText(message || 'Invalid number') };
     }
   }
 
@@ -289,7 +289,7 @@ export class VldNumber extends VldBase<number, number> {
   }
 
   /** int() failure: an integer outside the safe range is too_big / too_small (Zod). */
-  private _intIssue(value: number, message: string | undefined): VldIssue {
+  private _intIssue(value: number, message: Message | undefined): VldIssue {
     if (Number.isInteger(value)) {
       const tooBig = value > 0;
       const bound = tooBig ? Number.MAX_SAFE_INTEGER : Number.MIN_SAFE_INTEGER;
@@ -300,7 +300,7 @@ export class VldNumber extends VldBase<number, number> {
         ...(tooBig ? { maximum: bound } : { minimum: bound }),
         inclusive: true,
         note: 'Integers must be within the safe integer range.',
-        message: message || `${tooBig ? 'Too big' : 'Too small'}: expected int to be ${tooBig ? '<=' : '>='}${bound}`
+        message: messageText(message || `${tooBig ? 'Too big' : 'Too small'}: expected int to be ${tooBig ? '<=' : '>='}${bound}`)
       };
     }
     return this._createCheckIssue('int', undefined, message);
@@ -392,9 +392,9 @@ export class VldNumber extends VldBase<number, number> {
   min(value: number, message?: ErrorParam): VldNumber {
     return this.derive({
       checks: [...this.config.checks, (v: number) => v >= value],
-      errorMessage: resolveErrorMessage(message, getMessages().numberMin(value)),
+      errorMessage: resolveErrorMessage(message, localized.numberMin(value)),
       jsonSchema: { ...this.config.jsonSchema, minimum: value },
-      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), kind: 'min', value, inclusive: true, message: resolveErrorMessage(message, getMessages().numberMin(value)) }]
+      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), kind: 'min', value, inclusive: true, message: resolveErrorMessage(message, localized.numberMin(value)) }]
     });
   }
   
@@ -404,9 +404,9 @@ export class VldNumber extends VldBase<number, number> {
   max(value: number, message?: ErrorParam): VldNumber {
     return this.derive({
       checks: [...this.config.checks, (v: number) => v <= value],
-      errorMessage: resolveErrorMessage(message, getMessages().numberMax(value)),
+      errorMessage: resolveErrorMessage(message, localized.numberMax(value)),
       jsonSchema: { ...this.config.jsonSchema, maximum: value },
-      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), kind: 'max', value, inclusive: true, message: resolveErrorMessage(message, getMessages().numberMax(value)) }]
+      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), kind: 'max', value, inclusive: true, message: resolveErrorMessage(message, localized.numberMax(value)) }]
     });
   }
   
@@ -417,9 +417,9 @@ export class VldNumber extends VldBase<number, number> {
     return this.derive({
       // Safe range, as Zod: 2 ** 60 is an integer but not one a number can represent exactly.
       checks: [...this.config.checks, (v: number) => Number.isSafeInteger(v)],
-      errorMessage: resolveErrorMessage(message, getMessages().numberInt),
+      errorMessage: resolveErrorMessage(message, localized.numberInt),
       jsonSchema: this._safeIntegerHints(),
-      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), kind: 'int', message: resolveErrorMessage(message, getMessages().numberInt) }]
+      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), kind: 'int', message: resolveErrorMessage(message, localized.numberInt) }]
     });
   }
   
@@ -429,9 +429,9 @@ export class VldNumber extends VldBase<number, number> {
   positive(message?: ErrorParam): VldNumber {
     return this.derive({
       checks: [...this.config.checks, (v: number) => v > 0],
-      errorMessage: resolveErrorMessage(message, getMessages().numberPositive),
+      errorMessage: resolveErrorMessage(message, localized.numberPositive),
       jsonSchema: { ...this.config.jsonSchema, exclusiveMinimum: 0 },
-      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), kind: 'gt', value: 0, inclusive: false, message: resolveErrorMessage(message, getMessages().numberPositive) }]
+      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), kind: 'gt', value: 0, inclusive: false, message: resolveErrorMessage(message, localized.numberPositive) }]
     });
   }
   
@@ -441,9 +441,9 @@ export class VldNumber extends VldBase<number, number> {
   negative(message?: ErrorParam): VldNumber {
     return this.derive({
       checks: [...this.config.checks, (v: number) => v < 0],
-      errorMessage: resolveErrorMessage(message, getMessages().numberNegative),
+      errorMessage: resolveErrorMessage(message, localized.numberNegative),
       jsonSchema: { ...this.config.jsonSchema, exclusiveMaximum: 0 },
-      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), kind: 'lt', value: 0, inclusive: false, message: resolveErrorMessage(message, getMessages().numberNegative) }]
+      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), kind: 'lt', value: 0, inclusive: false, message: resolveErrorMessage(message, localized.numberNegative) }]
     });
   }
   
@@ -453,9 +453,9 @@ export class VldNumber extends VldBase<number, number> {
   nonnegative(message?: ErrorParam): VldNumber {
     return this.derive({
       checks: [...this.config.checks, (v: number) => v >= 0],
-      errorMessage: resolveErrorMessage(message, getMessages().numberNonnegative),
+      errorMessage: resolveErrorMessage(message, localized.numberNonnegative),
       jsonSchema: { ...this.config.jsonSchema, minimum: 0 },
-      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), kind: 'min', value: 0, inclusive: true, message: resolveErrorMessage(message, getMessages().numberNonnegative) }]
+      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), kind: 'min', value: 0, inclusive: true, message: resolveErrorMessage(message, localized.numberNonnegative) }]
     });
   }
   
@@ -465,9 +465,9 @@ export class VldNumber extends VldBase<number, number> {
   nonpositive(message?: ErrorParam): VldNumber {
     return this.derive({
       checks: [...this.config.checks, (v: number) => v <= 0],
-      errorMessage: resolveErrorMessage(message, getMessages().numberNonpositive),
+      errorMessage: resolveErrorMessage(message, localized.numberNonpositive),
       jsonSchema: { ...this.config.jsonSchema, maximum: 0 },
-      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), kind: 'max', value: 0, inclusive: true, message: resolveErrorMessage(message, getMessages().numberNonpositive) }]
+      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), kind: 'max', value: 0, inclusive: true, message: resolveErrorMessage(message, localized.numberNonpositive) }]
     });
   }
   
@@ -477,9 +477,9 @@ export class VldNumber extends VldBase<number, number> {
   finite(message?: ErrorParam): VldNumber {
     return this.derive({
       checks: [...this.config.checks, (v: number) => Number.isFinite(v)],
-      errorMessage: resolveErrorMessage(message, getMessages().numberFinite),
+      errorMessage: resolveErrorMessage(message, localized.numberFinite),
       jsonSchema: this.config.jsonSchema,
-      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), kind: 'other', message: resolveErrorMessage(message, getMessages().numberFinite) }]
+      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), kind: 'other', message: resolveErrorMessage(message, localized.numberFinite) }]
     });
   }
   
@@ -489,9 +489,9 @@ export class VldNumber extends VldBase<number, number> {
   safe(message?: ErrorParam): VldNumber {
     return this.derive({
       checks: [...this.config.checks, (v: number) => Number.isSafeInteger(v)],
-      errorMessage: resolveErrorMessage(message, getMessages().numberSafe),
+      errorMessage: resolveErrorMessage(message, localized.numberSafe),
       jsonSchema: this._safeIntegerHints(),
-      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), kind: 'int', message: resolveErrorMessage(message, getMessages().numberSafe) }]
+      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), kind: 'int', message: resolveErrorMessage(message, localized.numberSafe) }]
     });
   }
   
@@ -503,9 +503,9 @@ export class VldNumber extends VldBase<number, number> {
       checks: [...this.config.checks, (v: number) => {
         return isMultipleOf(v, value);
       }],
-      errorMessage: resolveErrorMessage(message, getMessages().numberMultipleOf(value)),
+      errorMessage: resolveErrorMessage(message, localized.numberMultipleOf(value)),
       jsonSchema: { ...this.config.jsonSchema, multipleOf: value },
-      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), kind: 'multiple_of', value, message: resolveErrorMessage(message, getMessages().numberMultipleOf(value)) }]
+      checkMetas: [...this._metasForExistingChecks(), { messageFn: messageFnOf(message), kind: 'multiple_of', value, message: resolveErrorMessage(message, localized.numberMultipleOf(value)) }]
     });
   }
   

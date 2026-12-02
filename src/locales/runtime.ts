@@ -48,3 +48,76 @@ export function isLocaleSupported(locale: Locale): boolean {
 export function getSupportedLocales(): Locale[] {
   return [...translatedLocales];
 }
+
+/**
+ * A default message, rendered in the locale active when it is read - when a
+ * check fails - rather than when the schema is built, so schemas created at
+ * module load follow a later setLocale() (Zod resolves its locale per issue).
+ * User-supplied messages stay plain strings.
+ */
+export class LocalizedMessage {
+  constructor(private readonly renderIn: (messages: LocaleMessages) => string) {}
+
+  toString(): string {
+    return this.renderIn(currentMessages);
+  }
+}
+
+/** A message stored on a schema: user text, or a default rendered on failure. */
+export type Message = string | LocalizedMessage;
+
+/** The text of a stored message, in the current locale. */
+export function messageText(message: Message): string {
+  return typeof message === 'string' ? message : message.toString();
+}
+
+/** messageText() for an optional message. */
+export function optionalMessageText(message: Message | undefined): string | undefined {
+  return message === undefined ? undefined : messageText(message);
+}
+
+type LocalizedMessages = {
+  readonly [K in keyof LocaleMessages]: LocaleMessages[K] extends (...args: infer A) => string
+    ? (...args: A) => LocalizedMessage
+    : LocalizedMessage;
+};
+
+/**
+ * `getMessages()` for schema builders: the same keys, returning messages that
+ * are rendered in the locale active when the check fails.
+ */
+export const localized: LocalizedMessages = Object.fromEntries(
+  Object.keys(en).map((key) => {
+    const k = key as keyof LocaleMessages;
+    return [k, typeof en[k] === 'function'
+      ? (...args: unknown[]) => new LocalizedMessage((m) => (m[k] as (...a: unknown[]) => string)(...args))
+      : new LocalizedMessage((m) => m[k] as string)];
+  })
+) as unknown as LocalizedMessages;
+
+/** True when the current messages are the built-in English table (also used by untranslated locale codes). */
+export function isEnglishMessages(): boolean {
+  return currentMessages === en;
+}
+
+let wrapperFor: LocaleMessages | undefined;
+let wrapperBefore = '';
+let wrapperBetween = '';
+
+/**
+ * Length of the current locale's object-field wrapper (`objectField`, e.g.
+ * 'Invalid field "x": ') at the start of `message`, or 0 when the message is
+ * not wrapped. Lets containers keep one field prefix in every locale.
+ */
+export function fieldWrapperLength(message: string): number {
+  if (wrapperFor !== currentMessages) {
+    const template = currentMessages.objectField('\u0000', '\u0001');
+    const field = template.indexOf('\u0000');
+    wrapperBefore = template.slice(0, field);
+    wrapperBetween = template.slice(field + 1, template.indexOf('\u0001'));
+    wrapperFor = currentMessages;
+  }
+  if (!message.startsWith(wrapperBefore)) return 0;
+  const end = message.indexOf(wrapperBetween, wrapperBefore.length);
+  return end < 0 ? 0 : end + wrapperBetween.length;
+}

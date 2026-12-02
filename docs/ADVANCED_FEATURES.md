@@ -24,7 +24,7 @@ VLD 3.0 ships the V2 method-memoization pattern across every chain-heavy validat
 
 ### Three ways to use V2
 
-**1. vV2 drop-in factory (recommended for new code)**
+**1. vV2 factory namespace (for hot paths)**
 ```typescript
 import { vV2 } from '@oxog/vld';
 const schema = vV2.string().min(1).email();
@@ -39,11 +39,21 @@ const schema = v.stringV2().min(1).email(); // V2; v.string() stays V1
 `v.setV2Mode(true)` is deprecated: it only sets the informational `v.useV2`
 flag and does not swap the `v.*` factories.
 
-**3. z = vV2 — keep the z.* style**
+**3. z = vV2 — keep the z.* style in a hot-path module**
 ```typescript
 import { vV2 as z } from '@oxog/vld';
 const schema = z.object({ email: z.string().email() });
 ```
+
+`vV2` covers 36 factories: `string`, `number`, `boolean`, `date`, `bigint`, the
+`int`/`int32`/`uint32`/`int64`/`uint64`/`float32`/`float64` formats, `array`, `tuple`, `set`,
+`map`, `record`, `union`, `intersection`, `literal`, `enum`, `object`, `optional`,
+`nullable`, `nullish`, `any`, `unknown`, `void`, `never`, `null`, `undefined`, `symbol`,
+`function`, `coerce.string` / `coerce.number`, `refineV2` and `transformV2`. Everything
+else - `discriminatedUnion`, `lazy`, `preprocess`, top-level formats such as `z.email()`,
+`coerce.boolean` / `coerce.date` / `coerce.bigint`, the error utilities - is only on
+`v` / `z`. V1 and V2 schemas mix freely, so a module can keep `v` and use `vV2` for its hot
+paths. The Zod drop-in is `import { z } from '@oxog/vld'`.
 
 ### Performance headline
 
@@ -216,7 +226,7 @@ const trimmedEmail = v.preprocess(
 trimmedEmail.parse('  JOHN@EXAMPLE.COM  '); // 'john@example.com'
 
 // V2 path
-const trimmedEmailV2 = vV2.preprocess(
+const trimmedEmailV2 = v.preprocess(
   (input) => typeof input === 'string' ? input.trim().toLowerCase() : input,
   vV2.string().email()
 );

@@ -1,4 +1,4 @@
-import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES } from './base';
+import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES, applyTypeError, type TypeErrorParam } from './base';
 import { getMessages } from '../locales/runtime';
 import { VldError, type VldIssue, stringifyForMessage } from '../errors-core';
 
@@ -15,7 +15,7 @@ export class VldEnum<T extends readonly [EnumValue, ...EnumValue[]]> extends Vld
    */
   private constructor(
     private readonly _values: T,
-    private readonly errorMessage?: string
+    private readonly errorMessage?: TypeErrorParam
   ) {
     super(VLD_VALIDATOR_TYPES.ENUM);
     this._valueSet = _values.length > 6 ? new Set(_values) : undefined;
@@ -26,10 +26,10 @@ export class VldEnum<T extends readonly [EnumValue, ...EnumValue[]]> extends Vld
       code: 'invalid_value',
       path: [],
       values: [...this._values],
-      message: this.errorMessage ||
-        getMessages().enumExpected([...this._values], stringifyForMessage(value))
+      message: getMessages().enumExpected([...this._values], stringifyForMessage(value))
     };
-    return new VldError([issue]);
+    // Schema-level error param (`v.enum(values, { error })`), per issue with the input.
+    return new VldError([applyTypeError(issue, this.errorMessage || undefined, value)]);
   }
 
   /**
@@ -54,8 +54,8 @@ export class VldEnum<T extends readonly [EnumValue, ...EnumValue[]]> extends Vld
   /**
    * Create a new enum validator
    */
-  static create<T extends readonly [EnumValue, ...EnumValue[]]>(values: T): VldEnum<T> {
-    return new VldEnum(values);
+  static create<T extends readonly [EnumValue, ...EnumValue[]]>(values: T, params?: TypeErrorParam): VldEnum<T> {
+    return new VldEnum(values, params);
   }
   
   /**

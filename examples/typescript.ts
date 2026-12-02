@@ -172,7 +172,7 @@ const emailNormalizationSchema = vV2.string()
 
 // V2 + V1 mix in a real-world schema
 const complexApiSchema = v.object({
-  userId: vV2.coerce.bigint(),
+  userId: v.coerce.bigint(),
   username: vV2.coerce.string()
     .transform(s => s.trim().toLowerCase())
     .refine(s => /^[a-z0-9_]+$/.test(s), 'Invalid username format'),
@@ -246,7 +246,7 @@ const productSchema = v.object({
     sku: v.string()
   })).default({} as Record<string, { price: number; stock: number; sku: string }>),
   dimensions: v.tuple(v.number(), v.number(), v.number()).optional(),
-  weightGrams: vV2.coerce.bigint().positive().optional(),
+  weightGrams: v.coerce.bigint().positive().optional(),
   isAvailable: v.boolean().default(true),
   stock: vV2.coerce.number().nonnegative().catch(0),
   metadata: v.record(v.any()).default({} as Record<string, unknown>)

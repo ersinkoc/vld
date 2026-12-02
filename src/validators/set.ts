@@ -1,5 +1,5 @@
-import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES, failureOf, registerParseFailureMapper, type ErrorParam, checkMessage } from './base';
-import { getMessages } from '../locales/runtime';
+import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES, failureOf, registerParseFailureMapper, type ErrorParam, type IssueMessageFn, checkMessage, messageFnOf, applyIssueMessage } from './base';
+import { getMessages, messageText } from '../locales/runtime';
 import { VldError, type VldIssue, createInvalidTypeIssue, getTypeName } from '../errors-core';
 
 type SimpleSetItemMode =
@@ -20,14 +20,18 @@ interface SizeCheck<C> {
   readonly message: string;
   readonly kind?: 'min' | 'max' | 'size';
   readonly value?: number;
+  /** Message function of the check's error param, called per issue with the input. */
+  readonly messageFn?: IssueMessageFn | undefined;
 }
 
-function sizeIssue(origin: 'set' | 'map', check: SizeCheck<any>, actual: number): VldIssue {
+function sizeIssue(origin: 'set' | 'map', check: SizeCheck<any>, collection: { readonly size: number }): VldIssue {
   const limit = check.value!;
-  if (check.kind === 'min' || (check.kind === 'size' && actual < limit)) {
-    return { code: 'too_small', path: [], origin, minimum: limit, inclusive: true, message: check.message };
-  }
-  return { code: 'too_big', path: [], origin, maximum: limit, inclusive: true, message: check.message };
+  const issue: VldIssue = check.kind === 'min' || (check.kind === 'size' && collection.size < limit)
+    ? { code: 'too_small', path: [], origin, minimum: limit, inclusive: true, message: check.message }
+    : { code: 'too_big', path: [], origin, maximum: limit, inclusive: true, message: check.message };
+  // Zod: size() reports exact: true.
+  if (check.kind === 'size') issue.exact = true;
+  return applyIssueMessage(issue, check.messageFn, collection);
 }
 
 /**
@@ -116,7 +120,7 @@ export class VldSet<T> extends VldBase<unknown, Set<T>> {
     // parsed, so no member issue is reported alongside the size issue.
     for (const check of this._checks) {
       if ((check.kind === 'max' || check.kind === 'size') && value.size > check.value!) {
-        throw new VldError([sizeIssue('set', check, value.size)]);
+        throw new VldError([sizeIssue('set', check, value)]);
       }
     }
 
@@ -196,7 +200,7 @@ export class VldSet<T> extends VldBase<unknown, Set<T>> {
     // Lower bounds run after member parsing (Zod).
     for (const check of this._checks) {
       if (!check.fn(result)) {
-        throw new VldError([sizeIssue('set', check, result.size)]);
+        throw new VldError([sizeIssue('set', check, result)]);
       }
     }
 
@@ -231,7 +235,7 @@ export class VldSet<T> extends VldBase<unknown, Set<T>> {
     }
     for (const check of this._checks) {
       if ((check.kind === 'min' || check.kind === 'size') && !check.fn(parsed)) {
-        issues.push(sizeIssue('set', check, parsed.size));
+        issues.push(sizeIssue('set', check, parsed));
       }
     }
     throw new VldError(issues);
@@ -245,7 +249,7 @@ export class VldSet<T> extends VldBase<unknown, Set<T>> {
     // Zod 4.6.6+: upper bounds gate before any member is parsed.
     for (const check of this._checks) {
       if ((check.kind === 'max' || check.kind === 'size') && value.size > check.value!) {
-        throw new VldError([sizeIssue('set', check, value.size)]);
+        throw new VldError([sizeIssue('set', check, value)]);
       }
     }
     const result = new Set<T>();
@@ -258,7 +262,7 @@ export class VldSet<T> extends VldBase<unknown, Set<T>> {
     // Lower bounds run after member parsing (Zod): appended alongside member issues.
     for (const check of this._checks) {
       if ((check.kind === 'min' || check.kind === 'size') && !check.fn(result)) {
-        issues.push(sizeIssue('set', check, result.size));
+        issues.push(sizeIssue('set', check, result));
       }
     }
     if (issues.length > 0) throw new VldError(issues);
@@ -280,21 +284,21 @@ export class VldSet<T> extends VldBase<unknown, Set<T>> {
   min(size: number, message?: ErrorParam): VldSet<T> {
     return new VldSet(this.itemValidator, this.errorMessage, [
       ...this._checks,
-      { fn: (s) => s.size >= size, message: checkMessage(message, `Set must contain at least ${size} elements`, { code: 'too_small', origin: 'set', minimum: size, inclusive: true }), kind: 'min', value: size }
+      { fn: (s) => s.size >= size, message: messageText(checkMessage(message, `Set must contain at least ${size} elements`, { code: 'too_small', origin: 'set', minimum: size, inclusive: true })), kind: 'min', value: size, messageFn: messageFnOf(message) }
     ]);
   }
 
   max(size: number, message?: ErrorParam): VldSet<T> {
     return new VldSet(this.itemValidator, this.errorMessage, [
       ...this._checks,
-      { fn: (s) => s.size <= size, message: checkMessage(message, `Set must contain at most ${size} elements`, { code: 'too_big', origin: 'set', maximum: size, inclusive: true }), kind: 'max', value: size }
+      { fn: (s) => s.size <= size, message: messageText(checkMessage(message, `Set must contain at most ${size} elements`, { code: 'too_big', origin: 'set', maximum: size, inclusive: true })), kind: 'max', value: size, messageFn: messageFnOf(message) }
     ]);
   }
 
   size(size: number, message?: ErrorParam): VldSet<T> {
     return new VldSet(this.itemValidator, this.errorMessage, [
       ...this._checks,
-      { fn: (s) => s.size === size, message: checkMessage(message, `Set must contain exactly ${size} elements`, { origin: 'set', minimum: size, maximum: size, inclusive: true }), kind: 'size', value: size }
+      { fn: (s) => s.size === size, message: messageText(checkMessage(message, `Set must contain exactly ${size} elements`, { origin: 'set', minimum: size, maximum: size, inclusive: true })), kind: 'size', value: size, messageFn: messageFnOf(message) }
     ]);
   }
 

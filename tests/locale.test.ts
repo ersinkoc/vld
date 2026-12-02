@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { v, setLocale, setLocaleAsync, registerLocale, getLocale } from '../src/index';
+import type { VldError } from '../src/errors-core';
 import {
   getMessages,
   getMessagesForLocale,
@@ -111,11 +112,10 @@ describe('Locale System Tests', () => {
       await setLocaleAsync('tr');
       expect(getLocale()).toBe('tr');
       expect(v.string().safeParse(123).success).toBe(false);
-      // Zod-compatible: type mismatch uses "Invalid input: expected X, received Y" format
-      // Locale messages apply to constraint failures (too_small, invalid_format, etc.)
-      const error = (v.string().safeParse(123) as { success: false; error: Error }).error;
-      expect(error.message).toContain('expected string');
-      expect(error.message).toContain('received number');
+      // Type mismatches keep Zod's issue structure and use the locale's
+      // "expected X, received Y" text (English keeps Zod's wording).
+      const error = (v.string().safeParse(123) as { success: false; error: VldError }).error;
+      expect(error.issues[0]).toMatchObject({ code: 'invalid_type', expected: 'string', message: 'Beklenen: string, alınan: number' });
     });
 
     it('should report eager fallback locales as loaded and allow registered overrides', () => {

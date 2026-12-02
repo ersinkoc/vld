@@ -2,7 +2,7 @@ import { itemShape, type ItemShape } from './item-shape';
 
 export { itemShape };
 export type { ItemShape };
-import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES, isAsyncRequiredError, failureOf, registerParseFailureMapper } from './base';
+import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES, isAsyncRequiredError, failureOf, registerParseFailureMapper, applyTypeError, resolveErrorMessage, type TypeErrorParam } from './base';
 import { VldOptional } from './base';
 import type { VldExactOptional, VldNullish } from './base';
 import type { VldOptionalV2, VldNullishV2 } from './wrapper-v2';
@@ -80,7 +80,7 @@ export class VldTuple<
 
   private constructor(
     private readonly validators: T,
-    private readonly errorMessage?: string,
+    private readonly errorMessage?: TypeErrorParam,
     private readonly restValidator: TRest = null as TRest
   ) {
     super(VLD_VALIDATOR_TYPES.TUPLE);
@@ -147,6 +147,11 @@ export class VldTuple<
     return new VldTuple<T, null>(validators);
   }
 
+  /** @internal The same tuple with a schema-level error param (`v.tuple(items, { error })`). */
+  withSchemaError(params: TypeErrorParam | undefined): this {
+    return params === undefined ? this : new VldTuple(this.validators, params, this.restValidator) as unknown as this;
+  }
+
   rest<TSchema extends VldBase<any, any>>(validator: TSchema): VldTuple<T, TSchema> {
     return new VldTuple<T, TSchema>(this.validators, this.errorMessage, validator);
   }
@@ -165,18 +170,19 @@ export class VldTuple<
    */
   parse(value: unknown): TupleOutput<T, TRest> {
     if (!Array.isArray(value)) {
-      throw new VldError([createInvalidTypeIssue('tuple', getTypeName(value), this.errorMessage || getMessages().invalidTuple)]);
+      throw new VldError([applyTypeError(createInvalidTypeIssue('tuple', getTypeName(value), getMessages().invalidTuple), this.errorMessage || undefined, value)]);
     }
 
     return this.parseKnownTuple(value);
   }
 
   /** Zod: a wrong arity is too_small (below the required items) or too_big. */
-  private lengthError(length: number): VldError {
-    const message = this.errorMessage || getMessages().tupleLength(this._length, length);
-    return new VldError([length < this._minLength
+  private lengthError(value: unknown[]): VldError {
+    const length = value.length;
+    const message = getMessages().tupleLength(this._length, length);
+    return new VldError([applyTypeError(length < this._minLength
       ? { code: 'too_small', path: [], origin: 'array', minimum: this._minLength, inclusive: true, message }
-      : { code: 'too_big', path: [], origin: 'array', maximum: this._length, inclusive: true, message }]);
+      : { code: 'too_big', path: [], origin: 'array', maximum: this._length, inclusive: true, message }, this.errorMessage || undefined, value)]);
   }
 
   /**
@@ -189,11 +195,11 @@ export class VldTuple<
     // are never parsed. A tuple with a rest schema performs no arity check:
     // omitted slots run through their schemas with undefined.
     if (this.restValidator === null && len < this._minLength) {
-      throw this.lengthError(len);
+      throw this.lengthError(value);
     }
     // Zod: an oversized (rest-less) tuple reports too_big before any element issue.
     const oversizeIssue: VldIssue[] | null =
-      this.restValidator === null && len > this._length ? [this.lengthError(len).issues[0]!] : null;
+      this.restValidator === null && len > this._length ? [this.lengthError(value).issues[0]!] : null;
 
     const result = new Array(value.length);
     // Omitted trailing optional items stay omitted.
@@ -403,7 +409,7 @@ export class VldTuple<
 
   override encode(value: TupleOutput<T, TRest>): unknown {
     if (!Array.isArray(value)) {
-      throw new Error(this.errorMessage || getMessages().invalidTuple);
+      throw new Error(resolveErrorMessage(this.errorMessage || undefined, getMessages().invalidTuple));
     }
     this.validateEncodedLength(value.length);
     const result = new Array<unknown>(value.length);
@@ -432,7 +438,7 @@ export class VldTuple<
     value: TupleOutput<T, TRest>
   ): Promise<unknown> {
     if (!Array.isArray(value)) {
-      throw new Error(this.errorMessage || getMessages().invalidTuple);
+      throw new Error(resolveErrorMessage(this.errorMessage || undefined, getMessages().invalidTuple));
     }
     this.validateEncodedLength(value.length);
     const result = new Array<unknown>(value.length);
@@ -459,7 +465,7 @@ export class VldTuple<
 
   private validateEncodedLength(length: number): void {
     if (this.isInvalidLength(length)) {
-      throw new Error(this.errorMessage || getMessages().tupleLength(this._length, length));
+      throw new Error(resolveErrorMessage(this.errorMessage || undefined, getMessages().tupleLength(this._length, length)));
     }
   }
 

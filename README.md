@@ -424,18 +424,29 @@ compatibility.
 
 ### Migration paths
 
-**Option 1 - Drop-in via `vV2` (recommended for new code):**
+**Option 1 - `vV2` for modules built from the factories it covers:**
 
 ```ts
 // Old (still works, V1):
 import { v } from '@oxog/vld';
 const schema = v.object({ email: v.string().email() });
 
-// New (V3, drop-in):
-import { vV2 as v } from '@oxog/vld';   // just change the import
+// New (V3):
+import { vV2 as v } from '@oxog/vld';   // change the import
 const schema = v.object({ email: v.string().email() });
-// All v.* calls now return V2 internally. v.object() composes them transparently.
+// string() now returns the V2 class; object() composes V1 and V2 children.
 ```
+
+`vV2` is not a replacement for the whole `v` / `z` namespace.
+`vV2` covers 36 factories: `string`, `number`, `boolean`, `date`, `bigint`, the
+`int`/`int32`/`uint32`/`int64`/`uint64`/`float32`/`float64` formats, `array`, `tuple`, `set`,
+`map`, `record`, `union`, `intersection`, `literal`, `enum`, `object`, `optional`,
+`nullable`, `nullish`, `any`, `unknown`, `void`, `never`, `null`, `undefined`, `symbol`,
+`function`, `coerce.string` / `coerce.number`, `refineV2` and `transformV2`. Everything
+else - `discriminatedUnion`, `lazy`, `preprocess`, top-level formats such as `z.email()`,
+`coerce.boolean` / `coerce.date` / `coerce.bigint`, the error utilities - is only on
+`v` / `z`. V1 and V2 schemas mix freely, so a module can keep `v` and use `vV2` for its hot
+paths.
 
 **Option 2 - `v.setV2Mode()` (deprecated, does not swap factories):**
 
@@ -470,9 +481,14 @@ const s4 = v.object({ a: v.numberV2().int() });   // mixed - V2 child, V1 object
 
 ### API compatibility
 
-- **28/28 Zod 4.6 parity tests pass.** `import { vV2 as z }` is a drop-in for Zod 4.6.
-- **Zod 4.6 parity is verified per-release** (`npm run verify:zod` checks every public
-  `zod@4.6` export - 259 as of 4.6.7) and `tests/zod-4-6-parity.test.ts` compares behavior against the installed zod.
+- **The Zod drop-in is `z` (= `v`)**, not `vV2`: `import { z } from '@oxog/vld'` (or
+  `import * as z from '@oxog/vld'`) provides every public `zod@4.6.7` export and every
+  `z.*` member. Zod 4.6 parity is verified per release (`npm run verify:zod` checks every
+  public `zod@4.6` export - 259 as of 4.6.7), `tests/zod-4-6-parity.test.ts` compares
+  behavior against the installed zod, and `npm run verify:drop-in` runs the same
+  TypeScript fixture against zod and the built package.
+- **`vV2` is a performance subset**, not a drop-in: it returns the V2 classes for the 36
+  factories listed under Option 1 above; use `v` / `z` for everything else.
 - V1 is the default; existing code works unchanged.
 - V2 validators can be children of V1 composites and vice-versa (mixed schemas work).
 
@@ -511,12 +527,15 @@ VLD 3.0 is a **non-breaking** major bump:
 - Performance is identical to V2.x for code that doesn't opt in.
 - All 2633 existing tests pass; 41 new V2 tests added.
 
-To start using V2 today, just import `vV2` instead of `v`:
+To start using V2 today, import `vV2` in modules that only use the factories it covers
+(or call `v.stringV2()` and friends where it matters):
 ```ts
 import { vV2 as v } from '@oxog/vld';
 ```
 
----## Bidirectional Codecs
+---
+
+## Bidirectional Codecs
 
 ```typescript
 import { stringToNumber, jsonCodec, base64ToBytes, hexToBytes } from '@oxog/vld';

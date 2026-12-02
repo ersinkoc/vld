@@ -237,7 +237,8 @@ const hotPathSchema = vV2.string().min(1).email();
 ```javascript
 import { vV2 as v } from '@oxog/vld';
 
-// Every v.* call in this module now returns the V2 classes
+// Every factory vV2 covers now returns the V2 classes (vV2 is a subset of v:
+// keep v for discriminatedUnion, lazy, preprocess, z.email(), ...)
 const existing = v.object({ name: v.string(), email: v.string().email() });
 ```
 
@@ -263,7 +264,7 @@ const idSchema = v.union(
 ```javascript
 const formSchema = vV2.object({
   age: vV2.coerce.number(),
-  acceptTerms: vV2.coerce.boolean()
+  acceptTerms: v.coerce.boolean() // vV2.coerce has string() and number() only
 });
 ```
 
@@ -472,7 +473,7 @@ This runs linting, TypeScript checks, the full test suite, build, ASCII/docs/exp
 1. **Reuse schemas** — Create once, use many times
 2. **Use safeParse** — Avoid exception overhead
 3. **Use vV2 for hot paths** — part of the 3.31x drop-in geomean vs Zod 4.6.7
-4. **Switch a module with `import { vV2 as v }`** - one-line V2 swap per module (`v.setV2Mode()` is deprecated and swaps nothing)
+4. **Switch a module with `import { vV2 as v }`** - one-line V2 swap for modules that only use vV2's factories (`v.setV2Mode()` is deprecated and swaps nothing)
 5. **Optimize unions** — Most common types first
 6. **Flatten structures** — Avoid deep nesting
 7. **Coerce wisely** — Only when input types vary

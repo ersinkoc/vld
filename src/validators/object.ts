@@ -1,5 +1,5 @@
-import { VldBase, type ParseResult, VldOptional, VldExactOptional, VldDefault, VldCatch, VLD_VALIDATOR_TYPES, failureOf, settleFailure } from './base';
-import { getMessages } from '../locales/runtime';
+import { VldBase, type ParseResult, VldOptional, VldExactOptional, VldDefault, VldCatch, VLD_VALIDATOR_TYPES, failureOf, settleFailure, applyTypeError, resolveErrorMessage, type TypeErrorParam } from './base';
+import { getMessages, fieldWrapperLength } from '../locales/runtime';
 import { VldEnum } from './enum';
 import { isDangerousKey, isProtoKey } from '../utils/security';
 import { VldError, type VldIssue, stringifyForMessage, createInvalidTypeIssue, getTypeName } from '../errors-core';
@@ -62,7 +62,8 @@ interface ObjectValidatorConfig<T extends Record<string, any>> {
   readonly strict?: boolean;
   readonly passthrough?: boolean;
   readonly catchall?: VldBase<unknown, any>;
-  readonly errorMessage?: string | undefined;
+  /** Schema-level error param (`v.object(shape, { error })`, `.strict(message)`): the object's own issues. */
+  readonly errorMessage?: TypeErrorParam | undefined;
   /** Keys that must be present after .required() (defaulted / caught fields). */
   readonly requiredPresence?: Set<string> | true;
 }
@@ -114,7 +115,7 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
         return new VldError(messageOrError.issues.map(iss => ({
           ...iss,
           path: iss.path ? [fieldKey, ...iss.path] : [fieldKey],
-          message: iss.message.startsWith('Invalid field') ? iss.message : getMessages().objectField(String(fieldKey), iss.message)
+          message: fieldWrapperLength(iss.message) > 0 ? iss.message : getMessages().objectField(String(fieldKey), iss.message)
         })));
       }
       return messageOrError;
@@ -125,7 +126,7 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
       code: 'invalid_type',
       path: fieldKey !== undefined ? [fieldKey] : [],
       ...(expected !== undefined ? { expected } : {}),
-      message: fieldKey !== undefined && !message.startsWith('Invalid field') ? getMessages().objectField(String(fieldKey), message) : message
+      message: fieldKey !== undefined && fieldWrapperLength(message) === 0 ? getMessages().objectField(String(fieldKey), message) : message
     }]);
   }
 
@@ -138,14 +139,14 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
       return new VldError(error.issues.map(iss => ({
         ...iss,
         path: iss.path ? [fieldKey, ...iss.path] : [fieldKey],
-        message: getMessages().objectField(fieldKey, iss.message.startsWith('Invalid field') ? iss.message.replace(/^Invalid field "[^"]+": /, '') : iss.message)
+        message: getMessages().objectField(fieldKey, iss.message.slice(fieldWrapperLength(iss.message)))
       })));
     }
     const message = error instanceof Error ? error.message : String(error);
     return new VldError([{
       code: 'invalid_type',
       path: [fieldKey],
-      message: message.startsWith('Invalid field') ? message : getMessages().objectField(fieldKey, message)
+      message: fieldWrapperLength(message) > 0 ? message : getMessages().objectField(fieldKey, message)
     }]);
   }
 
@@ -689,9 +690,10 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
    * Create a new object validator
    */
   static create<T extends Record<string, any>>(
-    shape: { [K in keyof T]: VldBase<any, T[K]> }
+    shape: { [K in keyof T]: VldBase<any, T[K]> },
+    params?: TypeErrorParam
   ): VldObject<T> {
-    return new VldObject({ shape });
+    return new VldObject(params === undefined ? { shape } : { shape, errorMessage: params });
   }
   
   /**
@@ -701,7 +703,7 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
   parse(value: unknown): T {
     // Fast type check
     if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-      throw new VldError([createInvalidTypeIssue('object', getTypeName(value), this._config.errorMessage || getMessages().invalidObject)]);
+      throw new VldError([applyTypeError(createInvalidTypeIssue('object', getTypeName(value), getMessages().invalidObject), this._config.errorMessage || undefined, value)]);
     }
 
     return this.parseObject(value as Record<string, unknown>);
@@ -920,7 +922,7 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
         }
 
         if (extraKeys.length > 0) {
-          throw new VldError([{ code: 'unrecognized_keys', path: [], keys: extraKeys, message: getMessages().unexpectedKeys(extraKeys) }]);
+          throw new VldError([applyTypeError({ code: 'unrecognized_keys', path: [], keys: extraKeys, message: getMessages().unexpectedKeys(extraKeys) }, this._config.errorMessage || undefined, obj)]);
         }
       }
 
@@ -963,7 +965,7 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
     if (typeof value !== 'object' || value === null || Array.isArray(value)) {
       return {
         success: false,
-        error: new VldError([createInvalidTypeIssue('object', getTypeName(value), this._config.errorMessage || getMessages().invalidObject)])
+        error: new VldError([applyTypeError(createInvalidTypeIssue('object', getTypeName(value), getMessages().invalidObject), this._config.errorMessage || undefined, value)])
       };
     }
 
@@ -1149,7 +1151,7 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
 
         if (extraKeys.length > 0) {
           // Zod: one issue at the object's path listing every extra key.
-          issues.push({ code: 'unrecognized_keys', path: [], keys: extraKeys, message: getMessages().unexpectedKeys(extraKeys) });
+          issues.push(applyTypeError({ code: 'unrecognized_keys', path: [], keys: extraKeys, message: getMessages().unexpectedKeys(extraKeys) }, this._config.errorMessage || undefined, obj));
         }
       }
 
@@ -1258,7 +1260,7 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
         }
       }
       if (extraKeys.length > 0) {
-        issues.push({ code: 'unrecognized_keys', path: [], keys: extraKeys, message: getMessages().unexpectedKeys(extraKeys) });
+        issues.push(applyTypeError({ code: 'unrecognized_keys', path: [], keys: extraKeys, message: getMessages().unexpectedKeys(extraKeys) }, this._config.errorMessage || undefined, obj));
       }
     }
 
@@ -1270,7 +1272,7 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
 
   override encode(value: T): unknown {
     if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-      throw new Error(this._config.errorMessage || getMessages().invalidObject);
+      throw new Error(resolveErrorMessage(this._config.errorMessage || undefined, getMessages().invalidObject));
     }
     return this.encodeObjectSync(value);
   }
@@ -1285,7 +1287,7 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
 
   override async encodeAsync(value: T): Promise<unknown> {
     if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-      throw new Error(this._config.errorMessage || getMessages().invalidObject);
+      throw new Error(resolveErrorMessage(this._config.errorMessage || undefined, getMessages().invalidObject));
     }
     return this.encodeObjectAsync(value);
   }
@@ -1364,7 +1366,7 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
       ...this._config,
       strict: true,
       passthrough: false,
-      errorMessage: message
+      errorMessage: message ?? this._config.errorMessage
     };
     // The latest unknown-key policy wins: strict replaces an earlier catchall.
     delete (config as { catchall?: VldBase<unknown, any> }).catchall;

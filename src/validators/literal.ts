@@ -1,4 +1,4 @@
-import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES } from './base';
+import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES, applyTypeError, type TypeErrorParam } from './base';
 import { getMessages } from '../locales/runtime';
 import { VldError, type VldIssue } from '../errors-core';
 
@@ -18,7 +18,7 @@ export class VldLiteral<T extends LiteralValue> extends VldBase<T, T> {
    */
   private constructor(
     private readonly _values: readonly T[],
-    private readonly errorMessage?: string
+    private readonly errorMessage?: TypeErrorParam
   ) {
     super(VLD_VALIDATOR_TYPES.LITERAL);
   }
@@ -54,12 +54,12 @@ export class VldLiteral<T extends LiteralValue> extends VldBase<T, T> {
   /**
    * Create a new literal validator
    */
-  static create<T extends LiteralValue>(literal: T | readonly T[]): VldLiteral<T> {
+  static create<T extends LiteralValue>(literal: T | readonly T[], params?: TypeErrorParam): VldLiteral<T> {
     const values = Array.isArray(literal) ? literal : [literal];
     if (values.length === 0) {
       throw new Error('Cannot create literal schema with no valid values');
     }
-    return new VldLiteral(values as readonly T[]);
+    return new VldLiteral(values as readonly T[], params);
   }
   
   /**
@@ -77,10 +77,10 @@ export class VldLiteral<T extends LiteralValue> extends VldBase<T, T> {
       code: 'invalid_value',
       path: [],
       values: [...this._values],
-      message: this.errorMessage ||
-        getMessages().literalExpected(this.expectedDisplay, stringifyLiteral(value))
+      message: getMessages().literalExpected(this.expectedDisplay, stringifyLiteral(value))
     };
-    return new VldError([issue]);
+    // Schema-level error param (`v.literal(value, { error })`), per issue with the input.
+    return new VldError([applyTypeError(issue, this.errorMessage || undefined, value)]);
   }
 
   /**

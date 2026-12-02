@@ -5,7 +5,8 @@
 
 import { VldBase, VLD_VALIDATOR_TYPES } from './base';
 import type { ParseResult } from './base';
-import { VldError, createInvalidTypeIssue, getTypeName } from '../errors-core';
+import { VldError, createInvalidTypeIssue, getTypeName, invalidTypeMessage } from '../errors-core';
+import { isEnglishMessages } from '../locales/runtime';
 
 function createUndefinedError(message: string, value: unknown): VldError {
   return new VldError([createInvalidTypeIssue('undefined', getTypeName(value), message)]);
@@ -29,7 +30,7 @@ export class VldUndefined extends VldBase<unknown, undefined> {
 
   parse(value: unknown): undefined {
     if (value !== undefined) {
-      throw new Error(`Expected undefined, received ${typeof value}`);
+      throw new Error(isEnglishMessages() ? `Expected undefined, received ${typeof value}` : invalidTypeMessage('undefined', getTypeName(value)));
     }
     return undefined;
   }

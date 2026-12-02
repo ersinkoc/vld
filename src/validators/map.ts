@@ -1,5 +1,5 @@
-import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES, failureOf, registerParseFailureMapper, type ErrorParam, checkMessage } from './base';
-import { getMessages } from '../locales/runtime';
+import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES, failureOf, registerParseFailureMapper, type ErrorParam, type IssueMessageFn, checkMessage, messageFnOf, applyIssueMessage } from './base';
+import { getMessages, messageText } from '../locales/runtime';
 import { VldError, type VldIssue, stringifyForMessage, nestIssues, createInvalidTypeIssue, getTypeName } from '../errors-core';
 
 type SimpleMapItemMode =
@@ -21,14 +21,18 @@ interface SizeCheck<C> {
   readonly message: string;
   readonly kind?: 'min' | 'max' | 'size';
   readonly value?: number;
+  /** Message function of the check's error param, called per issue with the input. */
+  readonly messageFn?: IssueMessageFn | undefined;
 }
 
-function sizeIssue(origin: 'set' | 'map', check: SizeCheck<any>, actual: number): VldIssue {
+function sizeIssue(origin: 'set' | 'map', check: SizeCheck<any>, collection: { readonly size: number }): VldIssue {
   const limit = check.value!;
-  if (check.kind === 'min' || (check.kind === 'size' && actual < limit)) {
-    return { code: 'too_small', path: [], origin, minimum: limit, inclusive: true, message: check.message };
-  }
-  return { code: 'too_big', path: [], origin, maximum: limit, inclusive: true, message: check.message };
+  const issue: VldIssue = check.kind === 'min' || (check.kind === 'size' && collection.size < limit)
+    ? { code: 'too_small', path: [], origin, minimum: limit, inclusive: true, message: check.message }
+    : { code: 'too_big', path: [], origin, maximum: limit, inclusive: true, message: check.message };
+  // Zod: size() reports exact: true.
+  if (check.kind === 'size') issue.exact = true;
+  return applyIssueMessage(issue, check.messageFn, collection);
 }
 
 /**
@@ -207,7 +211,7 @@ export class VldMap<K, V> extends VldBase<unknown, Map<K, V>> {
     // parsed, so no entry issue is reported alongside the size issue.
     for (const check of this._checks) {
       if ((check.kind === 'max' || check.kind === 'size') && value.size > check.value!) {
-        throw new VldError([sizeIssue('map', check, value.size)]);
+        throw new VldError([sizeIssue('map', check, value)]);
       }
     }
 
@@ -272,7 +276,7 @@ export class VldMap<K, V> extends VldBase<unknown, Map<K, V>> {
     // Lower bounds run after entry parsing (Zod).
     for (const check of this._checks) {
       if (!check.fn(result)) {
-        throw new VldError([sizeIssue('map', check, result.size)]);
+        throw new VldError([sizeIssue('map', check, result)]);
       }
     }
 
@@ -320,7 +324,7 @@ export class VldMap<K, V> extends VldBase<unknown, Map<K, V>> {
     // Size checks see one entry per input entry, as in Zod.
     for (const check of this._checks) {
       if ((check.kind === 'min' || check.kind === 'size') && !check.fn(parsed)) {
-        issues.push(sizeIssue('map', check, parsed.size));
+        issues.push(sizeIssue('map', check, parsed));
       }
     }
     throw new VldError(issues);
@@ -350,7 +354,7 @@ export class VldMap<K, V> extends VldBase<unknown, Map<K, V>> {
     // Zod 4.6.6+: upper bounds gate before any entry is parsed.
     for (const check of this._checks) {
       if ((check.kind === 'max' || check.kind === 'size') && value.size > check.value!) {
-        throw new VldError([sizeIssue('map', check, value.size)]);
+        throw new VldError([sizeIssue('map', check, value)]);
       }
     }
     const result = new Map<K, V>();
@@ -365,7 +369,7 @@ export class VldMap<K, V> extends VldBase<unknown, Map<K, V>> {
     // Lower bounds run after entry parsing (Zod): appended alongside entry issues.
     for (const check of this._checks) {
       if ((check.kind === 'min' || check.kind === 'size') && !check.fn(result)) {
-        issues.push(sizeIssue('map', check, result.size));
+        issues.push(sizeIssue('map', check, result));
       }
     }
     if (issues.length > 0) throw new VldError(issues);
@@ -387,21 +391,21 @@ export class VldMap<K, V> extends VldBase<unknown, Map<K, V>> {
   min(size: number, message?: ErrorParam): VldMap<K, V> {
     return new VldMap(this.keyValidator, this.valueValidator, this.errorMessage, [
       ...this._checks,
-      { fn: (m) => m.size >= size, message: checkMessage(message, `Map must contain at least ${size} entries`, { code: 'too_small', origin: 'map', minimum: size, inclusive: true }), kind: 'min', value: size }
+      { fn: (m) => m.size >= size, message: messageText(checkMessage(message, `Map must contain at least ${size} entries`, { code: 'too_small', origin: 'map', minimum: size, inclusive: true })), kind: 'min', value: size, messageFn: messageFnOf(message) }
     ]);
   }
 
   max(size: number, message?: ErrorParam): VldMap<K, V> {
     return new VldMap(this.keyValidator, this.valueValidator, this.errorMessage, [
       ...this._checks,
-      { fn: (m) => m.size <= size, message: checkMessage(message, `Map must contain at most ${size} entries`, { code: 'too_big', origin: 'map', maximum: size, inclusive: true }), kind: 'max', value: size }
+      { fn: (m) => m.size <= size, message: messageText(checkMessage(message, `Map must contain at most ${size} entries`, { code: 'too_big', origin: 'map', maximum: size, inclusive: true })), kind: 'max', value: size, messageFn: messageFnOf(message) }
     ]);
   }
 
   size(size: number, message?: ErrorParam): VldMap<K, V> {
     return new VldMap(this.keyValidator, this.valueValidator, this.errorMessage, [
       ...this._checks,
-      { fn: (m) => m.size === size, message: checkMessage(message, `Map must contain exactly ${size} entries`, { origin: 'map', minimum: size, maximum: size, inclusive: true }), kind: 'size', value: size }
+      { fn: (m) => m.size === size, message: messageText(checkMessage(message, `Map must contain exactly ${size} entries`, { origin: 'map', minimum: size, maximum: size, inclusive: true })), kind: 'size', value: size, messageFn: messageFnOf(message) }
     ]);
   }
 
