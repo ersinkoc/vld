@@ -75,7 +75,8 @@ describe('3.4.1: message functions receive the issue (Zod error-map shape)', () 
     const arr = vV2.array(vV2.string());
     expect(messages(arr.min(2, { error: iss => `min ${iss.minimum} len ${(iss.input as unknown[]).length}` }).safeParse(['a']))).toEqual(['min 2 len 1']);
     expect(messages(arr.max(1, { error: iss => `max ${iss.maximum}` }).safeParse(['a', 'b']))).toEqual(['max 1']);
-    expect(messages(arr.length(1, { error: iss => `exact ${iss.exact}` }).safeParse(['a', 'b']))).toEqual(['exact 1']);
+    // 3.6.0: exact is true and the bound is maximum/minimum, as on v.array() and in Zod.
+    expect(messages(arr.length(1, { error: iss => `exact ${iss.exact} max ${iss.maximum}` }).safeParse(['a', 'b']))).toEqual(['exact true max 1']);
     expect(messages(arr.unique({ error: iss => `dup ${iss.code}` }).safeParse(['a', 'a']))).toEqual(['dup custom']);
   });
 

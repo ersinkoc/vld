@@ -27,6 +27,17 @@ VLD 3.3.3 is a **drop-in replacement for Zod 4.6** (and remains a drop-in for 4.
 - **Error-map paths.** A message function (`{ error: (iss) => ... }`)
   receives the issue fields and `input`; `iss.path` is relative to the
   schema that owns the check (Zod passes the full path).
+- **Size checks after a type failure.** Zod's length/size checks run on
+  any value that has a `length` or `size`, even after the schema's own type
+  check failed, so `z.array(x).min(3)` given `'ab'` reports `invalid_type`
+  *and* `too_small` (origin `string`). vld stops at the type failure and
+  reports only `invalid_type`.
+
+Every failing check is reported (3.6.0), as in Zod 4: `v.string().min(3).email()`
+given `'a'` reports `too_small` and `invalid_format`, in the order the checks
+were declared. A check with `{ abort: true }` stops the checks after it, and a
+type failure (`int()` given `1.5`) stops the rest, as Zod's fatal issues do.
+`issues[0]` is the same issue earlier releases reported alone.
 
 Closed divergences:
 

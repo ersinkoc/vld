@@ -7,7 +7,54 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Every failing check is reported, as in Zod 4.** A value that fails several
+  checks used to get only the first one's issue; now each failing check adds
+  its own, in the order the checks were declared:
+  `v.string().min(3).email().safeParse('a')` reports `too_small` and
+  `invalid_format`, `v.number().positive().int()` given `-1.5` reports
+  `too_small` and `invalid_type`. This covers string, number, bigint and date
+  checks, the string formats (`v.email().min(10)`), the `vV2` validators, and
+  the same schemas inside objects and arrays. A check created with
+  `{ abort: true }` stops the checks (and refinements) after it, and a type
+  failure - `int()` given `1.5` - stops the rest, as Zod's fatal issues do.
+  Migration: `issues[0]` and its message are the same as before, so code that
+  shows the first message (`zodResolver`, `error.issues[0]`, `flatten()`
+  first entries) is unaffected; code that counts issues or expects exactly
+  one per field now sees one issue per failing check. Use `{ abort: true }`
+  on a check to keep the old one-issue behaviour for that check.
+  Known difference: Zod still runs length/size checks after a type failure
+  on any value with a `length` (`z.array(x).min(3)` given `'ab'` adds a
+  `too_small`); vld stops at the type failure.
+- `vV2.array()` element failures now report each failing element at its index
+  (`path: [1]`, Zod's issue) instead of the first one at the array's path,
+  and lower size bounds run after the elements, as `v.array()` does. Its
+  `length()` issues use `minimum` / `maximum` with `exact: true`.
+- `verify:bundle` mini-string budget 84,000 -> 86,000 bytes for the
+  locale-at-parse message rendering, the schema-level error params and the
+  every-failing-check loops (about 85,250 bytes measured).
+
 ### Fixed
+
+- `vV2.string()` / `vV2.number()` type errors reported the message of the
+  last check in the chain (`vV2.string().email()` given `1` said `Invalid
+  email address`); they report the type message now.
+- `vV2` issue codes follow Zod: `startsWith()` / `endsWith()` / `includes()`
+  report `invalid_format` (were `invalid_string`), `multipleOf()` reports
+  `not_multiple_of` with `divisor` (was `custom`), and `lowercase()` /
+  `uppercase()` are checks (they transformed the value; `toLowerCase()` /
+  `toUpperCase()` still do).
+- The `@oxog/vld/mini` factories `array`, `object`, `strictObject`,
+  `looseObject`, `tuple`, `record`, `partialRecord`, `union`, `literal`,
+  `enumValidator`, `int` and `int32` accept Zod's schema-level params
+  (`'msg'`, `{ message }`, `{ error }`), as the main entry does since this
+  release; `tuple([items], rest?, params)`, `record(key, value, params)`,
+  `union([options], params)` and `enumValidator([values], params)` take the
+  Zod argument forms next to the existing ones.
+- `deepPartial()` rebuilt arrays, sets, maps and records without their own
+  configuration: `v.array(obj).min(1)` accepted `[]` after `deepPartial()`,
+  and custom error params were lost. They are kept now.
 
 - **Default messages follow `setLocale()` made after a schema was built.**
   Check messages (`min`, `max`, `length`, `email`, `int`, ...) were rendered
@@ -54,12 +101,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `format: 'safeint'`, as in Zod.
 - The `z` namespace object was missing `z.ZodCreditCard`, `z.ZodIBAN` and
   `z.ZodInstanceOf` (the root exports existed).
-
-### Changed
-
-- `verify:bundle` mini-string budget 84,000 -> 85,000 bytes for the
-  locale-at-parse message rendering and the schema-level error params
-  (about 84,650 bytes measured).
 
 ### Documentation
 

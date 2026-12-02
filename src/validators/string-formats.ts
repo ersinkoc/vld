@@ -4,7 +4,7 @@
  * Provides convenient validators for common string formats
  */
 
-import { VldBase, VLD_VALIDATOR_TYPES, resolveErrorMessage, messageFnOf, applyIssueMessage, type ErrorParam, type IssueMessageFn } from './base';
+import { VldBase, VLD_VALIDATOR_TYPES, resolveErrorMessage, messageFnOf, applyIssueMessage, abortOf, markAborted, isAborted, ensureVldError, type ErrorParam, type IssueMessageFn } from './base';
 import { codePointLength, hasExactLength, hasMaxLength, hasMinLength } from '../utils/string-length';
 import { getMessages, localized, messageText, type Message } from '../locales/runtime';
 import { isValidCidrV6, isValidIPv6Address } from '../utils/ip-validation';
@@ -83,7 +83,9 @@ export class VldStringFormat extends VldBase<unknown, string> {
     private readonly _checks: ReadonlyArray<FormatCheck> = NO_CHECKS,
     private readonly _transforms: ReadonlyArray<FormatTransform> = NO_TRANSFORMS,
     /** Message function of the format's error param, called per issue with the input. */
-    private readonly _messageFn?: IssueMessageFn
+    private readonly _messageFn?: IssueMessageFn,
+    /** Zod `abort: true` on the format: a failure stops the chained checks. */
+    private readonly _abort: boolean = false
   ) {
     super(VLD_VALIDATOR_TYPES.STRING_FORMAT);
   }
@@ -106,22 +108,25 @@ export class VldStringFormat extends VldBase<unknown, string> {
     if (params === undefined || params === null) return this;
     const message = resolveErrorMessage(params as ErrorParam, '', { code: 'invalid_format', origin: 'string', format: this._format });
     const messageFn = messageFnOf(params as ErrorParam);
-    return message || messageFn
-      ? new VldStringFormat(this._format, this._validator, message || this._errorMessage, this._normalize, this._patternSource, this._checks, this._transforms, messageFn)
+    const abort = abortOf(params);
+    return message || messageFn || abort
+      ? new VldStringFormat(this._format, this._validator, message || this._errorMessage, this._normalize, this._patternSource, this._checks, this._transforms, messageFn, abort)
       : this;
   }
 
-  private _withCheck(check: FormatCheck): VldStringFormat {
+  private _withCheck(abort: boolean, check: FormatCheck): VldStringFormat {
+    // An aborting check marks its issue, which stops the checks after it.
+    const run: FormatCheck = abort ? value => { const issue = check(value); return issue === null ? null : markAborted(issue); } : check;
     return new VldStringFormat(
       this._format, this._validator, this._errorMessage, this._normalize, this._patternSource,
-      [...this._checks, check], this._transforms, this._messageFn
+      [...this._checks, run], this._transforms, this._messageFn, this._abort
     );
   }
 
   private _withTransform(transform: FormatTransform): VldStringFormat {
     return new VldStringFormat(
       this._format, this._validator, this._errorMessage, this._normalize, this._patternSource,
-      this._checks, [...this._transforms, transform], this._messageFn
+      this._checks, [...this._transforms, transform], this._messageFn, this._abort
     );
   }
 
@@ -129,21 +134,21 @@ export class VldStringFormat extends VldBase<unknown, string> {
   min(length: number, message?: ErrorParam): VldStringFormat {
     const text = resolveErrorMessage(message, localized.stringMin(length));
     const fn = messageFnOf(message);
-    return this._withCheck(value => (hasMinLength(value, length) ? null : applyIssueMessage(tooSmallIssue(length, text), fn, value)));
+    return this._withCheck(abortOf(message), value => (hasMinLength(value, length) ? null : applyIssueMessage(tooSmallIssue(length, text), fn, value)));
   }
 
   /** Zod: maximum length in code points. */
   max(length: number, message?: ErrorParam): VldStringFormat {
     const text = resolveErrorMessage(message, localized.stringMax(length));
     const fn = messageFnOf(message);
-    return this._withCheck(value => (hasMaxLength(value, length) ? null : applyIssueMessage(tooBigIssue(length, text), fn, value)));
+    return this._withCheck(abortOf(message), value => (hasMaxLength(value, length) ? null : applyIssueMessage(tooBigIssue(length, text), fn, value)));
   }
 
   /** Zod: exact length in code points. */
   length(length: number, message?: ErrorParam): VldStringFormat {
     const text = resolveErrorMessage(message, localized.stringLength(length));
     const fn = messageFnOf(message);
-    return this._withCheck(value => {
+    return this._withCheck(abortOf(message), value => {
       if (hasExactLength(value, length)) return null;
       return applyIssueMessage(codePointLength(value) < length
         ? tooSmallIssue(length, text, length)
@@ -155,14 +160,14 @@ export class VldStringFormat extends VldBase<unknown, string> {
   nonempty(message?: ErrorParam): VldStringFormat {
     const text = resolveErrorMessage(message, localized.stringEmpty);
     const fn = messageFnOf(message);
-    return this._withCheck(value => (value.length > 0 ? null : applyIssueMessage(tooSmallIssue(1, text), fn, value)));
+    return this._withCheck(abortOf(message), value => (value.length > 0 ? null : applyIssueMessage(tooSmallIssue(1, text), fn, value)));
   }
 
   regex(pattern: RegExp, message?: ErrorParam): VldStringFormat {
     const text = resolveErrorMessage(message, localized.stringRegex);
     const fn = messageFnOf(message);
     const source = pattern.source;
-    return this._withCheck(value => {
+    return this._withCheck(abortOf(message), value => {
       // A /g or /y pattern keeps lastIndex between calls; reset it so the same
       // input always gets the same answer.
       pattern.lastIndex = 0;
@@ -173,13 +178,13 @@ export class VldStringFormat extends VldBase<unknown, string> {
   startsWith(str: string, message?: ErrorParam): VldStringFormat {
     const text = resolveErrorMessage(message, localized.stringStartsWith(str));
     const fn = messageFnOf(message);
-    return this._withCheck(value => (value.startsWith(str) ? null : applyIssueMessage(formatCheckIssue('starts_with', text), fn, value)));
+    return this._withCheck(abortOf(message), value => (value.startsWith(str) ? null : applyIssueMessage(formatCheckIssue('starts_with', text), fn, value)));
   }
 
   endsWith(str: string, message?: ErrorParam): VldStringFormat {
     const text = resolveErrorMessage(message, localized.stringEndsWith(str));
     const fn = messageFnOf(message);
-    return this._withCheck(value => (value.endsWith(str) ? null : applyIssueMessage(formatCheckIssue('ends_with', text), fn, value)));
+    return this._withCheck(abortOf(message), value => (value.endsWith(str) ? null : applyIssueMessage(formatCheckIssue('ends_with', text), fn, value)));
   }
 
   includes(str: string, message?: ErrorParam | { position?: number; message?: string }): VldStringFormat {
@@ -188,21 +193,21 @@ export class VldStringFormat extends VldBase<unknown, string> {
       : undefined;
     const text = resolveErrorMessage(message as ErrorParam, localized.stringIncludes(str));
     const fn = messageFnOf(message as ErrorParam);
-    return this._withCheck(value => (value.includes(str, position) ? null : applyIssueMessage(formatCheckIssue('includes', text), fn, value)));
+    return this._withCheck(abortOf(message), value => (value.includes(str, position) ? null : applyIssueMessage(formatCheckIssue('includes', text), fn, value)));
   }
 
   /** Zod: a check (invalid_format), unlike toLowerCase() which transforms. */
   lowercase(message?: ErrorParam): VldStringFormat {
     const text = resolveErrorMessage(message, 'Invalid lowercase');
     const fn = messageFnOf(message);
-    return this._withCheck(value => (value === value.toLowerCase() ? null : applyIssueMessage(formatCheckIssue('lowercase', text), fn, value)));
+    return this._withCheck(abortOf(message), value => (value === value.toLowerCase() ? null : applyIssueMessage(formatCheckIssue('lowercase', text), fn, value)));
   }
 
   /** Zod: a check (invalid_format), unlike toUpperCase() which transforms. */
   uppercase(message?: ErrorParam): VldStringFormat {
     const text = resolveErrorMessage(message, 'Invalid uppercase');
     const fn = messageFnOf(message);
-    return this._withCheck(value => (value === value.toUpperCase() ? null : applyIssueMessage(formatCheckIssue('uppercase', text), fn, value)));
+    return this._withCheck(abortOf(message), value => (value === value.toUpperCase() ? null : applyIssueMessage(formatCheckIssue('uppercase', text), fn, value)));
   }
 
   trim(): VldStringFormat {
@@ -230,7 +235,7 @@ export class VldStringFormat extends VldBase<unknown, string> {
       .replace(/^-+|-+$/g, ''));
   }
 
-  private _createFormatIssue(value: string): VldError {
+  private _createFormatIssue(value: string): VldIssue {
     const issue: VldIssue = {
       code: 'invalid_format',
       path: [],
@@ -239,14 +244,23 @@ export class VldStringFormat extends VldBase<unknown, string> {
       message: this._errorMessage || `Invalid ${this._format}`,
     };
     if (this._patternSource) issue.pattern = this._patternSource;
-    return new VldError([applyIssueMessage(issue, this._messageFn, value)]);
+    applyIssueMessage(issue, this._messageFn, value);
+    return this._abort ? markAborted(issue) : issue;
   }
 
   /**
    * Format check first, then the chained transforms, then the chained checks -
-   * the same order VldString uses for its own chains.
+   * the same order VldString uses for its own chains. Every failing check
+   * reports (Zod), unless one asks to abort. Returns the issues, or the value.
    */
-  private _applyChains(value: string): string {
+  private _run(value: string): { readonly issues: VldIssue[] } | { readonly value: string } {
+    let issues: VldIssue[] | null = null;
+    if (!this._validator(value)) {
+      issues = [this._createFormatIssue(value)];
+      if (this._abort || (this._checks.length === 0 && this._transforms.length === 0)) return { issues };
+    } else if (this._checks.length === 0 && this._transforms.length === 0) {
+      return { value: this._normalize(value) };
+    }
     let result = value;
     const transforms = this._transforms;
     for (let i = 0; i < transforms.length; i++) {
@@ -255,39 +269,34 @@ export class VldStringFormat extends VldBase<unknown, string> {
     const checks = this._checks;
     for (let i = 0; i < checks.length; i++) {
       const issue = checks[i]!(result);
-      if (issue !== null) throw new VldError([issue]);
+      if (issue !== null) {
+        (issues ??= []).push(issue);
+        if (isAborted(issue)) break;
+      }
     }
-    return this._normalize(result);
+    return issues === null ? { value: this._normalize(result) } : { issues };
   }
 
   parse(value: unknown): string {
     if (typeof value !== 'string') {
       throw new VldError([createInvalidTypeIssue('string', getTypeName(value), getMessages().invalidString)]);
     }
-    if (!this._validator(value)) throw this._createFormatIssue(value);
-    if (this._checks.length === 0 && this._transforms.length === 0) return this._normalize(value);
-    return this._applyChains(value);
+    const outcome = this._run(value);
+    if ('issues' in outcome) throw new VldError(outcome.issues);
+    return outcome.value;
   }
 
   safeParse(value: unknown): ParseResult<string> {
     if (typeof value !== 'string') {
       return { success: false, error: new VldError([createInvalidTypeIssue('string', getTypeName(value), getMessages().invalidString)]) };
     }
-    if (!this._validator(value)) {
-      return { success: false, error: this._createFormatIssue(value) };
-    }
-    if (this._checks.length === 0 && this._transforms.length === 0) {
-      return { success: true, data: this._normalize(value) };
-    }
     try {
-      return { success: true, data: this._applyChains(value) };
+      const outcome = this._run(value);
+      return 'issues' in outcome
+        ? { success: false, error: new VldError(outcome.issues) }
+        : { success: true, data: outcome.value };
     } catch (error) {
-      return {
-        success: false,
-        error: error instanceof VldError
-          ? error
-          : new VldError([{ code: 'custom', path: [], message: String((error as Error).message) }])
-      };
+      return { success: false, error: ensureVldError(error) };
     }
   }
 }

@@ -1,12 +1,14 @@
 /**
  * VldDateV2 - OPTIMIZED: check returns Issue | null.
  */
-import { VldBase, VLD_VALIDATOR_TYPES, type ErrorParam, type ParseResult, type IssueMessageFn, optionalErrorMessage, withMessageFn, applyIssueMessage } from './base';
+import { VldBase, VLD_VALIDATOR_TYPES, type ErrorParam, type ParseResult, type IssueMessageFn, optionalErrorMessage, withMessageFn, runV2Checks } from './base';
 import { VldError, createInvalidTypeIssue, getTypeName, type VldIssue } from '../errors-core';
 
 export abstract class VldDateCheck {
   /** Message function of the check's error param, called per issue with the input. */
   messageFn?: IssueMessageFn | undefined;
+  /** Zod `abort: true`: a failure stops the checks after this one. */
+  abort?: boolean;
   abstract readonly kind: 'min' | 'max' | 'gt' | 'lt' | 'past' | 'future' | 'today' | 'weekday' | 'weekend';
   abstract check(value: Date): VldIssue | null;
   abstract meta(): Record<string, any>;
@@ -186,10 +188,8 @@ export class VldDateV2 extends VldBase<Date, Date> {
 
   parseKnownDate(value: Date): Date {
     const checks = this.__def.checks;
-    for (let i = 0; i < checks.length; i++) {
-      const issue = checks[i]!.check(value);
-      if (issue !== null) throw new VldError([applyIssueMessage(issue, checks[i]!.messageFn, value)]);
-    }
+    const issues = runV2Checks(checks, value);
+    if (issues !== null) throw new VldError(issues);
     return value;
   }
 

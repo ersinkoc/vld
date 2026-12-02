@@ -2,9 +2,8 @@
  * VldArrayV2 - array validator with single-def + check-class pattern.
  * Public API mirrors the legacy VldArray 1:1. Exposed via v.arrayV2().
  */
-import { VldBase, VLD_VALIDATOR_TYPES, type ErrorParam, type ParseResult, type IssueMessageFn, optionalErrorMessage, withMessageFn, applyIssueMessage } from './base';
-import { VldError, createInvalidTypeIssue, getTypeName } from '../errors-core';
-import { getMessages } from '../locales/runtime';
+import { VldBase, VLD_VALIDATOR_TYPES, type ErrorParam, type ParseResult, type IssueMessageFn, optionalErrorMessage, withMessageFn, applyIssueMessage, failureOf, ensureVldError } from './base';
+import { VldError, createInvalidTypeIssue, getTypeName, nestIssues, type VldIssue } from '../errors-core';
 import { VldArray } from './array';
 
 type SimpleItemMode = 'string' | 'number' | 'boolean' | undefined;
@@ -15,6 +14,8 @@ export interface VldArrayCheckPayload { length: number; issues: VldArrayCheckIss
 export abstract class VldArrayCheck {
   /** Message function of the check's error param, called per issue with the input. */
   messageFn?: IssueMessageFn | undefined;
+  /** Zod `abort: true` (accepted; size checks report one issue each). */
+  abort?: boolean;
   abstract readonly kind: 'minLength' | 'maxLength' | 'exactLength' | 'nonempty' | 'unique';
   abstract readonly message: string | undefined;
   abstract check(value: { length: number; items?: unknown[] }, payload: VldArrayCheckPayload): void;
@@ -133,37 +134,18 @@ export class VldArrayV2<T> extends VldBase<unknown[], T[]> {
   parseKnownArray(value: unknown[]): T[] {
     const def = this.__def;
     const checks = def.checks;
-    if (checks.length > 0) {
-      // Direct conditional checks (no payload allocation, no ctx object)
-      for (let i = 0; i < checks.length; i++) {
-        const c = checks[i]!;
-        if (c.kind === 'minLength' && value.length < (c as VldArrayCheckMin).minLength) {
-          throw new VldError([applyIssueMessage({ code: 'too_small', path: [], origin: 'array',
-            minimum: (c as VldArrayCheckMin).minLength, inclusive: true,
-            message: c.message || `Array must have at least ${(c as VldArrayCheckMin).minLength} items` }, c.messageFn, value)]);
-        }
-        if (c.kind === 'maxLength' && value.length > (c as VldArrayCheckMax).maxLength) {
-          throw new VldError([applyIssueMessage({ code: 'too_big', path: [], origin: 'array',
-            maximum: (c as VldArrayCheckMax).maxLength, inclusive: true,
-            message: c.message || `Array must have at most ${(c as VldArrayCheckMax).maxLength} items` }, c.messageFn, value)]);
-        }
-        if (c.kind === 'exactLength' && value.length !== (c as VldArrayCheckLength).exactLength) {
-          throw new VldError([applyIssueMessage({ code: value.length < (c as VldArrayCheckLength).exactLength ? 'too_small' : 'too_big', path: [], origin: 'array',
-            exact: (c as VldArrayCheckLength).exactLength,
-            message: c.message || `Array must have exactly ${(c as VldArrayCheckLength).exactLength} items` }, c.messageFn, value)]);
-        }
-        if (c.kind === 'unique' && def.hasUnique) {
-          const seen = new Set<unknown>();
-          for (let j = 0; j < value.length; j++) {
-            // Structural key, as legacy VldArray.unique(): {a:1} twice is a duplicate.
-            const item = typeof value[j] === 'object' && value[j] !== null ? VldArray.stableStringify(value[j]) : value[j];
-            if (seen.has(item)) {
-              throw new VldError([applyIssueMessage({ code: 'custom', path: [j],
-                message: c.message || `Duplicate item at index ${j}` }, c.messageFn, value)]);
-            }
-            seen.add(item);
-          }
-        }
+    // Zod 4.6.6+: an array over its upper size bound fails before any element is parsed.
+    for (let i = 0; i < checks.length; i++) {
+      const c = checks[i]!;
+      if (c.kind === 'maxLength' && value.length > (c as VldArrayCheckMax).maxLength) {
+        throw new VldError([applyIssueMessage({ code: 'too_big', path: [], origin: 'array',
+          maximum: (c as VldArrayCheckMax).maxLength, inclusive: true,
+          message: c.message || `Array must have at most ${(c as VldArrayCheckMax).maxLength} items` }, c.messageFn, value)]);
+      }
+      if (c.kind === 'exactLength' && value.length > (c as VldArrayCheckLength).exactLength) {
+        throw new VldError([applyIssueMessage({ code: 'too_big', path: [], origin: 'array',
+          maximum: (c as VldArrayCheckLength).exactLength, inclusive: true, exact: true,
+          message: c.message || `Array must have exactly ${(c as VldArrayCheckLength).exactLength} items` }, c.messageFn, value)]);
       }
     }
 
@@ -177,27 +159,86 @@ export class VldArrayV2<T> extends VldBase<unknown[], T[]> {
         const item = value[i];
         switch (simpleItemMode) {
           case 'string':
-            if (typeof item !== 'string') throw new Error(getMessages().arrayItem(i, getMessages().invalidString));
+            if (typeof item !== 'string') this.throwIssues(value, i);
             result[i] = item as T; break;
           case 'number':
-            if (typeof item !== 'number' || !Number.isFinite(item)) throw new Error(getMessages().arrayItem(i, getMessages().invalidNumber));
+            if (typeof item !== 'number' || !Number.isFinite(item)) this.throwIssues(value, i);
             result[i] = item as T; break;
           case 'boolean':
-            if (typeof item !== 'boolean') throw new Error(getMessages().arrayItem(i, getMessages().invalidBoolean));
+            if (typeof item !== 'boolean') this.throwIssues(value, i);
             result[i] = item as T; break;
         }
       }
     } else {
       for (let i = 0; i < length; i++) {
-        result[i] = itemValidator.parse(value[i]) as T;
+        try {
+          result[i] = itemValidator.parse(value[i]) as T;
+        } catch (error) {
+          this.throwIssues(value, i, error);
+        }
       }
     }
+    const lower = this.lowerBoundIssues(value);
+    if (lower !== null) throw new VldError(lower);
     return result;
+  }
+
+  /**
+   * Every element issue from `startIndex` on, at its index (Zod), then the
+   * lower-bound and unique issues. The element that already threw is reported
+   * from that failure instead of being validated again.
+   */
+  private throwIssues(value: unknown[], startIndex: number, thrown?: unknown): never {
+    const itemValidator = this.__def.itemValidator;
+    const issues: VldIssue[] = [];
+    for (let i = startIndex; i < value.length; i++) {
+      const item = i === startIndex && thrown !== undefined
+        ? failureOf(itemValidator, value[i], thrown)
+        : itemValidator.safeParse(value[i]);
+      if (!item.success) issues.push(...nestIssues(item.error, i, message => message));
+    }
+    const lower = this.lowerBoundIssues(value);
+    if (lower !== null) issues.push(...lower);
+    throw new VldError(issues);
+  }
+
+  /** Lower size bounds and unique(), which run after the elements (Zod), or null. */
+  private lowerBoundIssues(value: unknown[]): VldIssue[] | null {
+    const def = this.__def;
+    const checks = def.checks;
+    let issues: VldIssue[] | null = null;
+    for (let i = 0; i < checks.length; i++) {
+      const c = checks[i]!;
+      if (c.kind === 'minLength' && value.length < (c as VldArrayCheckMin).minLength) {
+        (issues ??= []).push(applyIssueMessage({ code: 'too_small', path: [], origin: 'array',
+          minimum: (c as VldArrayCheckMin).minLength, inclusive: true,
+          message: c.message || `Array must have at least ${(c as VldArrayCheckMin).minLength} items` }, c.messageFn, value));
+      }
+      if (c.kind === 'exactLength' && value.length < (c as VldArrayCheckLength).exactLength) {
+        (issues ??= []).push(applyIssueMessage({ code: 'too_small', path: [], origin: 'array',
+          minimum: (c as VldArrayCheckLength).exactLength, inclusive: true, exact: true,
+          message: c.message || `Array must have exactly ${(c as VldArrayCheckLength).exactLength} items` }, c.messageFn, value));
+      }
+      if (c.kind === 'unique' && def.hasUnique) {
+        const seen = new Set<unknown>();
+        for (let j = 0; j < value.length; j++) {
+          // Structural key, as legacy VldArray.unique(): {a:1} twice is a duplicate.
+          const item = typeof value[j] === 'object' && value[j] !== null ? VldArray.stableStringify(value[j]) : value[j];
+          if (seen.has(item)) {
+            (issues ??= []).push(applyIssueMessage({ code: 'custom', path: [j],
+              message: c.message || `Duplicate item at index ${j}` }, c.messageFn, value));
+            break;
+          }
+          seen.add(item);
+        }
+      }
+    }
+    return issues;
   }
 
   safeParse(value: unknown): ParseResult<T[]> {
     try { return { success: true, data: this.parse(value) }; }
-    catch (e) { return { success: false, error: e instanceof VldError ? e : new VldError([{ code: 'custom', path: [], message: e instanceof Error ? e.message : String(e) }]) }; }
+    catch (e) { return { success: false, error: ensureVldError(e) }; }
   }
 
   protected withDef(def: Partial<VldArrayDef> & { type: 'array' }): VldArrayV2<T> {

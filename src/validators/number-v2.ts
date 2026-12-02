@@ -2,7 +2,7 @@
  * VldNumberV2 - OPTIMIZED: check returns Issue | null, no per-call payload.
  * Same public API as legacy VldNumber.
  */
-import { VldBase, VLD_VALIDATOR_TYPES, type ErrorParam, type ParseResult, type IssueMessageFn, resolveErrorMessage, withMessageFn, applyIssueMessage } from './base';
+import { VldBase, VLD_VALIDATOR_TYPES, type ErrorParam, type ParseResult, type IssueMessageFn, resolveErrorMessage, withMessageFn, runV2Checks } from './base';
 import { VldError, createInvalidTypeIssue, getTypeName, type VldIssue } from '../errors-core';
 import { getMessages, localized, messageText, optionalMessageText, type Message } from '../locales/runtime';
 import { FLOAT32_MAX, isMultipleOf } from './number';
@@ -10,6 +10,8 @@ import { FLOAT32_MAX, isMultipleOf } from './number';
 export abstract class VldNumberCheck {
   /** Message function of the check's error param, called per issue with the input. */
   messageFn?: IssueMessageFn | undefined;
+  /** Zod `abort: true`: a failure stops the checks after this one. */
+  abort?: boolean;
   abstract readonly kind: 'min' | 'max' | 'gt' | 'lt' | 'int' | 'finite' | 'safe' | 'multipleOf' | 'positive' | 'negative' | 'nonnegative' | 'nonpositive' | 'even' | 'odd' | 'uint32' | 'uint64' | 'int32' | 'int64' | 'float32' | 'float64';
   abstract check(value: number): VldIssue | null;
   abstract meta(): Record<string, any>;
@@ -118,7 +120,7 @@ export class VldNumberCheckMultipleOf extends VldNumberCheck {
   constructor(readonly divisor: number, private _msg?: Message) { super(); }
   check(value: number): VldIssue | null {
     if (!isMultipleOf(value, this.divisor)) {
-      return { code: 'custom', path: [], message: messageText(this._msg || `Number must be a multiple of ${this.divisor}`) };
+      return { code: 'not_multiple_of', path: [], origin: 'number', divisor: this.divisor, message: messageText(this._msg || `Number must be a multiple of ${this.divisor}`) };
     }
     return null;
   }
@@ -277,10 +279,8 @@ export class VldNumberV2 extends VldBase<number, number> {
 
   parseKnownNumber(value: number): number {
     const checks = this.__def.checks;
-    for (let i = 0; i < checks.length; i++) {
-      const issue = checks[i]!.check(value);
-      if (issue !== null) throw new VldError([applyIssueMessage(issue, checks[i]!.messageFn, value)]);
-    }
+    const issues = runV2Checks(checks, value);
+    if (issues !== null) throw new VldError(issues);
     return value;
   }
 
@@ -298,30 +298,30 @@ export class VldNumberV2 extends VldBase<number, number> {
     return new (this.constructor as any)(merged);
   }
 
-  min(value: number, message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckMin(value, resolveErrorMessage(message, localized.numberMin(value))), message)], jsonSchema: { ...this.__def.jsonSchema, minimum: value }, errorMessage: resolveErrorMessage(message, localized.numberMin(value)) }); }
-  max(value: number, message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckMax(value, resolveErrorMessage(message, localized.numberMax(value))), message)], jsonSchema: { ...this.__def.jsonSchema, maximum: value }, errorMessage: resolveErrorMessage(message, localized.numberMax(value)) }); }
-  int(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckInt(resolveErrorMessage(message, localized.numberInt)), message)], jsonSchema: { ...this.__def.jsonSchema, type: 'integer' }, errorMessage: resolveErrorMessage(message, localized.numberInt) }); }
-  positive(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckGt(0, resolveErrorMessage(message, localized.numberPositive)), message)], jsonSchema: { ...this.__def.jsonSchema, exclusiveMinimum: 0 }, errorMessage: resolveErrorMessage(message, localized.numberPositive) }); }
-  negative(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckLt(0, resolveErrorMessage(message, localized.numberNegative)), message)], jsonSchema: { ...this.__def.jsonSchema, exclusiveMaximum: 0 }, errorMessage: resolveErrorMessage(message, localized.numberNegative) }); }
-  nonnegative(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckMin(0, resolveErrorMessage(message, localized.numberNonnegative)), message)], jsonSchema: { ...this.__def.jsonSchema, minimum: 0 }, errorMessage: resolveErrorMessage(message, localized.numberNonnegative) }); }
-  nonpositive(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckMax(0, resolveErrorMessage(message, localized.numberNonpositive)), message)], jsonSchema: { ...this.__def.jsonSchema, maximum: 0 }, errorMessage: resolveErrorMessage(message, localized.numberNonpositive) }); }
-  finite(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckFinite(resolveErrorMessage(message, localized.numberFinite)), message)], errorMessage: resolveErrorMessage(message, localized.numberFinite) }); }
-  safe(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckSafe(resolveErrorMessage(message, localized.numberSafe)), message)], jsonSchema: { ...this.__def.jsonSchema, type: 'integer' }, errorMessage: resolveErrorMessage(message, localized.numberSafe) }); }
-  multipleOf(value: number, message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckMultipleOf(value, resolveErrorMessage(message, localized.numberMultipleOf(value))), message)], jsonSchema: { ...this.__def.jsonSchema, multipleOf: value }, errorMessage: resolveErrorMessage(message, localized.numberMultipleOf(value)) }); }
+  min(value: number, message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckMin(value, resolveErrorMessage(message, localized.numberMin(value))), message)], jsonSchema: { ...this.__def.jsonSchema, minimum: value } }); }
+  max(value: number, message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckMax(value, resolveErrorMessage(message, localized.numberMax(value))), message)], jsonSchema: { ...this.__def.jsonSchema, maximum: value } }); }
+  int(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckInt(resolveErrorMessage(message, localized.numberInt)), message)], jsonSchema: { ...this.__def.jsonSchema, type: 'integer' } }); }
+  positive(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckGt(0, resolveErrorMessage(message, localized.numberPositive)), message)], jsonSchema: { ...this.__def.jsonSchema, exclusiveMinimum: 0 } }); }
+  negative(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckLt(0, resolveErrorMessage(message, localized.numberNegative)), message)], jsonSchema: { ...this.__def.jsonSchema, exclusiveMaximum: 0 } }); }
+  nonnegative(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckMin(0, resolveErrorMessage(message, localized.numberNonnegative)), message)], jsonSchema: { ...this.__def.jsonSchema, minimum: 0 } }); }
+  nonpositive(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckMax(0, resolveErrorMessage(message, localized.numberNonpositive)), message)], jsonSchema: { ...this.__def.jsonSchema, maximum: 0 } }); }
+  finite(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckFinite(resolveErrorMessage(message, localized.numberFinite)), message)] }); }
+  safe(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckSafe(resolveErrorMessage(message, localized.numberSafe)), message)], jsonSchema: { ...this.__def.jsonSchema, type: 'integer' } }); }
+  multipleOf(value: number, message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckMultipleOf(value, resolveErrorMessage(message, localized.numberMultipleOf(value))), message)], jsonSchema: { ...this.__def.jsonSchema, multipleOf: value } }); }
   step(value: number, message?: ErrorParam): VldNumberV2 { return this.multipleOf(value, message); }
-  between(min: number, max: number, message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckRange(min, max, resolveErrorMessage(message, `Number must be between ${min} and ${max}`)), message)], jsonSchema: { ...this.__def.jsonSchema, minimum: min, maximum: max }, errorMessage: resolveErrorMessage(message, `Number must be between ${min} and ${max}`) }); }
-  even(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckEven(resolveErrorMessage(message, 'Number must be even')), message)], jsonSchema: { ...this.__def.jsonSchema, type: 'integer', multipleOf: 2 }, errorMessage: resolveErrorMessage(message, 'Number must be even') }); }
-  odd(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckOdd(resolveErrorMessage(message, 'Number must be odd')), message)], jsonSchema: { ...this.__def.jsonSchema, type: 'integer' }, errorMessage: resolveErrorMessage(message, 'Number must be odd') }); }
-  gt(value: number, message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckGt(value, resolveErrorMessage(message, `Number must be greater than ${value}`)), message)], jsonSchema: { ...this.__def.jsonSchema, exclusiveMinimum: value }, errorMessage: resolveErrorMessage(message, `Number must be greater than ${value}`) }); }
-  lt(value: number, message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckLt(value, resolveErrorMessage(message, `Number must be less than ${value}`)), message)], jsonSchema: { ...this.__def.jsonSchema, exclusiveMaximum: value }, errorMessage: resolveErrorMessage(message, `Number must be less than ${value}`) }); }
+  between(min: number, max: number, message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckRange(min, max, resolveErrorMessage(message, `Number must be between ${min} and ${max}`)), message)], jsonSchema: { ...this.__def.jsonSchema, minimum: min, maximum: max } }); }
+  even(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckEven(resolveErrorMessage(message, 'Number must be even')), message)], jsonSchema: { ...this.__def.jsonSchema, type: 'integer', multipleOf: 2 } }); }
+  odd(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckOdd(resolveErrorMessage(message, 'Number must be odd')), message)], jsonSchema: { ...this.__def.jsonSchema, type: 'integer' } }); }
+  gt(value: number, message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckGt(value, resolveErrorMessage(message, `Number must be greater than ${value}`)), message)], jsonSchema: { ...this.__def.jsonSchema, exclusiveMinimum: value } }); }
+  lt(value: number, message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckLt(value, resolveErrorMessage(message, `Number must be less than ${value}`)), message)], jsonSchema: { ...this.__def.jsonSchema, exclusiveMaximum: value } }); }
   gte(value: number, message?: ErrorParam): VldNumberV2 { return this.min(value, message); }
   lte(value: number, message?: ErrorParam): VldNumberV2 { return this.max(value, message); }
-  uint32(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckUInt32(resolveErrorMessage(message, 'Expected an unsigned 32-bit integer')), message)], jsonSchema: { ...this.__def.jsonSchema, type: 'integer', minimum: 0, maximum: 4294967295 }, errorMessage: resolveErrorMessage(message, 'Expected an unsigned 32-bit integer') }); }
-  uint64(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckUInt64(resolveErrorMessage(message, 'Expected an unsigned 64-bit integer')), message)], jsonSchema: { ...this.__def.jsonSchema, type: 'integer', minimum: 0 }, errorMessage: resolveErrorMessage(message, 'Expected an unsigned 64-bit integer') }); }
-  int32(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckInt32(resolveErrorMessage(message, 'Expected a signed 32-bit integer')), message)], jsonSchema: { ...this.__def.jsonSchema, type: 'integer', minimum: -2147483648, maximum: 2147483647 }, errorMessage: resolveErrorMessage(message, 'Expected a signed 32-bit integer') }); }
-  int64(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckInt64(resolveErrorMessage(message, 'Expected a signed 64-bit integer')), message)], jsonSchema: { ...this.__def.jsonSchema, type: 'integer' }, errorMessage: resolveErrorMessage(message, 'Expected a signed 64-bit integer') }); }
-  float32(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckFloat32(resolveErrorMessage(message, 'Expected a 32-bit float')), message)], jsonSchema: { ...this.__def.jsonSchema, minimum: -3.4e38, maximum: 3.4e38 }, errorMessage: resolveErrorMessage(message, 'Expected a 32-bit float') }); }
-  float64(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckFinite(resolveErrorMessage(message, 'Expected a 64-bit float')), message)], errorMessage: resolveErrorMessage(message, 'Expected a 64-bit float') }); }
+  uint32(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckUInt32(resolveErrorMessage(message, 'Expected an unsigned 32-bit integer')), message)], jsonSchema: { ...this.__def.jsonSchema, type: 'integer', minimum: 0, maximum: 4294967295 } }); }
+  uint64(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckUInt64(resolveErrorMessage(message, 'Expected an unsigned 64-bit integer')), message)], jsonSchema: { ...this.__def.jsonSchema, type: 'integer', minimum: 0 } }); }
+  int32(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckInt32(resolveErrorMessage(message, 'Expected a signed 32-bit integer')), message)], jsonSchema: { ...this.__def.jsonSchema, type: 'integer', minimum: -2147483648, maximum: 2147483647 } }); }
+  int64(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckInt64(resolveErrorMessage(message, 'Expected a signed 64-bit integer')), message)], jsonSchema: { ...this.__def.jsonSchema, type: 'integer' } }); }
+  float32(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckFloat32(resolveErrorMessage(message, 'Expected a 32-bit float')), message)], jsonSchema: { ...this.__def.jsonSchema, minimum: -3.4e38, maximum: 3.4e38 } }); }
+  float64(message?: ErrorParam): VldNumberV2 { return this.withDef({ type: 'number', checks: [...this.__def.checks, withMessageFn(new VldNumberCheckFinite(resolveErrorMessage(message, 'Expected a 64-bit float')), message)] }); }
 }
 
 const EMPTY_COERCE_NUMBER_DEF: VldNumberDef = Object.freeze({

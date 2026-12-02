@@ -708,7 +708,8 @@ describe('audit regressions round 3: primitives and messages', () => {
 
   it('F104-F107 V2 message prefix, unique, set/map elements, tuple extras, intersection', () => {
     const V: any = v;
-    expect(issuesOf(V.arrayV2(v.number()).safeParse([1, 'x']))[0].message).toBe('Invalid item at index 1: Invalid number');
+    // 3.6.0: element issues carry their index in the path (Zod) instead of a message prefix.
+    expect(issuesOf(V.arrayV2(v.number()).safeParse([1, 'x']))[0]).toMatchObject({ path: [1], message: 'Invalid input: expected number, received string' });
     expect(V.arrayV2(v.object({ a: v.number() })).unique().safeParse([{ a: 1 }, { a: 1 }]).success).toBe(false);
     expect(V.setV2(v.string()).safeParse(new Set([1])).success).toBe(false);
     expect(V.mapV2(v.string(), v.number()).safeParse(new Map([['a', 'x']])).success).toBe(false);

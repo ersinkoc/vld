@@ -583,7 +583,7 @@ export type ErrorParam =
   | string
   | CustomErrorParams
   | ((issue: any) => CustomErrorParams | string | undefined)
-  | { error?: string | ErrorMap; message?: string };
+  | { error?: string | ErrorMap; message?: string; /** Zod: a failure stops the checks after this one. */ abort?: boolean };
 
 /**
  * Schema-level error param of the primitive factories (Zod's
@@ -614,6 +614,34 @@ export function canContinueAfter(schema: VldBase<any, any>, error: VldError): bo
 
 /** Issues of a refinement created with `abort: true` (Zod) or `fatal: true`: nothing after them runs. */
 const ABORTED_ISSUES = new WeakSet<VldIssue>();
+
+/** @internal A factory's Zod-style error param (`'msg'`, `{ error }`, `{ message }`), or undefined for anything else. */
+export function schemaParams(params: unknown): TypeErrorParam | undefined {
+  if (typeof params === 'string') return params;
+  if (params !== null && typeof params === 'object' && !(params instanceof VldBase)) {
+    const param = params as { error?: unknown; message?: unknown };
+    if (typeof param.error === 'string' || typeof param.error === 'function' || typeof param.message === 'string') {
+      return param as TypeErrorParam;
+    }
+  }
+  return undefined;
+}
+
+/** @internal True when a check's error param asks Zod's `abort: true` (no later check or refinement runs). */
+export function abortOf(param: unknown): boolean {
+  return typeof param === 'object' && param !== null && (param as { abort?: unknown }).abort === true;
+}
+
+/** @internal True when `issue` came from an aborting check or refinement. */
+export function isAborted(issue: VldIssue): boolean {
+  return ABORTED_ISSUES.has(issue);
+}
+
+/** @internal Record that `issue` came from an aborting check, so later refinements skip it. */
+export function markAborted<I extends VldIssue>(issue: I): I {
+  ABORTED_ISSUES.add(issue);
+  return issue;
+}
 
 /** True when a failure only means "this schema needs parseAsync" (async refine / transform). @internal */
 export function isAsyncRequiredError(error: VldError): boolean {
@@ -695,10 +723,37 @@ export function checkMessage(error: ErrorParam | undefined, fallback: Message, i
 }
 
 /** @internal Attach an error param's message function to a V2 check object; the validator applies it per issue. */
-export function withMessageFn<C extends { messageFn?: IssueMessageFn | undefined }>(check: C, error: unknown): C {
+export function withMessageFn<C extends { messageFn?: IssueMessageFn | undefined; abort?: boolean }>(check: C, error: unknown): C {
   const fn = messageFnOf(error as ErrorParam | undefined);
   if (fn !== undefined) check.messageFn = fn;
+  if (abortOf(error)) check.abort = true;
   return check;
+}
+
+/**
+ * @internal Run V2 check objects: every failing check reports (Zod), until one
+ * asks to abort or fails the type (a non-integer for int()), as Zod's fatal
+ * issues stop the rest. Null when all pass.
+ */
+export function runV2Checks<V>(
+  checks: ReadonlyArray<{ check(value: V): VldIssue | null; messageFn?: IssueMessageFn | undefined; abort?: boolean }>,
+  value: V
+): VldIssue[] | null {
+  let issues: VldIssue[] | null = null;
+  for (let i = 0; i < checks.length; i++) {
+    const check = checks[i]!;
+    const found = check.check(value);
+    if (found !== null) {
+      const issue = applyIssueMessage(found, check.messageFn, value);
+      (issues ??= []).push(issue);
+      if (check.abort === true) {
+        markAborted(issue);
+        break;
+      }
+      if (issue.code === 'invalid_type') break;
+    }
+  }
+  return issues;
 }
 
 /**

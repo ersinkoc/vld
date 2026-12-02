@@ -74,16 +74,19 @@ describe('branch coverage - custom messages, option objects and V2 plain-error w
     if (!r2.success) expect(r2.error.issues[0].message).toBe('five!');
   });
 
-  it('stringV2 int bound custom messages report the configured text', () => {
-    const over = V.numberV2().int('int bound');
-    const r1 = over.safeParse(1e308 * 10);
+  it('numberV2 int() message is not the type message for Infinity (3.6.0)', () => {
+    // A non-finite input is a type failure: it reports the type message, not the
+    // last check's (Zod); int()'s own message applies to non-integers.
+    const schema = V.numberV2().int('int bound');
+    const r1 = schema.safeParse(1e308 * 10);
     expect(r1.success).toBe(false);
-    if (!r1.success) expect(r1.error.issues[0].message).toBe('int bound');
-
-    const under = V.numberV2().int('int bound');
-    const r2 = under.safeParse(-1e308 * 10);
+    if (!r1.success) expect(r1.error.issues[0]).toMatchObject({ code: 'invalid_type', message: 'Invalid input: expected number, received Infinity' });
+    const r2 = schema.safeParse(-1e308 * 10);
     expect(r2.success).toBe(false);
-    if (!r2.success) expect(r2.error.issues[0].message).toBe('int bound');
+    if (!r2.success) expect(r2.error.issues[0].code).toBe('invalid_type');
+    const r3 = schema.safeParse(1.5);
+    expect(r3.success).toBe(false);
+    if (!r3.success) expect(r3.error.issues[0].message).toBe('int bound');
   });
 
   it('url() hostname/protocol options are detected and enforced', () => {

@@ -1,12 +1,14 @@
 /**
  * VldBigIntV2 - OPTIMIZED: check returns Issue | null.
  */
-import { VldBase, VLD_VALIDATOR_TYPES, type ErrorParam, type ParseResult, type IssueMessageFn, optionalErrorMessage, withMessageFn, applyIssueMessage } from './base';
+import { VldBase, VLD_VALIDATOR_TYPES, type ErrorParam, type ParseResult, type IssueMessageFn, optionalErrorMessage, withMessageFn, runV2Checks } from './base';
 import { VldError, createInvalidTypeIssue, getTypeName, type VldIssue } from '../errors-core';
 
 export abstract class VldBigIntCheck {
   /** Message function of the check's error param, called per issue with the input. */
   messageFn?: IssueMessageFn | undefined;
+  /** Zod `abort: true`: a failure stops the checks after this one. */
+  abort?: boolean;
   abstract readonly kind: 'min' | 'max' | 'gt' | 'lt' | 'multipleOf' | 'positive' | 'negative' | 'nonnegative' | 'nonpositive';
   abstract check(value: bigint): VldIssue | null;
   abstract meta(): Record<string, any>;
@@ -64,7 +66,7 @@ export class VldBigIntCheckMultipleOf extends VldBigIntCheck {
   constructor(divisor: bigint | number | string, private _msg?: string) { super(); this._divisor = toBigInt(divisor); }
   check(value: bigint): VldIssue | null {
     if (this._divisor === 0n) return null;
-    if (value % this._divisor !== 0n) return { code: 'custom', path: [], message: this._msg || `BigInt must be a multiple of ${this._divisor}` };
+    if (value % this._divisor !== 0n) return { code: 'not_multiple_of', path: [], origin: 'bigint', divisor: this._divisor, message: this._msg || `BigInt must be a multiple of ${this._divisor}` };
     return null;
   }
   meta() { return { kind: 'multipleOf', value: this._divisor, message: this._msg }; }
@@ -116,10 +118,8 @@ export class VldBigIntV2 extends VldBase<bigint, bigint> {
 
   parseKnownBigInt(value: bigint): bigint {
     const checks = this.__def.checks;
-    for (let i = 0; i < checks.length; i++) {
-      const issue = checks[i]!.check(value);
-      if (issue !== null) throw new VldError([applyIssueMessage(issue, checks[i]!.messageFn, value)]);
-    }
+    const issues = runV2Checks(checks, value);
+    if (issues !== null) throw new VldError(issues);
     return value;
   }
 

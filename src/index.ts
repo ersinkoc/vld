@@ -15,7 +15,7 @@
  */
 
 // Import base class
-import { type VldCheck, VldBase, configureToJSONSchema, resolveErrorMessage, type ErrorParam, type TypeErrorParam, type ParseResult, type SchemaMetadata, type SuperRefineContext } from './validators/base';
+import { type VldCheck, VldBase, configureToJSONSchema, resolveErrorMessage, schemaParams, type ErrorParam, type TypeErrorParam, type ParseResult, type SchemaMetadata, type SuperRefineContext } from './validators/base';
 import type { Infer, Input, Output } from './validators';
 import { globalRegistry, registry } from './registry';
 import { rootCoreSurface } from './v4/core/root-surface';
@@ -571,18 +571,6 @@ type ObjectOutput<T extends Record<string, ShapeSchema>> = {
   [K in keyof T as undefined extends SchemaOutput<T[K]> ? K : never]?: SchemaOutput<T[K]>;
 };
 
-/** A factory's Zod-style error param (`'msg'`, `{ error }`, `{ message }`), or undefined for anything else. */
-function schemaParams(params: unknown): TypeErrorParam | undefined {
-  if (typeof params === 'string') return params;
-  if (params !== null && typeof params === 'object' && !(params instanceof VldBase)) {
-    const param = params as { error?: unknown; message?: unknown };
-    if (typeof param.error === 'string' || typeof param.error === 'function' || typeof param.message === 'string') {
-      return param as TypeErrorParam;
-    }
-  }
-  return undefined;
-}
-
 function objectFactory<const T extends Record<string, ShapeSchema> = Record<never, never>>(
   shape?: T,
   params?: TypeErrorParam
@@ -781,22 +769,23 @@ function mapContainer(node: AnySchema, walk: (child: AnySchema) => AnySchema): A
   }
   if (node instanceof VldArray) {
     const element = walk(s.element);
-    return element === s.element ? node : VldArray.create(element);
+    // Keep the array's own config (size checks, messages, error param); only the element changes.
+    return element === s.element ? node : new (VldArray as any)({ ...s.config, itemValidator: element });
   }
   if (node instanceof VldSet) {
     const item = walk(s.itemSchema);
-    return item === s.itemSchema ? node : VldSet.create(item);
+    return item === s.itemSchema ? node : new (VldSet as any)(item, s.errorMessage, s._checks);
   }
   if (node instanceof VldMap) {
     const key = walk(s.keySchema);
     const value = walk(s.valueSchema);
-    return key === s.keySchema && value === s.valueSchema ? node : VldMap.create(key, value);
+    return key === s.keySchema && value === s.valueSchema ? node : new (VldMap as any)(key, value, s.errorMessage, s._checks);
   }
   if (node instanceof VldRecord) {
     const value = walk(s.valueSchema);
     const key = s.keySchema ? walk(s.keySchema) : undefined;
     const keyChanged = s.keySchema !== undefined && key !== s.keySchema;
-    return value === s.valueSchema && !keyChanged ? node : VldRecord.create(value, key);
+    return value === s.valueSchema && !keyChanged ? node : VldRecord.create(value, key, s.errorMessage);
   }
   if (node instanceof VldTuple) {
     const items = (node.items as readonly AnySchema[]).map(walk);

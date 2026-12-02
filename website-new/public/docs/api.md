@@ -210,9 +210,9 @@ VLD 3.0 ships 21 V2 classes across 8 files. Use either `vV2.*` or `v.*V2()` inte
 | `vV2.optional(...)` / `v.optionalV2(...)` | `v.optional(...)` | Optional |
 | `vV2.nullable(...)` / `v.nullableV2(...)` | `v.nullable(...)` | Nullable |
 | `vV2.nullish(...)` / `v.nullishV2(...)` | `v.nullish(...)` | Nullish |
-| `vV2.refine(...)` / `v.refineV2(...)` | `v.refine(...)` | Refine wrapper |
-| `vV2.transform(...)` / `v.transformV2(...)` | `v.transform(...)` | Transform wrapper |
-| `vV2.pipeline(...)` | `v.pipe(...)` | Zod 4.5 alias for pipe |
+| `vV2.refineV2(...)` / `v.refineV2(...)` | `v.refine(...)` | Refine wrapper |
+| `vV2.transformV2(...)` / `v.transformV2(...)` | `v.transform(...)` | Transform wrapper |
+| `v.pipeline(...)` | `v.pipe(...)` | Zod 4.5 alias for pipe (not on `vV2`) |
 
 ## String Format Validators
 

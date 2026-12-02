@@ -453,12 +453,13 @@ const env = envSchema.parse(process.env);
 ### 4. Use Coercion for User Input
 
 ```typescript
-import { vV2 } from '@oxog/vld';
+import { v, vV2 } from '@oxog/vld';
 
+// vV2.coerce has string() and number(); boolean() and date() are on v.coerce
 const formSchema = vV2.object({
   age: vV2.coerce.number(),
-  acceptTerms: vV2.coerce.boolean(),
-  startDate: vV2.coerce.date()
+  acceptTerms: v.coerce.boolean(),
+  startDate: v.coerce.date()
 });
 
 formSchema.parse({

@@ -144,7 +144,7 @@ describe('string-v2 check classes', () => {
     expect(c.prefix).toBe('foo');
     expect(c.message).toBe('starts msg');
     expect(c.check('foobar')).toBeNull();
-    expect(c.check('bar')!.code).toBe('invalid_string');
+    expect(c.check('bar')).toMatchObject({ code: 'invalid_format', format: 'starts_with' });
     expect(c.meta().value).toBe('foo');
     expect(new VldCheckStartsWith('x').check('y')!.message).toMatch(/must start/);
   });
@@ -155,7 +155,8 @@ describe('string-v2 check classes', () => {
     expect(c.suffix).toBe('bar');
     expect(c.message).toBe('ends msg');
     expect(c.check('foobar')).toBeNull();
-    expect(c.check('foo')!.code).toBe('invalid_string');
+    // 3.6.0: invalid_format / ends_with, as v.string().endsWith() and Zod.
+    expect(c.check('foo')).toMatchObject({ code: 'invalid_format', format: 'ends_with' });
     expect(c.meta().value).toBe('bar');
     expect(new VldCheckEndsWith('x').check('y')!.message).toMatch(/must end/);
   });
@@ -166,7 +167,8 @@ describe('string-v2 check classes', () => {
     expect(c.substring).toBe('mid');
     expect(c.message).toBe('inc msg');
     expect(c.check('foomidbar')).toBeNull();
-    expect(c.check('foo')!.code).toBe('invalid_string');
+    // 3.6.0: invalid_format / includes, as v.string().includes() and Zod.
+    expect(c.check('foo')).toMatchObject({ code: 'invalid_format', format: 'includes' });
     expect(c.meta().value).toBe('mid');
     expect(new VldCheckIncludes('x').check('y')!.message).toMatch(/must include/);
   });
@@ -254,8 +256,12 @@ describe('VldStringV2 chains', () => {
   });
 
   it('trim() with length, lowercase/uppercase aliases', () => {
-    expect(v.stringV2().lowercase().parse('ABC')).toBe('abc');
-    expect(v.stringV2().uppercase().parse('abc')).toBe('ABC');
+    // 3.6.0: checks, as v.string().lowercase() and Zod; toLowerCase() transforms.
+    expect(v.stringV2().lowercase().safeParse('ABC').success).toBe(false);
+    expect(v.stringV2().lowercase().parse('abc')).toBe('abc');
+    expect(v.stringV2().toLowerCase().parse('ABC')).toBe('abc');
+    expect(v.stringV2().uppercase().safeParse('abc').success).toBe(false);
+    expect(v.stringV2().uppercase('up!').safeParse('abc').error!.issues[0]!.message).toBe('up!');
   });
 
   it('normalize() and slugify()', () => {
@@ -450,10 +456,10 @@ describe('number-v2 check classes', () => {
     expect(c.kind).toBe('multipleOf');
     expect(c.divisor).toBe(3);
     expect(c.check(9)).toBeNull();
-    expect(c.check(10)!.code).toBe('custom');
+    expect(c.check(10)).toMatchObject({ code: 'not_multiple_of', divisor: 3 });
     // Epsilon-close to multiple (3 + Number.EPSILON/2 === 3 in float)
     expect(c.check(3 + Number.EPSILON / 2)).toBeNull();
-    expect(c.check(-10)!.code).toBe('custom');
+    expect(c.check(-10)!.code).toBe('not_multiple_of');
     expect(c.meta().value).toBe(3);
     expect(new VldNumberCheckMultipleOf(3).check(10)!.message).toMatch(/multiple of 3/);
   });
@@ -770,7 +776,7 @@ describe('bigint-v2 check classes', () => {
     const c = new VldBigIntCheckMultipleOf(5n, 'mul');
     expect(c.kind).toBe('multipleOf');
     expect(c.check(15n)).toBeNull();
-    expect(c.check(7n)!.code).toBe('custom');
+    expect(c.check(7n)).toMatchObject({ code: 'not_multiple_of', divisor: 5n });
     expect(c.meta().kind).toBe('multipleOf');
     expect(new VldBigIntCheckMultipleOf(5n).check(7n)!.message).toMatch(/multiple of/);
     // divisor 0n is a no-op (returns null)

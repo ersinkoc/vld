@@ -58,7 +58,7 @@ That's it. VLD 3.0 is fully backward compatible. Existing code keeps working unc
 To opt into the V2 method-memoization path, choose one:
 
 ```typescript
-// Option A: vV2 drop-in (recommended for new code)
+// Option A: vV2 factories (V2 classes for the factories vV2 covers)
 import { vV2 } from '@oxog/vld';
 const schema = vV2.string().min(1).email();
 
@@ -66,10 +66,14 @@ const schema = vV2.string().min(1).email();
 import { v } from '@oxog/vld';
 const schema = v.stringV2().min(1).email();
 
-// Option C: z alias
+// Option C: z alias in a module that only uses vV2's factories
 import { vV2 as z } from '@oxog/vld';
 const schema = z.string().min(1).email();
 ```
+
+`vV2` is a subset of `v` (36 factories; no `discriminatedUnion`, `lazy`, `preprocess`,
+top-level formats such as `z.email()`, `coerce.boolean` / `coerce.date` / `coerce.bigint`).
+The Zod drop-in is `import { z } from '@oxog/vld'`.
 
 ### From Zod to VLD
 
@@ -223,7 +227,7 @@ V2 (`vV2`, `v.*V2()`) is opt-in. If you don't import V2, your code is byte-ident
 import { vV2 as v } from '@oxog/vld';
 ```
 
-One line per module; every `v.*` call in that module gets the V2 method-memoization path. There is no process-wide switch: `v.setV2Mode(true)` only sets the informational `v.useV2` flag and is deprecated since 3.4.1.
+One line per module, for modules that only use the factories `vV2` covers (see the V3 migration guide in the README); those calls get the V2 method-memoization path. There is no process-wide switch: `v.setV2Mode(true)` only sets the informational `v.useV2` flag and is deprecated since 3.4.1.
 
 ### Strategy 2: New code V2, existing code V1
 
@@ -240,9 +244,9 @@ const newSchema = vV2.object({ name: vV2.string() });
 ### Strategy 3: Full V2 rewrite
 
 ```typescript
-import { vV2 as v } from '@oxog/vld';
-// Replace every import { v } from '@oxog/vld' with import { vV2 as v }
-// Surface is identical
+import { v, vV2 } from '@oxog/vld';
+// vV2 is a subset of v: use vV2 for the factories it covers and keep v for the
+// rest (discriminatedUnion, lazy, preprocess, z.email(), coerce.boolean/date/bigint, ...)
 ```
 
 ## Common Patterns
