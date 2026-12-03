@@ -23,6 +23,8 @@ import {
 import { VldObject } from './object';
 import { VldLiteral } from './literal';
 import { VldEnum } from './enum';
+import { VldNull } from './null';
+import { VldUndefined } from './undefined';
 import { VldUnion, type UnionMemberOutput } from './union';
 import { VldError, createInvalidTypeIssue, getTypeName, stringifyForMessage } from '../errors-core';
 import type { ParseResult } from './base';
@@ -48,8 +50,8 @@ function innerOfWrapper(schema: VldBase<unknown, any>): VldBase<unknown, any> | 
 }
 
 /**
- * Extract literal values from a discriminator schema: literals, enums, unions
- * of those, and their optional / nullable / described / branded wrappers.
+ * Extract literal values from a discriminator schema: literals, enums, null,
+ * undefined, unions of those, and their optional / nullable / described / branded wrappers.
  */
 function extractLiteralValues(schema: VldBase<unknown, any>): unknown[] {
   if (schema instanceof VldLiteral) {
@@ -57,6 +59,12 @@ function extractLiteralValues(schema: VldBase<unknown, any>): unknown[] {
   }
   if (schema instanceof VldEnum) {
     return [...schema.values];
+  }
+  if (schema instanceof VldNull) {
+    return [null];
+  }
+  if (schema instanceof VldUndefined) {
+    return [undefined];
   }
   if (schema instanceof VldUnion) {
     return schema.options.flatMap((option: VldBase<unknown, any>) => extractLiteralValues(option));

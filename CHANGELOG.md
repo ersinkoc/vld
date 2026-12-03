@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `v.discriminatedUnion()` accepts `v.null()` and `v.undefined()` as the
+  discriminator of an option, as Zod 4 does. Building such a union threw
+  `Discriminator must be a literal or enum schema`.
+
 ## [3.6.1] - 2026-12-02
 
 ### Documentation

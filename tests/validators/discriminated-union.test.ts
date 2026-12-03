@@ -189,4 +189,26 @@ describe('VldDiscriminatedUnion', () => {
       expect(result).toEqual({ type: 'a', value: 'hello' });
     });
   });
+
+  describe('null and undefined discriminators (Zod 4)', () => {
+    it('accepts v.null() as a discriminator', () => {
+      const schema = v.discriminatedUnion('t', [
+        v.object({ t: v.null(), a: v.string() }),
+        v.object({ t: v.literal('a') }),
+      ]);
+      expect(schema.parse({ t: null, a: 's' })).toEqual({ t: null, a: 's' });
+      expect(schema.parse({ t: 'a' })).toEqual({ t: 'a' });
+      expect(schema.safeParse({ t: undefined, a: 's' }).success).toBe(false);
+    });
+
+    it('accepts v.undefined() as a discriminator', () => {
+      const schema = v.discriminatedUnion('t', [
+        v.object({ t: v.undefined(), a: v.string() }),
+        v.object({ t: v.literal('a'), b: v.number() }),
+      ]);
+      expect(schema.safeParse({ t: undefined, a: 's' }).success).toBe(true);
+      expect(schema.parse({ t: 'a', b: 1 })).toEqual({ t: 'a', b: 1 });
+      expect(schema.safeParse({ t: null }).success).toBe(false);
+    });
+  });
 });
