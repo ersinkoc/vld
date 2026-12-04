@@ -8,7 +8,7 @@
 
 import { type VldBase, VldPreprocess, type SchemaMetadata } from '../validators/base';
 import type { SchemaRegistry } from '../registry';
-import { VldError, type VldIssue } from '../errors-core';
+import { setOwnKey, VldError, type VldIssue } from '../errors-core';
 import { VldAny } from '../validators/any';
 import { VldArray } from '../validators/array';
 import { VldEnum } from '../validators/enum';
@@ -482,7 +482,12 @@ function jsonSchemaToVLDInner(json: JSONSchemaDefinition): AnyVldSchema {
         // A property with a default already accepts a missing value (and fills it).
         const hasDefault =
           typeof propSchema === 'object' && propSchema !== null && propSchema.default !== undefined;
-        shape[key] = required.has(key) || hasDefault ? fieldSchema : fieldSchema.optional();
+        // An own key: a "__proto__" property (own after JSON.parse) must not set the prototype.
+        setOwnKey(
+          shape,
+          key,
+          required.has(key) || hasDefault ? fieldSchema : fieldSchema.optional()
+        );
       }
 
       let obj = VldObject.create(shape);

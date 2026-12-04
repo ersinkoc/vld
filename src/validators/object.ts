@@ -49,6 +49,21 @@ function setResultField(result: Record<string, unknown>, key: string, value: unk
   }
 }
 
+/**
+ * Read a shape field from the input. A "__proto__" shape key counts only when the input owns
+ * it: `obj.__proto__` on an input without that key is the inherited Object.prototype.
+ */
+function readField(obj: Record<string, unknown>, key: string): unknown {
+  return key === '__proto__' && !Object.prototype.hasOwnProperty.call(obj, key)
+    ? undefined
+    : obj[key];
+}
+
+/** Whether the input has a shape field (`key in obj`, own-only for "__proto__"). */
+function hasField(obj: Record<string, unknown>, key: string): boolean {
+  return key === '__proto__' ? Object.prototype.hasOwnProperty.call(obj, key) : key in obj;
+}
+
 /** Field types whose failures are a single issue, so fail-fast parsing loses nothing. */
 const LEAF_FIELD_TYPES: ReadonlySet<string> = new Set([
   VLD_VALIDATOR_TYPES.STRING,
@@ -649,7 +664,7 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
 
     for (let i = 0; i < this._shapeKeys.length; i++) {
       const key = this._shapeKeys[i]!;
-      const fieldValue = obj[key];
+      const fieldValue = readField(obj, key);
       const simpleMode = this._simpleFieldModes[i];
 
       switch (simpleMode) {
@@ -907,7 +922,7 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
 
         const simpleMode = this._simpleFieldModes[i];
         if (simpleMode !== undefined) {
-          const fieldValue = obj[currentKey];
+          const fieldValue = readField(obj, currentKey);
           switch (simpleMode) {
             case 'string':
               if (typeof fieldValue !== 'string') {
@@ -989,10 +1004,10 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
         const fieldResult = this.parseCheckedField(
           validator,
           this._validatorTypes[i]!,
-          obj[currentKey]
+          readField(obj, currentKey)
         );
         // An optional key that is absent from the input stays absent in the output.
-        if (fieldResult !== undefined || currentKey in obj) {
+        if (fieldResult !== undefined || hasField(obj, currentKey)) {
           if (this._hasProtoKey) {
             setResultField(result, currentKey, fieldResult);
           } else {
@@ -1173,7 +1188,7 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
     // Ultra-optimized field validation - use pre-computed validatorTypes in hot path
     for (let i = resumeFrom; i < this._shapeKeys.length; i++) {
       const key = this._shapeKeys[i]!;
-      const fieldValue = obj[key];
+      const fieldValue = readField(obj, key);
       const simpleMode = this._simpleFieldModes[i];
       if (simpleMode !== undefined) {
         // Required-field check: a missing key must not be silently accepted for
@@ -1252,7 +1267,7 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
             this._validatorTypes[i]!,
             fieldValue
           );
-          if (fieldResult !== undefined || key in obj) {
+          if (fieldResult !== undefined || hasField(obj, key)) {
             setResultField(result, key, fieldResult);
           }
           continue;
@@ -1267,7 +1282,7 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
         if (!parseResult.success) {
           const err = this.createSafeParseError(parseResult.error, key);
           issues.push(...err.issues);
-        } else if (parseResult.data !== undefined || key in obj) {
+        } else if (parseResult.data !== undefined || hasField(obj, key)) {
           setResultField(result, key, parseResult.data);
         }
       } catch (error) {
@@ -1395,14 +1410,14 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
           issues.push(this.requiredPresenceIssue(key));
           continue;
         }
-        fieldResult = await asyncValidator.safeParseAsync(obj[key]);
+        fieldResult = await asyncValidator.safeParseAsync(readField(obj, key));
       } catch (error) {
         issues.push(...this.createSafeParseError(error, key).issues);
         continue;
       }
       if (!fieldResult.success) {
         issues.push(...this.createSafeParseError(fieldResult.error, key).issues);
-      } else if (fieldResult.data !== undefined || key in obj) {
+      } else if (fieldResult.data !== undefined || hasField(obj, key)) {
         setResultField(result, key, fieldResult.data);
       }
     }
@@ -1483,9 +1498,9 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
     const result: Record<string, unknown> = {};
     for (let i = 0; i < this._shapeKeys.length; i++) {
       const key = this._shapeKeys[i]!;
-      const encoded = this.getFieldValidator(key, i).encode(obj[key]);
+      const encoded = this.getFieldValidator(key, i).encode(readField(obj, key));
       if (encoded !== undefined || Object.prototype.hasOwnProperty.call(obj, key)) {
-        result[key] = encoded;
+        setResultField(result, key, encoded);
       }
     }
     this.encodeExtraKeysSync(obj, result);
@@ -1496,9 +1511,9 @@ export class VldObject<T extends Record<string, any>> extends VldBase<unknown, T
     const result: Record<string, unknown> = {};
     for (let i = 0; i < this._shapeKeys.length; i++) {
       const key = this._shapeKeys[i]!;
-      const encoded = await this.getFieldValidator(key, i).encodeAsync(obj[key]);
+      const encoded = await this.getFieldValidator(key, i).encodeAsync(readField(obj, key));
       if (encoded !== undefined || Object.prototype.hasOwnProperty.call(obj, key)) {
-        result[key] = encoded;
+        setResultField(result, key, encoded);
       }
     }
 

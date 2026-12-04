@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `v.toJSONSchema()` keeps an object property named `__proto__`: its definition
+  was lost (only its `required` entry remained) because it was assigned with the
+  prototype setter.
+- `v.fromJSONSchema()` enforces a JSON Schema property named `__proto__`. It was
+  dropped from the object shape, so a required, typed `__proto__` property
+  accepted any value or none.
+- An object schema with a `__proto__` key reads that key only when the input
+  owns it. An optional `__proto__` field rejected every input without it
+  (`Object.prototype` was validated instead), a `.default()` was never applied,
+  and `encode()` failed the same way.
+
 ## [3.6.2] - 2026-12-03
 
 ### Fixed

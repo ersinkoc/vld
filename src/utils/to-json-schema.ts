@@ -8,6 +8,7 @@
 
 import { VLD_VALIDATOR_TYPES, type SchemaMetadata } from '../validators/base';
 import type { VldBase } from '../validators/base';
+import { setOwnKey } from '../errors-core';
 import { globalRegistry } from '../registry';
 import { itemShape } from '../validators/item-shape';
 
@@ -954,7 +955,8 @@ function buildObjectSchema(schema: any, options: ToJSONSchemaOptions): JSONSchem
 
   for (const [key, value] of Object.entries(shape)) {
     const child = value as VldBase<unknown, unknown>;
-    properties[key] = schemaToJSONSchema(child, options);
+    // An own key: a "__proto__" shape key must not replace the prototype of `properties`.
+    setOwnKey(properties, key, schemaToJSONSchema(child, options));
     // A key is required unless the field may be omitted (Zod's optionality ladder): on the
     // output side when it can produce undefined, on the input side when its declared type allows it.
     if (!isOmittable(child, options)) {
