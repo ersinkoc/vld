@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.6.3] - 2026-12-04
+
 ### Fixed
 
 - `v.toJSONSchema()` keeps an object property named `__proto__`: its definition
