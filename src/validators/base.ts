@@ -933,6 +933,16 @@ export function isPromiseLike<T = unknown>(value: unknown): value is PromiseLike
   );
 }
 
+/**
+ * A synchronous parse/encode that meets an async user callback fails with
+ * "Use parseAsync ..." and abandons the callback's promise. Its outcome is
+ * discarded by design (the caller already has that error), but a rejection
+ * must not escape as an unhandled rejection that crashes the process.
+ */
+export function discardAbandonedPromise(value: PromiseLike<unknown>): void {
+  value.then(undefined, () => undefined);
+}
+
 function shallowClone<T>(value: T): T {
   if (Array.isArray(value)) {
     return [...value] as T;
@@ -2018,6 +2028,7 @@ export class VldRefine<TInput, TBase, TOutput extends TBase = TBase> extends Vld
 
     const passed = this.predicate(baseResult);
     if (isPromiseLike(passed)) {
+      discardAbandonedPromise(passed);
       throw new Error('Use parseAsync for async refinements');
     }
 
@@ -2039,13 +2050,13 @@ export class VldRefine<TInput, TBase, TOutput extends TBase = TBase> extends Vld
     } else if (!canContinueAfter(this.baseValidator, baseError)) {
       return error;
     }
-    let passed: boolean | Promise<boolean>;
-    try {
-      passed = this.predicate(value as TBase);
-    } catch {
+    // A throwing predicate reaches the caller, as on the success path (and in Zod).
+    const passed = this.predicate(value as TBase);
+    if (isPromiseLike(passed)) {
+      discardAbandonedPromise(passed);
       return error;
     }
-    if (isPromiseLike(passed) || passed) return error;
+    if (passed) return error;
     return new VldError([...baseError.issues, this._createIssue(value as TBase)]);
   }
 
@@ -2073,6 +2084,7 @@ export class VldRefine<TInput, TBase, TOutput extends TBase = TBase> extends Vld
     if (when !== undefined && !when({ value, issues: [] })) return encoded;
     const passed = this.predicate(value);
     if (isPromiseLike(passed)) {
+      discardAbandonedPromise(passed);
       throw new Error('Use encodeAsync for async refinements');
     }
     if (!passed) {
@@ -2130,13 +2142,8 @@ export class VldRefine<TInput, TBase, TOutput extends TBase = TBase> extends Vld
     } else if (!canContinueAfter(this.baseValidator, baseError)) {
       return error;
     }
-    let passed: boolean;
-    try {
-      passed = await this.predicate(value as TBase);
-    } catch {
-      return error;
-    }
-    if (passed) return error;
+    // A rejecting predicate reaches the caller, as on the success path (and in Zod).
+    if (await this.predicate(value as TBase)) return error;
     return new VldError([...baseError.issues, this._createIssue(value as TBase)]);
   }
 
@@ -2328,6 +2335,7 @@ export class VldTransform<TInput, TBase, TOutput> extends VldBase<TInput, TOutpu
     try {
       transformed = this.transformer(baseResult, ctx);
       if (isPromiseLike(transformed)) {
+        discardAbandonedPromise(transformed);
         throw new Error('Use parseAsync for async transforms');
       }
     } catch (error) {
@@ -3080,6 +3088,7 @@ export class VldSuperRefine<TInput, TOutput> extends VldBase<TInput, TOutput> {
 
     const maybePromise = this._refinement(result, ctx);
     if (maybePromise instanceof Promise) {
+      discardAbandonedPromise(maybePromise);
       throw new Error('Use parseAsync for async refinements');
     }
 
@@ -3095,13 +3104,10 @@ export class VldSuperRefine<TInput, TOutput> extends VldBase<TInput, TOutput> {
     const innerError = ensureVldError(error);
     if (!canContinueAfter(this._inner, innerError)) return error;
     const { ctx, issues } = createIssueContext(value);
-    try {
-      const maybePromise = this._refinement(value as TOutput, ctx);
-      if (maybePromise instanceof Promise) {
-        maybePromise.catch(() => undefined);
-        return error;
-      }
-    } catch {
+    // A throwing refinement reaches the caller, as on the success path (and in Zod).
+    const maybePromise = this._refinement(value as TOutput, ctx);
+    if (maybePromise instanceof Promise) {
+      discardAbandonedPromise(maybePromise);
       return error;
     }
     return issues.length > 0 ? new VldError([...innerError.issues, ...issues]) : error;
@@ -3119,6 +3125,7 @@ export class VldSuperRefine<TInput, TOutput> extends VldBase<TInput, TOutput> {
 
     const maybePromise = this._refinement(result.data, ctx);
     if (maybePromise instanceof Promise) {
+      discardAbandonedPromise(maybePromise);
       throw new Error('Use safeParseAsync for async refinements');
     }
 
@@ -3143,6 +3150,7 @@ export class VldSuperRefine<TInput, TOutput> extends VldBase<TInput, TOutput> {
     const { ctx, issues } = createIssueContext(value);
     const maybePromise = this._refinement(value, ctx);
     if (maybePromise instanceof Promise) {
+      discardAbandonedPromise(maybePromise);
       throw new Error('Use encodeAsync for async refinements');
     }
     if (issues.length > 0) {
@@ -3198,11 +3206,8 @@ export class VldSuperRefine<TInput, TOutput> extends VldBase<TInput, TOutput> {
     const innerError = ensureVldError(error);
     if (!canContinueAfter(this._inner, innerError)) return error;
     const { ctx, issues } = createIssueContext(value);
-    try {
-      await this._refinement(value as TOutput, ctx);
-    } catch {
-      return error;
-    }
+    // A rejecting refinement reaches the caller, as on the success path (and in Zod).
+    await this._refinement(value as TOutput, ctx);
     return issues.length > 0 ? new VldError([...innerError.issues, ...issues]) : error;
   }
 
@@ -3397,6 +3402,8 @@ export class VldPreprocess<TInput, TOutput> extends VldBase<unknown, TOutput> {
     try {
       return this._schema.parse(preprocessed);
     } catch (error) {
+      // An async preprocessor's promise the schema rejected is abandoned here.
+      if (isPromiseLike(preprocessed)) discardAbandonedPromise(preprocessed);
       // safeParse() reports the schema's failure on the preprocessed value.
       throw settleFailure(error, this, value, () => failureOf(this._schema, preprocessed, error));
     }
@@ -3415,7 +3422,10 @@ export class VldPreprocess<TInput, TOutput> extends VldBase<unknown, TOutput> {
   safeParse(value: unknown): ParseResult<TOutput> {
     try {
       const preprocessed = this.runPreprocessor(value);
-      return this._schema.safeParse(preprocessed);
+      const result = this._schema.safeParse(preprocessed);
+      // An async preprocessor's promise the schema rejected is abandoned here.
+      if (!result.success && isPromiseLike(preprocessed)) discardAbandonedPromise(preprocessed);
+      return result;
     } catch (error) {
       return {
         success: false,

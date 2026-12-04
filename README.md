@@ -229,6 +229,8 @@ const passwordSchema = v.object({
 });
 ```
 
+Errors thrown by your `refine`, `superRefine`, `transform` and `preprocess` callbacks reach the caller: `parse()` throws, and `safeParse()` returns them as a `custom` issue carrying the error's message (`superRefine` rethrows). Async callbacks need `parseAsync()` / `safeParseAsync()`.
+
 ---
 
 ## Tree-Shakeable Mini API
@@ -591,6 +593,8 @@ const phonePlugin = definePlugin({
 
 usePlugin(phonePlugin);
 ```
+
+Errors thrown by plugin hooks follow the kernel's `errorStrategy`: `'throw'` (the default) rethrows them from the call that ran the hook (`remove()` and `dispose()` finish removing plugins first), `'isolate'` carries on and logs them with `console.error` (prefixed `[vld]`), and `'silent'` ignores them. A rejected async `install` / `uninstall` hook, which no call can await, is logged unless the strategy is `'silent'`.
 
 ---
 

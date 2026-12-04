@@ -1835,16 +1835,15 @@ describe('audit regressions round 4: async parsing, wrappers and refinements', (
           .safeParse('x')
       ).length
     ).toBe(1);
-    expect(
-      issuesOf(
-        V.string()
-          .min(5)
-          .superRefine(() => {
-            throw new Error('boom');
-          })
-          .safeParse('x')
-      ).length
-    ).toBe(1);
+    // F268: a refinement that throws reaches the caller, as on the success path (and in Zod).
+    expect(() =>
+      V.string()
+        .min(5)
+        .superRefine(() => {
+          throw new Error('boom');
+        })
+        .safeParse('x')
+    ).toThrow('boom');
     expect(
       issuesOf(
         V.string()

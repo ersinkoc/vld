@@ -45,6 +45,14 @@ export function createVldKernel(options: VldKernelOptions = {}): VldKernelInstan
   const emitter = createEmitter<VldEvents>();
   const errorStrategy = options.errorStrategy ?? 'throw';
 
+  // A plugin error no caller can receive (errorStrategy 'isolate', or a
+  // promise nobody awaits) goes to console.error. 'silent' opts out unless
+  // debug mode is on.
+  const report = (message: string, err: unknown): void => {
+    if (errorStrategy === 'silent' && !context.debug) return;
+    console.error(`[vld] ${message}:`, err);
+  };
+
   // What each plugin's registrations replaced, so remove() (and a failed
   // install) can restore the previous owner instead of deleting its entry.
   interface Registration {
@@ -167,11 +175,7 @@ export function createVldKernel(options: VldKernelOptions = {}): VldKernelInstan
       try {
         const result = plugin.install(kernel);
         if (result instanceof Promise) {
-          result.catch((err) => {
-            if (context.debug) {
-              console.error(`Error installing plugin "${plugin.name}":`, err);
-            }
-          });
+          result.catch((err) => report(`Error installing plugin "${plugin.name}"`, err));
         }
       } catch (err) {
         if (errorStrategy === 'throw') {
@@ -181,9 +185,7 @@ export function createVldKernel(options: VldKernelOptions = {}): VldKernelInstan
           plugins.delete(plugin.name);
           throw err;
         }
-        if (context.debug) {
-          console.error(`Error installing plugin "${plugin.name}":`, err);
-        }
+        report(`Error installing plugin "${plugin.name}"`, err);
       }
     }
 
@@ -202,28 +204,29 @@ export function createVldKernel(options: VldKernelOptions = {}): VldKernelInstan
     if (!plugin) return false;
 
     // Call uninstall hook
+    let failure: { error: unknown } | undefined;
     if (plugin.uninstall) {
       try {
         const result = plugin.uninstall(kernel);
         if (result instanceof Promise) {
-          result.catch((err) => {
-            if (context.debug) {
-              console.error(`Error uninstalling plugin "${name}":`, err);
-            }
-          });
+          result.catch((err) => report(`Error uninstalling plugin "${name}"`, err));
         }
       } catch (err) {
-        if (context.debug) {
-          console.error(`Error uninstalling plugin "${name}":`, err);
-        }
+        failure = { error: err };
       }
     }
 
     // Remove the plugin's validators, transforms and codecs, restoring any
     // registration they shadowed (another plugin's or the user's).
     unregisterFor(name);
+    const removed = plugins.delete(name);
 
-    return plugins.delete(name);
+    // The plugin is gone either way; then the uninstall error follows the strategy.
+    if (failure !== undefined) {
+      if (errorStrategy === 'throw') throw failure.error;
+      report(`Error uninstalling plugin "${name}"`, failure.error);
+    }
+    return removed;
   };
 
   const getPlugin = (name: string): VldPlugin | undefined => plugins.get(name);
@@ -299,9 +302,7 @@ export function createVldKernel(options: VldKernelOptions = {}): VldKernelInstan
           currentValue = plugin.onBeforeParse(currentValue, schema, hookContext);
         } catch (err) {
           if (errorStrategy === 'throw') throw err;
-          if (context.debug) {
-            console.error(`Error in onBeforeParse hook of "${plugin.name}":`, err);
-          }
+          report(`Error in onBeforeParse hook of "${plugin.name}"`, err);
         }
       }
     }
@@ -322,9 +323,7 @@ export function createVldKernel(options: VldKernelOptions = {}): VldKernelInstan
           currentResult = plugin.onAfterParse(currentResult, schema, hookContext);
         } catch (err) {
           if (errorStrategy === 'throw') throw err;
-          if (context.debug) {
-            console.error(`Error in onAfterParse hook of "${plugin.name}":`, err);
-          }
+          report(`Error in onAfterParse hook of "${plugin.name}"`, err);
         }
       }
     }
@@ -342,9 +341,8 @@ export function createVldKernel(options: VldKernelOptions = {}): VldKernelInstan
         try {
           plugin.onError(error, schema, hookContext);
         } catch (err) {
-          if (context.debug) {
-            console.error(`Error in onError hook of "${plugin.name}":`, err);
-          }
+          if (errorStrategy === 'throw') throw err;
+          report(`Error in onError hook of "${plugin.name}"`, err);
         }
       }
     }
@@ -360,9 +358,8 @@ export function createVldKernel(options: VldKernelOptions = {}): VldKernelInstan
         try {
           plugin.onSuccess(data, schema, hookContext);
         } catch (err) {
-          if (context.debug) {
-            console.error(`Error in onSuccess hook of "${plugin.name}":`, err);
-          }
+          if (errorStrategy === 'throw') throw err;
+          report(`Error in onSuccess hook of "${plugin.name}"`, err);
         }
       }
     }
@@ -375,15 +372,15 @@ export function createVldKernel(options: VldKernelOptions = {}): VldKernelInstan
   const dispose = async (): Promise<void> => {
     // Uninstall all plugins in reverse order
     const pluginList = Array.from(plugins.values()).reverse();
+    let failure: { error: unknown } | undefined;
 
     for (const plugin of pluginList) {
       if (plugin.uninstall) {
         try {
           await plugin.uninstall(kernel);
         } catch (err) {
-          if (context.debug) {
-            console.error(`Error uninstalling plugin "${plugin.name}":`, err);
-          }
+          if (errorStrategy === 'throw') failure ??= { error: err };
+          else report(`Error uninstalling plugin "${plugin.name}"`, err);
         }
       }
     }
@@ -395,6 +392,9 @@ export function createVldKernel(options: VldKernelOptions = {}): VldKernelInstan
     codecs.clear();
     registrations.clear();
     emitter.removeAllListeners();
+
+    // Every plugin was uninstalled and the registries cleared; now surface the first error.
+    if (failure !== undefined) throw failure.error;
   };
 
   // ============================================
@@ -563,8 +563,10 @@ export function getVldKernel(options?: VldKernelOptions): VldKernelInstance {
  */
 export async function resetVldKernel(): Promise<void> {
   if (globalKernel) {
-    await globalKernel.dispose();
+    const kernel = globalKernel;
+    // Dropped first: a rejecting dispose() must not leave the disposed kernel global.
     globalKernel = null;
+    await kernel.dispose();
   }
 }
 

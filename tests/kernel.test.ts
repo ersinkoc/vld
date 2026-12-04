@@ -380,9 +380,9 @@ describe('VLD Kernel', () => {
       expect(uninstallCalled).toBe(true);
     });
 
-    it('should handle uninstall errors in debug mode', async () => {
+    it('should log isolated uninstall errors on dispose', async () => {
       const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      const kernel = createVldKernel({ debug: true });
+      const kernel = createVldKernel({ errorStrategy: 'isolate' });
 
       kernel.use({
         name: 'error-plugin',
@@ -393,13 +393,53 @@ describe('VLD Kernel', () => {
       });
 
       await kernel.dispose();
-      expect(consoleSpy).toHaveBeenCalled();
+      expect(consoleSpy).toHaveBeenCalledWith(
+        '[vld] Error uninstalling plugin "error-plugin":',
+        expect.objectContaining({ message: 'Uninstall failed' })
+      );
       consoleSpy.mockRestore();
     });
 
-    it('should isolate dispose uninstall errors without logging when debug is disabled', async () => {
+    it('should reject dispose with the first uninstall error after cleaning up (throw strategy)', async () => {
       const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      const kernel = createVldKernel({ debug: false });
+      const kernel = createVldKernel();
+      let earlierUninstalled = false;
+
+      kernel.use({
+        name: 'clean-plugin',
+        version: '1.0.0',
+        uninstall: () => {
+          earlierUninstalled = true;
+        },
+      });
+      kernel.use({
+        name: 'first-error-plugin',
+        version: '1.0.0',
+        uninstall: () => {
+          throw new Error('first');
+        },
+      });
+      kernel.use({
+        name: 'second-error-plugin',
+        version: '1.0.0',
+        validators: { thing: () => ({}) as any },
+        uninstall: async () => {
+          throw new Error('second');
+        },
+      });
+
+      // Plugins uninstall in reverse order, so second-error-plugin fails first.
+      await expect(kernel.dispose()).rejects.toThrow('second');
+      expect(earlierUninstalled).toBe(true);
+      expect(kernel.getPlugins()).toEqual([]);
+      expect(kernel.getValidator('thing')).toBeUndefined();
+      expect(consoleSpy).not.toHaveBeenCalled();
+      consoleSpy.mockRestore();
+    });
+
+    it('should not report dispose uninstall errors with the silent strategy', async () => {
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const kernel = createVldKernel({ errorStrategy: 'silent' });
 
       kernel.use({
         name: 'silent-dispose-error-plugin',
@@ -555,9 +595,9 @@ describe('VLD Kernel', () => {
       consoleSpy.mockRestore();
     });
 
-    it('should isolate onBeforeParse hook errors without logging when debug is disabled', () => {
+    it('should keep onBeforeParse hook errors silent with the silent strategy', () => {
       const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      const kernel = createVldKernel({ errorStrategy: 'isolate', debug: false });
+      const kernel = createVldKernel({ errorStrategy: 'silent', debug: false });
 
       kernel.use({
         name: 'silent-before-error-plugin',
@@ -617,9 +657,9 @@ describe('VLD Kernel', () => {
       consoleSpy.mockRestore();
     });
 
-    it('should isolate onAfterParse hook errors without logging when debug is disabled', () => {
+    it('should keep onAfterParse hook errors silent with the silent strategy', () => {
       const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      const kernel = createVldKernel({ errorStrategy: 'isolate', debug: false });
+      const kernel = createVldKernel({ errorStrategy: 'silent', debug: false });
       const parseResult = { success: true as const, data: 'test' };
 
       kernel.use({
@@ -638,9 +678,9 @@ describe('VLD Kernel', () => {
       consoleSpy.mockRestore();
     });
 
-    it('should handle onError hook errors in debug mode', () => {
+    it('should log isolated onError hook errors', () => {
       const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      const kernel = createVldKernel({ debug: true });
+      const kernel = createVldKernel({ errorStrategy: 'isolate' });
 
       kernel.use({
         name: 'error-in-error-plugin',
@@ -661,7 +701,7 @@ describe('VLD Kernel', () => {
       consoleSpy.mockRestore();
     });
 
-    it('should isolate onError hook errors without logging when debug is disabled', () => {
+    it('should throw onError hook errors with the throw strategy', () => {
       const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       const kernel = createVldKernel({ debug: false });
 
@@ -680,14 +720,14 @@ describe('VLD Kernel', () => {
           mockSchema,
           createMockHookContext()
         )
-      ).not.toThrow();
+      ).toThrow('Error in error handler');
       expect(consoleSpy).not.toHaveBeenCalled();
       consoleSpy.mockRestore();
     });
 
-    it('should handle onSuccess hook errors in debug mode', () => {
+    it('should log isolated onSuccess hook errors', () => {
       const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      const kernel = createVldKernel({ debug: true });
+      const kernel = createVldKernel({ errorStrategy: 'isolate' });
 
       kernel.use({
         name: 'error-in-success-plugin',
@@ -704,7 +744,7 @@ describe('VLD Kernel', () => {
       consoleSpy.mockRestore();
     });
 
-    it('should isolate onSuccess hook errors without logging when debug is disabled', () => {
+    it('should throw onSuccess hook errors with the throw strategy', () => {
       const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       const kernel = createVldKernel({ debug: false });
 
@@ -717,9 +757,9 @@ describe('VLD Kernel', () => {
       });
 
       const mockSchema = { parse: (v: unknown) => v } as any;
-      expect(() =>
-        kernel.executeOnSuccess('data', mockSchema, createMockHookContext())
-      ).not.toThrow();
+      expect(() => kernel.executeOnSuccess('data', mockSchema, createMockHookContext())).toThrow(
+        'Error in success handler'
+      );
       expect(consoleSpy).not.toHaveBeenCalled();
       consoleSpy.mockRestore();
     });
@@ -819,9 +859,9 @@ describe('VLD Kernel', () => {
       consoleSpy.mockRestore();
     });
 
-    it('should isolate async install errors without logging when debug is disabled', async () => {
+    it('should keep async install errors silent with the silent strategy', async () => {
       const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      const kernel = createVldKernel({ errorStrategy: 'isolate', debug: false });
+      const kernel = createVldKernel({ errorStrategy: 'silent', debug: false });
 
       const plugin: VldPlugin = {
         name: 'silent-async-error-install',
@@ -868,9 +908,9 @@ describe('VLD Kernel', () => {
       consoleSpy.mockRestore();
     });
 
-    it('should isolate sync install errors without logging when debug is disabled', () => {
+    it('should keep sync install errors silent with the silent strategy', () => {
       const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      const kernel = createVldKernel({ errorStrategy: 'isolate', debug: false });
+      const kernel = createVldKernel({ errorStrategy: 'silent', debug: false });
 
       const plugin: VldPlugin = {
         name: 'silent-sync-error-install',
@@ -923,7 +963,7 @@ describe('VLD Kernel', () => {
       consoleSpy.mockRestore();
     });
 
-    it('should isolate async uninstall errors without logging when debug is disabled', async () => {
+    it('should log async uninstall errors from remove, which nobody can await', async () => {
       const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       const kernel = createVldKernel({ debug: false });
 
@@ -936,33 +976,58 @@ describe('VLD Kernel', () => {
       };
 
       kernel.use(plugin);
-      kernel.remove('silent-async-error-uninstall');
+      expect(kernel.remove('silent-async-error-uninstall')).toBe(true);
       await new Promise((r) => setTimeout(r, 10));
-      expect(consoleSpy).not.toHaveBeenCalled();
+      expect(consoleSpy).toHaveBeenCalledWith(
+        '[vld] Error uninstalling plugin "silent-async-error-uninstall":',
+        expect.objectContaining({ message: 'Async uninstall error' })
+      );
       consoleSpy.mockRestore();
     });
 
-    it('should handle sync uninstall errors in debug mode', () => {
+    it('should throw sync uninstall errors from remove after removing the plugin', () => {
       const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       const kernel = createVldKernel({ debug: true });
 
       const plugin: VldPlugin = {
         name: 'sync-error-uninstall',
         version: '1.0.0',
+        validators: { owned: () => ({}) as any },
         uninstall: () => {
           throw new Error('Sync uninstall error');
         },
       };
 
       kernel.use(plugin);
-      kernel.remove('sync-error-uninstall');
-      expect(consoleSpy).toHaveBeenCalled();
+      expect(() => kernel.remove('sync-error-uninstall')).toThrow('Sync uninstall error');
+      expect(kernel.hasPlugin('sync-error-uninstall')).toBe(false);
+      expect(kernel.getValidator('owned')).toBeUndefined();
+      expect(consoleSpy).not.toHaveBeenCalled();
       consoleSpy.mockRestore();
     });
 
-    it('should isolate sync uninstall errors without logging when debug is disabled', () => {
+    it('should log isolated sync uninstall errors from remove', () => {
       const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      const kernel = createVldKernel({ debug: false });
+      const kernel = createVldKernel({ errorStrategy: 'isolate' });
+
+      kernel.use({
+        name: 'isolated-sync-error-uninstall',
+        version: '1.0.0',
+        uninstall: () => {
+          throw new Error('Sync uninstall error');
+        },
+      });
+      expect(kernel.remove('isolated-sync-error-uninstall')).toBe(true);
+      expect(consoleSpy).toHaveBeenCalledWith(
+        '[vld] Error uninstalling plugin "isolated-sync-error-uninstall":',
+        expect.objectContaining({ message: 'Sync uninstall error' })
+      );
+      consoleSpy.mockRestore();
+    });
+
+    it('should keep sync uninstall errors silent with the silent strategy', () => {
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const kernel = createVldKernel({ errorStrategy: 'silent', debug: false });
 
       const plugin: VldPlugin = {
         name: 'silent-sync-error-uninstall',

@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A synchronous `parse()` / `safeParse()` / `encode()` that meets an async
+  `refine`, `superRefine`, `transform`, `preprocess`, `.with()` check,
+  `v.refine()` / `v.transform()` or `refineV2` / `transformV2` callback still
+  fails with "Use parseAsync ...", but no longer leaves the callback's promise
+  unhandled: a rejection used to surface as an unhandled rejection, which
+  crashes Node by default.
+- A `refine` or `superRefine` callback that throws while running after a
+  non-fatal issue (for example `v.string().min(5).refine(fn)` on `'ab'`) is no
+  longer discarded: `parse()` throws it and `safeParse()` reports it, as on the
+  success path and in Zod. Only the base issue used to be reported.
+- The plugin kernel no longer drops plugin errors unless `debug` is on. With
+  the default `errorStrategy: 'throw'`, `remove()` and `dispose()` remove the
+  plugins first and then throw the (first) `uninstall` error, and
+  `executeOnError()` / `executeOnSuccess()` throw hook errors like the other
+  hook runners. `'isolate'` logs the errors it skips with `console.error`
+  (prefixed `[vld]`); `'silent'` stays silent. A rejected async `install` /
+  `uninstall` hook is logged unless the strategy is `'silent'`, and
+  `resetVldKernel()` drops the global kernel even when its `dispose()` rejects.
+
 ## [3.6.3] - 2026-12-04
 
 ### Fixed

@@ -2,7 +2,13 @@
  * V2 wrappers: VldOptionalV2, VldNullableV2, VldNullishV2, VldRefineV2, VldTransformV2.
  * All single-def pattern. Public API mirrors legacy wrappers 1:1.
  */
-import { VldBase, VLD_VALIDATOR_TYPES, type ParseResult, ensureVldError } from './base';
+import {
+  VldBase,
+  VLD_VALIDATOR_TYPES,
+  type ParseResult,
+  ensureVldError,
+  discardAbandonedPromise,
+} from './base';
 import { VldError } from '../errors-core';
 
 // --------------------------------------------------------------------------
@@ -175,6 +181,7 @@ export class VldRefineV2<TInput, TBase, TOutput extends TBase = TBase> extends V
     const baseResult = this.__def.inner.parse(value);
     const passed = this.__def.predicate(baseResult);
     if (passed instanceof Promise) {
+      discardAbandonedPromise(passed);
       throw new Error('Use parseAsync for async refinements');
     }
     if (!passed) {
@@ -251,6 +258,7 @@ export class VldTransformV2<TInput, TBase, TOutput> extends VldBase<TInput, TOut
     try {
       const out = this.__def.transformer(baseResult);
       if (out instanceof Promise) {
+        discardAbandonedPromise(out);
         throw new Error('Use parseAsync for async transforms');
       }
       return out;

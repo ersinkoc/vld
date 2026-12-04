@@ -26,6 +26,7 @@ import {
   type ParseResult,
   type SchemaMetadata,
   type SuperRefineContext,
+  discardAbandonedPromise,
 } from './validators/base';
 import type { Infer, Input, Output } from './validators';
 import { globalRegistry, registry } from './registry';
@@ -266,6 +267,7 @@ function createTransform<I = unknown, O = I>(
         typeof transformed === 'object' &&
         typeof (transformed as { then?: unknown }).then === 'function'
       ) {
+        discardAbandonedPromise(transformed as PromiseLike<unknown>);
         throw new Error('Use parseAsync for async transforms');
       }
       return transformed as Awaited<O>;
@@ -296,6 +298,7 @@ function createRefinement<T = unknown>(
         typeof passed === 'object' &&
         typeof (passed as { then?: unknown }).then === 'function'
       ) {
+        discardAbandonedPromise(passed);
         throw new Error('Use parseAsync for async refinements');
       }
       if (!passed) {

@@ -73,19 +73,23 @@ describe('audit regressions round 5: validators/base wrappers', () => {
     expect(codes(await withIssue.safeParseAsync('ab'))).toBe('too_small|custom');
     expect(codes(await withIssue.safeParseAsync('abx'))).toBe('too_small');
 
-    // a refinement that throws must not hide the original error
+    // F268: a refinement that throws is not discarded; parse and parseAsync agree
     const thrower = V.string()
       .min(5)
       .refine(() => {
         throw new Error('boom');
       });
-    expect(codes(await thrower.safeParseAsync('ab'))).toBe('too_small');
+    expect(() => thrower.parse('ab')).toThrow('boom');
+    await expect(thrower.parseAsync('ab')).rejects.toThrow('boom');
+    expect(codes(await thrower.safeParseAsync('ab'))).toBe('custom');
     const superThrower = V.string()
       .min(5)
       .superRefine(() => {
         throw new Error('boom');
       });
-    expect(codes(await superThrower.safeParseAsync('ab'))).toBe('too_small');
+    expect(() => superThrower.parse('ab')).toThrow('boom');
+    await expect(superThrower.parseAsync('ab')).rejects.toThrow('boom');
+    expect(codes(await superThrower.safeParseAsync('ab'))).toBe('custom');
   });
 
   it('F204 refine `when` is honoured by parseAsync', async () => {
