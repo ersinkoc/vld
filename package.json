@@ -454,7 +454,7 @@
   },
   "overrides": {
     "serialize-javascript": "^7.1.4",
-    "minimatch": "^11.0.9"
+    "minimatch": "^11.0.10"
   },
   "oxog": {
     "buildToolReason": "rollup + @rollup/plugin-typescript + terser (keep_classnames /^Vld/, which toJSONSchema relies on) build about 640 files with shared chunks, followed by fix-imports, hoist-root-exports and emit-cjs-types post-build scripts and per-file tsc declarations; moving to tsup would change the published JavaScript and declaration layout.",
