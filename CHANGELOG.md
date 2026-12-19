@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.6.4] - 2026-12-19
+
 ### Fixed
 
 - Zod 4 API surface parity on schema members: `v.string().format` is now a
