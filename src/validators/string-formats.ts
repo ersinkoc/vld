@@ -113,9 +113,28 @@ export class VldStringFormat extends VldBase<unknown, string> {
     /** Message function of the format's error param, called per issue with the input. */
     private readonly _messageFn?: IssueMessageFn,
     /** Zod `abort: true` on the format: a failure stops the chained checks. */
-    private readonly _abort: boolean = false
+    private readonly _abort: boolean = false,
+    /** Zod `minLength` getter: largest lower bound of the chained min/length checks. */
+    private readonly _minLength: number | null = null,
+    /** Zod `maxLength` getter: smallest upper bound of the chained max/length checks. */
+    private readonly _maxLength: number | null = null
   ) {
     super(VLD_VALIDATOR_TYPES.STRING_FORMAT);
+  }
+
+  /** Zod: the format name (e.g. 'email', 'uuid', 'date'). */
+  get format(): string {
+    return this._format;
+  }
+
+  /** Zod: largest lower bound across the chained min/length checks. */
+  get minLength(): number | null {
+    return this._minLength;
+  }
+
+  /** Zod: smallest upper bound across the chained max/length checks. */
+  get maxLength(): number | null {
+    return this._maxLength;
   }
 
   static create(
@@ -151,12 +170,18 @@ export class VldStringFormat extends VldBase<unknown, string> {
           this._checks,
           this._transforms,
           messageFn,
-          abort
+          abort,
+          this._minLength,
+          this._maxLength
         )
       : this;
   }
 
-  private _withCheck(abort: boolean, check: FormatCheck): VldStringFormat {
+  private _withCheck(
+    abort: boolean,
+    check: FormatCheck,
+    bounds?: { min?: number; max?: number }
+  ): VldStringFormat {
     // An aborting check marks its issue, which stops the checks after it.
     const run: FormatCheck = abort
       ? (value) => {
@@ -164,6 +189,20 @@ export class VldStringFormat extends VldBase<unknown, string> {
           return issue === null ? null : markAborted(issue);
         }
       : check;
+    const min = bounds?.min;
+    const max = bounds?.max;
+    const nextMin =
+      min === undefined
+        ? this._minLength
+        : this._minLength === null
+          ? min
+          : Math.max(this._minLength, min);
+    const nextMax =
+      max === undefined
+        ? this._maxLength
+        : this._maxLength === null
+          ? max
+          : Math.min(this._maxLength, max);
     return new VldStringFormat(
       this._format,
       this._validator,
@@ -173,7 +212,9 @@ export class VldStringFormat extends VldBase<unknown, string> {
       [...this._checks, run],
       this._transforms,
       this._messageFn,
-      this._abort
+      this._abort,
+      nextMin,
+      nextMax
     );
   }
 
@@ -187,7 +228,9 @@ export class VldStringFormat extends VldBase<unknown, string> {
       this._checks,
       [...this._transforms, transform],
       this._messageFn,
-      this._abort
+      this._abort,
+      this._minLength,
+      this._maxLength
     );
   }
 
@@ -195,8 +238,13 @@ export class VldStringFormat extends VldBase<unknown, string> {
   min(length: number, message?: ErrorParam): VldStringFormat {
     const text = resolveErrorMessage(message, localized.stringMin(length));
     const fn = messageFnOf(message);
-    return this._withCheck(abortOf(message), (value) =>
-      hasMinLength(value, length) ? null : applyIssueMessage(tooSmallIssue(length, text), fn, value)
+    return this._withCheck(
+      abortOf(message),
+      (value) =>
+        hasMinLength(value, length)
+          ? null
+          : applyIssueMessage(tooSmallIssue(length, text), fn, value),
+      { min: length }
     );
   }
 
@@ -204,8 +252,13 @@ export class VldStringFormat extends VldBase<unknown, string> {
   max(length: number, message?: ErrorParam): VldStringFormat {
     const text = resolveErrorMessage(message, localized.stringMax(length));
     const fn = messageFnOf(message);
-    return this._withCheck(abortOf(message), (value) =>
-      hasMaxLength(value, length) ? null : applyIssueMessage(tooBigIssue(length, text), fn, value)
+    return this._withCheck(
+      abortOf(message),
+      (value) =>
+        hasMaxLength(value, length)
+          ? null
+          : applyIssueMessage(tooBigIssue(length, text), fn, value),
+      { max: length }
     );
   }
 
@@ -213,24 +266,30 @@ export class VldStringFormat extends VldBase<unknown, string> {
   length(length: number, message?: ErrorParam): VldStringFormat {
     const text = resolveErrorMessage(message, localized.stringLength(length));
     const fn = messageFnOf(message);
-    return this._withCheck(abortOf(message), (value) => {
-      if (hasExactLength(value, length)) return null;
-      return applyIssueMessage(
-        codePointLength(value) < length
-          ? tooSmallIssue(length, text, length)
-          : tooBigIssue(length, text, length),
-        fn,
-        value
-      );
-    });
+    return this._withCheck(
+      abortOf(message),
+      (value) => {
+        if (hasExactLength(value, length)) return null;
+        return applyIssueMessage(
+          codePointLength(value) < length
+            ? tooSmallIssue(length, text, length)
+            : tooBigIssue(length, text, length),
+          fn,
+          value
+        );
+      },
+      { min: length, max: length }
+    );
   }
 
   /** Zod: at least one character. */
   nonempty(message?: ErrorParam): VldStringFormat {
     const text = resolveErrorMessage(message, localized.stringEmpty);
     const fn = messageFnOf(message);
-    return this._withCheck(abortOf(message), (value) =>
-      value.length > 0 ? null : applyIssueMessage(tooSmallIssue(1, text), fn, value)
+    return this._withCheck(
+      abortOf(message),
+      (value) => (value.length > 0 ? null : applyIssueMessage(tooSmallIssue(1, text), fn, value)),
+      { min: 1 }
     );
   }
 
@@ -535,7 +594,7 @@ const HTTP_URL_DOMAIN =
   /^(?=.{1,253}$)([a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$/;
 export const httpUrl = (): VldStringFormat =>
   VldStringFormat.create(
-    'httpUrl',
+    'url',
     url({ protocol: /^https?$/, hostname: HTTP_URL_DOMAIN })._validator,
     undefined,
     cleanUrl

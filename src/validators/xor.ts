@@ -108,6 +108,11 @@ export class VldXor<Options extends readonly VldBase<any, any>[]> extends VldBas
     ]);
   }
 
+  /** Zod: the union's option schemas. */
+  get options(): Options {
+    return this._options;
+  }
+
   /**
    * Get all options
    */

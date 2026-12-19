@@ -30,6 +30,16 @@ export class VldCodec<TInput, TOutput> extends VldBase<TInput, TOutput> {
     this.codecTransform = codecTransform;
   }
 
+  /** Zod: the input side of the codec pipe. */
+  get in(): VldBase<unknown, TInput> {
+    return this.inputValidator;
+  }
+
+  /** Zod: the output side of the codec pipe. */
+  get out(): VldBase<unknown, TOutput> {
+    return this.outputValidator;
+  }
+
   /**
    * Parse (decode) a value from input to output format
    */

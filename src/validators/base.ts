@@ -1596,6 +1596,7 @@ export interface SchemaMetadata {
 /**
  * Metadata validator - wraps a schema with metadata
  */
+// eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging -- see VldMeta interface above
 export class VldMeta<TInput, TOutput> extends VldBase<TInput, TOutput> {
   constructor(
     private readonly baseValidator: VldBase<TInput, TOutput>,
@@ -1715,6 +1716,7 @@ export class VldReadonly<TInput, TOutput> extends VldBase<TInput, Readonly<TOutp
  * Brand validator - adds a unique brand to the output type for nominal typing
  * Uses TypeScript's branded types pattern to prevent accidental assignment
  */
+// eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging -- see VldBrand interface above
 export class VldBrand<TInput, TOutput, TBrand extends string> extends VldBase<
   TInput,
   TOutput & { readonly __brand: TBrand }
@@ -1837,6 +1839,8 @@ const WRAPPER_FORWARDED_METHODS = [
   'regex',
   'required',
   'rest',
+  'safe',
+  'safeExtend',
   'size',
   'slugify',
   'startsWith',
@@ -1852,6 +1856,7 @@ const WRAPPER_FORWARDED_METHODS = [
   'uint64',
   'ulid',
   'unique',
+  'unwrap',
   'uppercase',
   'url',
   'uuid',
@@ -1889,7 +1894,8 @@ const WRAPPER_FORWARDED_GETTERS = [
 
 function forwardWrappedSchemaApi(
   cls: { prototype: object },
-  rewrap: (self: any, next: VldBase<any, any>) => unknown
+  rewrap: (self: any, next: VldBase<any, any>) => unknown,
+  getBase: (self: any) => any = (self) => self.baseValidator
 ): void {
   const has = (name: string) => name in cls.prototype;
   for (const name of WRAPPER_FORWARDED_METHODS.filter((name) => !has(name))) {
@@ -1897,12 +1903,15 @@ function forwardWrappedSchemaApi(
       configurable: true,
       writable: true,
       value: function (this: any, ...args: unknown[]) {
-        const method = this.baseValidator[name];
+        const base = getBase(this);
+        const method = base[name];
         if (typeof method !== 'function') {
           throw new TypeError(`${name} is not a function`);
         }
-        const next = method.apply(this.baseValidator, args);
-        return next instanceof VldBase ? rewrap(this, next) : next;
+        const next = method.apply(base, args);
+        // unwrap() selects a child schema (e.g. the array element); the checks
+        // belong to the container, so the child is not re-wrapped.
+        return name === 'unwrap' || !(next instanceof VldBase) ? next : rewrap(this, next);
       },
     });
   }
@@ -1910,15 +1919,76 @@ function forwardWrappedSchemaApi(
     Object.defineProperty(cls.prototype, name, {
       configurable: true,
       get(this: any) {
-        return this.baseValidator[name];
+        return getBase(this)[name];
       },
     });
   }
 }
 
 /**
+ * Zod's `.refine()`, `.superRefine()` and `.check()` return the same schema
+ * type, so every string format method and getter stays available after them.
+ * The runtime members are forwarded by forwardWrappedSchemaApi; these
+ * declarations type the forwarded string surface.
+ */
+interface VldStringFormatChain {
+  base64(message?: ErrorParam): this;
+  base64url(message?: ErrorParam): this;
+  cidrv4(message?: ErrorParam): this;
+  cidrv6(message?: ErrorParam): this;
+  cuid(message?: ErrorParam): this;
+  cuid2(message?: ErrorParam): this;
+  date(message?: ErrorParam): this;
+  datetime(params?: ErrorParam | ({ message?: string } & Record<string, unknown>)): this;
+  duration(message?: ErrorParam): this;
+  e164(message?: ErrorParam): this;
+  emoji(message?: ErrorParam): this;
+  guid(message?: ErrorParam): this;
+  jwt(params?: ErrorParam | { alg?: string; message?: string }): this;
+  ksuid(message?: ErrorParam): this;
+  nanoid(message?: ErrorParam): this;
+  normalize(form?: 'NFC' | 'NFD' | 'NFKC' | 'NFKD'): this;
+  slugify(): this;
+  time(params?: ErrorParam | ({ message?: string } & Record<string, unknown>)): this;
+  ulid(message?: ErrorParam): this;
+  uuidv4(message?: ErrorParam): this;
+  uuidv6(message?: ErrorParam): this;
+  uuidv7(message?: ErrorParam): this;
+  xid(message?: ErrorParam): this;
+  safeExtend(extension: Record<string, any>): any;
+  loose(): this;
+  exactPartial(): this;
+  readonly format: string | null;
+  readonly minLength: number | null;
+  readonly maxLength: number | null;
+  readonly isFinite: boolean;
+  readonly isInt: boolean;
+  readonly maxValue: any;
+  readonly minValue: any;
+}
+
+interface VldForwardedMetaApi {
+  safe(message?: ErrorParam): this;
+  unwrap(): any;
+  readonly element: any;
+}
+
+/* eslint-disable @typescript-eslint/no-empty-object-type, @typescript-eslint/no-unused-vars -- declaration merging types the dynamically forwarded schema members */
+export interface VldRefine<
+  TInput,
+  TBase,
+  TOutput extends TBase = TBase,
+> extends VldStringFormatChain {}
+export interface VldSuperRefine<TInput, TOutput> extends VldStringFormatChain {}
+export interface VldMeta<TInput, TOutput> extends VldStringFormatChain, VldForwardedMetaApi {}
+export interface VldBrand<TInput, TOutput, TBrand extends string>
+  extends VldStringFormatChain, VldForwardedMetaApi {}
+/* eslint-enable @typescript-eslint/no-empty-object-type, @typescript-eslint/no-unused-vars */
+
+/**
  * Refine validator - adds custom validation
  */
+// eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging -- see VldRefine interface above
 export class VldRefine<TInput, TBase, TOutput extends TBase = TBase> extends VldBase<
   TInput,
   TOutput
@@ -2159,6 +2229,11 @@ export class VldRefine<TInput, TBase, TOutput extends TBase = TBase> extends Vld
     return new VldRefine(nextBase, this.predicate, this.customMessage, this.issueFields);
   }
 
+  /** @internal Re-wrap a forwarded child schema (see forwardWrappedSchemaApi). */
+  _wrapNext(nextBase: VldBase<any, any>): VldRefine<any, any, any> {
+    return new VldRefine(nextBase, this.predicate, this.customMessage, this.issueFields);
+  }
+
   // Common constraint methods
   // eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents -- kept as written in the published declarations
   min(length: number | Date | bigint | any, message?: ErrorParam): this {
@@ -2315,9 +2390,32 @@ export class VldRefine<TInput, TBase, TOutput extends TBase = TBase> extends Vld
 }
 
 /**
+ * Pass-through base for the `.out` / `.in` schema views of transform nodes.
+ * Zod exposes a transform as a pipe with an input schema and a transform
+ * schema; the transform side accepts any value.
+ */
+class VldTransformNode extends VldBase<unknown, unknown> {
+  constructor() {
+    super(VLD_VALIDATOR_TYPES.ANY);
+  }
+
+  parse(value: unknown): unknown {
+    return value;
+  }
+
+  safeParse(value: unknown): ParseResult<unknown> {
+    return { success: true, data: value };
+  }
+}
+
+const TRANSFORM_INPUT = new VldTransformNode();
+
+/**
  * Transform validator - transforms data after validation
  */
 export class VldTransform<TInput, TBase, TOutput> extends VldBase<TInput, TOutput> {
+  private _outSchema?: VldTransform<unknown, unknown, TOutput>;
+
   constructor(
     private readonly baseValidator: VldBase<TInput, TBase>,
     private readonly transformer: (
@@ -2326,6 +2424,22 @@ export class VldTransform<TInput, TBase, TOutput> extends VldBase<TInput, TOutpu
     ) => TOutput | Promise<TOutput>
   ) {
     super(VLD_VALIDATOR_TYPES.TRANSFORM);
+  }
+
+  /** Zod: the schema that runs before the transform. */
+  get in(): VldBase<TInput, TBase> {
+    return this.baseValidator;
+  }
+
+  /** Zod: the transform side as its own schema (applies the transform to any value). */
+  get out(): VldTransform<unknown, unknown, TOutput> {
+    return (this._outSchema ??= new VldTransform(
+      TRANSFORM_INPUT,
+      this.transformer as unknown as (
+        value: unknown,
+        ctx: SuperRefineContext
+      ) => TOutput | Promise<TOutput>
+    ));
   }
 
   parse(value: unknown): TOutput {
@@ -2645,6 +2759,16 @@ export class VldCatch<TInput, TOutput> extends VldBase<TInput, TOutput> {
       return result;
     }
     return { success: true, data: this.fallback(value, result.error) };
+  }
+
+  /** Zod: the wrapped schema (the catch value is dropped). */
+  unwrap(): VldBase<TInput, TOutput> {
+    return this.baseValidator;
+  }
+
+  /** Zod: deprecated alias for unwrap(). */
+  removeCatch(): VldBase<TInput, TOutput> {
+    return this.baseValidator;
   }
 }
 
@@ -3008,6 +3132,16 @@ export class VldPipe<TInput, TIntermediate, TOutput> extends VldBase<TInput, TOu
     super(VLD_VALIDATOR_TYPES.PIPE);
   }
 
+  /** Zod: the input side of the pipe. */
+  get in(): VldBase<TInput, TIntermediate> {
+    return this.first;
+  }
+
+  /** Zod: the output side of the pipe. */
+  get out(): VldBase<any, TOutput> {
+    return this.second;
+  }
+
   parse(value: unknown): TOutput {
     let intermediateResult: TIntermediate;
     try {
@@ -3056,6 +3190,7 @@ export class VldPipe<TInput, TIntermediate, TOutput> extends VldBase<TInput, TOu
 /**
  * SuperRefine validator - advanced refinement with context
  */
+// eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging -- see VldSuperRefine interface above
 export class VldSuperRefine<TInput, TOutput> extends VldBase<TInput, TOutput> {
   constructor(
     readonly _inner: VldBase<TInput, TOutput>,
@@ -3223,6 +3358,11 @@ export class VldSuperRefine<TInput, TOutput> extends VldBase<TInput, TOutput> {
     return new VldSuperRefine(nextInner, this._refinement);
   }
 
+  /** @internal Re-wrap a forwarded child schema (see forwardWrappedSchemaApi). */
+  _wrapNext(nextInner: VldBase<any, any>): VldSuperRefine<any, any> {
+    return new VldSuperRefine(nextInner, this._refinement);
+  }
+
   // Common constraint methods
   // eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents -- kept as written in the published declarations
   min(length: number | Date | bigint | any, message?: ErrorParam): this {
@@ -3378,11 +3518,25 @@ export class VldSuperRefine<TInput, TOutput> extends VldBase<TInput, TOutput> {
  * Preprocess validator - transforms input before validation
  */
 export class VldPreprocess<TInput, TOutput> extends VldBase<unknown, TOutput> {
+  private _inSchema?: VldTransform<unknown, unknown, unknown>;
+
   constructor(
     private readonly _preprocessor: (input: unknown, ctx: SuperRefineContext) => unknown,
     private readonly _schema: VldBase<TInput, TOutput>
   ) {
     super(VLD_VALIDATOR_TYPES.PREPROCESS);
+  }
+
+  /** Zod: the preprocessor as a transform schema (the pipe's input side). */
+  get in(): VldTransform<unknown, unknown, unknown> {
+    return (this._inSchema ??= new VldTransform(TRANSFORM_INPUT, (value, ctx) =>
+      this._preprocessor(value, ctx)
+    ));
+  }
+
+  /** Zod: the schema the preprocessed value is parsed with (the pipe's output side). */
+  get out(): VldBase<TInput, TOutput> {
+    return this._schema;
   }
 
   static create<TInput, TOutput>(
@@ -3441,6 +3595,12 @@ forwardWrappedSchemaApi(VldMeta, (self, next) => {
   return schema;
 });
 forwardWrappedSchemaApi(VldBrand, (_self, next) => new VldBrand(next));
+forwardWrappedSchemaApi(VldRefine, (self, next) => self._wrapNext(next));
+forwardWrappedSchemaApi(
+  VldSuperRefine,
+  (self, next) => self._wrapNext(next),
+  (self) => self._inner
+);
 
 // ============================================
 // Composition validators (array / union / intersection)

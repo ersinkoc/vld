@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Zod 4 API surface parity on schema members: `v.string().format` is now a
+  getter (`string | null`) instead of the internal format helper method; string
+  `minLength` / `maxLength` / `format` aggregate across chained checks like
+  Zod (`length(7).min(9)` -> `minLength` 9); top-level format schemas
+  (`v.email()`, `v.uuid()`, `v.iso.datetime()`, ...) expose `format`,
+  `minLength` and `maxLength`; `refine()`, `superRefine()` and `check()`
+  forward every string format method/getter of the wrapped schema
+  (`v.string().refine(fn).slugify()`, `v.email().refine(fn).format`);
+  `v.catch(...)` exposes `unwrap()` / `removeCatch()`; pipes, transforms,
+  preprocessors, codecs and `stringbool()` expose `in` / `out`;
+  `v.xor([...]).options` is available. Wrapper forwarding also covers
+  `safe()`, `safeExtend()` and `unwrap()`.
 - A synchronous `parse()` / `safeParse()` / `encode()` that meets an async
   `refine`, `superRefine`, `transform`, `preprocess`, `.with()` check,
   `v.refine()` / `v.transform()` or `refineV2` / `transformV2` callback still

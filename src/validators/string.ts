@@ -214,12 +214,39 @@ export class VldString extends VldBase<string, string> {
     return this._isSimple && this.config.typeError === undefined;
   }
 
+  /** Zod: largest lower bound across the min/length checks, in code points. */
   get minLength(): number | null {
-    return this.config.jsonSchema?.minLength ?? null;
+    let minimum: number | null = null;
+    for (const meta of this._checkMetas ?? []) {
+      if (meta.kind === 'min' || meta.kind === 'length') {
+        const value = meta.value as number;
+        minimum = minimum === null ? value : Math.max(minimum, value);
+      }
+    }
+    return minimum;
   }
 
+  /** Zod: smallest upper bound across the max/length checks, in code points. */
   get maxLength(): number | null {
-    return this.config.jsonSchema?.maxLength ?? null;
+    let maximum: number | null = null;
+    for (const meta of this._checkMetas ?? []) {
+      if (meta.kind === 'max' || meta.kind === 'length') {
+        const value = meta.value as number;
+        maximum = maximum === null ? value : Math.min(maximum, value);
+      }
+    }
+    return maximum;
+  }
+
+  /** Zod: format of the last format check, or null. */
+  get format(): string | null {
+    const metas = this._checkMetas;
+    if (metas === undefined) return null;
+    for (let i = metas.length - 1; i >= 0; i--) {
+      const format = metas[i]!.format;
+      if (format !== undefined) return format;
+    }
+    return null;
   }
 
   /**
@@ -588,7 +615,7 @@ export class VldString extends VldBase<string, string> {
     });
   }
 
-  private format(pattern: RegExp, formatName: string, message?: ErrorParam): VldString {
+  private _formatCheck(pattern: RegExp, formatName: string, message?: ErrorParam): VldString {
     return this.derive({
       checks: [...this.config.checks, (value: string) => pattern.test(value)],
       transforms: this.config.transforms,
@@ -610,22 +637,22 @@ export class VldString extends VldBase<string, string> {
   }
 
   uuidv4(message?: ErrorParam): VldString {
-    return this.format(REGEX_PATTERNS.uuidv4, 'uuid', message);
+    return this._formatCheck(REGEX_PATTERNS.uuidv4, 'uuid', message);
   }
   uuidv6(message?: ErrorParam): VldString {
-    return this.format(REGEX_PATTERNS.uuidv6, 'uuid', message);
+    return this._formatCheck(REGEX_PATTERNS.uuidv6, 'uuid', message);
   }
   uuidv7(message?: ErrorParam): VldString {
-    return this.format(REGEX_PATTERNS.uuidv7, 'uuid', message);
+    return this._formatCheck(REGEX_PATTERNS.uuidv7, 'uuid', message);
   }
   emoji(message?: ErrorParam): VldString {
-    return this.format(REGEX_PATTERNS.emoji, 'emoji', message);
+    return this._formatCheck(REGEX_PATTERNS.emoji, 'emoji', message);
   }
   base64(message?: ErrorParam): VldString {
-    return this.format(REGEX_PATTERNS.base64, 'base64', message);
+    return this._formatCheck(REGEX_PATTERNS.base64, 'base64', message);
   }
   base64url(message?: ErrorParam): VldString {
-    return this.format(REGEX_PATTERNS.base64url, 'base64url', message);
+    return this._formatCheck(REGEX_PATTERNS.base64url, 'base64url', message);
   }
   jwt(params?: ErrorParam | { alg?: string; message?: string }): VldString {
     // Zod: the header is decoded and validated (alg honoured); JSON Schema
@@ -652,19 +679,19 @@ export class VldString extends VldBase<string, string> {
     });
   }
   nanoid(message?: ErrorParam): VldString {
-    return this.format(REGEX_PATTERNS.nanoid, 'nanoid', message);
+    return this._formatCheck(REGEX_PATTERNS.nanoid, 'nanoid', message);
   }
   cuid(message?: ErrorParam): VldString {
-    return this.format(REGEX_PATTERNS.cuid, 'cuid', message);
+    return this._formatCheck(REGEX_PATTERNS.cuid, 'cuid', message);
   }
   cuid2(message?: ErrorParam): VldString {
-    return this.format(REGEX_PATTERNS.cuid2, 'cuid2', message);
+    return this._formatCheck(REGEX_PATTERNS.cuid2, 'cuid2', message);
   }
   ulid(message?: ErrorParam): VldString {
-    return this.format(REGEX_PATTERNS.ulid, 'ulid', message);
+    return this._formatCheck(REGEX_PATTERNS.ulid, 'ulid', message);
   }
   cidrv4(message?: ErrorParam): VldString {
-    return this.format(REGEX_PATTERNS.cidrv4, 'cidrv4', message);
+    return this._formatCheck(REGEX_PATTERNS.cidrv4, 'cidrv4', message);
   }
   cidrv6(message?: ErrorParam): VldString {
     return this.derive({
@@ -690,19 +717,19 @@ export class VldString extends VldBase<string, string> {
     });
   }
   e164(message?: ErrorParam): VldString {
-    return this.format(REGEX_PATTERNS.e164, 'e164', message);
+    return this._formatCheck(REGEX_PATTERNS.e164, 'e164', message);
   }
   xid(message?: ErrorParam): VldString {
-    return this.format(REGEX_PATTERNS.xid, 'xid', message);
+    return this._formatCheck(REGEX_PATTERNS.xid, 'xid', message);
   }
   guid(message?: ErrorParam): VldString {
-    return this.format(REGEX_PATTERNS.guid, 'guid', message);
+    return this._formatCheck(REGEX_PATTERNS.guid, 'guid', message);
   }
   ksuid(message?: ErrorParam): VldString {
-    return this.format(REGEX_PATTERNS.ksuid, 'ksuid', message);
+    return this._formatCheck(REGEX_PATTERNS.ksuid, 'ksuid', message);
   }
   date(message?: ErrorParam): VldString {
-    return this.format(REGEX_PATTERNS.isoDate, 'date', message);
+    return this._formatCheck(REGEX_PATTERNS.isoDate, 'date', message);
   }
   time(params?: ErrorParam | (ISOTimeOptions & { message?: string })): VldString {
     const options = isoFormatOptions<ISOTimeOptions>(params);
@@ -731,10 +758,10 @@ export class VldString extends VldBase<string, string> {
   datetime(params?: ErrorParam | (ISODateTimeOptions & { message?: string })): VldString {
     const options = isoFormatOptions<ISODateTimeOptions>(params);
     const pattern = options ? isoDateTimeRegex(options) : isoDateTimeRegex({});
-    return this.format(pattern, 'datetime', params as ErrorParam);
+    return this._formatCheck(pattern, 'datetime', params as ErrorParam);
   }
   duration(message?: ErrorParam): VldString {
-    return this.format(REGEX_PATTERNS.isoDuration, 'duration', message);
+    return this._formatCheck(REGEX_PATTERNS.isoDuration, 'duration', message);
   }
 
   /**
@@ -760,6 +787,7 @@ export class VldString extends VldBase<string, string> {
           messageFn: messageFnOf(message),
           abort: abortOf(message),
           kind: 'regex',
+          format: 'regex',
           pattern: pattern.source,
           flags: pattern.flags,
           message: resolveErrorMessage(message, localized.stringRegex),

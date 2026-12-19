@@ -77,6 +77,8 @@ semantics.
 Message **text** also differs in the translated locales: translated
 summaries keep their own wording (e.g. union messages).
 
+Closed in 3.6.4: member-level Zod 4 surface parity. `string().format` is a `string | null` getter (the internal helper no longer shadows it), string `format` / `minLength` / `maxLength` aggregate over chained checks (`length(7).min(9)` reports 9, `max(10).length(7)` reports max 7), top-level format schemas expose `format` / `minLength` / `maxLength` (`v.httpUrl()` reports format `url`), `refine()` / `superRefine()` / `check()` forward every string format method and getter (Zod returns the same schema type there), `catch()` has `unwrap()` / `removeCatch()`, pipes / transforms / preprocessors / codecs / `stringbool()` have `in` / `out`, `xor()` has `options`, and wrapper forwarding covers `safe()` / `safeExtend()` / `unwrap()`. Known difference: `v.NEVER` stays VLD's always-failing schema (`v.never()`), not Zod's `{ status: 'aborted' }` sentinel. Use `v.never()` for the schema and a returning-`never` transform for aborting.
+
 Closed in 3.4.1: factory-level error params (`v.string("msg")`,
 `v.string({ error })`, also for `number`, `boolean`, `bigint` and `date`)
 set the schema's own invalid_type message, and message functions passed to

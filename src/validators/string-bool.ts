@@ -1,6 +1,8 @@
 import { VldBase, type ParseResult, VLD_VALIDATOR_TYPES, ensureVldError } from './base';
 import { getMessages } from '../locales/runtime';
 import { VldError, createInvalidTypeIssue } from '../errors-core';
+import { VldString } from './string';
+import { VldBoolean } from './boolean';
 
 /**
  * Configuration for string boolean validation
@@ -32,9 +34,14 @@ export class VldStringBool extends VldBase<unknown, boolean> {
   private readonly normalizedTruthySet: ReadonlySet<string>;
   private readonly normalizedFalsySet: ReadonlySet<string>;
   private readonly validValuesText: string;
+  private readonly inputSchema: VldString;
+  private readonly outputSchema: VldBoolean;
 
   private constructor(private readonly options: StringBoolOptions) {
     super(VLD_VALIDATOR_TYPES.STRING_BOOL);
+    // Zod's stringbool is a codec pipe from string to boolean.
+    this.inputSchema = VldString.create();
+    this.outputSchema = VldBoolean.create();
     this.truthyValues = options.truthy ?? DEFAULT_TRUTHY;
     this.falsyValues = options.falsy ?? DEFAULT_FALSY;
     const normalizedTruthy = this.normalizeValues(this.truthyValues);
@@ -42,6 +49,16 @@ export class VldStringBool extends VldBase<unknown, boolean> {
     this.normalizedTruthySet = new Set(normalizedTruthy);
     this.normalizedFalsySet = new Set(normalizedFalsy);
     this.validValuesText = [...normalizedTruthy, ...normalizedFalsy].join(', ');
+  }
+
+  /** Zod: the codec pipe's input side (a string schema). */
+  get in(): VldString {
+    return this.inputSchema;
+  }
+
+  /** Zod: the codec pipe's output side (a boolean schema). */
+  get out(): VldBoolean {
+    return this.outputSchema;
   }
 
   /**
