@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.6.5] - 2026-12-20
+
+### Fixed
+
+- `bin.vld` in `package.json` is now `dist/cli/bin.js` (without a leading
+  `./`). `npm publish` no longer reports that the bin path is invalid or that
+  it removed the bin entry.
+
 ## [3.6.4] - 2026-12-19
 
 ### Fixed

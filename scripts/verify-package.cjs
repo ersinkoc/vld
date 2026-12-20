@@ -46,7 +46,10 @@ const MAX_TARBALL_BYTES = Number(process.env.VLD_MAX_TARBALL_BYTES || 640_000);
 // The root `v.core` surface (312 Zod core names as getters) adds ~27 KiB
 // unpacked; it is tree-shaken away from consumer bundles that never read it
 // (`verify:bundle` keeps guarding that), so only the shipped size grows.
-const MAX_UNPACKED_BYTES = Number(process.env.VLD_MAX_UNPACKED_BYTES || 2_760_000);
+// 3.6.4 parity fixes and their declarations add ~14 KiB unpacked (2,755,384 ->
+// 2,773,875); 3.6.5 keeps the same payload and fixes the bin path. 2_820_000
+// leaves room for the next patch without hiding a real size jump.
+const MAX_UNPACKED_BYTES = Number(process.env.VLD_MAX_UNPACKED_BYTES || 2_820_000);
 // Zod 4.6 parity added per-locale modules and the IBAN/currencyCode/validate
 // surface; the packed count moved 320 -> 351 and index.d.ts 100 KiB -> ~106 KiB.
 // 395: +30 files for the 10 ported locales (2026-10-27) on top of the
