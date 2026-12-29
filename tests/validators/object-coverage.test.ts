@@ -357,7 +357,7 @@ describe('VldObject Coverage Tests', () => {
           profile: { name: 'Ada', age: 36 },
           tags: ['admin', 123],
         })
-      ).toThrow(/Invalid field .*tags/);
+      ).toThrow(/"tags"[\s\S]*1[\s\S]*Invalid input: expected string, received number/);
     });
 
     it('should use the standard-validator safeParse fast path for nested fields', () => {
@@ -393,9 +393,11 @@ describe('VldObject Coverage Tests', () => {
 
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0] && result.error.issues[0].message).toContain(
-          'Invalid field "tags"'
-        );
+        expect(result.error.issues[0]).toMatchObject({
+          code: 'invalid_type',
+          path: ['tags', 1],
+          message: 'Invalid input: expected string, received number',
+        });
       }
     });
   });

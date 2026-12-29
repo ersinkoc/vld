@@ -10,7 +10,7 @@ describe('VldStringFormat Coverage Tests', () => {
     it('should throw on non-string values via parse', () => {
       const schema = v.email();
 
-      expect(() => schema.parse(123)).toThrow('Invalid string');
+      expect(() => schema.parse(123)).toThrow('Invalid input: expected string, received number');
     });
 
     it('should throw on invalid email format via parse', () => {

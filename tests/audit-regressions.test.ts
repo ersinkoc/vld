@@ -643,7 +643,10 @@ describe('audit regressions round 2: JSON Schema', () => {
 
 describe('audit regressions round 2: strings and formats', () => {
   it('F68 transforms keep earlier check metadata', () => {
-    expect(issuesOf(v.string().min(5).trim().safeParse('  ab  '))[0].code).toBe('too_small');
+    const beforeTrim = v.string().min(5).trim();
+    expect(beforeTrim.parse('  ab  ')).toBe('ab');
+    expect(issuesOf(beforeTrim.safeParse(' ab '))[0].code).toBe('too_small');
+    expect(issuesOf(v.string().trim().min(5).safeParse('  ab  '))[0].code).toBe('too_small');
     for (const s of [
       v.string().min(3).toLowerCase(),
       v.string().min(3).toUpperCase(),

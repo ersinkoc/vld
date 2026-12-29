@@ -319,3 +319,82 @@ describe('Zod format and normalized field failures', () => {
     }
   });
 });
+
+describe('Zod string operation order and format error precedence', () => {
+  const cases = [
+    [
+      z
+        .string()
+        .min(2)
+        .max(4)
+        .trim()
+        .refine((v) => v === 'abc', 'must equal abc'),
+      reference
+        .string()
+        .min(2)
+        .max(4)
+        .trim()
+        .refine((v) => v === 'abc', 'must equal abc'),
+      ' abc ',
+    ],
+    [z.string().trim().max(4), reference.string().trim().max(4), ' abc '],
+    [z.string().min(2).trim().min(2), reference.string().min(2).trim().min(2), ' '],
+    [
+      z.string().regex(/^A/).toUpperCase().regex(/^A/).toLowerCase(),
+      reference.string().regex(/^A/).toUpperCase().regex(/^A/).toLowerCase(),
+      'a',
+    ],
+    [z.email().max(6).trim(), reference.email().max(6).trim(), 'a@b.co '],
+    [
+      z.email({ pattern: /abc/i, error: 'bad address' }).max(5),
+      reference.email({ pattern: /abc/i, error: 'bad address' }).max(5),
+      'a.b@example.com',
+    ],
+    [z.email('bad').max(3, 'shorter'), reference.email('bad').max(3, 'shorter'), 'xxxx'],
+    [
+      z.email({ error: (i) => i.code }).max(3),
+      reference.email({ error: (i) => i.code }).max(3),
+      'xxxx',
+    ],
+    [z.email(), reference.email(), null],
+    [z.email('bad').optional(), reference.email('bad').optional(), 123],
+  ] as const;
+  it.each(cases)('matches root and nested parsing #%#', async (schema, ref, value) => {
+    const expected = ref.safeParse(value);
+    const nested = reference.object({ field: ref }).safeParse({ field: value });
+    for (const result of [schema.safeParse(value), await schema.safeParseAsync(value)]) {
+      expect(result.success).toBe(expected.success);
+      expect(result.data).toEqual(expected.data);
+      expect(result.error?.issues).toEqual(expected.error?.issues);
+    }
+    const obj = z.object({ field: schema });
+    for (const result of [
+      obj.safeParse({ field: value }),
+      await obj.safeParseAsync({ field: value }),
+    ]) {
+      expect(result.success).toBe(nested.success);
+      expect(result.data).toEqual(nested.data);
+      expect(result.error?.issues).toEqual(nested.error?.issues);
+    }
+  });
+});
+
+it('resolves check errors only at failure and falls back when a callback has no message', () => {
+  const calls: unknown[] = [];
+  const schema = z
+    .string('schema')
+    .max(3, {
+      error: (i) => {
+        calls.push(i.input);
+        return undefined;
+      },
+    })
+    .trim();
+  expect(schema.parse(' ok')).toBe('ok');
+  expect(calls).toEqual([]);
+  expect(schema.safeParse(' abc ').error?.issues[0]?.message).toBe('schema');
+  expect(calls).toEqual([' abc ']);
+  const email = z.email('address').max(3, { error: () => undefined });
+  const ref = reference.email('address').max(3, { error: () => undefined });
+  expect(email.safeParse('xxxx').error?.issues).toEqual(ref.safeParse('xxxx').error?.issues);
+});

@@ -937,6 +937,24 @@ export function resolveErrorMessage(
   return fallback;
 }
 
+/** Resolve a failed string check once, falling back to the schema's error map. @internal */
+export function applyStringCheckMessage(
+  issue: VldIssue,
+  input: unknown,
+  check: ErrorParam | undefined,
+  schema: TypeErrorParam | undefined
+): VldIssue {
+  if (check !== undefined) {
+    const { message: _message, ...fields } = issue;
+    const custom = resolveErrorMessage(check, '', { ...fields, input });
+    if (custom) {
+      issue.message = custom;
+      return issue;
+    }
+  }
+  return applyTypeError(issue, schema, input);
+}
+
 /**
  * invalid_type issue of a primitive schema, honoring its factory-level error
  * param (`v.string({ error })`); a message function receives the issue with

@@ -422,18 +422,14 @@ describe('3.4.1: factory-level error params (v.string("msg") / v.string({ error 
     });
     expect(messages(name.safeParse(undefined))).toEqual(['Required']);
     expect(messages(name.safeParse(1))).toEqual(['Not a string']);
-    expect(messages(v.object({ name }).safeParse({}))).toEqual(['Invalid field "name": Required']);
-    expect(messages(v.object({ name }).safeParse({ name: 1 }))).toEqual([
-      'Invalid field "name": Not a string',
-    ]);
+    expect(messages(v.object({ name }).safeParse({}))).toEqual(['Required']);
+    expect(messages(v.object({ name }).safeParse({ name: 1 }))).toEqual(['Not a string']);
     expect(v.object({ name }).parse({ name: 'Ada' })).toEqual({ name: 'Ada' });
   });
 
   it('survives chaining and applies inside containers', () => {
     expect(messages(v.string('str!').min(3).safeParse(1))).toEqual(['str!']);
-    expect(messages(v.string('str!').min(3).safeParse('a'))).toEqual([
-      'Too small: expected string to have >=3 characters',
-    ]);
+    expect(messages(v.string('str!').min(3).safeParse('a'))).toEqual(['str!']);
     expect(messages(v.number('num!').int().positive().safeParse('x'))).toEqual(['num!']);
     expect(messages(v.bigint('big!').positive().safeParse(1))).toEqual(['big!']);
     expect(messages(v.date('date!').min(new Date(0)).safeParse('x'))).toEqual(['date!']);

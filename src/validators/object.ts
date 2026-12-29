@@ -206,7 +206,11 @@ export class VldObject<
       (issue.code === 'too_small' || issue.code === 'too_big') &&
       (issue.origin === 'string' || issue.origin === 'number' || issue.origin === 'array');
     const keepMessage =
-      isEnglishMessages() && (bound || issue.format === 'regex' || issue.format === 'email');
+      isEnglishMessages() &&
+      (bound ||
+        (issue.code === 'invalid_type' && issue.expected === 'string') ||
+        issue.format === 'regex' ||
+        issue.format === 'email');
     const preserve =
       issue.code === 'custom' || check?.explicit || keepMessage || (!replacePrefix && prefix > 0);
     const nested = {
