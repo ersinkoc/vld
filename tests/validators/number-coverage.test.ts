@@ -167,7 +167,9 @@ describe('VldNumber Coverage Tests', () => {
     });
 
     it('should use default messages for parseKnownNumber check failures', () => {
-      expect(() => v.number().min(2).parseKnownNumber(1)).toThrow('Number must be at least 2');
+      expect(() => v.number().min(2).parseKnownNumber(1)).toThrow(
+        'Too small: expected number to be >=2'
+      );
       expect(() => v.number().min(0).max(10).int().parseKnownNumber(1.5)).toThrow(
         'Number must be an integer'
       );

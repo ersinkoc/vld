@@ -185,7 +185,7 @@ describe('string-v2 check classes', () => {
     expect(c.message).toBe('regex msg');
     expect(c.check('abc')).toBeNull();
     expect(c.check('xyz')!.code).toBe('invalid_format');
-    expect(c.check('xyz')!.pattern).toBe('^abc');
+    expect(c.check('xyz')!.pattern).toBe('/^abc/');
     expect(c.meta().pattern).toBe('^abc');
     expect(new VldCheckRegex(/^abc/).check('x')!.message).toMatch(/does not match/);
   });

@@ -59,13 +59,17 @@ describe('string format chaining', () => {
     const shorter = v.uuid().length(40).safeParse('123e4567-e89b-12d3-a456-426614174000');
     expect(shorter.success).toBe(false);
     if (!shorter.success) {
-      expect(shorter.error.issues[0]).toMatchObject({ code: 'too_small', exact: 40 });
+      expect(shorter.error.issues[0]).toMatchObject({
+        code: 'too_small',
+        minimum: 40,
+        exact: true,
+      });
     }
 
     const longer = v.email().length(4).safeParse('user@example.com');
     expect(longer.success).toBe(false);
     if (!longer.success) {
-      expect(longer.error.issues[0]).toMatchObject({ code: 'too_big', exact: 4 });
+      expect(longer.error.issues[0]).toMatchObject({ code: 'too_big', maximum: 4, exact: true });
     }
   });
 

@@ -168,7 +168,7 @@ describe('3.4.1: message functions receive the issue (Zod error-map shape)', () 
           .length(2, { error: (iss) => `exact ${iss.exact}` })
           .safeParse('abc')
       )
-    ).toEqual(['exact 2']);
+    ).toEqual(['exact true']);
     expect(
       messages(
         v
@@ -184,7 +184,7 @@ describe('3.4.1: message functions receive the issue (Zod error-map shape)', () 
           .regex(/^a/, { error: (iss) => `${iss.format} ${iss.pattern}` })
           .safeParse('b')
       )
-    ).toEqual(['regex ^a']);
+    ).toEqual(['regex /^a/']);
     expect(
       messages(
         v
@@ -322,7 +322,7 @@ describe('3.4.1: message functions receive the issue (Zod error-map shape)', () 
     ).toEqual(['empty 1']);
     expect(
       messages(e.regex(/^z/, { error: (iss) => `re ${iss.pattern}` }).safeParse('a@b.co'))
-    ).toEqual(['re ^z']);
+    ).toEqual(['re /^z/']);
     expect(
       messages(e.startsWith('z', { error: (iss) => `sw ${iss.format}` }).safeParse('a@b.co'))
     ).toEqual(['sw starts_with']);
@@ -346,7 +346,7 @@ describe('3.4.1: message functions receive the issue (Zod error-map shape)', () 
     const throwing = v.number().min(18, () => {
       throw new Error('boom');
     });
-    expect(messages(throwing.safeParse(5))).toEqual(['Number must be at least 18']);
+    expect(messages(throwing.safeParse(5))).toEqual(['Too small: expected number to be >=18']);
     expect(
       messages(
         v
@@ -354,7 +354,7 @@ describe('3.4.1: message functions receive the issue (Zod error-map shape)', () 
           .max(1, { error: () => undefined })
           .safeParse(5)
       )
-    ).toEqual(['Number must be at most 1']);
+    ).toEqual(['Too big: expected number to be <=1']);
     expect(
       messages(
         v
@@ -362,7 +362,7 @@ describe('3.4.1: message functions receive the issue (Zod error-map shape)', () 
           .max(1, { error: () => '' })
           .safeParse(5)
       )
-    ).toEqual(['Number must be at most 1']);
+    ).toEqual(['Too big: expected number to be <=1']);
     expect(
       messages(
         v

@@ -23,7 +23,14 @@ import {
   hasMaxLength,
   hasMinLength,
 } from '../utils/string-length';
-import { getMessages, localized, messageText, type Message } from '../locales/runtime';
+import {
+  getMessages,
+  exactLengthMessage,
+  localized,
+  regexMessage,
+  messageText,
+  type Message,
+} from '../locales/runtime';
 import { isValidCidrV6, isValidIPv6Address } from '../utils/ip-validation';
 import { VldError, getTypeName, createInvalidTypeIssue, type VldIssue } from '../errors-core';
 import type { ParseResult } from './base';
@@ -57,7 +64,7 @@ export type FormatTransform = (value: string) => string;
 const NO_CHECKS: ReadonlyArray<FormatCheck> = [];
 const NO_TRANSFORMS: ReadonlyArray<FormatTransform> = [];
 
-function tooSmallIssue(minimum: number, message: Message, exact?: number): VldIssue {
+function tooSmallIssue(minimum: number, message: Message, exact?: boolean): VldIssue {
   return {
     code: 'too_small',
     path: [],
@@ -69,7 +76,7 @@ function tooSmallIssue(minimum: number, message: Message, exact?: number): VldIs
   };
 }
 
-function tooBigIssue(maximum: number, message: Message, exact?: number): VldIssue {
+function tooBigIssue(maximum: number, message: Message, exact?: boolean): VldIssue {
   return {
     code: 'too_big',
     path: [],
@@ -272,8 +279,8 @@ export class VldStringFormat extends VldBase<unknown, string> {
         if (hasExactLength(value, length)) return null;
         return applyIssueMessage(
           codePointLength(value) < length
-            ? tooSmallIssue(length, text, length)
-            : tooBigIssue(length, text, length),
+            ? tooSmallIssue(length, exactLengthMessage(text, 'string', length, true), true)
+            : tooBigIssue(length, exactLengthMessage(text, 'string', length, false), true),
           fn,
           value
         );
@@ -294,9 +301,9 @@ export class VldStringFormat extends VldBase<unknown, string> {
   }
 
   regex(pattern: RegExp, message?: ErrorParam): VldStringFormat {
-    const text = resolveErrorMessage(message, localized.stringRegex);
+    const text = resolveErrorMessage(message, regexMessage(pattern));
     const fn = messageFnOf(message);
-    const source = pattern.source;
+    const source = pattern.toString();
     return this._withCheck(abortOf(message), (value) => {
       // A /g or /y pattern keeps lastIndex between calls; reset it so the same
       // input always gets the same answer.

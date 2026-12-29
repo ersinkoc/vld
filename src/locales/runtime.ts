@@ -125,3 +125,21 @@ export function fieldWrapperLength(message: string): number {
   const end = message.indexOf(wrapperBetween, wrapperBefore.length);
   return end < 0 ? 0 : end + wrapperBetween.length;
 }
+
+/** Exact-length defaults depend on which side of the bound failed. */
+export function exactLengthMessage(
+  message: Message,
+  origin: 'string' | 'array',
+  size: number,
+  short: boolean
+): string {
+  if (typeof message === 'string' || !isEnglishMessages()) return messageText(message);
+  const unit = origin === 'string' ? 'characters' : 'items';
+  return `Too ${short ? 'small' : 'big'}: expected ${origin} to have exactly ${size} ${unit}`;
+}
+
+export function regexMessage(pattern: RegExp): LocalizedMessage {
+  return new LocalizedMessage((m) =>
+    m === en ? `Invalid string: must match pattern ${pattern}` : m.stringRegex
+  );
+}

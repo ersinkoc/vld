@@ -818,7 +818,7 @@ export class VldNumber extends VldBase<number, number> {
   gt(value: number, message?: ErrorParam): VldNumber {
     return this.derive({
       checks: [...this.config.checks, (v: number) => v > value],
-      errorMessage: resolveErrorMessage(message, `Number must be greater than ${value}`),
+      errorMessage: resolveErrorMessage(message, `Too small: expected number to be >${value}`),
       jsonSchema: { ...this.config.jsonSchema, exclusiveMinimum: value },
       checkMetas: [
         ...this._metasForExistingChecks(),
@@ -828,7 +828,7 @@ export class VldNumber extends VldBase<number, number> {
           kind: 'gt',
           value,
           inclusive: false,
-          message: resolveErrorMessage(message, `Number must be greater than ${value}`),
+          message: resolveErrorMessage(message, `Too small: expected number to be >${value}`),
         },
       ],
     });
@@ -841,7 +841,7 @@ export class VldNumber extends VldBase<number, number> {
   lt(value: number, message?: ErrorParam): VldNumber {
     return this.derive({
       checks: [...this.config.checks, (v: number) => v < value],
-      errorMessage: resolveErrorMessage(message, `Number must be less than ${value}`),
+      errorMessage: resolveErrorMessage(message, `Too big: expected number to be <${value}`),
       jsonSchema: { ...this.config.jsonSchema, exclusiveMaximum: value },
       checkMetas: [
         ...this._metasForExistingChecks(),
@@ -851,7 +851,7 @@ export class VldNumber extends VldBase<number, number> {
           kind: 'lt',
           value,
           inclusive: false,
-          message: resolveErrorMessage(message, `Number must be less than ${value}`),
+          message: resolveErrorMessage(message, `Too big: expected number to be <${value}`),
         },
       ],
     });

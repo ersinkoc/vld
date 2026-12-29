@@ -313,7 +313,10 @@ describe('VldObject Coverage Tests', () => {
       const invalid = schema.safeParse({ email: 'ada@example.com', age: -1 });
       expect(invalid.success).toBe(false);
       if (!invalid.success) {
-        expect((invalid.error as any).issues[0].message).toContain('Invalid field "age"');
+        expect(invalid.error.issues[0]).toMatchObject({
+          path: ['age'],
+          message: 'Too small: expected number to be >0',
+        });
       }
     });
 
@@ -345,7 +348,7 @@ describe('VldObject Coverage Tests', () => {
           profile: { name: 'Ada', age: -1 },
           tags: ['admin'],
         })
-      ).toThrow(/Invalid field .*profile/);
+      ).toThrow(/"profile"[\s\S]*"age"[\s\S]*Too small: expected number to be >0/);
 
       expect(() =>
         schema.parse({

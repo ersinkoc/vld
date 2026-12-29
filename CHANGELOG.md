@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Match Zod 4 English messages for string, array and number bounds. Exact
+  string length issues now report `exact: true` and the numeric limit in
+  `minimum` or `maximum`. Regex issues include the delimiters and flags.
+
 ## [3.6.7] - 2026-12-29
 
 ### Fixed

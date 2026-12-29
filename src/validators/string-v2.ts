@@ -26,12 +26,19 @@ import {
 } from './string-formats';
 import {
   getMessages,
+  exactLengthMessage,
   localized,
+  regexMessage,
   messageText,
   optionalMessageText,
   type Message,
 } from '../locales/runtime';
-import { hasExactLength, hasMaxLength, hasMinLength } from '../utils/string-length';
+import {
+  codePointLength,
+  hasExactLength,
+  hasMaxLength,
+  hasMinLength,
+} from '../utils/string-length';
 import { isValidIPv6Address, isValidCidrV6 } from '../utils/ip-validation';
 
 // --------------------------------------------------------------------------
@@ -125,7 +132,7 @@ export class VldCheckLength extends VldStringCheck {
   check(value: string): VldIssue | null {
     // Zod: a length mismatch reports too_small when short and too_big when long.
     if (!hasExactLength(value, this.length)) {
-      return value.length < this.length
+      return codePointLength(value) < this.length
         ? {
             code: 'too_small',
             path: [],
@@ -133,8 +140,11 @@ export class VldCheckLength extends VldStringCheck {
             minimum: this.length,
             inclusive: true,
             exact: true,
-            message: messageText(
-              this._msg || `Too small: expected string to have exactly ${this.length} characters`
+            message: exactLengthMessage(
+              this._msg ?? localized.stringLength(this.length),
+              'string',
+              this.length,
+              true
             ),
           }
         : {
@@ -144,8 +154,11 @@ export class VldCheckLength extends VldStringCheck {
             maximum: this.length,
             inclusive: true,
             exact: true,
-            message: messageText(
-              this._msg || `Too big: expected string to have exactly ${this.length} characters`
+            message: exactLengthMessage(
+              this._msg ?? localized.stringLength(this.length),
+              'string',
+              this.length,
+              false
             ),
           };
     }
@@ -252,7 +265,7 @@ export class VldCheckRegex extends VldStringCheck {
         path: [],
         origin: 'string',
         format: 'regex',
-        pattern: this.pattern.source,
+        pattern: this.pattern.toString(),
         message: messageText(this._msg || 'Invalid string: does not match pattern'),
       };
     }
@@ -713,7 +726,7 @@ export class VldStringV2 extends VldBase<string, string> {
       checks: [
         ...this.__def.checks,
         withMessageFn(
-          new VldCheckRegex(pattern, resolveErrorMessage(message, localized.stringRegex)),
+          new VldCheckRegex(pattern, resolveErrorMessage(message, regexMessage(pattern))),
           message
         ),
       ],

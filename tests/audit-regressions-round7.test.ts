@@ -52,7 +52,7 @@ describe('F248: Zod-style error params on array/set/map/date/bigint/file checks'
       n: z.bigint().max(1n, { message: 'big' }),
     });
     expect(messages(schema, { tags: [], when: new Date(0), n: 5n })).toEqual([
-      'Invalid field "tags": Pick one',
+      'Pick one',
       'Invalid field "when": early',
       'Invalid field "n": big',
     ]);
@@ -122,17 +122,17 @@ describe('F248: Zod-style error params on array/set/map/date/bigint/file checks'
   it('keeps the default message for empty params and plain strings as before', () => {
     expect(messages(z.array(z.string()).min(1, 'plain'), [])).toEqual(['plain']);
     expect(messages(z.array(z.string()).min(1, ''), [])).toEqual([
-      'Array must have at least 1 items',
+      'Too small: expected array to have >=1 items',
     ]);
     expect(messages(z.array(z.string()).min(1, {}), [])).toEqual([
-      'Array must have at least 1 items',
+      'Too small: expected array to have >=1 items',
     ]);
     expect(
       messages(
         z.array(z.string()).min(1, () => undefined),
         []
       )
-    ).toEqual(['Array must have at least 1 items']);
+    ).toEqual(['Too small: expected array to have >=1 items']);
     expect(messages(z.set(z.string()).nonempty(), new Set())).toEqual(['Set cannot be empty']);
     expect(messages(v.file().max(1, {}), { size: 5, type: 'a/b' })).toEqual([
       'File size must not exceed 1 bytes',

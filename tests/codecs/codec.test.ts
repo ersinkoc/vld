@@ -69,7 +69,7 @@ describe('VldCodec', () => {
       const result = codec.safeParse('-5');
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.message).toContain('positive');
+        expect(result.error.message).toContain('Too small: expected number to be >0');
       }
     });
   });
@@ -430,7 +430,7 @@ describe('VldCodec', () => {
       const result = codec.safeEncode(-5); // Negative number should fail validation
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.message).toContain('positive');
+        expect(result.error.message).toContain('Too small: expected number to be >0');
       }
     });
 

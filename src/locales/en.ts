@@ -4,7 +4,7 @@ export const en: LocaleMessages = {
   // String validation messages
   invalidString: 'Invalid string',
   stringMin: (min: number) => `Too small: expected string to have >=${min} characters`,
-  stringMax: (max: number) => `String must be at most ${max} characters`,
+  stringMax: (max: number) => `Too big: expected string to have <=${max} characters`,
   stringLength: (length: number) => `String must be exactly ${length} characters`,
   stringEmail: 'Invalid email address',
   stringUrl: 'Invalid URL',
@@ -20,13 +20,13 @@ export const en: LocaleMessages = {
 
   // Number validation messages
   invalidNumber: 'Invalid number',
-  numberMin: (min: number) => `Number must be at least ${min}`,
-  numberMax: (max: number) => `Number must be at most ${max}`,
+  numberMin: (min: number) => `Too small: expected number to be >=${min}`,
+  numberMax: (max: number) => `Too big: expected number to be <=${max}`,
   numberInt: 'Number must be an integer',
-  numberPositive: 'Number must be positive',
-  numberNegative: 'Number must be negative',
-  numberNonnegative: 'Number must be non-negative',
-  numberNonpositive: 'Number must be non-positive',
+  numberPositive: 'Too small: expected number to be >0',
+  numberNegative: 'Too big: expected number to be <0',
+  numberNonnegative: 'Too small: expected number to be >=0',
+  numberNonpositive: 'Too big: expected number to be <=0',
   numberFinite: 'Number must be finite',
   numberSafe: 'Number must be a safe integer',
   numberMultipleOf: (value: number) => `Number must be a multiple of ${value}`,
@@ -46,8 +46,8 @@ export const en: LocaleMessages = {
 
   // Array validation messages
   invalidArray: 'Invalid array',
-  arrayMin: (min: number) => `Array must have at least ${min} items`,
-  arrayMax: (max: number) => `Array must have at most ${max} items`,
+  arrayMin: (min: number) => `Too small: expected array to have >=${min} items`,
+  arrayMax: (max: number) => `Too big: expected array to have <=${max} items`,
   arrayLength: (length: number) => `Array must have exactly ${length} items`,
   arrayEmpty: 'Array must not be empty',
   arrayItem: (index: number, error: string) => `Invalid item at index ${index}: ${error}`,

@@ -503,7 +503,7 @@ describe('README examples', () => {
     // README:end
     const name = 'Too small: expected string to have >=2 characters';
     const email = 'Invalid field "email": Invalid email address';
-    const tags = 'Invalid field "tags": Array must have at least 1 items';
+    const tags = 'Too small: expected array to have >=1 items';
     expect(logs).toEqual([
       [{ name: [name], email: [email], tags: [tags] }, []],
       [

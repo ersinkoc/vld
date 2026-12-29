@@ -201,15 +201,13 @@ export class VldObject<
   private fieldIssue(issue: VldIssue, key: string | number, replacePrefix: boolean): VldIssue {
     const check = fieldChecks.get(issue);
     const prefix = fieldWrapperLength(issue.message);
-    // Zod reports the field in the path. Keep the English minimum message
-    // identical at the root and inside objects, including nested route schemas.
-    const stringMinimum =
-      issue.code === 'too_small' &&
-      issue.origin === 'string' &&
-      issue.exact === undefined &&
-      isEnglishMessages();
+    // Zod carries the field name in the path, leaving the check message intact.
+    const bound =
+      (issue.code === 'too_small' || issue.code === 'too_big') &&
+      (issue.origin === 'string' || issue.origin === 'number' || issue.origin === 'array');
+    const keepMessage = isEnglishMessages() && (bound || issue.format === 'regex');
     const preserve =
-      issue.code === 'custom' || check?.explicit || stringMinimum || (!replacePrefix && prefix > 0);
+      issue.code === 'custom' || check?.explicit || keepMessage || (!replacePrefix && prefix > 0);
     const nested = {
       ...issue,
       path: [key, ...(issue.path ?? [])],

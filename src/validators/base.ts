@@ -10,6 +10,7 @@ import {
 import {
   getMessages,
   isEnglishMessages,
+  exactLengthMessage,
   localized,
   messageText,
   type Message,
@@ -3692,24 +3693,16 @@ function arraySizeIssue(
   input: unknown,
   exact?: boolean
 ): VldIssue {
-  const issue: VldIssue =
-    code === 'too_small'
-      ? {
-          code,
-          path: [],
-          origin: 'array',
-          minimum: bound,
-          inclusive: true,
-          message: messageText(message),
-        }
-      : {
-          code,
-          path: [],
-          origin: 'array',
-          maximum: bound,
-          inclusive: true,
-          message: messageText(message),
-        };
+  const issue: VldIssue = {
+    code,
+    path: [],
+    origin: 'array',
+    ...(code === 'too_small' ? { minimum: bound } : { maximum: bound }),
+    inclusive: true,
+    message: exact
+      ? exactLengthMessage(message, 'array', bound, code === 'too_small')
+      : messageText(message),
+  };
   if (exact) issue.exact = true;
   return applyIssueMessage(issue, fn, input);
 }

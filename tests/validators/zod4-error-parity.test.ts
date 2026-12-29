@@ -40,7 +40,7 @@ describe('Zod 4 error issue coverage', () => {
         const issue = firstIssue(r as any);
         expect(issue.code).toBe('too_big');
         expect(issue.origin).toBe('string');
-        expect(issue.exact).toBe(3);
+        expect(issue.exact).toBe(true);
       }
     });
 
@@ -61,7 +61,7 @@ describe('Zod 4 error issue coverage', () => {
         expect(issue.code).toBe('invalid_format');
         expect(issue.origin).toBe('string');
         expect(issue.format).toBe('regex');
-        expect(issue.pattern).toBe('^\\d+$');
+        expect(issue.pattern).toBe('/^\\d+$/');
       }
     });
 

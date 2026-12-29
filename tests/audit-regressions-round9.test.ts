@@ -197,7 +197,7 @@ describe('F261: deepPartial keeps container config', () => {
       })
     );
     expect(messages(schema, { tags: 'x' })).toEqual(['Invalid field "tags": Need array']);
-    expect(messages(schema, { tags: [] })).toEqual(['Invalid field "tags": one tag']);
+    expect(messages(schema, { tags: [] })).toEqual(['one tag']);
     expect(messages(schema, { tags: [{}] })).toBe('OK');
     expect(messages(schema, { s: new Set() })).toEqual(['Invalid field "s": one item']);
     expect(messages(schema, { m: new Map([['k', {}]]) })).toEqual(['Invalid field "m": empty map']);

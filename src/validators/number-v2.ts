@@ -757,7 +757,7 @@ export class VldNumberV2 extends VldBase<number, number> {
         withMessageFn(
           new VldNumberCheckGt(
             value,
-            resolveErrorMessage(message, `Number must be greater than ${value}`)
+            resolveErrorMessage(message, `Too small: expected number to be >${value}`)
           ),
           message
         ),
@@ -773,7 +773,7 @@ export class VldNumberV2 extends VldBase<number, number> {
         withMessageFn(
           new VldNumberCheckLt(
             value,
-            resolveErrorMessage(message, `Number must be less than ${value}`)
+            resolveErrorMessage(message, `Too big: expected number to be <${value}`)
           ),
           message
         ),

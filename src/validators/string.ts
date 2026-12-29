@@ -14,7 +14,13 @@ import {
   abortOf,
   markAborted,
 } from './base';
-import { localized, messageText, type Message } from '../locales/runtime';
+import {
+  exactLengthMessage,
+  localized,
+  regexMessage,
+  messageText,
+  type Message,
+} from '../locales/runtime';
 import {
   codePointLength,
   hasExactLength,
@@ -259,52 +265,31 @@ export class VldString extends VldBase<string, string> {
   private _buildCheckIssue(meta: StringCheckMeta, value?: string): VldIssue {
     switch (meta.kind) {
       case 'min':
-        return {
-          code: 'too_small',
-          path: [],
-          origin: 'string',
-          minimum: meta.value!,
-          inclusive: true,
-          message: messageText(
-            meta.message || `Too small: expected string to have >=${meta.value} characters`
-          ),
-        };
       case 'max':
+      case 'length': {
+        const bound = meta.value!;
+        const exact = meta.kind === 'length';
+        const short =
+          meta.kind === 'min' || (exact && value !== undefined && codePointLength(value) < bound);
         return {
-          code: 'too_big',
+          code: short ? 'too_small' : 'too_big',
           path: [],
           origin: 'string',
-          maximum: meta.value!,
+          ...(short ? { minimum: bound } : { maximum: bound }),
           inclusive: true,
-          message: messageText(
-            meta.message || `Too big: expected string to have <=${meta.value} characters`
-          ),
+          ...(exact ? { exact: true } : {}),
+          message: exact
+            ? exactLengthMessage(
+                meta.message ?? localized.stringLength(bound),
+                'string',
+                bound,
+                short
+              )
+            : messageText(
+                meta.message || (short ? localized.stringMin(bound) : localized.stringMax(bound))
+              ),
         };
-      case 'length':
-        if (value !== undefined && codePointLength(value) < meta.value!) {
-          return {
-            code: 'too_small',
-            path: [],
-            origin: 'string',
-            minimum: meta.value!,
-            inclusive: true,
-            exact: meta.value!,
-            message: messageText(
-              meta.message || `Too small: expected string to have exactly ${meta.value} characters`
-            ),
-          };
-        }
-        return {
-          code: 'too_big',
-          path: [],
-          origin: 'string',
-          maximum: meta.value!,
-          inclusive: true,
-          exact: meta.value!,
-          message: messageText(
-            meta.message || `Too big: expected string to have exactly ${meta.value} characters`
-          ),
-        };
+      }
       case 'format': {
         const issue: VldIssue = {
           code: 'invalid_format',
@@ -324,7 +309,7 @@ export class VldString extends VldBase<string, string> {
           format: 'regex',
           message: messageText(meta.message || 'Invalid string: does not match pattern'),
         };
-        if (meta.pattern !== undefined) issue.pattern = meta.pattern;
+        if (meta.pattern !== undefined) issue.pattern = `/${meta.pattern}/${meta.flags ?? ''}`;
         return issue;
       }
       default:
@@ -768,6 +753,7 @@ export class VldString extends VldBase<string, string> {
    * Create a new validator with regex pattern matching
    */
   regex(pattern: RegExp, message?: ErrorParam): VldString {
+    const text = resolveErrorMessage(message, regexMessage(pattern));
     return this.derive({
       checks: [
         ...this.config.checks,
@@ -779,7 +765,7 @@ export class VldString extends VldBase<string, string> {
         },
       ],
       transforms: this.config.transforms,
-      errorMessage: resolveErrorMessage(message, localized.stringRegex),
+      errorMessage: text,
       jsonSchema: { ...this.config.jsonSchema, pattern: pattern.source },
       checkMetas: [
         ...this._metasForExistingChecks(),
@@ -790,7 +776,7 @@ export class VldString extends VldBase<string, string> {
           format: 'regex',
           pattern: pattern.source,
           flags: pattern.flags,
-          message: resolveErrorMessage(message, localized.stringRegex),
+          message: text,
         },
       ],
     });

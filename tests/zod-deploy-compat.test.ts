@@ -1,4 +1,5 @@
-import { z } from '../src';
+import { z, getLocale, setLocale } from '../src';
+import { tr } from '../src/locales/tr';
 import { z as reference } from 'zod';
 import * as mini from 'zod/v4-mini';
 
@@ -205,4 +206,52 @@ describe('Zod English default messages', () => {
       message: 'Too small: expected string to have >=3 characters',
     });
   });
+});
+
+describe('Zod bound and regex issues', () => {
+  const cases = [
+    [z.string().max(2), reference.string().max(2), 'abc'],
+    [z.string().length(2), reference.string().length(2), 'x'],
+    [z.string().length(2), reference.string().length(2), 'abc'],
+    [z.string().regex(/ab/i), reference.string().regex(/ab/i), 'a'],
+    [z.string().regex(/ab/i, 'custom'), reference.string().regex(/ab/i, 'custom'), 'a'],
+    [z.number().positive(), reference.number().positive(), 0],
+    [z.number().negative(), reference.number().negative(), 0],
+    [z.number().nonnegative(), reference.number().nonnegative(), -1],
+    [z.number().nonpositive(), reference.number().nonpositive(), 1],
+    [z.number().gt(2), reference.number().gt(2), 2],
+    [z.number().lt(2), reference.number().lt(2), 2],
+    [z.number().min(2), reference.number().min(2), 1],
+    [z.number().max(2), reference.number().max(2), 3],
+    [z.array(z.string()).min(1), reference.array(reference.string()).min(1), []],
+    [z.array(z.string()).max(0), reference.array(reference.string()).max(0), ['a']],
+    [z.array(z.string()).length(1), reference.array(reference.string()).length(1), []],
+    [z.array(z.string()).length(0), reference.array(reference.string()).length(0), ['a']],
+  ] as const;
+  it.each(cases)('matches complete sync and async issues #%#', async (schema, ref, input) => {
+    const expected = ref.safeParse(input).error!.issues;
+    expect(schema.safeParse(input).error?.issues).toEqual(expected);
+    expect((await schema.safeParseAsync(input)).error?.issues).toEqual(expected);
+    const nested = z.object({ field: schema });
+    const data = { field: input };
+    const issues = reference.object({ field: ref }).safeParse(data).error!.issues;
+    expect(nested.safeParse(data).error?.issues).toEqual(issues);
+    expect((await nested.safeParseAsync(data)).error?.issues).toEqual(issues);
+  });
+});
+
+it('resolves length and regex messages in the active locale at parse time', () => {
+  const saved = getLocale();
+  const schema = z.string().length(2).regex(/ab/i);
+  const items = z.array(z.string()).length(1);
+  try {
+    setLocale('tr');
+    expect(schema.safeParse('x').error?.issues.map((i) => i.message)).toEqual([
+      tr.stringLength(2),
+      tr.stringRegex,
+    ]);
+    expect(items.safeParse([]).error?.issues[0]?.message).toBe(tr.arrayLength(1));
+  } finally {
+    setLocale(saved);
+  }
 });

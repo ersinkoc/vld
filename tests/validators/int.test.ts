@@ -227,7 +227,7 @@ describe('error messages', () => {
 
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.message).toContain('at most');
+      expect(result.error.message).toContain('Too big: expected number to be <=2147483647');
     }
   });
 });

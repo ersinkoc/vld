@@ -178,8 +178,12 @@ describe('VldArray Coverage Tests', () => {
       }) as VldArray<string>;
 
       expect(() => exact.parseKnownArray(['a'])).toThrow('Array must have exactly 2 items');
-      expect(() => min.parseKnownArray(['a'])).toThrow('Array must have at least 2 items');
-      expect(() => max.parseKnownArray(['a', 'b'])).toThrow('Array must have at most 1 items');
+      expect(() => min.parseKnownArray(['a'])).toThrow(
+        'Too small: expected array to have >=2 items'
+      );
+      expect(() => max.parseKnownArray(['a', 'b'])).toThrow(
+        'Too big: expected array to have <=1 items'
+      );
     });
 
     it('should validate non-empty arrays', () => {

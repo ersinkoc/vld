@@ -966,7 +966,9 @@ describe('audit regressions round 3: primitives and messages', () => {
 
   it('F103 array constraints keep their own messages', () => {
     const m = (r: any) => issuesOf(r)[0].message;
-    expect(m(v.array(v.number()).min(2).max(5).safeParse([1]))).toMatch(/least 2/);
+    expect(m(v.array(v.number()).min(2).max(5).safeParse([1]))).toBe(
+      'Too small: expected array to have >=2 items'
+    );
     expect(m(v.array(v.number()).max(3, 'too many').min(1).safeParse([1, 2, 3, 4]))).toBe(
       'too many'
     );
