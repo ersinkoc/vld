@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   A message set on an individual check takes precedence.
 - Report the received type on object and record errors. Preserve string,
   object and record type messages when adding nested field paths.
+- Preserve nested paths when encoding object fields and catchall values.
 
 ## [3.6.8] - 2026-12-29
 

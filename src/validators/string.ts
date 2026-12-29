@@ -301,11 +301,19 @@ export class VldString extends VldBase<string, string> {
         const issue: VldIssue = {
           code: 'invalid_format',
           path: [],
-          origin: 'string',
+          ...(meta.format === 'url' ? {} : { origin: 'string' }),
           format: meta.format!,
           message: messageText(meta.message || `Invalid ${meta.format}`),
         };
-        if (meta.pattern !== undefined) issue.pattern = meta.pattern;
+        if (meta.pattern !== undefined) {
+          const iso =
+            meta.format === 'date' ||
+            meta.format === 'time' ||
+            meta.format === 'datetime' ||
+            meta.format === 'duration';
+          issue.pattern = iso ? `/${meta.pattern}/${meta.flags ?? ''}` : meta.pattern;
+          if (iso) issue.message = `Invalid ISO ${meta.format}`;
+        }
         return issue;
       }
       case 'regex': {

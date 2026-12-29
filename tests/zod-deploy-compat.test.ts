@@ -420,9 +420,11 @@ describe('Zod object and record type errors', () => {
         expect(schema.safeEncode(input as never).error?.issues).toEqual(expected);
         expect((await schema.safeEncodeAsync(input as never)).error?.issues).toEqual(expected);
         const data = { child: input };
-        expect(z.object({ child: schema }).safeParse(data).error?.issues).toEqual(
-          reference.object({ child: ref }).safeParse(data).error?.issues
-        );
+        const parent = z.object({ child: schema });
+        const expectedNested = reference.object({ child: ref }).safeParse(data).error!.issues;
+        expect(parent.safeParse(data).error?.issues).toEqual(expectedNested);
+        expect(parent.safeEncode(data as never).error?.issues).toEqual(expectedNested);
+        expect((await parent.safeEncodeAsync(data as never)).error?.issues).toEqual(expectedNested);
       }
     }
   );
@@ -436,6 +438,11 @@ describe('Zod choice and format errors', () => {
     [z.literal(['abc', 'xyz']), reference.literal(['abc', 'xyz'])],
     [z.literal(null), reference.literal(null)],
     [z.url(), reference.url()],
+    [z.string().url(), reference.string().url()],
+    [z.string().datetime(), reference.string().datetime()],
+    [z.string().date(), reference.string().date()],
+    [z.string().time(), reference.string().time()],
+    [z.string().duration(), reference.string().duration()],
     [z.iso.date(), reference.iso.date()],
     [z.iso.datetime(), reference.iso.datetime()],
     [z.iso.time(), reference.iso.time()],
@@ -474,4 +481,25 @@ it('keeps localized enum and literal messages after switching locale', () => {
   } finally {
     setLocale(saved);
   }
+});
+
+it('keeps the complete path when encoding a failing catchall', async () => {
+  const schema = z.object({}).catchall(z.object({ key: z.string() }));
+  const data = { extra: { key: null } };
+  const ref = reference.object({}).catchall(reference.object({ key: reference.string() }));
+  const expected = ref.safeEncode(data as never).error!.issues;
+  expect(schema.safeEncode(data as never).error?.issues).toEqual(expected);
+  expect((await schema.safeEncodeAsync(data as never)).error?.issues).toEqual(expected);
+});
+
+it('propagates non-validation exceptions from fields during encoding', async () => {
+  const schema = z.object({ key: z.string() });
+  const failure = new Error('unreadable field');
+  const data = {
+    get key(): string {
+      throw failure;
+    },
+  };
+  expect(() => schema.encode(data)).toThrow(failure);
+  await expect(schema.encodeAsync(data)).rejects.toBe(failure);
 });

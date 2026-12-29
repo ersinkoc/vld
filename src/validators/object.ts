@@ -19,7 +19,7 @@ import {
 import { getMessages, fieldWrapperLength, isEnglishMessages } from '../locales/runtime';
 import { VldEnum } from './enum';
 import { isDangerousKey, isProtoKey } from '../utils/security';
-import { VldError, type VldIssue, stringifyForMessage } from '../errors-core';
+import { VldError, type VldIssue, stringifyForMessage, nestIssues } from '../errors-core';
 import { isRecordLike } from './record';
 import {
   buildObjectParser,
@@ -1562,13 +1562,22 @@ export class VldObject<
     }
   }
 
+  private encodeFieldError(error: unknown, key: string): VldError {
+    if (!(error instanceof VldError)) throw error;
+    return new VldError(nestIssues(error, key, (message) => message));
+  }
+
   private encodeObjectSync(obj: Record<string, unknown>): Record<string, unknown> {
     const result: Record<string, unknown> = {};
     for (let i = 0; i < this._shapeKeys.length; i++) {
       const key = this._shapeKeys[i]!;
-      const encoded = this.getFieldValidator(key, i).encode(readField(obj, key));
-      if (encoded !== undefined || Object.prototype.hasOwnProperty.call(obj, key)) {
-        setResultField(result, key, encoded);
+      try {
+        const encoded = this.getFieldValidator(key, i).encode(readField(obj, key));
+        if (encoded !== undefined || Object.prototype.hasOwnProperty.call(obj, key)) {
+          setResultField(result, key, encoded);
+        }
+      } catch (error) {
+        throw this.encodeFieldError(error, key);
       }
     }
     this.encodeExtraKeysSync(obj, result);
@@ -1579,9 +1588,13 @@ export class VldObject<
     const result: Record<string, unknown> = {};
     for (let i = 0; i < this._shapeKeys.length; i++) {
       const key = this._shapeKeys[i]!;
-      const encoded = await this.getFieldValidator(key, i).encodeAsync(readField(obj, key));
-      if (encoded !== undefined || Object.prototype.hasOwnProperty.call(obj, key)) {
-        setResultField(result, key, encoded);
+      try {
+        const encoded = await this.getFieldValidator(key, i).encodeAsync(readField(obj, key));
+        if (encoded !== undefined || Object.prototype.hasOwnProperty.call(obj, key)) {
+          setResultField(result, key, encoded);
+        }
+      } catch (error) {
+        throw this.encodeFieldError(error, key);
       }
     }
 
@@ -1591,7 +1604,11 @@ export class VldObject<
         continue;
       }
       if (this._config.catchall) {
-        result[key] = await this._config.catchall.encodeAsync(obj[key]);
+        try {
+          result[key] = await this._config.catchall.encodeAsync(obj[key]);
+        } catch (error) {
+          throw this.encodeFieldError(error, key);
+        }
       } else if (this._config.passthrough) {
         result[key] = obj[key];
       }
@@ -1613,7 +1630,11 @@ export class VldObject<
         continue;
       }
       if (this._config.catchall) {
-        result[key] = this._config.catchall.encode(obj[key]);
+        try {
+          result[key] = this._config.catchall.encode(obj[key]);
+        } catch (error) {
+          throw this.encodeFieldError(error, key);
+        }
       } else if (this._config.passthrough) {
         result[key] = obj[key];
       }
