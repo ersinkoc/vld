@@ -945,7 +945,7 @@ describe('audit regressions round 2: collections and composition', () => {
       .refine((x) => x === 'ok', { error: () => ({ message: 'obj' }) } as any);
     expect(issuesOf(objMsg.safeParse('no'))[0].message).toBe('obj');
     const noMsg = v.string().refine((x) => x === 'ok', { error: () => ({}) } as any);
-    expect(issuesOf(noMsg.safeParse('no'))[0].message).toBe('Refinement check failed');
+    expect(issuesOf(noMsg.safeParse('no'))[0].message).toBe('Invalid input');
   });
 });
 

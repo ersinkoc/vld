@@ -30,13 +30,13 @@ describe('Method Chaining after .refine(), .superRefine(), and .check()', () => 
 
     it('should cover custom and default error messages for sync and async refinements', async () => {
       const noMsgSync = v.string().refine((s) => s === 'valid');
-      expect(() => noMsgSync.parse('bad')).toThrow('Refinement check failed');
+      expect(() => noMsgSync.parse('bad')).toThrow('Invalid input');
 
       const customMsgSync = v.string().refine((s) => s === 'valid', 'Custom fail');
       expect(() => customMsgSync.parse('bad')).toThrow('Custom fail');
 
       const noMsgAsync = v.string().refine(async (s) => s === 'valid');
-      await expect(noMsgAsync.parseAsync('bad')).rejects.toThrow('Refinement check failed');
+      await expect(noMsgAsync.parseAsync('bad')).rejects.toThrow('Invalid input');
 
       const customMsgAsync = v.string().refine(async (s) => s === 'valid', 'Custom async fail');
       await expect(customMsgAsync.parseAsync('bad')).rejects.toThrow('Custom async fail');
@@ -45,7 +45,7 @@ describe('Method Chaining after .refine(), .superRefine(), and .check()', () => 
         v.string(),
         () => false
       );
-      expect(() => directRefine.parse('a')).toThrow('Refinement check failed');
+      expect(() => directRefine.parse('a')).toThrow('Invalid input');
     });
 
     it('should support all string delegated methods on .refine()', () => {
@@ -454,7 +454,7 @@ describe('Method Chaining after .refine(), .superRefine(), and .check()', () => 
       expect(() => stringFnSchema.parse('bad')).toThrow('Must be ok exactly');
 
       const fallbackFnSchema = v.string().refine((s) => s === 'ok', (() => ({})) as any);
-      expect(() => fallbackFnSchema.parse('bad')).toThrow('Refinement check failed');
+      expect(() => fallbackFnSchema.parse('bad')).toThrow('Invalid input');
 
       const objFnSchema = v.string().min(5, (() => 'Min 5 chars') as any);
       expect(() => objFnSchema.parse('a')).toThrow('Min 5 chars');
@@ -474,7 +474,7 @@ describe('Method Chaining after .refine(), .superRefine(), and .check()', () => 
       expect(() => refineErrorFn.parse('bad')).toThrow('Custom fn error obj');
 
       const refineErrorEmpty = v.string().refine((s) => s === 'ok', { error: {} as any });
-      expect(() => refineErrorEmpty.parse('bad')).toThrow('Refinement check failed');
+      expect(() => refineErrorEmpty.parse('bad')).toThrow('Invalid input');
 
       const resolveMsgObj = v.string().min(5, { message: 'Min 5 msg' });
       expect(() => resolveMsgObj.parse('a')).toThrow('Min 5 msg');
@@ -489,7 +489,7 @@ describe('Method Chaining after .refine(), .superRefine(), and .check()', () => 
       expect(() => resolveEmptyObj.parse('a')).toThrow();
 
       const refinePrimitive = v.string().refine((s) => s === 'ok', 123 as any);
-      expect(() => refinePrimitive.parse('bad')).toThrow('Refinement check failed');
+      expect(() => refinePrimitive.parse('bad')).toThrow('Invalid input');
     });
 
     it('should fallback to default validation error when superRefine issue has no message', async () => {

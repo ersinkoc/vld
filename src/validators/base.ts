@@ -666,7 +666,14 @@ const FATAL_ISSUE_CODES = new Set([
   'invalid_array',
   'invalid_date',
 ]);
-const CONTINUABLE_BASE_TYPES = new Set<string>(['string', 'number', 'bigint', 'boolean', 'date']);
+const CONTINUABLE_BASE_TYPES = new Set<string>([
+  'string',
+  'stringFormat',
+  'number',
+  'bigint',
+  'boolean',
+  'date',
+]);
 
 // Keep failed check values off the public issue shape. A typed scalar can
 // still participate in a cross-field check, unlike an invalid_type failure.
@@ -2078,7 +2085,7 @@ export class VldRefine<TInput, TBase, TOutput extends TBase = TBase> extends Vld
     private readonly issueFields?: Partial<VldIssue>
   ) {
     super(VLD_VALIDATOR_TYPES.REFINE);
-    this.customMessage = customMessage ?? 'Refinement check failed';
+    this.customMessage = customMessage ?? 'Invalid input';
     if (
       typeof customMessage === 'object' &&
       customMessage !== null &&
@@ -2122,7 +2129,7 @@ export class VldRefine<TInput, TBase, TOutput extends TBase = TBase> extends Vld
       return {
         code: 'custom',
         path: [...(res?.path ?? this.refinePath ?? [])],
-        message: res?.message ?? 'Refinement check failed',
+        message: res?.message ?? 'Invalid input',
       };
     }
     if (typeof this.customMessage === 'object' && this.customMessage !== null) {
@@ -2135,10 +2142,10 @@ export class VldRefine<TInput, TBase, TOutput extends TBase = TBase> extends Vld
         typeof msg === 'function'
           ? typeof fromFn === 'string'
             ? fromFn
-            : (fromFn?.message ?? 'Refinement check failed')
+            : (fromFn?.message ?? 'Invalid input')
           : typeof msg === 'string'
             ? msg
-            : 'Refinement check failed';
+            : 'Invalid input';
       const issue: VldIssue = { code: 'custom', path, message: resolvedMsg };
       const params = (this.customMessage as any).params;
       if (params !== undefined) {
@@ -2149,8 +2156,7 @@ export class VldRefine<TInput, TBase, TOutput extends TBase = TBase> extends Vld
     return {
       code: 'custom',
       path: [...(this.refinePath ?? [])],
-      message:
-        typeof this.customMessage === 'string' ? this.customMessage : 'Refinement check failed',
+      message: typeof this.customMessage === 'string' ? this.customMessage : 'Invalid input',
     };
   }
 

@@ -569,3 +569,42 @@ describe('URL output and format bounds', () => {
     );
   });
 });
+
+describe('refinement after a string format failure', () => {
+  const validRepo = (value: string) => /^(?:https?|ssh):\/\//i.test(value);
+  const params = { message: 'repoUrl must be an http(s) or ssh URL' };
+  it.each(['', 'not a url', '/relative', 'ftp://example.com', ' https://example.com ', null])(
+    'keeps repository URL issues for %j',
+    async (input) => {
+      const schema = z.url().refine(validRepo, params);
+      const ref = reference.url().refine(validRepo, params);
+      const expected = ref.safeParse(input);
+      for (const result of [schema.safeParse(input), await schema.safeParseAsync(input)]) {
+        expect(result.data).toEqual(expected.data);
+        expect(result.error?.issues).toEqual(expected.error?.issues);
+      }
+    }
+  );
+  it('passes cleaned values to subsequent format and object refinements', () => {
+    const value = '  http://example.com  ';
+    const filter = { protocol: /^https$/ };
+    const check = (s: string) => s === 'http://example.com';
+    expect(z.url(filter).refine(check).safeParse(value).error?.issues).toEqual(
+      reference.url(filter).refine(check).safeParse(value).error?.issues
+    );
+    const input = { email: '  invalid  ' };
+    const failed = ({ email }: { email: string }) => email !== 'invalid';
+    expect(
+      z.object({ email: z.email().trim() }).refine(failed).safeParse(input).error?.issues
+    ).toEqual(
+      reference.object({ email: reference.email().trim() }).refine(failed).safeParse(input).error
+        ?.issues
+    );
+  });
+  it('respects fatal formats', () => {
+    const schema = z.url({ abort: true }).refine(validRepo, params);
+    expect(schema.safeParse('').error?.issues).toEqual(
+      reference.url({ abort: true }).refine(validRepo, params).safeParse('').error?.issues
+    );
+  });
+});

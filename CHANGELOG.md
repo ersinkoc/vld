@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Use `Invalid input` as the default message for schema `.refine()` failures.
+- Continue refinements after nonfatal string format failures, preserving transformed values.
 - Match Zod URL cleanup, normalization order, and hostname and protocol issues.
   Emit `uri` and preserve length bounds for string formats in JSON Schema.
 - Match Zod 4 English enum, literal, URL and ISO format errors. Include

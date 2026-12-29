@@ -234,6 +234,7 @@ export class VldObject<
       if (
         !field ||
         (field.validatorType !== VLD_VALIDATOR_TYPES.STRING &&
+          field.validatorType !== VLD_VALIDATOR_TYPES.STRING_FORMAT &&
           field.validatorType !== VLD_VALIDATOR_TYPES.NUMBER)
       )
         return new VldError(issues);

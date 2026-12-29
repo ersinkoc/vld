@@ -16,6 +16,7 @@ import {
   type TypeErrorParam,
   abortOf,
   markAborted,
+  fieldChecks,
   isAborted,
   ensureVldError,
   type ErrorParam,
@@ -411,8 +412,7 @@ export class VldStringFormat extends VldBase<unknown, string> {
       value = parsed.value;
     } else if (!this._validator(value)) {
       issues = [this._createFormatIssue(value)];
-      if (this._abort || (this._checks.length === 0 && this._transforms.length === 0))
-        return { issues };
+      if (this._abort) return { issues };
     } else if (this._checks.length === 0 && this._transforms.length === 0) {
       return { value: this._normalize(value) };
     }
@@ -431,7 +431,11 @@ export class VldStringFormat extends VldBase<unknown, string> {
         if (isAborted(issue)) break;
       }
     }
-    return issues === null ? { value: this._normalize(result) } : { issues };
+    if (!issues) return { value: this._normalize(result) };
+    // Later refinements see the value after URL cleanup and chained transforms.
+    for (const issue of issues)
+      fieldChecks.set(issue, { value: result, explicit: this._schemaError !== undefined });
+    return { issues };
   }
 
   parse(value: unknown): string {
