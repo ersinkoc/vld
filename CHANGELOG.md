@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.6.8] - 2026-12-29
+
 ### Fixed
 
 - Match Zod 4 English messages for string, array and number bounds. Exact
