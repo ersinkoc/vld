@@ -1,5 +1,7 @@
 import { type LocaleMessages } from './types';
 
+const typeNames: Record<string, string> = { number: 'số', array: 'mảng', nan: 'NaN' };
+
 export const vi: LocaleMessages = {
   // String validation messages
   invalidString: 'Chuỗi không hợp lệ',
@@ -110,7 +112,7 @@ export const vi: LocaleMessages = {
   // Generic type error messages
   expectedString: 'Expected string',
   stringExpected: (received: string, expected: string) =>
-    `Mong đợi ${expected}, nhận được ${received}`,
+    `Đầu vào không hợp lệ: mong đợi ${typeNames[expected] ?? expected}, nhận được ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `Chuỗi boolean không hợp lệ. Mong đợi một trong các: ${validValues}, nhận được: "${received}"`,
   invalidJson: 'JSON không hợp lệ',

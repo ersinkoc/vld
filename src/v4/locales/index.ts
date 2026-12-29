@@ -62,7 +62,7 @@ import { yo as yoMessages } from '../../locales/yo';
 import { zhCN as zhCNMessages } from '../../locales/zh-CN';
 import { zhTW as zhTWMessages } from '../../locales/zh-TW';
 import type { Locale, LocaleMessages } from '../../locales/types';
-import { getTypeName } from '../../errors-core';
+import { getTypeName, typeMessage } from '../../errors-core';
 
 type LocaleIssue = {
   code?: string;
@@ -86,10 +86,12 @@ function factory(locale: Locale, messages: LocaleMessages): LocaleConfig {
     locale,
     localeError(issue: LocaleIssue) {
       if (issue.code === 'invalid_type') {
-        const received = getTypeName(issue.input);
-        return locale === 'en'
-          ? `Invalid input: expected ${issue.expected}, received ${received}`
-          : messages.stringExpected(received, issue.expected!);
+        return typeMessage(
+          issue.expected!,
+          getTypeName(issue.input),
+          locale === 'en',
+          messages.stringExpected
+        );
       }
       if (issue.code === 'invalid_format' && issue.format === 'email') return messages.stringEmail;
       const origin = issue.origin;

@@ -1,5 +1,12 @@
 import { type LocaleMessages } from './types';
 
+const typeNames: Record<string, string> = {
+  number: '数字',
+  null: '空值(null)',
+  array: '数组',
+  nan: 'NaN',
+};
+
 export const zh: LocaleMessages = {
   // String validation messages
   invalidString: '无效字符串',
@@ -108,7 +115,8 @@ export const zh: LocaleMessages = {
 
   // Generic type error messages
   expectedString: 'Expected string',
-  stringExpected: (received: string, expected: string) => `期望${expected}，得到${received}`,
+  stringExpected: (received: string, expected: string) =>
+    `无效输入：期望 ${typeNames[expected] ?? expected}，实际接收 ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `无效的布尔字符串。期望以下之一: ${validValues}，得到: "${received}"`,
   invalidJson: '无效的JSON',

@@ -136,7 +136,7 @@ export function createInvalidTypeIssue(
   received: string,
   message?: string
 ): VldIssue {
-  // Zod 4 exposes `expected` only; the received type lives in the message.
+  // Special numeric values and invalid dates also expose a received field.
   return {
     code: 'invalid_type',
     path: [],
@@ -145,11 +145,29 @@ export function createInvalidTypeIssue(
   };
 }
 
-/** Default invalid_type text: Zod's English wording, or the current locale's "expected X, received Y". */
+export function invalidTypeError(expected: string, value: unknown): VldError {
+  return new VldError([createInvalidTypeIssue(expected, getTypeName(value))]);
+}
+
+/** Render an invalid type using the selected translation, including built-in object names. */
+export function typeMessage(
+  expected: string,
+  received: string,
+  english: boolean,
+  translate: (received: string, expected: string) => string
+): string {
+  if (received === 'map' || received === 'set' || received === 'date')
+    received = received[0]!.toUpperCase() + received.slice(1);
+  if (!english)
+    return translate(
+      received === 'Infinity' || received === '-Infinity' ? 'number' : received,
+      expected
+    );
+  return `Invalid input: expected ${expected === 'nan' ? 'NaN' : expected}, received ${received === 'nan' ? 'NaN' : received}`;
+}
+
 export function invalidTypeMessage(expected: string, received: string): string {
-  return isEnglishMessages()
-    ? `Invalid input: expected ${expected}, received ${received}`
-    : getMessages().stringExpected(received, expected);
+  return typeMessage(expected, received, isEnglishMessages(), getMessages().stringExpected);
 }
 
 export interface VldErrorJSON {

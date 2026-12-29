@@ -1,6 +1,14 @@
 import { type LocaleMessages } from './types';
 
 // Slovak locale — translated for the LocaleMessages contract.
+const typeNames: Record<string, string> = {
+  string: 'reťazec',
+  number: 'číslo',
+  array: 'pole',
+  nan: 'NaN',
+  function: 'funkcia',
+};
+
 export const sk: LocaleMessages = {
   invalidString: 'Neplatný reťazec',
   stringMin: (min: number) => `Reťazec musí mať aspoň ${min} znakov`,
@@ -74,7 +82,7 @@ export const sk: LocaleMessages = {
   uint8ArrayExactLength: (length: number) => `Uint8Array musí mať presne ${length} dĺžku`,
   expectedString: 'Očakávaný reťazec',
   stringExpected: (received: string, expected: string) =>
-    `Očakávané ${expected}, prijaté ${received}`,
+    `Neplatný vstup: očakávané ${typeNames[expected] ?? expected}, obdržané ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `Hodnota reťazcovej bool musí byť z ${validValues}, prijaté ${received}`,
   invalidJson: 'Neplatný JSON',

@@ -1,6 +1,15 @@
 import { type LocaleMessages } from './types';
 
 // Georgian (ported 2026-10-27)
+const typeNames: Record<string, string> = {
+  string: 'ველი',
+  number: 'რიცხვი',
+  boolean: 'ბულეანი',
+  array: 'მასივი',
+  nan: 'NaN',
+  function: 'ფუნქცია',
+};
+
 export const ka: LocaleMessages = {
   // String validation messages
   invalidString: 'არასწორი სტრიქონი',
@@ -111,7 +120,7 @@ export const ka: LocaleMessages = {
   // Generic type error messages
   expectedString: 'მოსალოდნელი იყო სტრიქონი',
   stringExpected: (received: string, expected: string) =>
-    `მოსალოდნელი იყო ${expected}, მიღებულია ${received}`,
+    `არასწორი შეყვანა: მოსალოდნელი ${typeNames[expected] ?? expected}, მიღებული ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `არასწორი ბულევის სტრიქონი: მოსალოდნელი იყო ერთ-ერთი: ${validValues}, მიღებულია "${received}"`,
   invalidJson: 'არასწორი JSON',

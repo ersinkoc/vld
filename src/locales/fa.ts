@@ -1,6 +1,8 @@
 import { type LocaleMessages } from './types';
 
 // Persian (ported 2026-10-27)
+const typeNames: Record<string, string> = { number: 'عدد', array: 'آرایه', nan: 'NaN' };
+
 export const fa: LocaleMessages = {
   // String validation messages
   invalidString: 'رشته نامعتبر',
@@ -111,7 +113,7 @@ export const fa: LocaleMessages = {
   // Generic type error messages
   expectedString: 'انتظار می‌رفت رشته',
   stringExpected: (received: string, expected: string) =>
-    `انتظار می‌رفت ${expected}، دریافت شد ${received}`,
+    `ورودی نامعتبر: می‌بایست ${typeNames[expected] ?? expected} می‌بود، ${typeNames[received] ?? received} دریافت شد`,
   stringBoolExpected: (validValues: string, received: string) =>
     `رشته بولی نامعتبر. انتظار می‌رفت یکی از: ${validValues}، دریافت شد "${received}"`,
   invalidJson: 'JSON نامعتبر',

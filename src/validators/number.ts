@@ -9,12 +9,12 @@ import {
   resolveErrorMessage,
   messageFnOf,
   applyIssueMessage,
-  createTypeIssue,
+  applyTypeError,
   abortOf,
   markAborted,
 } from './base';
 import { localized, messageText, type Message } from '../locales/runtime';
-import { VldError, type VldIssue } from '../errors-core';
+import { VldError, type VldIssue, createInvalidTypeIssue, getTypeName } from '../errors-core';
 
 /**
  * Type for number validation check functions
@@ -241,9 +241,7 @@ export class VldNumber extends VldBase<number, number> {
   parse(value: unknown): number {
     // Zod 4 rejects Infinity, -Infinity, and NaN for z.number()
     if (typeof value !== 'number' || !Number.isFinite(value)) {
-      throw new VldError([
-        createTypeIssue('number', value, this.config.typeError, this._typeMessage(value)),
-      ]);
+      throw new VldError([this._typeIssue(value)]);
     }
 
     switch (this._fastCheckMode) {
@@ -260,15 +258,10 @@ export class VldNumber extends VldBase<number, number> {
     return this.parseKnownNumber(value);
   }
 
-  /**
-   * Message for an invalid_type issue. A non-number gets the type message, not
-   * the last check's message (min/max/...); NaN / Infinity keep the configured
-   * message, which is what finite() reports.
-   */
-  private _typeMessage(value: unknown): string | undefined {
-    return typeof value === 'number' && this.config.errorMessage !== undefined
-      ? messageText(this.config.errorMessage)
-      : undefined;
+  private _typeIssue(value: unknown): VldIssue {
+    const issue = createInvalidTypeIssue('number', getTypeName(value));
+    if (typeof value === 'number') issue.received = String(value);
+    return applyTypeError(issue, this.config.typeError, value);
   }
 
   /**
@@ -482,9 +475,7 @@ export class VldNumber extends VldBase<number, number> {
     if (typeof value !== 'number' || !Number.isFinite(value)) {
       return {
         success: false,
-        error: new VldError([
-          createTypeIssue('number', value, this.config.typeError, this._typeMessage(value)),
-        ]),
+        error: new VldError([this._typeIssue(value)]),
       };
     }
 

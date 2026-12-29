@@ -1,5 +1,7 @@
 import { type LocaleMessages } from './types';
 
+const typeNames: Record<string, string> = { number: 'число', array: 'массив', nan: 'NaN' };
+
 export const ru: LocaleMessages = {
   // String validation messages
   invalidString: 'Некорректная строка',
@@ -110,7 +112,7 @@ export const ru: LocaleMessages = {
   // Generic type error messages
   expectedString: 'Expected string',
   stringExpected: (received: string, expected: string) =>
-    `Ожидалось ${expected}, получено ${received}`,
+    `Неверный ввод: ожидалось ${typeNames[expected] ?? expected}, получено ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `Некорректная boolean строка. Ожидалось одно из: ${validValues}, получено: "${received}"`,
   invalidJson: 'Недопустимый JSON',

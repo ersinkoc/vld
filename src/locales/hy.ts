@@ -1,6 +1,8 @@
 import { type LocaleMessages } from './types';
 
 // Armenian (ported 2026-10-27)
+const typeNames: Record<string, string> = { number: 'թիվ', array: 'զանգված', nan: 'NaN' };
+
 export const hy: LocaleMessages = {
   // String validation messages
   invalidString: 'Անվավեր տող',
@@ -112,7 +114,7 @@ export const hy: LocaleMessages = {
   // Generic type error messages
   expectedString: 'Սպասվում էր տող',
   stringExpected: (received: string, expected: string) =>
-    `Սպասվում էր ${expected}, ստացվել է ${received}`,
+    `Սխալ մուտքագրում․ սպասվում էր ${typeNames[expected] ?? expected}, ստացվել է ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `Անվավեր բուլյան տող: Սպասվում էր՝ ${validValues}, ստացվել է "${received}"`,
   invalidJson: 'Անվավեր JSON',

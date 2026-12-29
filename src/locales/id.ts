@@ -1,5 +1,7 @@
 import { type LocaleMessages } from './types';
 
+const typeNames: Record<string, string> = { nan: 'NaN' };
+
 export const id: LocaleMessages = {
   // String validation messages
   invalidString: 'String tidak valid',
@@ -110,7 +112,7 @@ export const id: LocaleMessages = {
   // Generic type error messages
   expectedString: 'Expected string',
   stringExpected: (received: string, expected: string) =>
-    `Diharapkan ${expected}, diterima ${received}`,
+    `Input tidak valid: diharapkan ${typeNames[expected] ?? expected}, diterima ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `String boolean tidak valid. Salah satu dari berikut diharapkan: ${validValues}, diterima: "${received}"`,
   invalidJson: 'JSON tidak valid',

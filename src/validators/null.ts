@@ -5,11 +5,7 @@
 
 import { VldBase, VLD_VALIDATOR_TYPES } from './base';
 import type { ParseResult } from './base';
-import { VldError, createInvalidTypeIssue, getTypeName } from '../errors-core';
-
-function createNullError(message: string, value: unknown): VldError {
-  return new VldError([createInvalidTypeIssue('null', getTypeName(value), message)]);
-}
+import { invalidTypeError } from '../errors-core';
 
 /**
  * Null validator - validates that a value is exactly null
@@ -28,17 +24,12 @@ export class VldNull extends VldBase<unknown, null> {
   }
 
   parse(value: unknown): null {
-    if (value !== null) {
-      throw new Error(`Expected null, received ${typeof value}`);
-    }
-    return null;
+    if (value === null) return null;
+    throw invalidTypeError('null', value);
   }
 
   safeParse(value: unknown): ParseResult<null> {
-    try {
-      return { success: true, data: this.parse(value) };
-    } catch (error) {
-      return { success: false, error: createNullError((error as Error).message, value) };
-    }
+    if (value === null) return { success: true, data: null };
+    return { success: false, error: invalidTypeError('null', value) };
   }
 }

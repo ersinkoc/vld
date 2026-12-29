@@ -3,6 +3,8 @@ import { type LocaleMessages } from './types';
 // Traditional Chinese (Taiwan) (ported 2026-10-27; converted from zh with
 // Taiwan-standard terminology - 物件/字串/布林/檔案/位元組/函式/支援)
 
+const typeNames: Record<string, string> = { nan: 'NaN' };
+
 export const zhTW: LocaleMessages = {
   // String validation messages
   invalidString: '無效字串',
@@ -111,7 +113,8 @@ export const zhTW: LocaleMessages = {
 
   // Generic type error messages
   expectedString: 'Expected string',
-  stringExpected: (received: string, expected: string) => `期望${expected}，得到${received}`,
+  stringExpected: (received: string, expected: string) =>
+    `無效的輸入值：預期為 ${typeNames[expected] ?? expected}，但收到 ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `無效的布林字串。期望以下之一: ${validValues}，得到: "${received}"`,
   invalidJson: '無效的JSON',

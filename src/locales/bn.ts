@@ -1,5 +1,7 @@
 import { type LocaleMessages } from './types';
 
+const typeNames: Record<string, string> = { nan: 'NaN' };
+
 export const bn: LocaleMessages = {
   // String validation messages
   invalidString: 'অবৈধ স্ট্রিং',
@@ -110,7 +112,7 @@ export const bn: LocaleMessages = {
   // Generic type error messages
   expectedString: 'Expected string',
   stringExpected: (received: string, expected: string) =>
-    `প্রত্যাশিত ${expected}, পেয়েছি ${received}`,
+    `অবৈধ ইনপুট: প্রত্যাশিত ${typeNames[expected] ?? expected}, প্রাপ্ত ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `অবৈধ বুলিয়ান স্ট্রিং। নিম্নলিখিতগুলির একটি প্রত্যাশিত: ${validValues}, পেয়েছি: "${received}"`,
   invalidJson: 'অবৈধ JSON',

@@ -1,6 +1,20 @@
 import { type LocaleMessages } from './types';
 
 // Lithuanian (ported 2026-10-27)
+const typeNames: Record<string, string> = {
+  string: 'eilutė',
+  number: 'skaičius',
+  boolean: 'loginė reikšmė',
+  null: 'nulinė reikšmė',
+  undefined: 'neapibrėžta reikšmė',
+  array: 'masyvas',
+  object: 'objektas',
+  bigint: 'sveikasis skaičius',
+  symbol: 'simbolis',
+  nan: 'NaN',
+  function: 'funkcija',
+};
+
 export const lt: LocaleMessages = {
   // String validation messages
   invalidString: 'Netinkama eilutė',
@@ -111,7 +125,8 @@ export const lt: LocaleMessages = {
 
   // Generic type error messages
   expectedString: 'Tikėtasi eilutės',
-  stringExpected: (received: string, expected: string) => `Tikėtasi ${expected}, gauta ${received}`,
+  stringExpected: (received: string, expected: string) =>
+    `Gautas tipas ${typeNames[received] ?? received}, o tikėtasi - ${typeNames[expected] ?? expected}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `Netinkama loginė eilutė. Tikėtasi vienos iš: ${validValues}, gauta "${received}"`,
   invalidJson: 'Netinkamas JSON',

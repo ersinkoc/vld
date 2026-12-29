@@ -1,6 +1,13 @@
 import { type LocaleMessages } from './types';
 
 // Khmer (ported 2026-10-27)
+const typeNames: Record<string, string> = {
+  number: 'លេខ',
+  null: 'គ្មានតម្លៃ (null)',
+  array: 'អារេ (Array)',
+  nan: 'NaN',
+};
+
 export const km: LocaleMessages = {
   // String validation messages
   invalidString: 'ខ្សែអក្សរមិនត្រឹមត្រូវ',
@@ -111,7 +118,7 @@ export const km: LocaleMessages = {
   // Generic type error messages
   expectedString: 'រំពឹងទុកខ្សែអក្សរ',
   stringExpected: (received: string, expected: string) =>
-    `រំពឹងទុក ${expected} បានទទួល ${received}`,
+    `ទិន្នន័យបញ្ចូលមិនត្រឹមត្រូវ៖ ត្រូវការ ${typeNames[expected] ?? expected} ប៉ុន្តែទទួលបាន ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `ខ្សែអក្សរប៊ូលីនមិនត្រឹមត្រូវ៖ រំពឹងទុកមួយក្នុងចំណោម ${validValues} បានទទួល "${received}"`,
   invalidJson: 'JSON មិនត្រឹមត្រូវ',

@@ -1,6 +1,8 @@
 import { type LocaleMessages } from './types';
 
 // Greek (ported 2026-10-27)
+const typeNames: Record<string, string> = { nan: 'NaN' };
+
 export const el: LocaleMessages = {
   // String validation messages
   invalidString: 'Μη έγκυρη συμβολοσειρά',
@@ -112,7 +114,7 @@ export const el: LocaleMessages = {
   // Generic type error messages
   expectedString: 'Αναμενόταν συμβολοσειρά',
   stringExpected: (received: string, expected: string) =>
-    `Αναμενόταν ${expected}, ελήφθη ${received}`,
+    `Μη έγκυρη είσοδος: αναμενόταν ${typeNames[expected] ?? expected}, λήφθηκε ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `Μη έγκυρη λογική συμβολοσειρά. Αναμενόταν ένα από: ${validValues}, ελήφθη "${received}"`,
   invalidJson: 'Μη έγκυρο JSON',

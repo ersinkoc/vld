@@ -295,7 +295,7 @@ describe('Zod 4 error issue coverage', () => {
       const r = v.number().safeParse(NaN);
       expect(r.success).toBe(false);
       if (!r.success) {
-        expect(firstIssue(r as any).message).toContain('nan');
+        expect(firstIssue(r as any).message).toContain('NaN');
       }
     });
 
@@ -518,27 +518,27 @@ describe('Zod 4 error issue coverage', () => {
   });
 
   describe('getTypeName coverage for Date, Map, Set', () => {
-    it('reports received type as date for Date values', () => {
+    it('reports received type as Date for Date values', () => {
       const r = v.string().safeParse(new Date());
       expect(r.success).toBe(false);
       if (!r.success) {
-        expect(firstIssue(r as any).message).toContain('date');
+        expect(firstIssue(r as any).message).toContain('Date');
       }
     });
 
-    it('reports received type as map for Map values', () => {
+    it('reports received type as Map for Map values', () => {
       const r = v.string().safeParse(new Map());
       expect(r.success).toBe(false);
       if (!r.success) {
-        expect(firstIssue(r as any).message).toContain('map');
+        expect(firstIssue(r as any).message).toContain('Map');
       }
     });
 
-    it('reports received type as set for Set values', () => {
+    it('reports received type as Set for Set values', () => {
       const r = v.string().safeParse(new Set());
       expect(r.success).toBe(false);
       if (!r.success) {
-        expect(firstIssue(r as any).message).toContain('set');
+        expect(firstIssue(r as any).message).toContain('Set');
       }
     });
 

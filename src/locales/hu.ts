@@ -1,6 +1,8 @@
 import { type LocaleMessages } from './types';
 
 // Hungarian (ported 2026-10-27)
+const typeNames: Record<string, string> = { number: 'szám', array: 'tömb', nan: 'NaN' };
+
 export const hu: LocaleMessages = {
   // String validation messages
   invalidString: 'Érvénytelen karakterlánc',
@@ -110,7 +112,8 @@ export const hu: LocaleMessages = {
 
   // Generic type error messages
   expectedString: 'Várt típus: karakterlánc',
-  stringExpected: (received: string, expected: string) => `Várt: ${expected}, kapott: ${received}`,
+  stringExpected: (received: string, expected: string) =>
+    `Érvénytelen bemenet: a várt érték ${typeNames[expected] ?? expected}, a kapott érték ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `Érvénytelen logikai karakterlánc. Várt értékek egyike: ${validValues}, kapott: "${received}"`,
   invalidJson: 'Érvénytelen JSON',

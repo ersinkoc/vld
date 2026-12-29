@@ -1,6 +1,8 @@
 import { type LocaleMessages } from './types';
 
 // Kannada locale — translated for the LocaleMessages contract.
+const typeNames: Record<string, string> = { nan: 'NaN' };
+
 export const kn: LocaleMessages = {
   invalidString: 'ಅಮಾನ್ಯ ಸ್ಟ್ರಿಂಗ್',
   stringMin: (min: number) => `ಸ್ಟ್ರಿಂಗ್ ಕನಿಷ್ಠ ${min} ಅಕ್ಷರಗಳನ್ನು ಹೊಂದಿರಬೇಕು`,
@@ -74,7 +76,7 @@ export const kn: LocaleMessages = {
   uint8ArrayExactLength: (length: number) => `Uint8Array ನಿಖರವಾಗಿ ${length} ಉದ್ದವಿರಬೇಕು`,
   expectedString: 'ಸ್ಟ್ರಿಂಗ್ ನಿರೀಕ್ಷಿತ',
   stringExpected: (received: string, expected: string) =>
-    `ನಿರೀಕ್ಷಿತ ${expected}, ಸ್ವೀಕರಿಸಿದ ${received}`,
+    `ಅಮಾನ್ಯ ಇನ್‌ಪುಟ್: ನಿರೀಕ್ಷಿಸಲಾಗಿದೆ ${typeNames[expected] ?? expected}, ಸ್ವೀಕರಿಸಿದನು ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `ಸ್ಟ್ರಿಂಗ್-ಬೂಲಿಯನ್ ಮೌಲ್ಯ ${validValues} ನಲ್ಲಿರಬೇಕು, ಸ್ವೀಕರಿಸಿದ ${received}`,
   invalidJson: 'ಅಮಾನ್ಯ JSON',

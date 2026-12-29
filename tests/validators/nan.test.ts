@@ -54,7 +54,7 @@ describe('VldNan', () => {
       const result = schema.safeParse(42);
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.message).toContain('Expected NaN');
+        expect(result.error.message).toContain('Invalid input: expected NaN');
       }
     });
   });

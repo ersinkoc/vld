@@ -3,6 +3,8 @@ import { type LocaleMessages } from './types';
 // Gujarati locale — translated for the LocaleMessages contract used by the
 // VLD runtime. Field set is locked to the `LocaleMessages` interface so the
 // build stays type-safe.
+const typeNames: Record<string, string> = { nan: 'NaN' };
+
 export const gu: LocaleMessages = {
   invalidString: 'અમાન્ય સ્ટ્રિંગ',
   stringMin: (min: number) => `સ્ટ્રિંગ ઓછામાં ઓછા ${min} અક્ષરોની હોવી જોઈએ`,
@@ -75,7 +77,7 @@ export const gu: LocaleMessages = {
   uint8ArrayExactLength: (length: number) => `Uint8Array બરાબર ${length} લંબાઈ હોવી જોઈએ`,
   expectedString: 'સ્ટ્રિંગ અપેક્ષિત',
   stringExpected: (received: string, expected: string) =>
-    `અપેક્ષિત ${expected}, પ્રાપ્ત ${received}`,
+    `અમાન્ય ઇનપુટ: અપેક્ષિત ${typeNames[expected] ?? expected}, પ્રાપ્ત ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `સ્ટ્રિંગ-બૂલિયન મૂલ્ય ${validValues} માંથી હોવું જોઈએ, પ્રાપ્ત ${received}`,
   invalidJson: 'અમાન્ય JSON',

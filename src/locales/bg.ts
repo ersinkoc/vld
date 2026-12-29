@@ -1,6 +1,8 @@
 import { type LocaleMessages } from './types';
 
 // Bulgarian (ported 2026-10-27)
+const typeNames: Record<string, string> = { number: 'число', array: 'масив', nan: 'NaN' };
+
 export const bg: LocaleMessages = {
   // String validation messages
   invalidString: 'Невалиден низ',
@@ -112,7 +114,7 @@ export const bg: LocaleMessages = {
   // Generic type error messages
   expectedString: 'Очакваше се низ',
   stringExpected: (received: string, expected: string) =>
-    `Очакваше се ${expected}, получено е ${received}`,
+    `Невалиден вход: очакван ${typeNames[expected] ?? expected}, получен ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `Невалиден булев низ. Очакваше се едно от: ${validValues}, получено е "${received}"`,
   invalidJson: 'Невалиден JSON',

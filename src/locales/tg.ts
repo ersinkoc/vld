@@ -1,6 +1,15 @@
 import { type LocaleMessages } from './types';
 
 // Tajik locale — translated for the LocaleMessages contract.
+const typeNames: Record<string, string> = {
+  string: 'сатр',
+  number: 'рақам',
+  array: 'массив',
+  object: 'объект',
+  date: 'сана',
+  nan: 'NaN',
+};
+
 export const tg: LocaleMessages = {
   invalidString: 'Сатр нодуруст аст',
   stringMin: (min: number) => `Сатр бояд ҳадди ақал ${min} аломат дошта бошад`,
@@ -73,7 +82,7 @@ export const tg: LocaleMessages = {
   uint8ArrayExactLength: (length: number) => `Uint8Array бояд айнан дарозии ${length} дошта бошад`,
   expectedString: 'Сатр интизор рафт',
   stringExpected: (received: string, expected: string) =>
-    `Интизор рафт ${expected}, гирифт ${received}`,
+    `Вуруди нодуруст: ${typeNames[expected] ?? expected} интизор мерафт, ${typeNames[received] ?? received} гирифта шуд`,
   stringBoolExpected: (validValues: string, received: string) =>
     `Арзиши сатр-мантиқӣ бояд яке аз ${validValues} бошад, гирифт ${received}`,
   invalidJson: 'JSON нодуруст аст',

@@ -1,6 +1,8 @@
 import { type LocaleMessages } from './types';
 
 // Malay (ported 2026-10-27)
+const typeNames: Record<string, string> = { number: 'nombor', nan: 'NaN' };
+
 export const ms: LocaleMessages = {
   // String validation messages
   invalidString: 'Rentetan tidak sah',
@@ -111,7 +113,7 @@ export const ms: LocaleMessages = {
   // Generic type error messages
   expectedString: 'Dijangka rentetan',
   stringExpected: (received: string, expected: string) =>
-    `Dijangka ${expected}, diterima ${received}`,
+    `Input tidak sah: dijangka ${typeNames[expected] ?? expected}, diterima ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `Rentetan boolean tidak sah. Dijangka salah satu daripada: ${validValues}, diterima "${received}"`,
   invalidJson: 'JSON tidak sah',

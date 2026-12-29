@@ -1,5 +1,7 @@
 import { type LocaleMessages } from './types';
 
+const typeNames: Record<string, string> = { nan: 'NaN' };
+
 export const ar: LocaleMessages = {
   // String validation messages
   invalidString: 'نص غير صحيح',
@@ -110,7 +112,7 @@ export const ar: LocaleMessages = {
   // Generic type error messages
   expectedString: 'Expected string',
   stringExpected: (received: string, expected: string) =>
-    `متوقع ${expected}، تم استلام ${received}`,
+    `مدخلات غير مقبولة: يفترض إدخال ${typeNames[expected] ?? expected}، ولكن تم إدخال ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `سلسلة منطقية غير صحيحة. متوقع واحد من: ${validValues}، تم استلام: "${received}"`,
   invalidJson: 'JSON غير صالح',

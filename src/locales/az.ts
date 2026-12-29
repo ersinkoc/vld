@@ -1,6 +1,8 @@
 import { type LocaleMessages } from './types';
 
 // Azerbaijani (ported 2026-10-27)
+const typeNames: Record<string, string> = { nan: 'NaN' };
+
 export const az: LocaleMessages = {
   // String validation messages
   invalidString: 'Yanlış sətir',
@@ -112,7 +114,7 @@ export const az: LocaleMessages = {
   // Generic type error messages
   expectedString: 'Sətir gözlənilirdi',
   stringExpected: (received: string, expected: string) =>
-    `Gözlənilən ${expected}, alınan ${received}`,
+    `Yanlış dəyər: gözlənilən ${typeNames[expected] ?? expected}, daxil olan ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `Yanlış məntiqi sətir. Gözlənilən dəyərlərdən biri: ${validValues}, alınan "${received}"`,
   invalidJson: 'Yanlış JSON',

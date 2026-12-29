@@ -1,5 +1,7 @@
 import { type LocaleMessages } from './types';
 
+const typeNames: Record<string, string> = { nan: 'NaN' };
+
 export const fi: LocaleMessages = {
   // String validation messages
   invalidString: 'Virheellinen merkkijono',
@@ -110,7 +112,7 @@ export const fi: LocaleMessages = {
   // Generic type error messages
   expectedString: 'Expected string',
   stringExpected: (received: string, expected: string) =>
-    `Odotettiin ${expected}, saatiin ${received}`,
+    `Virheellinen tyyppi: odotettiin ${typeNames[expected] ?? expected}, oli ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `Virheellinen boolean-merkkijono. Yksi seuraavista odotettu: ${validValues}, saatiin: "${received}"`,
   invalidJson: 'Virheellinen JSON',

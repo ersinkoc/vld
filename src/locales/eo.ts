@@ -1,6 +1,13 @@
 import { type LocaleMessages } from './types';
 
 // Esperanto (ported 2026-10-27)
+const typeNames: Record<string, string> = {
+  number: 'nombro',
+  null: 'senvalora',
+  array: 'tabelo',
+  nan: 'NaN',
+};
+
 export const eo: LocaleMessages = {
   // String validation messages
   invalidString: 'Nevalida ĉeno',
@@ -111,7 +118,7 @@ export const eo: LocaleMessages = {
   // Generic type error messages
   expectedString: 'Atendata ĉeno',
   stringExpected: (received: string, expected: string) =>
-    `Atendata ${expected}, ricevita ${received}`,
+    `Nevalida enigo: atendiĝis ${typeNames[expected] ?? expected}, riceviĝis ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `Nevalida bulea ĉeno. Atendata unu el: ${validValues}, ricevita "${received}"`,
   invalidJson: 'Nevalida JSON',

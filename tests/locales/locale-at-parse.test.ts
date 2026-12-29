@@ -61,12 +61,14 @@ describe('F250: default messages use the locale active when a check fails', () =
 describe('F251: invalid_type messages follow the locale', () => {
   it('uses the locale\'s "expected X, received Y" text', () => {
     setLocale('de');
-    expect(messages(v.string(), 1)).toEqual(['string erwartet, number erhalten']);
+    expect(messages(v.string(), 1)).toEqual(['Ungültige Eingabe: erwartet string, erhalten Zahl']);
     expect(messages(v.object({ a: v.string().min(1) }), { a: 1 })).toEqual([
-      'Ungültiges Feld "a": string erwartet, number erhalten',
+      'Ungültiges Feld "a": Ungültige Eingabe: erwartet string, erhalten Zahl',
     ]);
-    expect(messages(v.undefined(), 1)).toEqual(['undefined erwartet, number erhalten']);
-    expect(messages(v.nan(), 1)).toEqual(['nan erwartet, number erhalten']);
+    expect(messages(v.undefined(), 1)).toEqual([
+      'Ungültige Eingabe: erwartet undefined, erhalten Zahl',
+    ]);
+    expect(messages(v.nan(), 1)).toEqual(['Ungültige Eingabe: erwartet NaN, erhalten Zahl']);
     expect(v.string().safeParse(1).error?.issues[0]).toMatchObject({
       code: 'invalid_type',
       expected: 'string',
@@ -77,8 +79,10 @@ describe('F251: invalid_type messages follow the locale', () => {
     setLocale('sq');
     expect(messages(v.string(), 1)).toEqual(['Invalid input: expected string, received number']);
     setLocale('en');
-    expect(messages(v.undefined(), 1)).toEqual(['Expected undefined, received number']);
-    expect(messages(v.nan(), 1)).toEqual(['Expected NaN, received a valid number']);
+    expect(messages(v.undefined(), 1)).toEqual([
+      'Invalid input: expected undefined, received number',
+    ]);
+    expect(messages(v.nan(), 1)).toEqual(['Invalid input: expected NaN, received number']);
   });
 });
 

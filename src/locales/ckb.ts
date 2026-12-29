@@ -1,6 +1,14 @@
 import { type LocaleMessages } from './types';
 
 // Central Kurdish / Sorani (ported 2026-10-27)
+const typeNames: Record<string, string> = {
+  string: 'نووسین',
+  number: 'ژمارە',
+  date: 'ڕێکەوت',
+  nan: 'NaN',
+};
+const receivedNames: Record<string, string> = { string: 'نووسینە', number: 'ژمارەیە' };
+
 export const ckb: LocaleMessages = {
   // String validation messages
   invalidString: 'زنجیرەی نادروست',
@@ -112,7 +120,9 @@ export const ckb: LocaleMessages = {
   // Generic type error messages
   expectedString: 'چاوەڕوانی زنجیرە بوو',
   stringExpected: (received: string, expected: string) =>
-    `چاوەڕوانی ${expected} بوو، ${received} وەرگیرا`,
+    received === 'null' || received === 'undefined'
+      ? 'داواکراوە'
+      : `چاوەڕوانکراوە ${typeNames[expected] ?? expected} بێت، بەڵام ${receivedNames[received] ?? typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `زنجیرەی بولینی نادروست: چاوەڕوانی یەکێک لە ${validValues} بوو، "${received}" وەرگیرا`,
   invalidJson: 'JSON ی نادروست',

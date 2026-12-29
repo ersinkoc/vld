@@ -40,7 +40,7 @@ describe('VldUndefined', () => {
       const result = schema.safeParse(null);
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.message).toContain('Expected undefined');
+        expect(result.error.message).toContain('Invalid input: expected undefined');
       }
     });
   });

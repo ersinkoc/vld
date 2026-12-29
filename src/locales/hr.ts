@@ -1,6 +1,20 @@
 import { type LocaleMessages } from './types';
 
 // Croatian (ported 2026-10-27)
+const typeNames: Record<string, string> = {
+  string: 'tekst',
+  number: 'broj',
+  array: 'niz',
+  object: 'objekt',
+  date: 'datum',
+  symbol: 'simbol',
+  map: 'mapa',
+  set: 'skup',
+  nan: 'NaN',
+  function: 'funkcija',
+  file: 'datoteka',
+};
+
 export const hr: LocaleMessages = {
   // String validation messages
   invalidString: 'Neispravan niz',
@@ -111,7 +125,7 @@ export const hr: LocaleMessages = {
   // Generic type error messages
   expectedString: 'Očekivan niz',
   stringExpected: (received: string, expected: string) =>
-    `Očekivano ${expected}, primljeno ${received}`,
+    `Neispravan unos: očekuje se ${typeNames[expected] ?? expected}, a primljeno je ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `Neispravan booleov niz. Očekivano jedno od: ${validValues}, primljeno "${received}"`,
   invalidJson: 'Neispravan JSON',

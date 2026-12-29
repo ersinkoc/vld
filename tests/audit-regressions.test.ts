@@ -2215,7 +2215,7 @@ describe('audit regressions round 4: async parsing, wrappers and refinements', (
     expect(
       issuesOf(V.date().between(new Date(10), new Date(20)).safeParse(new Date(1)))[0].code
     ).toBe('too_small');
-    expect(issuesOf(V.date().safeParse(new Date(NaN)))[0].message).toContain('Invalid date');
+    expect(issuesOf(V.date().safeParse(new Date(NaN)))[0].message).toBe('Invalid input: expected date, received Date');
     expect(issuesOf(V.date().safeParse({}))[0].expected).toBe('date');
     expect(
       issuesOf(V.coerce.date().min(new Date('2024-01-01'), 'early').safeParse('2023-01-01'))[0]

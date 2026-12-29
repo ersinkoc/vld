@@ -1,6 +1,8 @@
 import { type LocaleMessages } from './types';
 
 // Belarusian (ported 2026-10-27)
+const typeNames: Record<string, string> = { number: 'лік', array: 'масіў', nan: 'NaN' };
+
 export const be: LocaleMessages = {
   // String validation messages
   invalidString: 'Няправільны радок',
@@ -111,7 +113,7 @@ export const be: LocaleMessages = {
   // Generic type error messages
   expectedString: 'Чакаўся радок',
   stringExpected: (received: string, expected: string) =>
-    `Чакалася ${expected}, атрымана ${received}`,
+    `Няправільны ўвод: чакаўся ${typeNames[expected] ?? expected}, атрымана ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `Няправільны булевы радок. Чакалася адно з: ${validValues}, атрымана "${received}"`,
   invalidJson: 'Няправільны JSON',

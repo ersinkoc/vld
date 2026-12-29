@@ -1,6 +1,8 @@
 import { type LocaleMessages } from './types';
 
 // Pashto (ported 2026-10-27)
+const typeNames: Record<string, string> = { number: 'عدد', array: 'ارې', nan: 'NaN' };
+
 export const ps: LocaleMessages = {
   // String validation messages
   invalidString: 'ناسمه پایله (سټرینګ)',
@@ -111,7 +113,7 @@ export const ps: LocaleMessages = {
   // Generic type error messages
   expectedString: 'سټرینګ تمه وه',
   stringExpected: (received: string, expected: string) =>
-    `تمه ${expected} وه، خو ${received} ترلاسه شو`,
+    `ناسم ورودي: باید ${typeNames[expected] ?? expected} وای, مګر ${typeNames[received] ?? received} ترلاسه شو`,
   stringBoolExpected: (validValues: string, received: string) =>
     `ناسم بولین سټرینګ: د ${validValues} څخه یو تمه وه، خو "${received}" ترلاسه شو`,
   invalidJson: 'ناسم JSON',

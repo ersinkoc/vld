@@ -77,7 +77,10 @@ where VLD uses its active locale. Supply a check message for stable wording.
 
 Use `setLocale('tr')` to select Turkish. The test branch also accepts
 `z.config(z.locales.tr())` and exposes all 63 Zod locale factory names.
-The locale error callback handles type errors, email and common size bounds.
+The compatibility suite compares 21 expected types and 16 input values in
+each locale. It also checks the issue arrays returned by eight schemas,
+including non-finite numbers and invalid dates. The locale error callback
+handles type errors, email and common size bounds.
 Other issues, including unions, can have different wording or fall back to
 VLD's own messages.
 

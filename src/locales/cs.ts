@@ -1,6 +1,14 @@
 import { type LocaleMessages } from './types';
 
 // Czech (ported 2026-10-27)
+const typeNames: Record<string, string> = {
+  string: 'řetězec',
+  number: 'číslo',
+  array: 'pole',
+  nan: 'NaN',
+  function: 'funkce',
+};
+
 export const cs: LocaleMessages = {
   // String validation messages
   invalidString: 'Neplatný řetězec',
@@ -111,7 +119,7 @@ export const cs: LocaleMessages = {
   // Generic type error messages
   expectedString: 'Očekáván řetězec',
   stringExpected: (received: string, expected: string) =>
-    `Očekáváno ${expected}, obdrženo ${received}`,
+    `Neplatný vstup: očekáváno ${typeNames[expected] ?? expected}, obdrženo ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `Neplatný booleovský řetězec. Očekávána jedna z hodnot: ${validValues}, obdrženo "${received}"`,
   invalidJson: 'Neplatný JSON',

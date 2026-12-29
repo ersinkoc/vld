@@ -1,5 +1,12 @@
 import { type LocaleMessages } from './types';
 
+const typeNames: Record<string, string> = {
+  number: 'ตัวเลข',
+  null: 'ไม่มีค่า (null)',
+  array: 'อาร์เรย์ (Array)',
+  nan: 'NaN',
+};
+
 export const th: LocaleMessages = {
   // String validation messages
   invalidString: 'ข้อความไม่ถูกต้อง',
@@ -109,7 +116,8 @@ export const th: LocaleMessages = {
 
   // Generic type error messages
   expectedString: 'Expected string',
-  stringExpected: (received: string, expected: string) => `คาดหวัง ${expected}, ได้รับ ${received}`,
+  stringExpected: (received: string, expected: string) =>
+    `ประเภทข้อมูลไม่ถูกต้อง: ควรเป็น ${typeNames[expected] ?? expected} แต่ได้รับ ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `สตริงบูลีนไม่ถูกต้อง คาดว่าจะเป็นหนึ่งในนั้น: ${validValues}, ได้รับ: "${received}"`,
   invalidJson: 'JSON ไม่ถูกต้อง',

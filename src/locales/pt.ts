@@ -1,5 +1,34 @@
 import { type LocaleMessages } from './types';
 
+const typeNames: Record<string, string> = {
+  string: 'um texto',
+  number: 'um número',
+  boolean: 'um valor booleano',
+  null: 'um valor "nulo"',
+  undefined: 'um valor "undefined"',
+  array: 'um vetor',
+  object: 'um objeto',
+  date: 'uma data',
+  bigint: 'um número bigint',
+  symbol: 'um símbolo',
+  map: 'um mapa',
+  set: 'um conjunto',
+  nan: 'um valor "NaN"',
+  function: 'uma função',
+  int: 'um número inteiro',
+  file: 'um ficheiro',
+  nonoptional: 'um valor não opcional',
+  never: 'um valor "never"',
+  void: 'um valor "void"',
+  record: 'um registo',
+  tuple: 'um tuplo',
+};
+const receivedNames: Record<string, string> = {
+  Date: 'um valor "Date"',
+  Map: 'um valor "Map"',
+  Set: 'um valor "Set"',
+};
+
 export const pt: LocaleMessages = {
   // String validation messages
   invalidString: 'String inválida',
@@ -110,7 +139,7 @@ export const pt: LocaleMessages = {
   // Generic type error messages
   expectedString: 'Expected string',
   stringExpected: (received: string, expected: string) =>
-    `Esperado ${expected}, recebido ${received}`,
+    `Entrada inválida: esperava ${typeNames[expected] ?? expected}, recebeu ${receivedNames[received] ?? typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `String boolean inválida. Esperado um de: ${validValues}, recebido: "${received}"`,
   invalidJson: 'JSON inválido',

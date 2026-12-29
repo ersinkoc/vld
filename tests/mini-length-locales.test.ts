@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { describe, expect, it } from 'vitest';
 import * as reference from 'zod/mini';
 import { z as zod } from 'zod';
@@ -67,4 +68,129 @@ describe('Zod locale factories', () => {
       zod.config(zod.locales.en());
     }
   });
+});
+
+it('matches localized Zod type names for primitive and built-in inputs', () => {
+  const values = [
+    null,
+    undefined,
+    'abc',
+    false,
+    1,
+    [],
+    {},
+    1n,
+    Symbol(),
+    new Date(0),
+    new Map(),
+    new Set(),
+    NaN,
+    Infinity,
+    -Infinity,
+    () => 1,
+  ];
+  const types = [
+    'string',
+    'number',
+    'boolean',
+    'bigint',
+    'date',
+    'array',
+    'object',
+    'symbol',
+    'map',
+    'set',
+    'function',
+    'nan',
+    'nonoptional',
+    'int',
+    'tuple',
+    'record',
+    'null',
+    'undefined',
+    'never',
+    'void',
+    'file',
+  ];
+  const mismatches: unknown[] = [];
+  try {
+    for (const name of Object.keys(zod.locales) as (keyof typeof zod.locales)[]) {
+      const actual = z.locales[name]();
+      const referenceLocale = zod.locales[name]();
+      z.config(actual);
+      zod.config(referenceLocale);
+      for (const input of values) {
+        expect(z.string().safeParse(input).error?.issues).toEqual(
+          zod.string().safeParse(input).error?.issues
+        );
+        for (const expected of types) {
+          const issue = { code: 'invalid_type' as const, expected, input };
+          const message = actual.localeError(issue);
+          const wanted = referenceLocale.localeError(issue);
+          if (message !== wanted) mismatches.push({ name, expected, input, message, wanted });
+        }
+      }
+    }
+    expect(mismatches.slice(0, 3)).toEqual([]);
+  } finally {
+    z.config(z.locales.en());
+    zod.config(zod.locales.en());
+  }
+});
+
+it('matches parsed invalid_type issues in all built-in Zod locales', () => {
+  const values = [
+    null,
+    undefined,
+    'abc',
+    false,
+    1,
+    [],
+    {},
+    new Date(0),
+    new Date(NaN),
+    new Map(),
+    new Set(),
+    NaN,
+    Infinity,
+    -Infinity,
+  ];
+  const schemas = [
+    'string',
+    'number',
+    'date',
+    'null',
+    'undefined',
+    'void',
+    'never',
+    'nan',
+  ] as const;
+  const mismatches: unknown[] = [];
+  try {
+    for (const name of Object.keys(zod.locales) as (keyof typeof zod.locales)[]) {
+      z.config(z.locales[name]());
+      zod.config(zod.locales[name]());
+      for (const key of schemas) {
+        const actual = z[key]();
+        const referenceSchema = zod[key]();
+        for (const input of values) {
+          const left = actual.safeParse(input);
+          const right = referenceSchema.safeParse(input);
+          if (!isDeepStrictEqual(left.error?.issues, right.error?.issues)) {
+            mismatches.push({
+              name,
+              key,
+              input,
+              actual: left.error?.issues,
+              expected: right.error?.issues,
+            });
+          }
+        }
+      }
+    }
+    expect(mismatches.slice(0, 3)).toEqual([]);
+  } finally {
+    z.config(z.locales.en());
+    zod.config(zod.locales.en());
+  }
 });

@@ -1,6 +1,8 @@
 import { type LocaleMessages } from './types';
 
 // Icelandic (ported 2026-10-27)
+const typeNames: Record<string, string> = { number: 'númer', array: 'fylki', nan: 'NaN' };
+
 export const is: LocaleMessages = {
   // String validation messages
   invalidString: 'Ógildur strengur',
@@ -113,7 +115,7 @@ export const is: LocaleMessages = {
   // Generic type error messages
   expectedString: 'Búist var við streng',
   stringExpected: (received: string, expected: string) =>
-    `Búist var við ${expected}, fékk ${received}`,
+    `Rangt gildi: Þú slóst inn ${typeNames[received] ?? received} þar sem á að vera ${typeNames[expected] ?? expected}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `Ógildur boole-strengur. Búist var við einu af: ${validValues}, fékk "${received}"`,
   invalidJson: 'Ógilt JSON',

@@ -2,6 +2,13 @@ import { type LocaleMessages } from './types';
 
 // Ottoman Turkish (Arabic script; terminology cross-checked against zod's ota
 // locale - epostagâh, hengâm etc. - ported 2026-10-27)
+const typeNames: Record<string, string> = {
+  number: 'numara',
+  null: 'gayb',
+  array: 'saf',
+  nan: 'NaN',
+};
+
 export const ota: LocaleMessages = {
   // String validation messages
   invalidString: 'سطر غير صحيح',
@@ -112,7 +119,7 @@ export const ota: LocaleMessages = {
   // Generic type error messages
   expectedString: 'منتظر سطر بود',
   stringExpected: (received: string, expected: string) =>
-    `منتظر ${expected} بود، ${received} دریافت شد`,
+    `Fâsit giren: umulan ${typeNames[expected] ?? expected}, alınan ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `سطر منطقی نامعتبر: منتظر یکی از ${validValues} بود، "${received}" دریافت شد`,
   invalidJson: 'JSON نامعتبر',

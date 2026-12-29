@@ -1782,7 +1782,7 @@ export type {
 /**
  * Zod-compatible namespace alias.
  */
-export const z = v;
+export const z: typeof v = v;
 
 // ZodError compatibility - drop-in support for error.issues, .format(), .flatten()
 export { toZodError, toZodSafeResult, ZodLikeError } from './zod-error';

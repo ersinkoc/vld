@@ -14,7 +14,7 @@ import {
   abortOf,
   markAborted,
 } from './base';
-import { getMessages, localized, messageText, type Message } from '../locales/runtime';
+import { localized, messageText, type Message } from '../locales/runtime';
 import { VldError, createInvalidTypeIssue, getTypeName, type VldIssue } from '../errors-core';
 
 /**
@@ -47,11 +47,14 @@ const tooBig = (maximum: Date) => (): Partial<VldIssue> => ({
 });
 
 /** Zod: a non-date (or an Invalid Date) is invalid_type, expected date. */
-function dateTypeError(value: unknown, message: string, typeError?: TypeErrorParam): VldError {
-  const received = value instanceof Date ? 'Invalid Date' : getTypeName(value);
-  return new VldError([
-    applyTypeError(createInvalidTypeIssue('date', received, message), typeError, value),
-  ]);
+function dateTypeError(
+  value: unknown,
+  message: string | undefined,
+  typeError?: TypeErrorParam
+): VldError {
+  const issue = createInvalidTypeIssue('date', getTypeName(value), message);
+  if (value instanceof Date) issue.received = 'Invalid Date';
+  return new VldError([applyTypeError(issue, typeError, value)]);
 }
 
 interface DateJSONSchemaHints {
@@ -138,20 +141,12 @@ export class VldDate extends VldBase<Date, Date> {
       date = value;
     } else {
       // Zod: only Date instances; use v.coerce.date() for string/number input.
-      throw dateTypeError(
-        value,
-        this.config.errorMessage || getMessages().invalidDate,
-        this.config.typeError
-      );
+      throw dateTypeError(value, this.config.errorMessage, this.config.typeError);
     }
 
     // Check if the date is valid
     if (isNaN(date.getTime())) {
-      throw dateTypeError(
-        date,
-        this.config.errorMessage || getMessages().invalidDate,
-        this.config.typeError
-      );
+      throw dateTypeError(date, this.config.errorMessage, this.config.typeError);
     }
 
     return this.parseValidDate(date);
@@ -163,11 +158,7 @@ export class VldDate extends VldBase<Date, Date> {
    */
   parseKnownDate(value: Date): Date {
     if (isNaN(value.getTime())) {
-      throw dateTypeError(
-        value,
-        this.config.errorMessage || getMessages().invalidDate,
-        this.config.typeError
-      );
+      throw dateTypeError(value, this.config.errorMessage, this.config.typeError);
     }
 
     return this.parseValidDate(value);

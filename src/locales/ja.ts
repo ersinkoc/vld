@@ -1,5 +1,7 @@
 import { type LocaleMessages } from './types';
 
+const typeNames: Record<string, string> = { number: '数値', array: '配列', nan: 'NaN' };
+
 export const ja: LocaleMessages = {
   // String validation messages
   invalidString: '無効な文字列',
@@ -111,7 +113,7 @@ export const ja: LocaleMessages = {
   // Generic type error messages
   expectedString: 'Expected string',
   stringExpected: (received: string, expected: string) =>
-    `${expected}が期待されましたが、${received}を受け取りました`,
+    `無効な入力: ${typeNames[expected] ?? expected}が期待されましたが、${typeNames[received] ?? received}が入力されました`,
   stringBoolExpected: (validValues: string, received: string) =>
     `無効なブール文字列です。次のいずれかである必要があります: ${validValues}、受け取りました: "${received}"`,
   invalidJson: '無効なJSON',

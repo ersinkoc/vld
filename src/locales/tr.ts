@@ -1,5 +1,7 @@
 import { type LocaleMessages } from './types';
 
+const typeNames: Record<string, string> = { nan: 'NaN' };
+
 export const tr: LocaleMessages = {
   // String validation messages
   invalidString: 'Geçersiz metin',
@@ -110,7 +112,7 @@ export const tr: LocaleMessages = {
   // Generic type error messages
   expectedString: 'Expected string',
   stringExpected: (received: string, expected: string) =>
-    `Geçersiz değer: beklenen ${expected}, alınan ${received}`,
+    `Geçersiz değer: beklenen ${typeNames[expected] ?? expected}, alınan ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `Geçersiz boolean string. Şunlardan biri olmalı: ${validValues}, alınan: "${received}"`,
   invalidJson: 'Geçersiz JSON',

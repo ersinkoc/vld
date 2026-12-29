@@ -1,6 +1,8 @@
 import { type LocaleMessages } from './types';
 
 // Uzbek (ported 2026-10-27)
+const typeNames: Record<string, string> = { number: 'raqam', array: 'massiv', nan: 'NaN' };
+
 export const uz: LocaleMessages = {
   // String validation messages
   invalidString: "Noto'g'ri satr",
@@ -112,7 +114,7 @@ export const uz: LocaleMessages = {
   // Generic type error messages
   expectedString: 'Satr kutilgan',
   stringExpected: (received: string, expected: string) =>
-    `Kutilgan ${expected}, olingan ${received}`,
+    `Noto‘g‘ri kirish: kutilgan ${typeNames[expected] ?? expected}, qabul qilingan ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `Noto'g'ri mantiqiy satr. Kutilgan qiymatlardan biri: ${validValues}, olingan "${received}"`,
   invalidJson: "Noto'g'ri JSON",

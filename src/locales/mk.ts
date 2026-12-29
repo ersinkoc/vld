@@ -1,6 +1,8 @@
 import { type LocaleMessages } from './types';
 
 // Macedonian (ported 2026-10-27)
+const typeNames: Record<string, string> = { number: 'број', array: 'низа', nan: 'NaN' };
+
 export const mk: LocaleMessages = {
   // String validation messages
   invalidString: 'Невалиден стринг',
@@ -111,7 +113,7 @@ export const mk: LocaleMessages = {
   // Generic type error messages
   expectedString: 'Се очекуваше стринг',
   stringExpected: (received: string, expected: string) =>
-    `Се очекуваше ${expected}, се доби ${received}`,
+    `Грешен внес: се очекува ${typeNames[expected] ?? expected}, примено ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `Невалиден булов стринг. Се очекуваше една од: ${validValues}, се доби "${received}"`,
   invalidJson: 'Невалиден JSON',

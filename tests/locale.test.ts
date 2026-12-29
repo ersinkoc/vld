@@ -363,7 +363,7 @@ describe('Locale System Tests', () => {
       const result = v.number().finite().safeParse(Infinity) as { success: false; error: Error };
       expect(result.success).toBe(false);
       expect((result.error as any).issues[0] && (result.error as any).issues[0].message).toBe(
-        'يجب أن يكون الرقم محدوداً'
+        'مدخلات غير مقبولة: يفترض إدخال number، ولكن تم إدخال number'
       );
     });
 

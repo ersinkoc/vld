@@ -1,6 +1,8 @@
 import { type LocaleMessages } from './types';
 
 // Catalan (ported 2026-10-27)
+const typeNames: Record<string, string> = { nan: 'NaN' };
+
 export const ca: LocaleMessages = {
   // String validation messages
   invalidString: 'Cadena no vàlida',
@@ -112,7 +114,7 @@ export const ca: LocaleMessages = {
   // Generic type error messages
   expectedString: "S'esperava una cadena",
   stringExpected: (received: string, expected: string) =>
-    `S'esperava ${expected}, s'ha rebut ${received}`,
+    `Tipus invàlid: s'esperava ${typeNames[expected] ?? expected}, s'ha rebut ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `Cadena booleana no vàlida. S'esperava un de: ${validValues}, s'ha rebut "${received}"`,
   invalidJson: 'JSON no vàlid',

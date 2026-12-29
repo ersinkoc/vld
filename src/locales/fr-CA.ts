@@ -2,6 +2,8 @@ import { type LocaleMessages } from './types';
 
 // Canadian French (ported 2026-10-27; adapted from fr with Québec usage —
 // « courriel », espaces insécables avant « : » omis pour la cohérence du code)
+const typeNames: Record<string, string> = { nan: 'NaN' };
+
 export const frCA: LocaleMessages = {
   // String validation messages
   invalidString: 'Chaîne invalide',
@@ -112,7 +114,8 @@ export const frCA: LocaleMessages = {
 
   // Generic type error messages
   expectedString: 'Chaîne attendue',
-  stringExpected: (received: string, expected: string) => `Attendu ${expected}, reçu ${received}`,
+  stringExpected: (received: string, expected: string) =>
+    `Entrée invalide : attendu ${typeNames[expected] ?? expected}, reçu ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `Chaîne booléenne invalide. Attendu l'une de : ${validValues}, reçu "${received}"`,
   invalidJson: 'JSON invalide',

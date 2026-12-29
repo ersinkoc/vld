@@ -1,6 +1,8 @@
 import { type LocaleMessages } from './types';
 
 // Slovenian (ported 2026-10-27)
+const typeNames: Record<string, string> = { number: 'število', array: 'tabela', nan: 'NaN' };
+
 export const sl: LocaleMessages = {
   // String validation messages
   invalidString: 'Neveljaven niz',
@@ -111,7 +113,7 @@ export const sl: LocaleMessages = {
   // Generic type error messages
   expectedString: 'Pričakovan niz',
   stringExpected: (received: string, expected: string) =>
-    `Pričakovano ${expected}, prejeto ${received}`,
+    `Neveljaven vnos: pričakovano ${typeNames[expected] ?? expected}, prejeto ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `Neveljaven logični niz. Pričakovano eno izmed: ${validValues}, prejeto "${received}"`,
   invalidJson: 'Neveljaven JSON',

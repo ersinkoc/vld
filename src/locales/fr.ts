@@ -1,5 +1,24 @@
 import { type LocaleMessages } from './types';
 
+const typeNames: Record<string, string> = {
+  string: 'chaîne de caractères',
+  number: 'nombre',
+  boolean: 'booléen',
+  undefined: 'indéfini',
+  array: 'tableau',
+  object: 'objet',
+  bigint: 'grand entier',
+  symbol: 'symbole',
+  set: 'ensemble',
+  nan: 'NaN',
+  function: 'fonction',
+  int: 'entier',
+  file: 'fichier',
+  nonoptional: 'non optionnel',
+  never: 'jamais',
+  void: 'vide',
+};
+
 export const fr: LocaleMessages = {
   invalidString: 'Chaîne invalide',
   stringMin: (min: number) => `La chaîne doit contenir au moins ${min} caractères`,
@@ -86,7 +105,8 @@ export const fr: LocaleMessages = {
 
   // Generic type error messages
   expectedString: 'Expected string',
-  stringExpected: (received: string, expected: string) => `Attendu: ${expected}, reçu: ${received}`,
+  stringExpected: (received: string, expected: string) =>
+    `Entrée invalide : ${typeNames[expected] ?? expected} attendu, ${typeNames[received] ?? received} reçu`,
   stringBoolExpected: (validValues: string, received: string) =>
     `Chaîne booléenne invalide. Attendu: l'un de ${validValues}, reçu: "${received}"`,
   invalidJson: 'JSON invalide',

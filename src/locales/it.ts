@@ -1,5 +1,7 @@
 import { type LocaleMessages } from './types';
 
+const typeNames: Record<string, string> = { number: 'numero', array: 'vettore', nan: 'NaN' };
+
 export const it: LocaleMessages = {
   // String validation messages
   invalidString: 'Stringa non valida',
@@ -110,7 +112,7 @@ export const it: LocaleMessages = {
   // Generic type error messages
   expectedString: 'Expected string',
   stringExpected: (received: string, expected: string) =>
-    `Previsto ${expected}, ricevuto ${received}`,
+    `Input non valido: atteso ${typeNames[expected] ?? expected}, ricevuto ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `Stringa booleana non valida. Previsto uno di: ${validValues}, ricevuto: "${received}"`,
   invalidJson: 'JSON non valido',

@@ -1,6 +1,8 @@
 import { type LocaleMessages } from './types';
 
 // Yoruba (ported 2026-10-27)
+const typeNames: Record<string, string> = { number: 'nọ́mbà', array: 'akopọ', nan: 'NaN' };
+
 export const yo: LocaleMessages = {
   // String validation messages
   invalidString: 'Okun ti ko tọ',
@@ -108,7 +110,8 @@ export const yo: LocaleMessages = {
 
   // Generic type error messages
   expectedString: 'A reti okun',
-  stringExpected: (received: string, expected: string) => `A reti ${expected}, a gba ${received}`,
+  stringExpected: (received: string, expected: string) =>
+    `Ìbáwọlé aṣìṣe: a ní láti fi ${typeNames[expected] ?? expected}, àmọ̀ a rí ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `Okun boolean ti ko tọ: a reti ọkan ninu ${validValues}, a gba "${received}"`,
   invalidJson: 'JSON ti ko tọ',

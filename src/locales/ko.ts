@@ -1,5 +1,7 @@
 import { type LocaleMessages } from './types';
 
+const typeNames: Record<string, string> = { nan: 'NaN' };
+
 export const ko: LocaleMessages = {
   // String validation messages
   invalidString: '유효하지 않은 문자열',
@@ -111,7 +113,7 @@ export const ko: LocaleMessages = {
   // Generic type error messages
   expectedString: 'Expected string',
   stringExpected: (received: string, expected: string) =>
-    `${expected}가 예상되었지만 ${received}를 받았습니다`,
+    `잘못된 입력: 예상 타입은 ${typeNames[expected] ?? expected}, 받은 타입은 ${typeNames[received] ?? received}입니다`,
   stringBoolExpected: (validValues: string, received: string) =>
     `잘못된 불린 문자열입니다. 다음 중 하나여야 합니다: ${validValues}, 받은 값: "${received}"`,
   invalidJson: '잘못된 JSON',

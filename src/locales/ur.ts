@@ -1,6 +1,8 @@
 import { type LocaleMessages } from './types';
 
 // Urdu (ported 2026-10-27)
+const typeNames: Record<string, string> = { number: 'نمبر', null: 'نل', array: 'آرے', nan: 'NaN' };
+
 export const ur: LocaleMessages = {
   // String validation messages
   invalidString: 'غلط اسٹرنگ',
@@ -109,7 +111,8 @@ export const ur: LocaleMessages = {
 
   // Generic type error messages
   expectedString: 'اسٹرنگ متوقع تھا',
-  stringExpected: (received: string, expected: string) => `متوقع ${expected}، موصول ${received}`,
+  stringExpected: (received: string, expected: string) =>
+    `غلط ان پٹ: ${typeNames[expected] ?? expected} متوقع تھا، ${typeNames[received] ?? received} موصول ہوا`,
   stringBoolExpected: (validValues: string, received: string) =>
     `غلط بولین اسٹرنگ۔ ان میں سے کوئی ایک متوقع تھا: ${validValues}، موصول "${received}"`,
   invalidJson: 'غلط JSON',

@@ -1,6 +1,5 @@
 import { VldBase, type ParseResult } from './base';
-import { getMessages } from '../locales/runtime';
-import { VldError, createInvalidTypeIssue, getTypeName } from '../errors-core';
+import { invalidTypeError } from '../errors-core';
 
 /**
  * Validator that never succeeds
@@ -16,19 +15,11 @@ export class VldNever extends VldBase<never, never> {
   /**
    * Parse never value (always fails)
    */
-  parse(_value: unknown): never {
-    throw new Error(getMessages().neverType);
+  parse(value: unknown): never {
+    throw invalidTypeError('never', value);
   }
 
-  /**
-   * Safely parse never value (always fails)
-   */
   safeParse(value: unknown): ParseResult<never> {
-    return {
-      success: false,
-      error: new VldError([
-        createInvalidTypeIssue('never', getTypeName(value), getMessages().neverType),
-      ]),
-    };
+    return { success: false, error: invalidTypeError('never', value) };
   }
 }

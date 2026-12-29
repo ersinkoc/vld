@@ -1,6 +1,19 @@
 import { type LocaleMessages } from './types';
 
 // Romanian (ported 2026-10-27)
+const typeNames: Record<string, string> = {
+  string: 'șir',
+  number: 'număr',
+  undefined: 'nedefinit',
+  array: 'matrice',
+  object: 'obiect',
+  bigint: 'număr mare',
+  symbol: 'simbol',
+  map: 'hartă',
+  nan: 'NaN',
+  function: 'funcție',
+};
+
 export const ro: LocaleMessages = {
   // String validation messages
   invalidString: 'Șir invalid',
@@ -112,7 +125,7 @@ export const ro: LocaleMessages = {
   // Generic type error messages
   expectedString: 'Se aștepta un șir',
   stringExpected: (received: string, expected: string) =>
-    `Se aștepta ${expected}, s-a primit ${received}`,
+    `Intrare invalidă: așteptat ${typeNames[expected] ?? expected}, primit ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `Șir boolean invalid. Se aștepta una din: ${validValues}, s-a primit "${received}"`,
   invalidJson: 'JSON invalid',

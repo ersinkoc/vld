@@ -1,6 +1,8 @@
 import { type LocaleMessages } from './types';
 
 // Ukrainian (ported 2026-10-27; terminology cross-checked against zod's uk locale)
+const typeNames: Record<string, string> = { number: 'число', array: 'масив', nan: 'NaN' };
+
 export const uk: LocaleMessages = {
   // String validation messages
   invalidString: 'Неправильний рядок',
@@ -111,7 +113,7 @@ export const uk: LocaleMessages = {
   // Generic type error messages
   expectedString: 'Очікувався рядок',
   stringExpected: (received: string, expected: string) =>
-    `Очікувалося ${expected}, отримано ${received}`,
+    `Неправильні вхідні дані: очікується ${typeNames[expected] ?? expected}, отримано ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `Неправильний булівський рядок. Очікувалося одне з: ${validValues}, отримано "${received}"`,
   invalidJson: 'Неправильний JSON',

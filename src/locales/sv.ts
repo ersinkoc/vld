@@ -1,5 +1,7 @@
 import { type LocaleMessages } from './types';
 
+const typeNames: Record<string, string> = { number: 'antal', array: 'lista', nan: 'NaN' };
+
 export const sv: LocaleMessages = {
   // String validation messages
   invalidString: 'Ogiltig sträng',
@@ -110,7 +112,7 @@ export const sv: LocaleMessages = {
   // Generic type error messages
   expectedString: 'Expected string',
   stringExpected: (received: string, expected: string) =>
-    `Förväntade ${expected}, fick ${received}`,
+    `Ogiltig inmatning: förväntat ${typeNames[expected] ?? expected}, fick ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `Ogiltig boolean sträng. En av följande förväntad: ${validValues}, fick: "${received}"`,
   invalidJson: 'Ogiltig JSON',

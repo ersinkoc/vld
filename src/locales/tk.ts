@@ -1,6 +1,8 @@
 import { type LocaleMessages } from './types';
 
 // Turkmen (ported 2026-10-27)
+const typeNames: Record<string, string> = { nan: 'NaN' };
+
 export const tk: LocaleMessages = {
   // String validation messages
   invalidString: 'Nädogry setir',
@@ -111,7 +113,7 @@ export const tk: LocaleMessages = {
   // Generic type error messages
   expectedString: 'Setir garaşyldy',
   stringExpected: (received: string, expected: string) =>
-    `Garaşyldy ${expected}, alnady ${received}`,
+    `Nädogry baha: garaşylan ${typeNames[expected] ?? expected} ýerine ${typeNames[received] ?? received} alyndy`,
   stringBoolExpected: (validValues: string, received: string) =>
     `Nädogry logiki setir: ${validValues}-dan biri garaşyldy, "${received}" alnady`,
   invalidJson: 'Nädogry JSON',

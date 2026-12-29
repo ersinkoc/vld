@@ -1,6 +1,8 @@
 import { type LocaleMessages } from './types';
 
 // Nepali locale — translated for the LocaleMessages contract.
+const typeNames: Record<string, string> = { nan: 'NaN' };
+
 export const ne: LocaleMessages = {
   invalidString: 'अमान्य स्ट्रिङ',
   stringMin: (min: number) => `स्ट्रिङ कम्तीमा ${min} अक्षरहरूको हुनुपर्छ`,
@@ -73,7 +75,7 @@ export const ne: LocaleMessages = {
   uint8ArrayExactLength: (length: number) => `Uint8Array ठ्याक्कै ${length} लम्बाइ हुनुपर्छ`,
   expectedString: 'स्ट्रिङ अपेक्षित',
   stringExpected: (received: string, expected: string) =>
-    `अपेक्षित ${expected}, प्राप्त ${received}`,
+    `अमान्य इनपुट: अपेक्षित ${typeNames[expected] ?? expected}, प्राप्त ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `स्ट्रिङ-बुलियन मान ${validValues} मध्ये हुनुपर्छ, प्राप्त ${received}`,
   invalidJson: 'अमान्य JSON',

@@ -5,12 +5,7 @@
 
 import { VldBase, VLD_VALIDATOR_TYPES } from './base';
 import type { ParseResult } from './base';
-import { VldError, createInvalidTypeIssue, getTypeName, invalidTypeMessage } from '../errors-core';
-import { isEnglishMessages } from '../locales/runtime';
-
-function createUndefinedError(message: string, value: unknown): VldError {
-  return new VldError([createInvalidTypeIssue('undefined', getTypeName(value), message)]);
-}
+import { invalidTypeError } from '../errors-core';
 
 /**
  * Undefined validator - validates that a value is exactly undefined
@@ -29,21 +24,12 @@ export class VldUndefined extends VldBase<unknown, undefined> {
   }
 
   parse(value: unknown): undefined {
-    if (value !== undefined) {
-      throw new Error(
-        isEnglishMessages()
-          ? `Expected undefined, received ${typeof value}`
-          : invalidTypeMessage('undefined', getTypeName(value))
-      );
-    }
-    return undefined;
+    if (value === undefined) return undefined;
+    throw invalidTypeError('undefined', value);
   }
 
   safeParse(value: unknown): ParseResult<undefined> {
-    try {
-      return { success: true, data: this.parse(value) };
-    } catch (error) {
-      return { success: false, error: createUndefinedError((error as Error).message, value) };
-    }
+    if (value === undefined) return { success: true, data: undefined };
+    return { success: false, error: invalidTypeError('undefined', value) };
   }
 }

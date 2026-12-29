@@ -1,6 +1,24 @@
 import { type LocaleMessages } from './types';
 
 // Hebrew (ported 2026-10-27)
+const typeNames: Record<string, string> = {
+  string: 'מחרוזת',
+  number: 'מספר',
+  boolean: 'ערך בוליאני',
+  null: 'ערך ריק (null)',
+  undefined: 'ערך לא מוגדר (undefined)',
+  array: 'מערך',
+  object: 'אובייקט',
+  date: 'תאריך',
+  bigint: 'BigInt',
+  symbol: 'סימבול (Symbol)',
+  map: 'מפה (Map)',
+  set: 'קבוצה (Set)',
+  nan: 'NaN',
+  function: 'פונקציה',
+  file: 'קובץ',
+};
+
 export const he: LocaleMessages = {
   // String validation messages
   invalidString: 'מחרוזת לא תקינה',
@@ -109,7 +127,8 @@ export const he: LocaleMessages = {
 
   // Generic type error messages
   expectedString: 'ציפה למחרוזת',
-  stringExpected: (received: string, expected: string) => `ציפה ל-${expected}, התקבל ${received}`,
+  stringExpected: (received: string, expected: string) =>
+    `קלט לא תקין: צריך להיות ${typeNames[expected] ?? expected}, התקבל ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `מחרוזת בוליאנית לא תקינה. ציפה לאחת מ: ${validValues}, התקבל "${received}"`,
   invalidJson: 'JSON לא תקין',

@@ -1,6 +1,8 @@
 import { type LocaleMessages } from './types';
 
 // Norwegian Nynorsk (ported 2026-10-27)
+const typeNames: Record<string, string> = { number: 'tal', array: 'liste', nan: 'NaN' };
+
 export const nn: LocaleMessages = {
   // String validation messages
   invalidString: 'Ugyldig streng',
@@ -109,7 +111,8 @@ export const nn: LocaleMessages = {
 
   // Generic type error messages
   expectedString: 'Forventa streng',
-  stringExpected: (received: string, expected: string) => `Forventa ${expected}, fekk ${received}`,
+  stringExpected: (received: string, expected: string) =>
+    `Ugyldig input: forventa ${typeNames[expected] ?? expected}, fekk ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `Ugyldig boolsk streng. Forventa ein av: ${validValues}, fekk "${received}"`,
   invalidJson: 'Ugyldig JSON',

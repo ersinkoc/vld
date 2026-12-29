@@ -1,6 +1,13 @@
 import { type LocaleMessages } from './types';
 
 // Tamil (ported 2026-10-27)
+const typeNames: Record<string, string> = {
+  number: 'எண்',
+  null: 'வெறுமை',
+  array: 'அணி',
+  nan: 'NaN',
+};
+
 export const ta: LocaleMessages = {
   // String validation messages
   invalidString: 'தவறான சரம்',
@@ -114,7 +121,7 @@ export const ta: LocaleMessages = {
   // Generic type error messages
   expectedString: 'சரம் எதிர்பார்க்கப்பட்டது',
   stringExpected: (received: string, expected: string) =>
-    `${expected} எதிர்பார்க்கப்பட்டது, ${received} பெறப்பட்டது`,
+    `தவறான உள்ளீடு: எதிர்பார்க்கப்பட்டது ${typeNames[expected] ?? expected}, பெறப்பட்டது ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `தவறான பூலியன் சரம்: ${validValues}-இல் ஒன்று எதிர்பார்க்கப்பட்டது, "${received}" பெறப்பட்டது`,
   invalidJson: 'தவறான JSON',

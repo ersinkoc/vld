@@ -1,5 +1,7 @@
 import { type LocaleMessages } from './types';
 
+const typeNames: Record<string, string> = { number: 'liczba', array: 'tablica', nan: 'NaN' };
+
 export const pl: LocaleMessages = {
   // String validation messages
   invalidString: 'Nieprawidłowy ciąg znaków',
@@ -111,7 +113,7 @@ export const pl: LocaleMessages = {
   // Generic type error messages
   expectedString: 'Expected string',
   stringExpected: (received: string, expected: string) =>
-    `Oczekiwano ${expected}, otrzymano ${received}`,
+    `Nieprawidłowe dane wejściowe: oczekiwano ${typeNames[expected] ?? expected}, otrzymano ${typeNames[received] ?? received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `Nieprawidłowy ciąg znaków boolean. Oczekiwano jednego z: ${validValues}, otrzymano: "${received}"`,
   invalidJson: 'Nieprawidłowy JSON',
