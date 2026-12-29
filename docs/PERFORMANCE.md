@@ -1,4 +1,4 @@
-# VLD Performance Guide (v3.3.3)
+# VLD Performance Guide
 
 Comprehensive guide to understanding and optimizing VLD's performance in your applications. As of 3.4.0 against Zod 4.6.7 the honest head-to-head is 3.31x geomean (10/10 wins, semantic-checked; per-scenario median of five full runs (`npm run benchmark:dropin-median`) on 2026-12-01, Node 24.15.0 / Linux x64; the individual runs spanned 3.06x-3.35x); the 3.03x figure below is the historical v3.0.5 measurement against Zod 4.6.4. On top of that, Zod 4.6's `.validate()` boolean API is covered by a dedicated head-to-head where VLD wins all 6 scenarios — a per-scenario median of five full runs on 2026-12-01, from 1.5x (IBAN checksum) to 31x (config object). V2 method-memoization is opt-in via `vV2` or the `v.*V2()` factories (`v.setV2Mode()` is deprecated and does not swap factories). Memory: the release memory guard measures 1.44x less total retained heap than Zod 4.6.7 (1.0x-3.3x per case, 2026-12-01); the 1.6-10x per-instance figures below are the historical v3.0.5 measurement.
 
@@ -60,7 +60,7 @@ The runtime and memory tables in this section are the **historical v3.0.5 baseli
 
 ### Test Coverage
 
-- **130 test suites, 3620/3620 tests pass** (statement 100% / branch 99.04% / function 100% / line 100%)
+- Run `npm run test:coverage` for the test counts and coverage of your checkout.
 - **22/22 real-world Zod pattern test** (discriminated union, lazy, preprocess, pipe, brand, pick/omit, merge, extend, catch, default, transform, refine, etc.)
 - **455+ differential sweep cases** against the installed Zod 4.6.7 match accept/reject and issue fields (default message text differs from Zod's; see `docs/ZOD_COMPATIBILITY.md`)
 

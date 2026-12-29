@@ -1,4 +1,4 @@
-# VLD Advanced Features (v3.3.3)
+# VLD Advanced Features
 
 Deep dive into VLD's advanced features: V2 method-memoization, ZodError compatibility, type coercion, custom validation, data transformation, preprocessing, complex types, and more.
 

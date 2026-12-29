@@ -42,15 +42,9 @@ const DOC_FILES = [
   'docs/ADVANCED_FEATURES.md',
 ];
 
-const SITE_FILES = [
-  'website-new/src/pages/home.tsx',
-  'website-new/src/pages/docs.tsx',
-  'website-new/src/pages/api.tsx',
-  'website-new/src/pages/examples.tsx',
-  'website-new/src/pages/benchmark.tsx',
-  'website-new/src/pages/playground.tsx',
-  'website-new/src/components/layout/footer.tsx',
-];
+// Keep numeric claims on the pages that identify the measured release.
+// The home page and examples link to the results without restating them.
+const SITE_FILES = ['website-new/src/pages/api.tsx', 'website-new/src/pages/benchmark.tsx'];
 
 const TARGETS = [...DOC_FILES, ...SITE_FILES];
 

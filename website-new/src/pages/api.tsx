@@ -128,7 +128,7 @@ const apiMethods: ApiMethod[] = [
 
   // Methods
   { name: '.parse()', description: 'Validates and returns typed data, throws VldError on failure', category: 'Methods', signature: 'schema.parse(value): T', example: `const user = v.object({ name: v.string() }).parse({ name: "Ada" }) // throws if invalid` },
-  { name: '.safeParse()', description: 'Validates and returns result object without throwing', category: 'Methods', signature: 'schema.safeParse(value): { success, data } | { success, error }', example: `const result = v.number().safeParse("42")\nif (result.success) {\n  console.log(result.data)\n} else {\n  console.log(result.error.issues[0].message) // "Invalid input: expected number, received string"\n}` },
+  { name: '.safeParse()', description: 'Returns data or validation issues. User callbacks can still throw exceptions.', category: 'Methods', signature: 'schema.safeParse(value): { success, data } | { success, error }', example: `const result = v.number().safeParse("42")\nif (result.success) {\n  console.log(result.data)\n} else {\n  console.log(result.error.issues[0].message) // "Invalid input: expected number, received string"\n}` },
   { name: '.isValid()', description: 'Returns boolean indicating validity', category: 'Methods', signature: 'schema.isValid(value): boolean', example: `const ok: boolean = v.string().email().isValid("a@b.co") // true` },
   { name: '.parseOrDefault()', description: 'Parse with fallback default value', category: 'Methods', signature: 'schema.parseOrDefault(value, defaultValue): T' },
   { name: '.transform()', description: 'Transform validated output', category: 'Methods', signature: 'schema.transform(fn): VldTransform', example: `const schema = v.string().transform(s => s.toUpperCase())` },
@@ -160,7 +160,7 @@ const apiMethods: ApiMethod[] = [
   { name: 'jwtPayload', description: 'JWT payload decoder', category: 'Codecs', signature: 'import { jwtPayload } from "@oxog/vld" - jwtPayload(schema?)' },
 
   // Error Handling
-  { name: 'prettifyError()', description: 'Convert error to human-readable format', category: 'Errors', signature: 'prettifyError(error): string', example: `import { v, prettifyError } from "@oxog/vld"\n\nconst result = v.string().min(2).safeParse("J")\nif (!result.success) {\n  console.log(prettifyError(result.error))\n  // ✖ String must be at least 2 characters\n}` },
+  { name: 'prettifyError()', description: 'Convert error to human-readable format', category: 'Errors', signature: 'prettifyError(error): string', example: `import { v, prettifyError } from "@oxog/vld"\n\nconst result = v.string().min(2).safeParse("J")\nif (!result.success) {\n  console.log(prettifyError(result.error))\n  // ✖ Too small: expected string to have >=2 characters\n}` },
   { name: 'flattenError()', description: 'Convert error to flat form structure', category: 'Errors', signature: 'flattenError(error): FlattenedError', example: `import { v, flattenError } from "@oxog/vld"\n\nconst result = v.object({ name: v.string() }).safeParse({})\nif (!result.success) {\n  const { fieldErrors } = flattenError(result.error)\n}` },
   { name: 'treeifyError()', description: 'Convert error to nested tree structure', category: 'Errors', signature: 'treeifyError(error): ErrorTree' },
 
@@ -274,7 +274,7 @@ const result = schema.safeParse(input)
 if (!result.success) {
   const retry = toRetryMessage(result, { input })
   // /office: must be one of "HAM", "LYO", got "HH"
-  // /note: String must be at least 2 characters, got "x"
+  // /note: Too small: expected string to have >=2 characters, got "x"
 }` },
   { name: 'describeSchema(schema)', description: 'LLM first-attempt prompts: the schema constraints as prose, derived from the schema so description and enforcement cannot drift. Enum vocabularies are listed verbatim; kinds it cannot walk render as any.', category: 'LLM Tooling (v3.3.0)', signature: 'describeSchema(schema, opts?): string', example: `import { v, describeSchema } from "@oxog/vld"
 
@@ -289,7 +289,7 @@ describeSchema(v.object({ office: v.enum(["HAM", "LYO"]) }))
 })` },
 
   // V2 Method-Memoization (v3.0 NEW) — part of the drop-in speedup story
-  { name: 'vV2', description: 'Factory with the same method names as v that returns the V2 classes (one shared definition plus check objects). The drop-in benchmark measures vV2: 3.31x geomean vs Zod 4.6.7 on safeParse, 10/10 wins (benchmarks/dropin-median.cjs).', category: 'V2 (v3.0)', signature: 'vV2: typeof v', example: `import { vV2 } from "@oxog/vld"
+  { name: 'vV2', description: 'Factory with the same method names as v that returns the V2 classes (one shared definition plus check objects). The VLD 3.4.0 benchmark measured vV2 at 3.31x geomean vs Zod 4.6.7 on safeParse, 10/10 wins (benchmarks/dropin-median.cjs).', category: 'V2 (v3.0)', signature: 'vV2: typeof v', example: `import { vV2 } from "@oxog/vld"
 
 const schema = vV2.string().min(1).email()
 schema.parse("user@example.com") // part of the drop-in geomean vs Zod 4.6.7` },

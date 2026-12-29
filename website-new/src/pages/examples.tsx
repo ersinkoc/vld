@@ -197,7 +197,7 @@ type Order = v.infer<typeof orderSchema>`
   {
     id: 'dropin-zod',
     title: 'Zod → VLD Drop-in',
-    description: 'Change the import line; 3.31x faster safeParse vs Zod 4.6.7 in the drop-in benchmark',
+    description: 'Migrate a schema and check parsed values and field errors',
     icon: Repeat,
     code: `// BEFORE (Zod)
 //   import { z } from "zod"
@@ -223,16 +223,14 @@ if (!u.success) {
   console.log(u.error.flatten().fieldErrors.name)
 }
 
-// Differences from Zod 4.6.7 to check before switching:
-// - default English message text differs for many checks
-//   (e.g. "String must be at least 1 characters", object fields prefixed
-//   with: Invalid field "name": ...)
-// - z.string({ error: "..." }) factory params are not supported
-// - error-map functions ({ error: (iss) => ... }) do not receive the issue
-//
-// Speed: benchmarks/dropin-vs-zod.cjs builds the same 10 schemas in both
-// libraries and checks they accept/reject the same inputs before timing
-// 1M safeParse calls; see the Benchmarks page for the measured figures.`
+// A factory error callback receives the issue, including its input.
+const name = z.string({ error: issue =>
+  issue.input === undefined ? "Name is required" : "Expected a name"
+})
+const missing = name.safeParse(undefined)
+if (!missing.success) {
+  console.log(missing.error.issues[0].message) // "Name is required"
+}`
   },
   {
     id: 'auth-jwt',
@@ -561,7 +559,7 @@ async function extractInvoice(model: Model, prompt: string) {
   const retry = toRetryMessage(result, { input })
   // /office: must be one of "HAM", "LYO", got "HH"
   // /amount: Number must be a multiple of 0.01, got 10.333
-  // /note: String must be at least 2 characters, got "x"
+  // /note: Too small: expected string to have >=2 characters, got "x"
   const second: unknown = JSON.parse(await model.generate(prompt + "\\n" + constraints + "\\n" + retry))
   return invoiceSchema.parse(second)
 }`
@@ -795,7 +793,7 @@ export function ExamplesPage() {
             </p>
           </div>
 
-          <div className="grid lg:grid-cols-4 gap-8">
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
             {/* Sidebar */}
             <div className="lg:col-span-1">
               <div className="sticky top-24 space-y-2">

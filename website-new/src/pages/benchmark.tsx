@@ -239,11 +239,11 @@ export function BenchmarkPage() {
           <div className="text-center mb-16">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-vld-primary/10 border border-vld-primary/20 text-sm font-medium text-vld-primary mb-4">
               <Activity className="w-4 h-4" />
-              <span>Measured with the repository&apos;s scripts</span>
+              <span>Historical measurements · 1 December 2026</span>
             </div>
             <h1 className="font-display text-4xl lg:text-5xl font-bold mb-4">Performance Benchmarks</h1>
             <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-              VLD 3.4.0 against Zod 4.6.7, measured on 2026-12-01 with Node.js v24.15.0 on Linux x64. In the drop-in safeParse benchmark VLD has a <strong>3.31x geometric mean</strong> speedup with <strong>10/10 wins</strong>; the Zod 4.6 <strong>.validate()</strong> API is faster in all 6 scenarios. Zod is faster for <strong>compiled parse</strong> and produces <strong>smaller bundles</strong> - both are shown below.
+              These results compare VLD 3.4.0 with Zod 4.6.7 on Node.js v24.15.0, Linux x64. The safeParse suite used the opt-in vV2 factory. Run the scripts below to measure your installed version.
             </p>
           </div>
 
@@ -366,7 +366,7 @@ export function BenchmarkPage() {
             </div>
 
             {/* Code comparison side-by-side */}
-            <div className="grid md:grid-cols-2 gap-0 border-t border-vld-primary/20">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-0 border-t border-vld-primary/20">
               <div className="p-6 border-r border-vld-primary/20">
                 <div className="text-xs font-mono text-zinc-500 mb-2 flex items-center gap-2">
                   <FileCode className="w-4 h-4" /> zod.ts

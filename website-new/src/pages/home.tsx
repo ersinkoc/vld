@@ -1,3 +1,4 @@
+import { release } from '@/lib/release'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Zap, Shield, Package, Code, CheckCircle2, Sparkles, GitCompare, Terminal, Cpu, Languages, Layers, AlertCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -6,14 +7,14 @@ import { CodeBlock, CommandLine } from '@/components/ui/code-block'
 const features = [
   {
     icon: Zap,
-    title: '3.31x Faster safeParse',
-    description: 'In the repository\'s drop-in benchmark (the same 10 schemas built with VLD and Zod 4.6.7, accept/reject checked first) VLD wins 10/10 scenarios with a 3.31x geomean - median of 5 runs, Node 24, Linux. Conditions and raw numbers are on the Benchmarks page.',
+    title: 'Boolean validation',
+    description: 'Use .validate() when you only need a yes or no. Use .safeParse() to get the parsed value or a list of issues. See the benchmarks for measurements and test conditions.',
     color: 'from-amber-500 to-orange-500',
   },
   {
     icon: Layers,
     title: 'Zod-compatible API',
-    description: '`import { z } from "@oxog/vld"` gives the Zod 4 factory names, chain methods, issue structure and subpaths (v4, v4-mini, v4/core, v4/locales). Default English message text differs from Zod - see the Introduction.',
+    description: '`import { z } from "@oxog/vld"` gives the Zod 4 factory names, chain methods, issue structure and subpaths (v4, v4-mini, v4/core, v4/locales). Check the migration notes for differences in error handling.',
     color: 'from-cyan-500 to-blue-500',
   },
   {
@@ -90,7 +91,7 @@ const data: unknown = { name: "Ada", email: "ada@example.com", role: "admin", ta
 const result = userSchema.safeParse(data)
 if (!result.success) {
   console.log(result.error.flatten().fieldErrors)
-  // { tags: ['Invalid field "tags": Array must have at least 1 items'] }
+  // { tags: ['Too small: expected array to have >=1 items'] }
   const zodErr = toZodError(result.error) // ZodError-shaped copy
 } else {
   const user: User = result.data // fully typed
@@ -133,18 +134,17 @@ const kernel = createVldKernel({ plugins: [myPlugin] })
 kernel.getValidator("phone")?.isValid("+1234567890") // true`
 
 const stats = [
-  { value: '3.31x', label: 'Drop-in safeParse', sublabel: 'geomean vs Zod 4.6.7' },
-  { value: '10/10', label: 'Scenarios Won', sublabel: 'same schema, same input' },
+  { value: release.label, label: 'VLD', sublabel: 'package version' },
+  { value: release.zod, label: 'Zod', sublabel: 'compatibility target' },
   { value: '0', label: 'Dependencies', sublabel: 'runtime' },
   { value: '68', label: 'Locale Modules', sublabel: 'every Zod locale code' },
 ]
 
 const comparisons = [
-  { feature: 'safeParse speed (drop-in benchmark)', vld: '3.31x geomean, 10/10', zod: 'baseline', winner: 'vld' },
   { feature: 'z Alias', vld: 'import { z } from "@oxog/vld"', zod: 'native', winner: 'tie' },
-  { feature: '.validate() (Zod 4.6 API)', vld: 'faster in 6/6 scenarios', zod: 'baseline', winner: 'vld' },
+  { feature: '.validate() (Zod 4.6 API)', vld: 'boolean result', zod: 'boolean result', winner: 'tie' },
   { feature: 'Zod 4.6 API surface', vld: 'validate / iban / properties / withParser', zod: 'native', winner: 'tie' },
-  { feature: 'Default error message text', vld: 'own English wording', zod: 'native', winner: 'zod' },
+  { feature: 'Default error message text', vld: 'some checks differ', zod: 'native', winner: 'zod' },
   { feature: 'ZodError shape', vld: '.issues / .format() / .flatten()', zod: 'native', winner: 'tie' },
   { feature: 'Built-in i18n', vld: '68 locale modules', zod: '63 locales', winner: 'tie' },
   { feature: 'Ready-made codecs', vld: 'stringToNumber, jsonCodec, ...', zod: 'z.codec() only', winner: 'vld' },
@@ -160,14 +160,14 @@ export function HomePage() {
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[600px] bg-gradient-radial opacity-30" />
         <div className="absolute bottom-0 right-0 w-[400px] h-[400px] bg-vld-accent/10 rounded-full blur-3xl" />
 
-        <div className="container-wide relative py-20 lg:py-32">
-          <div className="grid lg:grid-cols-2 gap-12 lg:gap-20 items-center">
+        <div className="container-wide w-full min-w-0 relative py-20 lg:py-32">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
             {/* Left: Content */}
             <div className="max-w-xl">
               <div className="animate-fade-in">
                 <div className="tag mb-6">
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>v3.6.0 - Zod 4-compatible API, 3.31x faster safeParse in the drop-in benchmark (10/10 scenarios vs Zod 4.6.7, measured on 3.4.0), 68 locale modules, CSP-safe validation, LLM retry tooling</span>
+                  <span>VLD {release.label} · Tested against Zod {release.zod}</span>
                 </div>
               </div>
 
@@ -177,7 +177,7 @@ export function HomePage() {
               </h1>
 
               <p className="animate-fade-in stagger-2 text-lg text-muted-foreground mb-8 leading-relaxed">
-                A type-safe validation library with zero dependencies and a <strong>Zod 4-compatible API</strong>: change <code className="font-mono text-vld-primary">import {'{ z }'}</code> from <code className="font-mono">"zod"</code> to <code className="font-mono text-vld-primary">"@oxog/vld"</code> and most code runs unchanged (default error message text differs). In the repository&apos;s drop-in benchmark VLD is <strong>3.31x faster</strong> geometric mean vs Zod 4.6.7 on safeParse (10/10 scenarios, median of 5 runs, Node 24 on Linux), and the Zod 4.6 <strong>.validate()</strong> boolean API is faster in every measured scenario.
+                Import <code className="font-mono text-vld-primary">{'{ z }'}</code> from <code className="font-mono">"@oxog/vld"</code> to use familiar Zod schemas with zero runtime dependencies. Infer TypeScript types, validate input, and turn field errors into messages for your forms.
               </p>
 
               <div className="animate-fade-in stagger-3 flex flex-wrap items-center gap-4 mb-10">
@@ -237,7 +237,7 @@ export function HomePage() {
       {/* Simple API Section */}
       <section className="py-24 lg:py-32">
         <div className="container-wide">
-          <div className="grid lg:grid-cols-2 gap-16 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
             <div>
               <div className="tag mb-4">
                 <Terminal className="w-3.5 h-3.5" />
@@ -315,7 +315,7 @@ export function HomePage() {
             </p>
           </div>
 
-          <div className="grid lg:grid-cols-2 gap-8 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
             <CodeBlock
               code={zodComparison}
               language="typescript"

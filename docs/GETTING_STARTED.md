@@ -1,6 +1,6 @@
 # Getting Started with VLD
 
-A comprehensive guide to get you up and running with VLD (v3.3.3), the blazing-fast TypeScript validation library with Zod-compatible root and subpath APIs, V2 method-memoization chains, modular architecture, plugin system, CLI tools, and ZodError compatibility layer.
+A comprehensive guide to get you up and running with VLD, the blazing-fast TypeScript validation library with Zod-compatible root and subpath APIs, V2 method-memoization chains, modular architecture, plugin system, CLI tools, and ZodError compatibility layer.
 
 ## Table of Contents
 
@@ -297,8 +297,8 @@ const schema = v.object({
 const result = schema.safeParse({ name: 'J', age: -5 });
 
 if (!result.success) {
-  console.log(result.error.message);
-  // 'String must be at least 2 characters'
+  console.log(result.error.issues[0]?.message);
+  // 'Too small: expected string to have >=2 characters'
 }
 ```
 
@@ -325,15 +325,14 @@ const result = schema.safeParse({
 
 if (!result.success) {
   console.log(prettifyError(result.error));
-  // ✖ String must be at least 2 characters
+  // ✖ Too small: expected string to have >=2 characters
   //   → at user.name
-  // ✖ Invalid email format
+  // ✖ Invalid email address
   //   → at user.email
-  // ✖ Invalid enum value
-  //   → at settings.theme
+  // Further issues include settings.theme and settings.notifications.
 
   const flat = flattenError(result.error);
-  // { fieldErrors: { 'user.name': [...], 'user.email': [...], 'settings.theme': [...] } }
+  // flat.fieldErrors groups issues under user and settings.
 }
 ```
 

@@ -1,8 +1,20 @@
 # Zod compatibility policy
 
-Last audited: 2026-11-18 against Zod 4.6.7 (`latest` on npm); **259/259 public Zod exports covered**, and the behavioral differential sweeps (string formats, container semantics, coercion edges, JSON Schema emission, error issue structure) pass. They compare accept/reject results and issue fields, not message text: the default English messages differ from Zod's (see [Known differences](#known-differences)). Re-checked for 3.4.1 on 2026-12-01: 132 test suites / 3693 tests pass.
+VLD targets **Zod 4.6.7**, the stable npm release checked on 2026-12-29.
+The package checks cover all 259 public exports in the comparison and run a
+TypeScript application against both libraries. Export coverage alone cannot
+guarantee identical behavior for every schema.
 
-VLD 3.3.3 is a **drop-in replacement for Zod 4.6** (and remains a drop-in for 4.5). The release gate checks the exact npm `latest` version, all public package subpaths, root, subpath, and nested namespace exports, a compiled drop-in application, and a behavior suite covering the latest upstream fixes. A scheduled canary lane installs npm's current `canary` tag without changing the lockfile so upcoming surface changes are visible before they become stable.
+## Migrating from Zod
+
+Change the import to `import { z } from '@oxog/vld'`. Run the TypeScript compiler
+and compare the parsed values, issue arrays and generated schemas your application
+uses. Include invalid inputs, transformed values and async checks.
+
+VLD 3.6.8 aligned the English messages for string, array and number bounds,
+email patterns and exact string lengths. A refinement can receive a transformed
+string after a recoverable check fails. For release-specific changes see the
+[changelog](https://github.com/ersinkoc/vld/blob/main/CHANGELOG.md).
 
 ## v3.0.5 highlights — Zod 4.6 parity
 
@@ -16,22 +28,14 @@ VLD 3.3.3 is a **drop-in replacement for Zod 4.6** (and remains a drop-in for 4.
 
 ### Known differences
 
-- **Default English message text.** vld's default `en` messages are its own
-  wording and differ from Zod's for many checks: `v.string().min(2)` reports
-  `String must be at least 2 characters` where Zod says `Too small: expected
-  string to have >=2 characters`, and object fields are prefixed with
-  `Invalid field "name": `. The issue *structure* (`code`, `path`,
-  `expected`, `minimum`, `origin`, ...) follows Zod, so match on
-  `issue.code` rather than on message text. Default messages are not
-  changed in patch releases, because applications match on them.
-- **Error-map paths.** A message function (`{ error: (iss) => ... }`)
-  receives the issue fields and `input`; `iss.path` is relative to the
-  schema that owns the check (Zod passes the full path).
-- **Size checks after a type failure.** Zod's length/size checks run on
-  any value that has a `length` or `size`, even after the schema's own type
-  check failed, so `z.array(x).min(3)` given `'ab'` reports `invalid_type`
-  *and* `too_small` (origin `string`). vld stops at the type failure and
-  reports only `invalid_type`.
+- **Error handling.** Check `issue.code` and `issue.path` before displaying
+  messages. Some default wording and callback paths can differ. Keep tests
+  for custom error maps and for inputs that fail several checks.
+- **Generated schemas.** Compare nullable values, numeric limits and references
+  in exported JSON Schema and OpenAPI documents. Equivalent constraints can
+  have different representations.
+- **Runtime integrations.** A dependency that imports Zod directly may still
+  install Zod. Check its peer dependencies and test integrations separately.
 
 Every failing check is reported (3.6.0), as in Zod 4: `v.string().min(3).email()`
 given `'a'` reports `too_small` and `invalid_format`, in the order the checks
@@ -95,8 +99,6 @@ Closed in 3.0.8/3.0.9: `'~standard'` now returns full issue objects, and
 - **vV2 drop-in factory**: `import { vV2 as v } from '@oxog/vld'` for one-line V2 swap
 - **v.setV2Mode(true)**: shipped as a global toggle but never wired to the factories; deprecated in 3.4.1 (it only sets `v.useV2`). Use `vV2`.
 - **z alias**: `import { v as z } from '@oxog/vld'` keeps the z.* style
-- The 3.0.0 baseline shipped with 109 test suites / 3113 tests; the current 3.3.1 tree has 130 suites / 3620 tests (see [Test results](#test-results-v331))
-
 ## Current compatibility baseline
 
 | Area | Contract |
@@ -133,11 +135,11 @@ VLD keeps its zero-runtime-dependency architecture while adding:
 - Security hardening
 - Release-gated runtime/startup/memory benchmarks
 
-The bundle gate also compares equivalent tree-shaken root-string probes. The current VLD root string probe (`import { string }`, rollup, unminified) is 98.9 KiB versus Zod 4.6.7 at 182.8 KiB, and `@oxog/vld/mini` is 81.1 KiB (`npm run verify:bundle`, re-measured on 3.4.1 on 2026-12-01). That probe is not a size comparison for real schemas: minified with esbuild, a small `object` / `string().email()` / `number().int()` schema is 140.7 KiB with VLD vs 87.8 KiB with Zod 4.6.7 (named imports), and 747.4 KiB vs 443.3 KiB through `import { z }` (measured on 3.4.0, see the website benchmark page).
+The bundle gate also compares equivalent tree-shaken root-string probes. The historical VLD root string probe (`import { string }`, rollup, unminified) is 98.9 KiB versus Zod 4.6.7 at 182.8 KiB, and `@oxog/vld/mini` is 81.1 KiB (`npm run verify:bundle`, re-measured on 3.4.1 on 2026-12-01). That probe is not a size comparison for real schemas: minified with esbuild, a small `object` / `string().email()` / `number().int()` schema is 140.7 KiB with VLD vs 87.8 KiB with Zod 4.6.7 (named imports), and 747.4 KiB vs 443.3 KiB through `import { z }` (measured on 3.4.0, see the website benchmark page).
 
 ## Performance — historical baseline (v3.0.5 vs Zod 4.6.4)
 
-Current head-to-head: **3.31x geomean vs Zod 4.6.7** (10/10 wins, semantic-checked on 3.4.0, per-scenario median of five full runs; `benchmarks/dropin-median.cjs` — see `PERFORMANCE.md`), while the adjacent `.validate()` head-to-head is a per-scenario median of five full runs on 2026-12-01, faster in all 6 scenarios (1.5x-31x). The tables below are the v3.0.5 measurement against Zod 4.6.4.
+VLD 3.4.0 head-to-head: **3.31x geomean vs Zod 4.6.7** (10/10 wins, semantic-checked on 3.4.0, per-scenario median of five full runs; `benchmarks/dropin-median.cjs` — see `PERFORMANCE.md`), while the adjacent `.validate()` head-to-head is a per-scenario median of five full runs on 2026-12-01, faster in all 6 scenarios (1.5x-31x). The tables below are the v3.0.5 measurement against Zod 4.6.4.
 
 | Schema | VLD vV2 | Zod 4.6.4 | V2 vs Zod |
 |---|---:|---:|---:|
@@ -161,7 +163,7 @@ Current head-to-head: **3.31x geomean vs Zod 4.6.7** (10/10 wins, semantic-check
 | Config object (defaults/optionals) | 107.28ms | 3.45ms | **31.1x faster** |
 | `z.iban()` checksum | 91.98ms | 63.32ms | **1.5x faster** |
 
-*Current guarded measurement (`npm run benchmark:validate`): per-scenario median of five runs on 2026-12-01 against VLD 3.4.0 (500k ops, median of 15 runs each, 10k warmup, linux x64, Node 24.15.0); the same medians populate the table on the website benchmark page and in `docs/PERFORMANCE.md`. Across those five runs the config object spanned 23.3x-32.1x, the array 27.2x-29.5x and the wide object 23.0x-24.3x, so the docs quote the 31x per-scenario median rather than the single-run peak.*
+*VLD 3.4.0 guarded measurement (`npm run benchmark:validate`): per-scenario median of five runs on 2026-12-01 against VLD 3.4.0 (500k ops, median of 15 runs each, 10k warmup, linux x64, Node 24.15.0); the same medians populate the table on the website benchmark page and in `docs/PERFORMANCE.md`. Across those five runs the config object spanned 23.3x-32.1x, the array 27.2x-29.5x and the wide object 23.0x-24.3x, so the docs quote the 31x per-scenario median rather than the single-run peak.*
 
 | Schema | VLD vV2 | Zod 4.5 | V2 vs Zod |
 |---|---:|---:|---:|
@@ -186,14 +188,12 @@ npm run verify:zod:canary
 
 `verify:zod` fails unless the installed comparison version exactly matches npm `latest`, when a public path/root/subpath/nested export is missing or has the wrong runtime type, or when the differential behavior suite diverges. The scheduled `.github/workflows/zod-parity.yml` stable job is blocking; its canary job is an early-warning signal for maintainers to evaluate before promoting support.
 
-## Test results (v3.3.3)
+## Reproducing the checks
 
-- **130 test suites, 3620/3620 tests pass** (no regressions); statement 100% / branch 99.04% / function 100% / line 100% coverage
-- **22/22 real-world Zod pattern test** (discriminated union, lazy, preprocess, pipe, brand, pick/omit, merge, extend, catch, default, transform, refine, etc.)
-- **455+ differential sweep cases** against the installed Zod 4.6.7 (string formats, container semantics, coercion edges, JSON Schema emission, error issue structure, union/record/object behavior) - accept/reject and issue fields match; default message text is a known difference
-- **259/259 Zod public exports** have a VLD equivalent across root, `./mini`, `./v4`, `./v4-mini`, `./v4/core`, `./v4/locales`, `./compile`, and nested namespace entry points
-- **366 VLD exports** across all entry points
-- 15/15 drop-in application audit cases pass (`examples/dropin/audit.mjs`)
+Run `npm run release:check` for the full suite, including build, package,
+ecosystem, compatibility, performance and memory checks. The command checks
+the installed Zod version against the registry. Run `npm run verify:zod` after
+a build for a focused comparison.
 
 ## Upstream sources
 

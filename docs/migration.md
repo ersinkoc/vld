@@ -1,6 +1,6 @@
-# Migrating to VLD 3.0
+# Migrating to VLD 3.x
 
-A complete guide for migrating your codebase to VLD 3.0 with minimal changes, Zod-compatible package subpaths, and release-gated parity checks.
+For Zod 4.6.7 migrations, start with the [compatibility guide](./ZOD_COMPATIBILITY.md). The sections below also cover upgrading older VLD applications to the 3.x API.
 
 **VLD 3.0 is a non-breaking major bump.** Existing `v.*` factories stay V1 by default (backward compatible); use `vV2` or the `v.*V2()` factories for the V2 method-memoization path (`v.setV2Mode()` is deprecated: it never swapped the factories). **3.31x faster** vs Zod 4.6.7 on the honest head-to-head benchmark (per-scenario median of five full runs re-measured on 3.4.0, 2026-12-01) (`benchmarks/dropin-median.cjs`, five runs of `benchmarks/dropin-vs-zod.cjs`, 10/10 wins, semantic-checked; the earlier 3.03x figure was measured against Zod 4.6.4). Zod 4.6 APIs (`.validate()`, `z.iban()`, `z.instanceof().properties()`, `z.withParser()`, new `fromJSONSchema` keywords) are fully supported; `.validate()` wins all 6 head-to-head scenarios (1.5x-31x, 2026-12-01).
 

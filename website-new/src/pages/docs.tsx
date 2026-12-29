@@ -1,3 +1,4 @@
+import { release } from '@/lib/release'
 import { useState } from 'react'
 import { BookOpen, Code2, Boxes, Settings, Layers, ChevronRight, Search, Plug, AlertCircle, Sparkles } from 'lucide-react'
 import { CodeBlock } from '@/components/ui/code-block'
@@ -297,8 +298,8 @@ if (result.success) {
 }`,
     lang: 'typescript',
     tips: [
-      'The API surface is checked against Zod 4.6.7 by the repository\'s verify:zod script (export names and runtime types) and by differential accept/reject tests',
-      'Known difference from Zod 4.6.7: default English message text for many checks (e.g. "String must be at least 2 characters" instead of "Too small: expected string to have >=2 characters", and object fields are prefixed with Invalid field "name"). The issue structure (code, path, minimum, ...) follows Zod, so match on issue.code rather than on message text',
+      'VLD ' + release.label + ' is tested against Zod ' + release.zod + '. The release checks compare package exports, a compiled TypeScript application and validation results.',
+      'Since 3.6.8, English messages for string, array and number bounds match Zod. Use issue.code and issue.path in application logic. Test custom messages and generated JSON Schema when migrating.',
       '`v.core` mirrors Zod\'s `z.core` surface (312 names). It is an object of getters, so a bundle that never reads it does not pay for it; `@oxog/vld/v4/core` carries the same surface as a subpath',
       'Zod 4.6 APIs are built in: .validate(), .validateAsync(), z.iban(), z.currencyCode(), z.instanceof().properties(), z.withParser()',
     ],
@@ -371,7 +372,7 @@ import { z } from "@oxog/vld"   // instead of: import { z } from "zod"
 const schema = z.object({ name: z.string().min(2) })
 
 // 2. Speed - measured with the repository's own benchmarks:
-//    drop-in benchmark: 3.31x geomean vs Zod 4.6.7 on safeParse, 10/10 scenarios
+//    The benchmark page records the tested versions and measurement date.
 //    (see the Benchmarks page for scenarios, conditions and raw numbers)
 schema.safeParse({ name: "Ada" })
 schema.validate({ name: "Ada" })   // boolean, no result object
@@ -986,11 +987,11 @@ if (!result.success) {
 
   // 2. Prettified (human-readable)
   console.log(prettifyError(result.error))
-  // ✖ Invalid field "name": String must be at least 2 characters
+  // ✖ Too small: expected string to have >=2 characters
   //   → at name
-  // ✖ Invalid field "email": Invalid email address
+  // ✖ Invalid email address
   //   → at email
-  // ✖ Invalid field "age": Number must be positive
+  // ✖ Too small: expected number to be >0
   //   → at age
 
   // 3. Flattened (for forms)

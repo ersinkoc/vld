@@ -164,7 +164,7 @@ type ContactForm = v.infer<typeof contactFormSchema>`,
     code: `import { v, vV2 } from "@oxog/vld"
 
 // vV2 returns the V2 classes measured in the drop-in benchmark
-// (3.31x geomean vs Zod 4.6.7 in benchmarks/dropin-median.cjs, 10/10 wins).
+// See the benchmark page for the tested versions and reproduction steps.
 const userSchema = vV2.object({
   email: vV2.string().email(),
   age: vV2.number().int().positive(),
