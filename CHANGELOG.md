@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.6.7] - 2026-12-29
+
+### Fixed
+
+- Run object refinements after recoverable string and number check failures.
+  Refinements see parsed sibling fields, including defaults and transforms,
+  and can report additional issues without parsing the fields again.
+- Preserve custom string and number check messages in nested objects.
+- Match Zod 4's default English messages for string minimum length and
+  array type errors.
+
 ## [3.6.6] - 2026-12-29
 
 ### Fixed
