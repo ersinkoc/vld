@@ -56,7 +56,7 @@ describe('VldCodec', () => {
       const result = codec.safeParse('12');
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.message).toContain('at least 3 characters');
+        expect(result.error.message).toContain('Too small: expected string to have >=3 characters');
       }
     });
 

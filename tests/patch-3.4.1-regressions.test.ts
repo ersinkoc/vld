@@ -432,7 +432,7 @@ describe('3.4.1: factory-level error params (v.string("msg") / v.string({ error 
   it('survives chaining and applies inside containers', () => {
     expect(messages(v.string('str!').min(3).safeParse(1))).toEqual(['str!']);
     expect(messages(v.string('str!').min(3).safeParse('a'))).toEqual([
-      'String must be at least 3 characters',
+      'Too small: expected string to have >=3 characters',
     ]);
     expect(messages(v.number('num!').int().positive().safeParse('x'))).toEqual(['num!']);
     expect(messages(v.bigint('big!').positive().safeParse(1))).toEqual(['big!']);

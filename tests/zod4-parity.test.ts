@@ -309,7 +309,7 @@ describe('Zod 4 parity additions', () => {
       expect(formatError(result.error)).toEqual({
         _errors: [],
         id: {
-          _errors: ['Invalid field "id": String must be at least 2 characters'],
+          _errors: ['Too small: expected string to have >=2 characters'],
         },
       });
       expect(result.error).toBeInstanceOf(VldError);

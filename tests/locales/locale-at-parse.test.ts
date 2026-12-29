@@ -36,7 +36,7 @@ describe('F250: default messages use the locale active when a check fails', () =
     );
     setLocale('en');
     expect(messages(schema, { name: 'a', tags: ['x'], when: new Date(5000) })).toEqual([
-      'Invalid field "name": String must be at least 3 characters',
+      'Too small: expected string to have >=3 characters',
     ]);
   });
 
@@ -53,7 +53,7 @@ describe('F250: default messages use the locale active when a check fails', () =
     setLocale('de');
     expect(messageText(message)).toBe('String muss mindestens 2 Zeichen lang sein');
     setLocale('en');
-    expect(String(message)).toBe('String must be at least 2 characters');
+    expect(String(message)).toBe('Too small: expected string to have >=2 characters');
     expect(messageText('plain')).toBe('plain');
   });
 });

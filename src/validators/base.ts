@@ -7,7 +7,13 @@ import {
   nestIssues,
   type VldIssue,
 } from '../errors-core';
-import { getMessages, localized, messageText, type Message } from '../locales/runtime';
+import {
+  getMessages,
+  isEnglishMessages,
+  localized,
+  messageText,
+  type Message,
+} from '../locales/runtime';
 import { isPlainObject } from '../utils/deep-merge';
 import { isDangerousKey } from '../utils/security';
 // Runtime-import-free module (type-only imports), safe to depend on from here.
@@ -3790,10 +3796,11 @@ export class VldArray<T, I = unknown> extends VldBase<I[], T[]> {
   parse(value: unknown): T[] {
     if (!Array.isArray(value)) {
       throw new VldError([
-        applyTypeError(
-          createInvalidTypeIssue('array', getTypeName(value), getMessages().invalidArray),
+        createTypeIssue(
+          'array',
+          value,
           this.config.typeError,
-          value
+          isEnglishMessages() ? undefined : getMessages().invalidArray
         ),
       ]);
     }
@@ -4071,7 +4078,7 @@ export class VldArray<T, I = unknown> extends VldBase<I[], T[]> {
 
   private validateEncodedArray(value: T[]): void {
     if (!Array.isArray(value)) {
-      throw new Error(getMessages().invalidArray);
+      this.parse(value);
     }
     if (this.config.exactLength !== undefined && value.length !== this.config.exactLength) {
       throw new Error(messageText(this.config.lengthMessage!));

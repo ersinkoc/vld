@@ -307,7 +307,9 @@ describe('New Advanced Features Tests', () => {
 
         // Then test regular string validation separately
         const minSchema = v.string().min(3);
-        expect(() => minSchema.parse('12')).toThrow('String must be at least 3 characters');
+        expect(() => minSchema.parse('12')).toThrow(
+          'Too small: expected string to have >=3 characters'
+        );
       });
     });
 
@@ -758,7 +760,7 @@ describe('New Advanced Features Tests', () => {
 
       expect(schema.parse('hello')).toBe('HELLO');
       expect(() => schema.parse('world')).toThrow('Must start with H after uppercase');
-      expect(() => schema.parse('hi')).toThrow('String must be at least 3 characters');
+      expect(() => schema.parse('hi')).toThrow('Too small: expected string to have >=3 characters');
     });
   });
 

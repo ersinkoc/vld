@@ -16,7 +16,7 @@ import {
   resolveErrorMessage,
   type TypeErrorParam,
 } from './base';
-import { getMessages, fieldWrapperLength } from '../locales/runtime';
+import { getMessages, fieldWrapperLength, isEnglishMessages } from '../locales/runtime';
 import { VldEnum } from './enum';
 import { isDangerousKey, isProtoKey } from '../utils/security';
 import {
@@ -201,7 +201,15 @@ export class VldObject<
   private fieldIssue(issue: VldIssue, key: string | number, replacePrefix: boolean): VldIssue {
     const check = fieldChecks.get(issue);
     const prefix = fieldWrapperLength(issue.message);
-    const preserve = issue.code === 'custom' || check?.explicit || (!replacePrefix && prefix > 0);
+    // Zod reports the field in the path. Keep the English minimum message
+    // identical at the root and inside objects, including nested route schemas.
+    const stringMinimum =
+      issue.code === 'too_small' &&
+      issue.origin === 'string' &&
+      issue.exact === undefined &&
+      isEnglishMessages();
+    const preserve =
+      issue.code === 'custom' || check?.explicit || stringMinimum || (!replacePrefix && prefix > 0);
     const nested = {
       ...issue,
       path: [key, ...(issue.path ?? [])],

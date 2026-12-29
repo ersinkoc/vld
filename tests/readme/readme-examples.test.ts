@@ -438,14 +438,14 @@ describe('README examples', () => {
       console.log(retry);
       // /office: must be one of "HAM", "LYO", got "HH"
       // /amount: Number must be a multiple of 0.01, got 10.333
-      // /note: String must be at least 2 characters, got "x"
+      // /note: Too small: expected string to have >=2 characters, got "x"
     }
     // README:end
     expect(logs).toEqual([
       [
         '/office: must be one of "HAM", "LYO", got "HH"',
         '/amount: Number must be a multiple of 0.01, got 10.333',
-        '/note: String must be at least 2 characters, got "x"',
+        '/note: Too small: expected string to have >=2 characters, got "x"',
       ].join('\n'),
     ].map((line) => [line]));
   });
@@ -501,7 +501,7 @@ describe('README examples', () => {
       console.log(treeifyError(error));
     }
     // README:end
-    const name = 'Invalid field "name": String must be at least 2 characters';
+    const name = 'Too small: expected string to have >=2 characters';
     const email = 'Invalid field "email": Invalid email address';
     const tags = 'Invalid field "tags": Array must have at least 1 items';
     expect(logs).toEqual([

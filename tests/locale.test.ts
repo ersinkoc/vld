@@ -264,7 +264,7 @@ describe('Locale System Tests', () => {
       const result = v.string().min(5).safeParse('Hi') as { success: false; error: Error };
       expect(result.success).toBe(false);
       expect((result.error as any).issues[0] && (result.error as any).issues[0].message).toBe(
-        'String must be at least 5 characters'
+        'Too small: expected string to have >=5 characters'
       );
     });
 

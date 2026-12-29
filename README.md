@@ -265,7 +265,7 @@ import { v, deepPartial, input, output } from '@oxog/vld';
 
 - Structured error issues with `expected`, `received`, `minimum`, `maximum`, and `path`.
 - Zod-style error params: `v.string("msg")` / `v.string({ error })` set the schema's own type message, and a check's message function receives the issue (`v.number().min(18, { error: (iss) => 'min ' + iss.minimum })`, with `iss.input`).
-- Default English message text is vld's own and differs from Zod's for many checks (e.g. `String must be at least 2 characters` where Zod says `Too small: expected string to have >=2 characters`); match on `issue.code`, not on message text, when porting Zod code.
+- The default English messages for string minimum length and non-array input match Zod 4. Some other messages differ. Use `issue.code` and `issue.path` for programmatic checks.
 - `ZodError` parity: `error.message` is Zod's pretty-printed JSON issue list, `name`/`constructor.name` report `ZodError`.
 - Zod v4 core introspection on every schema (`_zod.def/traits/version/bag`), so ecosystem libraries that duck-type zod schemas work unchanged - `@hookform/resolvers`' `zodResolver` is verified end to end in CI against the real npm packages.
 - Compatibility tested against latest stable Zod releases (`npm run verify:zod` checks every public export - 259 as of zod 4.6.7).
@@ -323,7 +323,7 @@ if (!result.success) {
   console.log(retry);
   // /office: must be one of "HAM", "LYO", got "HH"
   // /amount: Number must be a multiple of 0.01, got 10.333
-  // /note: String must be at least 2 characters, got "x"
+  // /note: Too small: expected string to have >=2 characters, got "x"
 }
 ```
 

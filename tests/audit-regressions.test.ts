@@ -970,7 +970,9 @@ describe('audit regressions round 3: primitives and messages', () => {
     expect(m(v.array(v.number()).max(3, 'too many').min(1).safeParse([1, 2, 3, 4]))).toBe(
       'too many'
     );
-    expect(m(v.array(v.number()).nonempty().safeParse('x'))).toBe('Invalid array');
+    expect(m(v.array(v.number()).nonempty().safeParse('x'))).toBe(
+      'Invalid input: expected array, received string'
+    );
     const enc: any = v.array(v.number()).min(2, 'need 2').max(3, 'max 3');
     expect(enc.safeEncode([1]).error.message).toContain('need 2');
     expect(enc.safeEncode([1, 2, 3, 4]).error.message).toContain('max 3');

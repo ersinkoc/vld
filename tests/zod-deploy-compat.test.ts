@@ -171,3 +171,38 @@ describe('Zod object check failures', () => {
     ).toBe('too low');
   });
 });
+
+describe('Zod English default messages', () => {
+  it('reports the received type for array inputs, with overrides taking precedence', async () => {
+    const schema = z.object({}).array();
+    const expected = reference.object({}).array();
+    for (const value of ['nope', 1, false, {}, null, undefined]) {
+      const issues = expected.safeParse(value).error?.issues;
+      expect(schema.safeParse(value).error?.issues).toEqual(issues);
+      expect((await schema.safeParseAsync(value)).error?.issues).toEqual(issues);
+    }
+    expect(
+      z.array(z.number(), { error: 'Custom array' }).safeParse('nope').error?.issues[0]?.message
+    ).toBe('Custom array');
+  });
+
+  it('keeps the minimum and hostname issues in order with the full field path', async () => {
+    const host = /^[a-z]+\.[a-z]+$/;
+    const message = 'must be a valid hostname';
+    const route = z.object({ host: z.string().min(3).max(253).regex(host, message) });
+    const ref = reference.object({ host: reference.string().min(3).max(253).regex(host, message) });
+    const input = { host: 'ab' };
+    const expected = ref
+      .safeParse(input)
+      .error?.issues.map(({ message, path }) => ({ message, path }));
+    for (const result of [route.safeParse(input), await route.safeParseAsync(input)]) {
+      expect(result.error?.issues.map(({ message, path }) => ({ message, path }))).toEqual(
+        expected
+      );
+    }
+    expect(z.object({ route }).safeParse({ route: input }).error?.issues[0]).toMatchObject({
+      path: ['route', 'host'],
+      message: 'Too small: expected string to have >=3 characters',
+    });
+  });
+});

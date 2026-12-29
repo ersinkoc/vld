@@ -3,7 +3,7 @@ import { type LocaleMessages } from './types';
 export const en: LocaleMessages = {
   // String validation messages
   invalidString: 'Invalid string',
-  stringMin: (min: number) => `String must be at least ${min} characters`,
+  stringMin: (min: number) => `Too small: expected string to have >=${min} characters`,
   stringMax: (max: number) => `String must be at most ${max} characters`,
   stringLength: (length: number) => `String must be exactly ${length} characters`,
   stringEmail: 'Invalid email address',
