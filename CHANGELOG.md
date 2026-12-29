@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.6.6] - 2026-12-29
+
+### Fixed
+
+- Preserve mutable object fields, distinct input and output types, and concrete
+  schema types through wrappers, defaults, arrays and discriminated unions.
+  Expose `z.RefinementCtx` and `z.ZodObject` for Zod 4 consumers.
+- Generate JSON Schema documents from registries with component references
+  and render the input side of transformed schemas.
+- Keep custom refinement messages intact when adding object field paths.
+- Support Zod Mini parsing and JSON Schema generation in MCP SDK consumers.
+- Avoid retrying validation after a stack overflow in deeply nested data.
+
 ## [3.6.5] - 2026-12-20
 
 ### Fixed

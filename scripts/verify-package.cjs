@@ -40,7 +40,8 @@ const errors = [];
 // `require` consumers get CJS types: 499 -> ~595 KiB packed, +169 files,
 // ~+950 KiB unpacked. Consumer bundles are unaffected (types only).
 // 640: every failing check reported + mini params/deepPartial (3.6.0), ~+2.5 KiB packed.
-const MAX_TARBALL_BYTES = Number(process.env.VLD_MAX_TARBALL_BYTES || 640_000);
+// 3.6.6 ships expanded input and wrapper declarations and Zod Mini hooks (~641 KB packed).
+const MAX_TARBALL_BYTES = Number(process.env.VLD_MAX_TARBALL_BYTES || 645_000);
 // Current full compatibility declarations still keep VLD well below half of
 // Zod 4.4.3's unpacked package size (~4.56 MB). Retain a narrow local ceiling.
 // The root `v.core` surface (312 Zod core names as getters) adds ~27 KiB

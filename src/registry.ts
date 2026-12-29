@@ -8,6 +8,8 @@ import type { SchemaMetadata, VldBase } from './validators/base';
  * .meta() wrapper API backward compatible.
  */
 export interface SchemaRegistry<TMetadata extends Record<string, unknown> = SchemaMetadata> {
+  /** Only schemas with an ID are retained for document generation. */
+  readonly _idmap: ReadonlyMap<string, VldBase<any, any>>;
   add<TSchema extends VldBase<any, any>>(schema: TSchema, metadata: TMetadata): TSchema;
   get(schema: VldBase<any, any>): TMetadata | undefined;
   has(schema: VldBase<any, any>): boolean;
@@ -18,9 +20,13 @@ export interface SchemaRegistry<TMetadata extends Record<string, unknown> = Sche
 class WeakSchemaRegistry<
   TMetadata extends Record<string, unknown>,
 > implements SchemaRegistry<TMetadata> {
+  readonly _idmap = new Map<string, VldBase<any, any>>();
   private metadata = new WeakMap<VldBase<any, any>, TMetadata>();
 
   add<TSchema extends VldBase<any, any>>(schema: TSchema, metadata: TMetadata): TSchema {
+    this.remove(schema);
+    const id = metadata['id'];
+    if (typeof id === 'string') this._idmap.set(id, schema);
     this.metadata.set(schema, { ...metadata });
     return schema;
   }
@@ -35,10 +41,13 @@ class WeakSchemaRegistry<
   }
 
   remove(schema: VldBase<any, any>): boolean {
+    const id = this.metadata.get(schema)?.['id'];
+    if (typeof id === 'string' && this._idmap.get(id) === schema) this._idmap.delete(id);
     return this.metadata.delete(schema);
   }
 
   clear(): void {
+    this._idmap.clear();
     this.metadata = new WeakMap();
   }
 }

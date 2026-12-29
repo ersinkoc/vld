@@ -68,7 +68,7 @@ import { VldBoolean } from './validators/boolean';
 import { VldDate } from './validators/date';
 import { VldStringBool } from './validators/string-bool';
 import { VldArray } from './validators/array';
-import { VldObject } from './validators/object';
+import { VldObject, type ShapeSchema, type ObjectSchema } from './validators/object';
 import { VldUnion } from './validators/union';
 import { VldLiteral, type LiteralValue } from './validators/literal';
 import { VldBigInt } from './validators/bigint';
@@ -155,7 +155,51 @@ import {
 import * as stringFormats from './validators/string-formats';
 
 // Late-bind the (cycle-free) serializer behind VldBase.prototype.toJSONSchema.
-configureToJSONSchema((schema, options) => toJSONSchemaFn(schema, options as never));
+configureToJSONSchema(
+  (schema, options) => toJSONSchemaFn(schema, options as never),
+  (schema) => ({
+    // Zod Mini calls these hooks directly, including when a consumer (e.g.
+    // the MCP SDK) has its own copy of Zod and receives a VLD schema.
+    run(
+      payload: { value: unknown; issues: VldIssue[] },
+      ctx: { async?: boolean; direction?: string }
+    ) {
+      const finish = (result: ParseResult<unknown>) => {
+        if (result.success) payload.value = result.data;
+        else for (const issue of result.error.issues) payload.issues.push({ ...issue });
+        return payload;
+      };
+      if (ctx.direction === 'backward') {
+        return ctx.async
+          ? schema.safeEncodeAsync(payload.value).then(finish)
+          : finish(schema.safeEncode(payload.value));
+      }
+      return ctx.async
+        ? schema.safeParseAsync(payload.value).then(finish)
+        : finish(schema.safeParse(payload.value));
+    },
+    processJSONSchema(
+      ctx: { target: string; io: string; unrepresentable: unknown },
+      json: Record<string, unknown>
+    ) {
+      const document = schema.toJSONSchema({
+        target: ctx.target,
+        io: ctx.io,
+        unrepresentable: ctx.unrepresentable,
+      }) as Record<string, unknown>;
+      // The host serializer owns the document header.
+      for (const [key, value] of Object.entries(document)) {
+        if (key !== '$schema')
+          Object.defineProperty(json, key, {
+            value,
+            enumerable: true,
+            writable: true,
+            configurable: true,
+          });
+      }
+    },
+  })
+);
 
 // Zod format factories take one params argument: a message string, or the
 // format options merged with `message` / `error`.
@@ -449,10 +493,12 @@ export type { Infer, Input, Output } from './validators';
 
 // Re-export base classes for extension
 export { VldBase } from './validators/base';
+export type { VldCoerceNumber, VldCoerceBoolean, VldCoerceString, VldCoerceDate, VldCoerceBigInt };
+export const ZodType = VldBase;
+export type ZodType<Output = unknown, Input = unknown> = VldBase<Input, Output>;
 export { VldIntersection } from './validators/intersection';
 export { VldMeta, type SchemaMetadata } from './validators/base';
 export {
-  VldBase as ZodType,
   VldAny as ZodAny,
   VldArray as ZodArray,
   VldBigInt as ZodBigInt,
@@ -617,35 +663,39 @@ export {
   jwtPayload,
 } from './codecs';
 
+export type JsonValue =
+  | null
+  | boolean
+  | number
+  | string
+  | JsonValue[]
+  | { [key: string]: JsonValue };
 type AnySchema = VldBase<any, any>;
 type EnumValue = string | number;
-type ShapeSchema = { parse(value: unknown): any };
-type SchemaOutput<T extends ShapeSchema> = ReturnType<T['parse']>;
-type ObjectOutput<T extends Record<string, ShapeSchema>> = {
-  [K in keyof T as undefined extends SchemaOutput<T[K]> ? never : K]: SchemaOutput<T[K]>;
-} & {
-  [K in keyof T as undefined extends SchemaOutput<T[K]> ? K : never]?: SchemaOutput<T[K]>;
-};
+function jsonFactory(): VldJson<JsonValue>;
+function jsonFactory<T>(schema?: VldBase<unknown, T>): VldJson<T>;
+function jsonFactory<T>(schema?: VldBase<unknown, T>): VldJson<T> {
+  return VldJson.create(schema);
+}
 
 function objectFactory<const T extends Record<string, ShapeSchema> = Record<never, never>>(
   shape?: T,
   params?: TypeErrorParam
-): VldObject<ObjectOutput<T>> {
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- the cast is the declared public return type
-  return VldObject.create((shape || {}) as any, schemaParams(params)) as VldObject<ObjectOutput<T>>;
+): ObjectSchema<T> {
+  return VldObject.create((shape || {}) as any, schemaParams(params)) as unknown as ObjectSchema<T>;
 }
 
 function strictObjectFactory<const T extends Record<string, ShapeSchema>>(
   shape: T,
   params?: TypeErrorParam
-): VldObject<ObjectOutput<T>> {
+): ObjectSchema<T> {
   return objectFactory(shape, params).strict();
 }
 
 function looseObjectFactory<const T extends Record<string, ShapeSchema>>(
   shape: T,
   params?: TypeErrorParam
-): VldObject<ObjectOutput<T>> {
+): ObjectSchema<T> {
   return objectFactory(shape, params).passthrough();
 }
 
@@ -1073,8 +1123,10 @@ export const v = {
   }) => VldStringBool.create(options),
 
   // Complex validators
-  array: <T>(item: VldBase<unknown, T>, params?: TypeErrorParam) =>
-    VldArray.create(item, schemaParams(params)),
+  array: <S extends AnySchema>(
+    item: S,
+    params?: TypeErrorParam
+  ): VldArray<S['_output'], S['_input']> => VldArray.create(item, schemaParams(params)),
   arrayV2: <T>(item: VldBase<unknown, T>) => VldArrayV2.create(item),
   tuple: tupleFactory,
   tupleV2: <T extends readonly VldBase<any, any>[]>(...items: T) => VldTupleV2.create(...items),
@@ -1241,7 +1293,7 @@ export const v = {
   lazy: <T>(schemaGetter: () => VldBase<unknown, T>) => VldLazy.create(schemaGetter),
 
   // JSON validator
-  json: <T = unknown>(schema?: VldBase<unknown, T>) => VldJson.create(schema),
+  json: jsonFactory,
 
   // Custom validator for type-safe user-defined schemas
   custom: customFn,
@@ -1653,11 +1705,13 @@ export namespace v {
   export type output<T extends VldBase<any, any>> = Output<T>;
   export type Schema<Output = any, _Def = any, Input = unknown> = VldBase<Input, Output>;
   export type ZodSchema<Output = any, _Def = any, Input = unknown> = VldBase<Input, Output>;
-  export type ZodType<Output = any, _Def = any, Input = unknown> = VldBase<Input, Output>;
+  export type ZodType<Output = unknown, _Def = unknown, Input = _Def> = VldBase<Input, Output>;
   export type ZodTypeAny = VldBase<any, any>;
   export type ZodTypeDef = any;
   export type ZodError<_T = any> = VldError;
   export type ZodIssue = VldIssue;
+  export type ZodObject = VldObject<any, any, Record<string, AnySchema>>;
+  export type RefinementCtx = SuperRefineContext;
   export type SafeParseSuccess<T> = {
     readonly success: true;
     readonly data: T;
@@ -1684,11 +1738,13 @@ export namespace z {
   export type output<T extends VldBase<any, any>> = Output<T>;
   export type Schema<Output = any, _Def = any, Input = unknown> = VldBase<Input, Output>;
   export type ZodSchema<Output = any, _Def = any, Input = unknown> = VldBase<Input, Output>;
-  export type ZodType<Output = any, _Def = any, Input = unknown> = VldBase<Input, Output>;
+  export type ZodType<Output = unknown, _Def = unknown, Input = _Def> = VldBase<Input, Output>;
   export type ZodTypeAny = VldBase<any, any>;
   export type ZodTypeDef = any;
   export type ZodError<_T = any> = VldError;
   export type ZodIssue = VldIssue;
+  export type ZodObject = VldObject<any, any, Record<string, AnySchema>>;
+  export type RefinementCtx = SuperRefineContext;
   export type SafeParseSuccess<T> = {
     readonly success: true;
     readonly data: T;

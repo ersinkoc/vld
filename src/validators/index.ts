@@ -112,8 +112,8 @@ export {
 import { type VldBase } from './base';
 
 // Type inference helper
-export type Infer<T extends VldBase<any, any>> = T extends VldBase<any, infer U> ? U : never;
+export type Infer<T extends VldBase<any, any>> = T['_output'];
 
 // Zod 4 API parity - Input and Output type utilities
-export type Input<T extends VldBase<any, any>> = T extends VldBase<infer I, any> ? I : never;
-export type Output<T extends VldBase<any, any>> = T extends VldBase<any, infer O> ? O : never;
+export type Input<T extends VldBase<any, any>> = T['_input'];
+export type Output<T extends VldBase<any, any>> = T['_output'];

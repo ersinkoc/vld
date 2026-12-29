@@ -9,7 +9,7 @@
 import { VLD_VALIDATOR_TYPES, type SchemaMetadata } from '../validators/base';
 import type { VldBase } from '../validators/base';
 import { setOwnKey } from '../errors-core';
-import { globalRegistry } from '../registry';
+import { globalRegistry, type SchemaRegistry } from '../registry';
 import { itemShape } from '../validators/item-shape';
 
 type AnyVldSchema = VldBase<any, any>;
@@ -101,11 +101,40 @@ export interface ToJSONSchemaOptions {
  */
 export function toJSONSchema<T>(
   schema: VldBase<unknown, T>,
-  options: ToJSONSchemaOptions = {}
+  options?: ToJSONSchemaOptions
+): JSONSchemaDefinition;
+export function toJSONSchema(
+  registry: SchemaRegistry<Record<string, unknown>>,
+  options?: ToJSONSchemaOptions & { uri?: (id: string) => string }
+): { schemas: Record<string, JSONSchemaDefinition> };
+export function toJSONSchema(
+  schema: AnyVldSchema | SchemaRegistry<Record<string, unknown>>,
+  options: ToJSONSchemaOptions & { uri?: (id: string) => string } = {}
+): JSONSchemaDefinition | { schemas: Record<string, JSONSchemaDefinition> } {
+  if ('_idmap' in schema) {
+    const schemas: Record<string, JSONSchemaDefinition> = {};
+    const refs = new Map<AnyVldSchema, string>();
+    for (const [id, member] of schema._idmap) refs.set(member, options.uri?.(id) ?? id);
+    for (const [id, member] of schema._idmap) {
+      const document = renderDocument(member, options, refs);
+      if (options.uri) document.$id = refs.get(member)!;
+      setOwnKey(schemas, id, document);
+    }
+    return { schemas };
+  }
+  return renderDocument(schema, options);
+}
+
+function renderDocument(
+  schema: AnyVldSchema,
+  options: ToJSONSchemaOptions,
+  refs?: Map<AnyVldSchema, string>
 ): JSONSchemaDefinition {
+  if (!schema.validatorType && !schema.constructor.name.startsWith('Vld'))
+    throw new TypeError('Expected a schema');
   const normalizedOptions = normalizeOptions(options);
   const result = normalizeForTarget(
-    schemaToJSONSchema(schema as VldBase<unknown, unknown>, normalizedOptions),
+    schemaToJSONSchema(schema, normalizedOptions, refs),
     normalizedOptions
   );
   const target = normalizedOptions.target || 'draft-2020-12';
@@ -253,6 +282,7 @@ function booleanExclusiveBounds(definition: JSONSchemaDefinition): void {
 }
 
 interface CycleContext {
+  external: Map<AnyVldSchema, string> | undefined;
   readonly root: AnyVldSchema;
   readonly active: Set<AnyVldSchema>;
   readonly refs: Map<AnyVldSchema, string>;
@@ -267,11 +297,18 @@ let cycleContext: CycleContext | undefined;
  */
 function schemaToJSONSchema(
   schema: AnyVldSchema,
-  options: ToJSONSchemaOptions
+  options: ToJSONSchemaOptions,
+  external?: Map<AnyVldSchema, string>
 ): JSONSchemaDefinition {
   const ctx = cycleContext;
   if (ctx === undefined) {
-    const root: CycleContext = { root: schema, active: new Set(), refs: new Map(), defs: {} };
+    const root: CycleContext = {
+      external,
+      root: schema,
+      active: new Set(),
+      refs: new Map(),
+      defs: {},
+    };
     cycleContext = root;
     try {
       const result = schemaToJSONSchema(schema, options);
@@ -288,6 +325,10 @@ function schemaToJSONSchema(
     } finally {
       cycleContext = undefined;
     }
+  }
+  if (ctx.active.size > 0) {
+    const ref = ctx.external?.get(schema);
+    if (ref !== undefined) return { $ref: ref };
   }
   const defsPath =
     options.target === 'draft-04' || options.target === 'draft-07' ? '#/definitions/' : '#/$defs/';
@@ -526,7 +567,13 @@ function convertSchemaToJSONSchema(
   }
 
   // Handle transform types
-  if (schema.constructor.name === 'VldTransform') {
+  if (
+    validatorType === VLD_VALIDATOR_TYPES.TRANSFORM ||
+    schema.constructor.name === 'VldTransform'
+  ) {
+    if (options.io === 'input' && schemaAny.baseValidator) {
+      return withMetadata(schema, schemaToJSONSchema(schemaAny.baseValidator, options), options);
+    }
     return unrepresentable(schema, options, 'Transforms', () =>
       schemaToJSONSchema(unwrapInner(schemaAny), options)
     );
@@ -540,7 +587,12 @@ function convertSchemaToJSONSchema(
 
   // Handle refine/superRefine types
   // (read the wrapped schema directly: unwrap() forwards to e.g. an array's element schema)
-  if (schema.constructor.name === 'VldRefine' || schema.constructor.name === 'VldSuperRefine') {
+  if (
+    validatorType === VLD_VALIDATOR_TYPES.REFINE ||
+    validatorType === VLD_VALIDATOR_TYPES.SUPER_REFINE ||
+    schema.constructor.name === 'VldRefine' ||
+    schema.constructor.name === 'VldSuperRefine'
+  ) {
     return withMetadata(
       schema,
       schemaToJSONSchema(schemaAny.baseValidator ?? schemaAny._inner, options),
@@ -549,7 +601,7 @@ function convertSchemaToJSONSchema(
   }
 
   // Handle pipe types
-  if (schema.constructor.name === 'VldPipe') {
+  if (validatorType === VLD_VALIDATOR_TYPES.PIPE || schema.constructor.name === 'VldPipe') {
     const side = options.io === 'input' ? schemaAny.first : schemaAny._next || schemaAny.second;
     return withMetadata(schema, schemaToJSONSchema(side, options), options);
   }

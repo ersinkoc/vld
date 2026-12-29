@@ -23,9 +23,14 @@ let toJSONSchemaImpl:
   | ((schema: VldBase<unknown, unknown>, options?: unknown) => unknown)
   | undefined;
 
+type ZodHooks = (schema: VldBase<any, any>) => object;
+let zodHooks: ZodHooks | undefined;
+
 export function configureToJSONSchema(
-  impl: (schema: VldBase<unknown, unknown>, options?: unknown) => unknown
+  impl: (schema: VldBase<unknown, unknown>, options?: unknown) => unknown,
+  hooks: ZodHooks
 ): void {
+  zodHooks = hooks;
   toJSONSchemaImpl = impl;
 }
 
@@ -164,6 +169,11 @@ export function failureOf<T>(
   value: unknown,
   thrown: unknown
 ): ParseResult<T> {
+  // Re-entering the same parser after a stack overflow can exhaust the stack
+  // again at every ancestor. Let the enclosing parser handle the original error.
+  if (thrown instanceof RangeError && thrown.message === 'Maximum call stack size exceeded') {
+    throw thrown;
+  }
   const target = delegateFor(schema, value);
   // A lazy getter may resolve to a non-schema (even null): Object(target)
   // keeps getPrototypeOf from throwing, and the lookup then simply misses.
@@ -519,6 +529,7 @@ function buildZodCompat(schema: VldBase<any, any>): any {
     version: ZOD_COMPAT_VERSION,
     bag: {},
     ...def,
+    ...zodHooks?.(schema),
   };
 }
 
@@ -1016,6 +1027,9 @@ function parseSimpleWrappedValue<TOutput>(
  * Implements immutable pattern to prevent memory leaks and race conditions
  */
 export abstract class VldBase<TInput, TOutput = TInput> {
+  declare readonly _input: TInput;
+  declare readonly _output: TOutput;
+
   /**
    * Runtime type identifier for O(1) dispatch
    * Used by VldObject instead of instanceof chains
@@ -1315,7 +1329,9 @@ export abstract class VldBase<TInput, TOutput = TInput> {
    * @param defaultValue The default value
    * @returns A new validator with default
    */
-  default(defaultValue: ValueOrFactory<TOutput>): VldDefault<TInput, TOutput> {
+  default<D extends TOutput>(
+    defaultValue: ValueOrFactory<D>
+  ): VldDefault<TInput, TOutput, this, D> {
     return new VldDefault(this, defaultValue);
   }
 
@@ -1333,7 +1349,7 @@ export abstract class VldBase<TInput, TOutput = TInput> {
     );
   }
 
-  array(): VldBase<unknown[], TOutput[]> {
+  array(): VldArray<TOutput, TInput> {
     return VldArray.create(this);
   }
 
@@ -1399,7 +1415,7 @@ export abstract class VldBase<TInput, TOutput = TInput> {
    * Make this validator optional (allows undefined)
    * @returns A new optional validator
    */
-  optional(): VldOptional<TInput, TOutput> {
+  optional(): VldOptional<TInput, TOutput, this> {
     return new VldOptional(this);
   }
 
@@ -1407,7 +1423,7 @@ export abstract class VldBase<TInput, TOutput = TInput> {
    * Make this validator nullable (allows null)
    * @returns A new nullable validator
    */
-  nullable(): VldNullable<TInput, TOutput> {
+  nullable(): VldNullable<TInput, TOutput, this> {
     return new VldNullable(this);
   }
 
@@ -1415,7 +1431,7 @@ export abstract class VldBase<TInput, TOutput = TInput> {
    * Make this validator nullish (allows null or undefined)
    * @returns A new nullish validator
    */
-  nullish(): VldNullish<TInput, TOutput> {
+  nullish(): VldNullish<TInput, TOutput, this> {
     return new VldNullish(this);
   }
 
@@ -1435,7 +1451,7 @@ export abstract class VldBase<TInput, TOutput = TInput> {
    * @param next The next validator to pipe into
    * @returns A new piped validator
    */
-  pipe<TNextOutput>(next: VldBase<any, TNextOutput>): VldPipe<TInput, TOutput, TNextOutput> {
+  pipe<Next extends VldBase<any, any>>(next: Next): VldPipe<TInput, TOutput, Next['_output']> {
     return new VldPipe(this, next);
   }
 
@@ -2486,31 +2502,45 @@ export class VldTransform<TInput, TBase, TOutput> extends VldBase<TInput, TOutpu
   }
 }
 
+type DefaultOutput<T, D> = undefined extends D ? T : Exclude<T, undefined>;
+
 /**
  * Default validator - provides default value for undefined
  * Note: Does not validate the default value at construction time.
  * Use .prefault() to validate the default value at parse time.
  */
-export class VldDefault<TInput, TOutput> extends VldBase<TInput | undefined, TOutput> {
+export class VldDefault<
+  TInput,
+  TOutput,
+  Inner extends VldBase<TInput, TOutput> = VldBase<TInput, TOutput>,
+  D extends TOutput = TOutput,
+> extends VldBase<TInput | undefined, DefaultOutput<TOutput, D>> {
   constructor(
-    private readonly baseValidator: VldBase<TInput, TOutput>,
-    private readonly defaultValue: ValueOrFactory<TOutput>
+    private readonly baseValidator: Inner & VldBase<TInput, TOutput>,
+    private readonly defaultValue: ValueOrFactory<D>
   ) {
     super(VLD_VALIDATOR_TYPES.DEFAULT);
   }
 
-  parse(value: unknown): TOutput {
+  private applyDefault(value: TOutput | undefined): DefaultOutput<TOutput, D> {
+    return (value === undefined ? resolveValue(this.defaultValue) : value) as DefaultOutput<
+      TOutput,
+      D
+    >;
+  }
+
+  parse(value: unknown): DefaultOutput<TOutput, D> {
     if (value === undefined) {
-      return resolveValue(this.defaultValue);
+      return this.applyDefault(undefined);
     }
-    return this.baseValidator.parse(value);
+    return this.applyDefault(this.baseValidator.parse(value));
   }
 
   // Async: the inner schema's parseAsync runs (async refinements / transforms).
-  override async parseAsync(value: unknown): Promise<TOutput> {
+  override async parseAsync(value: unknown): Promise<DefaultOutput<TOutput, D>> {
     return value === undefined
-      ? resolveValue(this.defaultValue)
-      : this.baseValidator.parseAsync(value);
+      ? this.applyDefault(undefined)
+      : this.applyDefault(await this.baseValidator.parseAsync(value));
   }
 
   // Encode through the wrapper, so a codec inside it runs its encoder.
@@ -2530,36 +2560,39 @@ export class VldDefault<TInput, TOutput> extends VldBase<TInput | undefined, TOu
     return safeEncodeAsyncVia(this, value);
   }
 
-  safeParse(value: unknown): ParseResult<TOutput> {
+  safeParse(value: unknown): ParseResult<DefaultOutput<TOutput, D>> {
     if (value === undefined) {
-      return { success: true, data: resolveValue(this.defaultValue) };
+      return { success: true, data: this.applyDefault(undefined) };
     }
-    return this.baseValidator.safeParse(value);
+    const result = this.baseValidator.safeParse(value);
+    return result.success ? { success: true, data: this.applyDefault(result.data) } : result;
   }
 
   /**
    * Pre-parse default - validates the default value instead of returning it directly
    * This is useful when the default value needs to be validated against the schema
    */
-  override prefault(defaultValue?: ValueOrFactory<TInput>): VldPrefault<TInput, TOutput> {
-    return new VldPrefault(
-      this.baseValidator,
+  override prefault(
+    defaultValue?: ValueOrFactory<TInput>
+  ): VldPrefault<TInput | undefined, DefaultOutput<TOutput, D>> {
+    return new VldPrefault<TInput | undefined, DefaultOutput<TOutput, D>>(
+      this,
       defaultValue === undefined
         ? (this.defaultValue as unknown as ValueOrFactory<TInput>)
         : defaultValue
     );
   }
 
-  unwrap(): VldBase<TInput, TOutput> {
+  unwrap(): Inner {
     return this.baseValidator;
   }
 
   /** @internal Default value or factory, read by the generated object parser. */
-  get _defaultValue(): ValueOrFactory<TOutput> {
+  get _defaultValue(): ValueOrFactory<D> {
     return this.defaultValue;
   }
 
-  removeDefault(): VldBase<TInput, TOutput> {
+  removeDefault(): Inner {
     return this.baseValidator;
   }
 }
@@ -2820,12 +2853,16 @@ function settleUndefined<T>(result: ParseResult<T>): ParseResult<T | undefined> 
 /**
  * Optional validator - allows undefined
  */
-export class VldOptional<TInput, TOutput> extends VldBase<TInput | undefined, TOutput | undefined> {
+export class VldOptional<
+  TInput,
+  TOutput,
+  Inner extends VldBase<TInput, TOutput> = VldBase<TInput, TOutput>,
+> extends VldBase<TInput | undefined, TOutput | undefined> {
   private readonly simpleMode: SimpleWrappedMode;
   // Zod runs an inner default for `undefined` (`.default(x).optional()` yields x).
   private readonly defaultInside: boolean;
 
-  constructor(private readonly baseValidator: VldBase<TInput, TOutput>) {
+  constructor(private readonly baseValidator: Inner & VldBase<TInput, TOutput>) {
     super(VLD_VALIDATOR_TYPES.OPTIONAL);
     this.simpleMode = getSimpleWrappedMode(baseValidator as unknown as VldBase<unknown, unknown>);
     this.defaultInside = reachesDefault(baseValidator);
@@ -2895,7 +2932,7 @@ export class VldOptional<TInput, TOutput> extends VldBase<TInput | undefined, TO
     return this.baseValidator.safeParse(value);
   }
 
-  unwrap(): VldBase<TInput, TOutput> {
+  unwrap(): Inner {
     return this.baseValidator;
   }
 }
@@ -2972,10 +3009,14 @@ export class VldExactOptional<TInput, TOutput> extends VldBase<
 /**
  * Nullable validator - allows null
  */
-export class VldNullable<TInput, TOutput> extends VldBase<TInput | null, TOutput | null> {
+export class VldNullable<
+  TInput,
+  TOutput,
+  Inner extends VldBase<TInput, TOutput> = VldBase<TInput, TOutput>,
+> extends VldBase<TInput | null, TOutput | null> {
   private readonly simpleMode: SimpleWrappedMode;
 
-  constructor(private readonly baseValidator: VldBase<TInput, TOutput>) {
+  constructor(private readonly baseValidator: Inner & VldBase<TInput, TOutput>) {
     super(VLD_VALIDATOR_TYPES.NULLABLE);
     this.simpleMode = getSimpleWrappedMode(baseValidator as unknown as VldBase<unknown, unknown>);
   }
@@ -3030,7 +3071,7 @@ export class VldNullable<TInput, TOutput> extends VldBase<TInput | null, TOutput
     return this.baseValidator.safeParse(value);
   }
 
-  unwrap(): VldBase<TInput, TOutput> {
+  unwrap(): Inner {
     return this.baseValidator;
   }
 }
@@ -3038,16 +3079,17 @@ export class VldNullable<TInput, TOutput> extends VldBase<TInput | null, TOutput
 /**
  * Nullish validator - allows null or undefined
  */
-export class VldNullish<TInput, TOutput> extends VldBase<
-  TInput | null | undefined,
-  TOutput | null | undefined
-> {
+export class VldNullish<
+  TInput,
+  TOutput,
+  Inner extends VldBase<TInput, TOutput> = VldBase<TInput, TOutput>,
+> extends VldBase<TInput | null | undefined, TOutput | null | undefined> {
   private readonly simpleMode: SimpleWrappedMode;
 
   // As in VldOptional: `undefined` reaches an inner default.
   private readonly defaultInside: boolean;
 
-  constructor(private readonly baseValidator: VldBase<TInput, TOutput>) {
+  constructor(private readonly baseValidator: Inner & VldBase<TInput, TOutput>) {
     super(VLD_VALIDATOR_TYPES.NULLISH);
     this.simpleMode = getSimpleWrappedMode(baseValidator as unknown as VldBase<unknown, unknown>);
     this.defaultInside = reachesDefault(baseValidator);
@@ -3116,7 +3158,7 @@ export class VldNullish<TInput, TOutput> extends VldBase<
     return this.baseValidator.safeParse(value);
   }
 
-  unwrap(): VldBase<TInput, TOutput> {
+  unwrap(): Inner {
     return this.baseValidator;
   }
 }
@@ -3648,8 +3690,8 @@ function arraySizeIssue(
 /**
  * Configuration for array validator
  */
-interface ArrayValidatorConfig<T> {
-  readonly itemValidator: VldBase<unknown, T>;
+interface ArrayValidatorConfig<T, I> {
+  readonly itemValidator: VldBase<I, T>;
   readonly minLength?: number | undefined;
   readonly maxLength?: number | undefined;
   readonly exactLength?: number;
@@ -3671,14 +3713,14 @@ interface ArrayValidatorConfig<T> {
 /**
  * Immutable array validator with chainable methods
  */
-export class VldArray<T> extends VldBase<unknown[], T[]> {
-  private readonly config: ArrayValidatorConfig<T>;
+export class VldArray<T, I = unknown> extends VldBase<I[], T[]> {
+  private readonly config: ArrayValidatorConfig<T, I>;
   private readonly _simpleItemMode: SimpleItemMode;
 
   /**
    * Private constructor to enforce immutability
    */
-  private constructor(config: ArrayValidatorConfig<T>) {
+  private constructor(config: ArrayValidatorConfig<T, I>) {
     super(VLD_VALIDATOR_TYPES.ARRAY);
     this.config = config;
     this._simpleItemMode = this.getSimpleItemMode(config.itemValidator);
@@ -3704,17 +3746,20 @@ export class VldArray<T> extends VldBase<unknown[], T[]> {
   /**
    * Create a new array validator
    */
-  static create<T>(itemValidator: VldBase<unknown, T>, params?: TypeErrorParam): VldArray<T> {
+  static create<T, I = unknown>(
+    itemValidator: VldBase<I, T>,
+    params?: TypeErrorParam
+  ): VldArray<T, I> {
     return new VldArray(
       params === undefined ? { itemValidator } : { itemValidator, typeError: params }
     );
   }
 
-  get element(): VldBase<unknown, T> {
+  get element(): VldBase<I, T> {
     return this.config.itemValidator;
   }
 
-  unwrap(): VldBase<unknown, T> {
+  unwrap(): VldBase<I, T> {
     return this.config.itemValidator;
   }
 
@@ -3969,16 +4014,16 @@ export class VldArray<T> extends VldBase<unknown[], T[]> {
     return result;
   }
 
-  override encode(value: T[]): unknown[] {
+  override encode(value: T[]): I[] {
     this.validateEncodedArray(value);
-    const result = new Array<unknown>(value.length);
+    const result = new Array<I>(value.length);
     for (let i = 0; i < value.length; i++) {
       result[i] = this.config.itemValidator.encode(value[i]!);
     }
     return result;
   }
 
-  override safeEncode(value: T[]): ParseResult<unknown[]> {
+  override safeEncode(value: T[]): ParseResult<I[]> {
     try {
       return { success: true, data: this.encode(value) };
     } catch (error) {
@@ -3986,16 +4031,16 @@ export class VldArray<T> extends VldBase<unknown[], T[]> {
     }
   }
 
-  override async encodeAsync(value: T[]): Promise<unknown[]> {
+  override async encodeAsync(value: T[]): Promise<I[]> {
     this.validateEncodedArray(value);
-    const result = new Array<unknown>(value.length);
+    const result = new Array<I>(value.length);
     for (let i = 0; i < value.length; i++) {
       result[i] = await this.config.itemValidator.encodeAsync(value[i]!);
     }
     return result;
   }
 
-  override async safeEncodeAsync(value: T[]): Promise<ParseResult<unknown[]>> {
+  override async safeEncodeAsync(value: T[]): Promise<ParseResult<I[]>> {
     try {
       return { success: true, data: await this.encodeAsync(value) };
     } catch (error) {
@@ -4136,7 +4181,7 @@ export class VldArray<T> extends VldBase<unknown[], T[]> {
   /**
    * Create a new validator with minimum length constraint
    */
-  min(length: number, message?: ErrorParam): VldArray<T> {
+  min(length: number, message?: ErrorParam): VldArray<T, I> {
     return new VldArray({
       ...this.config,
       minLength: length,
@@ -4153,7 +4198,7 @@ export class VldArray<T> extends VldBase<unknown[], T[]> {
   /**
    * Create a new validator with maximum length constraint
    */
-  max(length: number, message?: ErrorParam): VldArray<T> {
+  max(length: number, message?: ErrorParam): VldArray<T, I> {
     return new VldArray({
       ...this.config,
       maxLength: length,
@@ -4170,7 +4215,7 @@ export class VldArray<T> extends VldBase<unknown[], T[]> {
   /**
    * Create a new validator with exact length constraint
    */
-  length(length: number, message?: ErrorParam): VldArray<T> {
+  length(length: number, message?: ErrorParam): VldArray<T, I> {
     return new VldArray({
       ...this.config,
       exactLength: length,
@@ -4190,7 +4235,7 @@ export class VldArray<T> extends VldBase<unknown[], T[]> {
   /**
    * Create a new validator that ensures array is not empty
    */
-  nonempty(message?: ErrorParam): VldArray<T> {
+  nonempty(message?: ErrorParam): VldArray<T, I> {
     return new VldArray({
       ...this.config,
       minLength: 1,
@@ -4207,7 +4252,7 @@ export class VldArray<T> extends VldBase<unknown[], T[]> {
   /**
    * Create a new validator that ensures array contains unique items
    */
-  unique(message?: ErrorParam): VldArray<T> {
+  unique(message?: ErrorParam): VldArray<T, I> {
     return new VldArray({
       ...this.config,
       unique: true,
@@ -4218,7 +4263,7 @@ export class VldArray<T> extends VldBase<unknown[], T[]> {
   /**
    * Create a new validator with a range constraint for length
    */
-  between(min: number, max: number, message?: ErrorParam): VldArray<T> {
+  between(min: number, max: number, message?: ErrorParam): VldArray<T, I> {
     return new VldArray({
       ...this.config,
       minLength: min,
@@ -4347,7 +4392,7 @@ export type UnionMemberOutput<T> = T extends VldBase<any, infer U> ? U : never;
  * Features type-checking shortcuts for 110x performance improvement
  */
 export class VldUnion<T extends readonly VldBase<any, any>[]> extends VldBase<
-  unknown,
+  T[number]['_input'],
   UnionMemberOutput<T[number]>
 > {
   private readonly validators: T;

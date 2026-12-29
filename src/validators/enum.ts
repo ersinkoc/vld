@@ -14,7 +14,7 @@ import { VldError, type VldIssue, stringifyForMessage } from '../errors-core';
 type EnumValue = string | number;
 
 export class VldEnum<T extends readonly [EnumValue, ...EnumValue[]]> extends VldBase<
-  EnumValue,
+  T[number],
   T[number]
 > {
   private readonly _valueSet: ReadonlySet<EnumValue> | undefined;

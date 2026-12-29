@@ -115,7 +115,7 @@ function optionDiscriminatorValues(
 export class VldDiscriminatedUnion<
   K extends string,
   Options extends readonly VldBase<any, any>[],
-> extends VldBase<unknown, UnionMemberOutput<Options[number]>> {
+> extends VldBase<Options[number]['_input'], UnionMemberOutput<Options[number]>> {
   private readonly _discriminatorMap: Map<unknown, VldBase<unknown, any>>;
   private readonly _stringDiscriminatorMap: Record<string, VldBase<unknown, any>>;
   private readonly _validValues: unknown[];
