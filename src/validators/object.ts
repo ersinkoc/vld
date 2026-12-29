@@ -188,7 +188,9 @@ export class VldObject<
       code: 'invalid_type',
       path: [key],
       expected: 'nonoptional',
-      message: getMessages().objectField(key, getMessages().requiredField(key)),
+      message: isEnglishMessages()
+        ? 'Invalid input: expected nonoptional, received undefined'
+        : getMessages().objectField(key, getMessages().requiredField(key)),
     };
   }
 
@@ -202,10 +204,8 @@ export class VldObject<
     const keepMessage =
       isEnglishMessages() &&
       (bound ||
-        (issue.code === 'invalid_type' &&
-          (issue.expected === 'string' ||
-            issue.expected === 'object' ||
-            issue.expected === 'record')) ||
+        issue.code === 'invalid_type' ||
+        issue.code === 'invalid_union' ||
         issue.code === 'invalid_format' ||
         issue.code === 'invalid_value');
     const preserve =
@@ -778,14 +778,7 @@ export class VldObject<
           break;
         case 'undefinedValue':
           if (!Object.prototype.hasOwnProperty.call(obj, key)) {
-            throw new VldError([
-              {
-                code: 'invalid_type',
-                path: [key],
-                expected: 'undefined',
-                message: getMessages().objectField(key, getMessages().requiredField(key)),
-              },
-            ]);
+            throw new VldError([this.requiredPresenceIssue(key)]);
           }
           if (fieldValue !== undefined) {
             throw new Error(getMessages().objectField(key, getMessages().expectedUndefined));
@@ -809,13 +802,7 @@ export class VldObject<
           break;
         case 'passthrough':
           if (!Object.prototype.hasOwnProperty.call(obj, key)) {
-            throw new VldError([
-              {
-                code: 'invalid_type',
-                path: [key],
-                message: getMessages().objectField(key, getMessages().requiredField(key)),
-              },
-            ]);
+            throw new VldError([this.requiredPresenceIssue(key)]);
           }
           result[key] = fieldValue;
           break;
@@ -1271,12 +1258,7 @@ export class VldObject<
           (simpleMode === 'passthrough' || simpleMode === 'undefinedValue') &&
           !Object.prototype.hasOwnProperty.call(obj, key)
         ) {
-          issues.push({
-            code: 'invalid_type',
-            path: [key],
-            ...(simpleMode === 'undefinedValue' ? { expected: 'undefined' as const } : {}),
-            message: getMessages().objectField(key, getMessages().requiredField(key)),
-          });
+          issues.push(this.requiredPresenceIssue(key));
           continue;
         }
         if (
@@ -1301,17 +1283,8 @@ export class VldObject<
           continue;
         }
 
-        const expected = VldObject.expectedForMode(simpleMode);
-        issues.push({
-          code: 'invalid_type',
-          path: [key],
-          ...(expected !== undefined ? { expected } : {}),
-          message: getMessages().objectField(
-            key,
-            this.getSimpleFieldError(simpleMode, this._simpleFieldValues[i], fieldValue)
-          ),
-        });
-        continue;
+        // A failed fast check needs the actual schema's issue (especially literals).
+        // Fall through to the same parser used for fields with constraints.
       }
 
       let validator: VldBase<unknown, any>;
@@ -1461,12 +1434,7 @@ export class VldObject<
         (simpleMode === 'passthrough' || simpleMode === 'undefinedValue') &&
         !Object.prototype.hasOwnProperty.call(obj, key)
       ) {
-        issues.push({
-          code: 'invalid_type',
-          path: [key],
-          ...(simpleMode === 'undefinedValue' ? { expected: 'undefined' as const } : {}),
-          message: getMessages().objectField(key, getMessages().requiredField(key)),
-        });
+        issues.push(this.requiredPresenceIssue(key));
         continue;
       }
       let fieldResult: ParseResult<unknown>;

@@ -1,13 +1,17 @@
 import { VldNumber } from '../validators/number';
 import { type ParseResult, VLD_VALIDATOR_TYPES, ensureVldError } from '../validators/base';
-import { getMessages } from '../locales/runtime';
-import { VldError, createInvalidTypeIssue } from '../errors-core';
+import { getMessages, isEnglishMessages } from '../locales/runtime';
+import { VldError, createInvalidTypeIssue, getTypeName } from '../errors-core';
 
 /** Zod: a value that does not coerce fails the type check (invalid_type). */
 function coercionError(value: unknown, received: string): VldError {
-  return new VldError([
-    createInvalidTypeIssue('number', received, getMessages().coercionFailed('number', value)),
-  ]);
+  const issue = createInvalidTypeIssue(
+    'number',
+    received,
+    isEnglishMessages() ? undefined : getMessages().coercionFailed('number', value)
+  );
+  if (received === 'NaN') issue.received = received;
+  return new VldError([issue]);
 }
 
 /**
@@ -99,7 +103,7 @@ export class VldCoerceNumber extends VldNumber {
     try {
       coerced = Number(value);
     } catch {
-      throw coercionError(value, 'NaN');
+      throw coercionError(value, getTypeName(value));
     }
 
     if (isNaN(coerced)) {

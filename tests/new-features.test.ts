@@ -340,7 +340,7 @@ describe('New Advanced Features Tests', () => {
           throw new Error('expected validation failure');
         } catch (e) {
           expect(String((e as any).issues?.[0]?.message ?? (e as Error).message)).toContain(
-            'Cannot coerce'
+            'Invalid input: expected number, received NaN'
           );
         }
       });
@@ -351,7 +351,9 @@ describe('New Advanced Features Tests', () => {
         expect(schema.parse('')).toBe(0);
         expect(schema.parse('   ')).toBe(0);
         expect(schema.parse(null)).toBe(0);
-        expect(() => schema.parse(undefined)).toThrow('Cannot coerce undefined to number');
+        expect(() => schema.parse(undefined)).toThrow(
+          'Invalid input: expected number, received NaN'
+        );
       });
     });
 

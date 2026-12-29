@@ -608,3 +608,165 @@ describe('refinement after a string format failure', () => {
     );
   });
 });
+
+describe('Zod 4.6.7 invalid inputs', () => {
+  const fields = z.object({
+    a: z.string(),
+    b: z.boolean(),
+    c: z.number(),
+    d: z.literal('idle'),
+    e: z.any(),
+    f: z.undefined(),
+    g: z.number().int(),
+  });
+  const original = reference.object({
+    a: reference.string(),
+    b: reference.boolean(),
+    c: reference.number(),
+    d: reference.literal('idle'),
+    e: reference.any(),
+    f: reference.undefined(),
+    g: reference.number().int(),
+  });
+  const check = (value: string) => !value.includes('@');
+  it.each([
+    [fields, original, { g: 2.5 }],
+    [z.number().int(), reference.number().int(), 1.1],
+    [z.coerce.number(), reference.coerce.number(), 'oops'],
+    [z.coerce.number(), reference.coerce.number(), Symbol('x')],
+    [z.array(z.string()).min(2), reference.array(reference.string()).min(2), '\u{1F600}'],
+    [z.array(z.string()).max(2), reference.array(reference.string()).max(2), 'abc'],
+    [z.array(z.string()).length(2), reference.array(reference.string()).length(2), { length: 1 }],
+    [z.array(z.string()).min(3, 'short'), reference.array(reference.string()).min(3, 'short'), 'a'],
+    [
+      z.array(z.string()).min(3, { error: () => 'short' }),
+      reference.array(reference.string()).min(3, { error: () => 'short' }),
+      'a',
+    ],
+    [z.string().min(2), reference.string().min(2), []],
+    [z.string().max(1), reference.string().max(1), ['a', 'b']],
+    [z.string().length(2), reference.string().length(2), []],
+    [z.string().min(2), reference.string().min(2), null],
+    [z.string().min(2), reference.string().min(2), [1, 2]],
+    [z.ipv4(), reference.ipv4(), 'bad'],
+    [z.ipv6(), reference.ipv6(), 'bad'],
+    [
+      z.discriminatedUnion('kind', [
+        z.object({ kind: z.literal('a') }),
+        z.object({ kind: z.literal('b') }),
+      ]),
+      reference.discriminatedUnion('kind', [
+        reference.object({ kind: reference.literal('a') }),
+        reference.object({ kind: reference.literal('b') }),
+      ]),
+      {},
+    ],
+    [
+      z.string().trim().pipe(z.url()).refine(check),
+      reference.string().trim().pipe(reference.url()).refine(check),
+      '  test@example.com  ',
+    ],
+    [
+      z.string().min(32).pipe(z.url()).refine(check),
+      reference.string().min(32).pipe(reference.url()).refine(check),
+      'test@example.com',
+    ],
+    [
+      z
+        .string()
+        .pipe(z.coerce.number())
+        .refine(() => false),
+      reference
+        .string()
+        .pipe(reference.coerce.number())
+        .refine(() => false),
+      'bad',
+    ],
+  ] as const)('compares entire issues, sync and async #%#', async (schema, ref, input) => {
+    const issues = ref.safeParse(input).error?.issues;
+    expect(schema.safeParse(input).error?.issues).toEqual(issues);
+    expect((await schema.safeParseAsync(input)).error?.issues).toEqual(issues);
+  });
+});
+
+it('runs array refinements on parsed items after a lower bound and propagates user exceptions', async () => {
+  const check = (items: string[]) => items[0]!.startsWith('/');
+  const schema = z.array(z.string().trim()).min(2).refine(check);
+  const ref = reference.array(reference.string().trim()).min(2).refine(check);
+  for (const input of [[' /x '], ['x'], [1]]) {
+    expect(schema.safeParse(input).error?.issues).toEqual(ref.safeParse(input).error?.issues);
+    expect((await schema.safeParseAsync(input)).error?.issues).toEqual(
+      (await ref.safeParseAsync(input)).error?.issues
+    );
+  }
+  for (const s of [schema, ref]) {
+    expect(() => s.safeParse([])).toThrow(TypeError);
+    await expect(s.safeParseAsync([])).rejects.toThrow(TypeError);
+  }
+});
+
+it('preserves array bounds when encoding', async () => {
+  const actual = z.array(z.string()).min(2).max(3);
+  const expected = reference.array(reference.string()).min(2).max(3);
+  for (const value of [[], ['a', 'b', 'c', 'd']]) {
+    const issues = expected.safeEncode(value).error?.issues;
+    expect(actual.safeEncode(value).error?.issues).toEqual(issues);
+    expect((await actual.safeEncodeAsync(value)).error?.issues).toEqual(issues);
+  }
+});
+
+it('matches nullable components, competing bounds and URL pattern precedence', () => {
+  const shape = z.object({
+    a: z.number().int().positive().nullable().default(null),
+    b: z.number().int().negative(),
+    c: z.number().gt(1).min(2),
+    d: z.number().lt(3).max(2),
+    e: z
+      .string()
+      .url()
+      .regex(/^https:/),
+    f: z
+      .string()
+      .regex(/^https:/)
+      .url(),
+    g: z.array(z.string()).nullish(),
+  });
+  const ref = reference.object({
+    a: reference.number().int().positive().nullable().default(null),
+    b: reference.number().int().negative(),
+    c: reference.number().gt(1).min(2),
+    d: reference.number().lt(3).max(2),
+    e: reference
+      .string()
+      .url()
+      .regex(/^https:/),
+    f: reference
+      .string()
+      .regex(/^https:/)
+      .url(),
+    g: reference.array(reference.string()).nullish(),
+  });
+  for (const io of ['input', 'output'] as const)
+    expect(z.toJSONSchema(shape, { io })).toEqual(reference.toJSONSchema(ref, { io }));
+});
+
+it('omits output defaults only for transformed input subtrees', () => {
+  const actual = z.object({
+    base: z
+      .string()
+      .transform((s) => s.trim())
+      .default('url'),
+    label: z.string().default('untitled'),
+  });
+  const ref = reference.object({
+    base: reference
+      .string()
+      .transform((s) => s.trim())
+      .default('url'),
+    label: reference.string().default('untitled'),
+  });
+  for (const io of ['input', 'output'] as const) {
+    const options = { io, unrepresentable: 'any' as const };
+    expect(z.toJSONSchema(actual, options)).toEqual(reference.toJSONSchema(ref, options));
+  }
+});

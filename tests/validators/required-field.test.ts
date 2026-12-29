@@ -27,7 +27,9 @@ describe('required field enforcement (bug fix 3.0.1 -> 3.0.2)', () => {
       expect(r.success).toBe(false);
       if (!r.success) {
         expect(r.error.issues[0]!.path).toEqual(['a']);
-        expect(r.error.issues[0]!.message).toMatch(/required|missing/i);
+        expect(r.error.issues[0]!.message).toBe(
+          'Invalid input: expected nonoptional, received undefined'
+        );
       }
     });
 

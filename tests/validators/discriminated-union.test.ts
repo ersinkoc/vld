@@ -124,7 +124,7 @@ describe('VldDiscriminatedUnion', () => {
       const result = schema.safeParse({ type: 'invalid', value: 'hello' });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.message).toContain('Expected one of');
+        expect(result.error.message).toContain("Invalid discriminator value. Expected 'a' | 'b'");
       }
     });
   });

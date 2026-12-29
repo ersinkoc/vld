@@ -536,9 +536,8 @@ describe('audit regressions round 2: JSON Schema', () => {
   });
 
   it('F56/F57 nullable and nullish keep keywords and the null branch', () => {
-    expect(js(v.string().min(3).nullable())).toMatchObject({
-      type: ['string', 'null'],
-      minLength: 3,
+    expect(js(v.string().min(3).nullable())).toEqual({
+      anyOf: [{ type: 'string', minLength: 3 }, { type: 'null' }],
     });
     expect(js(v.literal('a').nullable())).toEqual({
       anyOf: [{ type: 'string', const: 'a' }, { type: 'null' }],
@@ -1862,16 +1861,14 @@ describe('audit regressions round 4: async parsing, wrappers and refinements', (
   });
 
   it('F155-F156 continuation edge cases', async () => {
-    expect(
-      issuesOf(
-        V.string()
-          .min(5)
-          .refine(() => {
-            throw new Error('x');
-          })
-          .safeParse('a')
-      ).length
-    ).toBe(1);
+    expect(() =>
+      V.string()
+        .min(5)
+        .refine(() => {
+          throw new Error('x');
+        })
+        .safeParse('a')
+    ).toThrow('x');
     expect(() =>
       V.lazy(() => {
         throw new Error('boom');
@@ -2033,7 +2030,7 @@ describe('audit regressions round 4: async parsing, wrappers and refinements', (
     expect(issuesOf(V.uuid({ message: 'id!' }).safeParse('x'))[0].message).toBe('id!');
     expect(issuesOf(V.iso.datetime({ error: 'dt!' }).safeParse('x'))[0].message).toBe('dt!');
     expect(issuesOf(V.creditCard({ message: 'cc!' }).safeParse('1'))[0].message).toBe('cc!');
-    expect(issuesOf(V.ipv4({}).safeParse('x'))[0].message).toBe('Invalid ipv4');
+    expect(issuesOf(V.ipv4({}).safeParse('x'))[0].message).toBe('Invalid IPv4 address');
     expect(V.mac({ delimiter: '-' }).safeParse('00-1A-2B-3C-4D-5E').success).toBe(true);
   });
 

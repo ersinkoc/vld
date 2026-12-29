@@ -1,3 +1,4 @@
+import { codePointLength } from '../utils/string-length';
 import { globalRegistry } from '../registry';
 import type { SchemaRegistry } from '../registry';
 import {
@@ -678,6 +679,7 @@ const CONTINUABLE_BASE_TYPES = new Set<string>([
 // Keep failed check values off the public issue shape. A typed scalar can
 // still participate in a cross-field check, unlike an invalid_type failure.
 export const fieldChecks = new WeakMap<VldIssue, { value: unknown; explicit: boolean }>();
+const pipeOutputFailures = new WeakMap<VldIssue, object>();
 export const partialObjects = new WeakMap<VldIssue, object>();
 
 /**
@@ -703,6 +705,7 @@ export function canContinueAfter(schema: VldBase<any, any>, error: VldError): bo
     node = node instanceof VldRefine ? node.baseValidator : node._inner;
   }
   if (partialObjects.has(error.issues[0]!)) return true;
+  if (node instanceof VldPipe) return pipeOutputFailures.get(error.issues[0]!) === node;
   return (
     CONTINUABLE_BASE_TYPES.has(node?.validatorType) &&
     (!node._transforms?.length || fieldChecks.has(error.issues[0]!))
@@ -1406,7 +1409,7 @@ export abstract class VldBase<TInput, TOutput = TInput> {
     return new VldRefine(
       this,
       (value) => value !== undefined,
-      resolveErrorMessage(message, 'Expected non-optional value'),
+      resolveErrorMessage(message, 'Invalid input: expected nonoptional, received undefined'),
       { code: 'invalid_type', expected: 'nonoptional' }
     );
   }
@@ -2212,6 +2215,11 @@ export class VldRefine<TInput, TBase, TOutput extends TBase = TBase> extends Vld
     try {
       return { success: true, data: this.parse(value) };
     } catch (error) {
+      if (
+        !(error instanceof VldError) &&
+        !(error instanceof Error && error.message.startsWith('Use parseAsync'))
+      )
+        throw error;
       return { success: false, error: ensureVldError(error) };
     }
   }
@@ -2300,7 +2308,8 @@ export class VldRefine<TInput, TBase, TOutput extends TBase = TBase> extends Vld
     try {
       return { success: true, data: await this.parseAsync(value) };
     } catch (error) {
-      return { success: false, error: ensureVldError(error) };
+      if (!(error instanceof VldError)) throw error;
+      return { success: false, error };
     }
   }
 
@@ -3237,6 +3246,12 @@ export class VldPipe<TInput, TIntermediate, TOutput> extends VldBase<TInput, TOu
     super(VLD_VALIDATOR_TYPES.PIPE);
   }
 
+  private outputError(error: unknown): unknown {
+    if (error instanceof VldError && fieldChecks.has(error.issues[0]!))
+      pipeOutputFailures.set(error.issues[0]!, this);
+    return error;
+  }
+
   /** Zod: the input side of the pipe. */
   get in(): VldBase<TInput, TIntermediate> {
     return this.first;
@@ -3258,7 +3273,11 @@ export class VldPipe<TInput, TIntermediate, TOutput> extends VldBase<TInput, TOu
         return first.success ? this.safeParse(value) : first;
       });
     }
-    return this.second.parse(intermediateResult);
+    try {
+      return this.second.parse(intermediateResult);
+    } catch (error) {
+      throw this.outputError(error);
+    }
   }
 
   // Encode runs the pipe backwards: the output schema first, then the input schema.
@@ -3280,7 +3299,12 @@ export class VldPipe<TInput, TIntermediate, TOutput> extends VldBase<TInput, TOu
 
   // Async: the inner schema's parseAsync runs (async refinements / transforms).
   override async parseAsync(value: unknown): Promise<TOutput> {
-    return this.second.parseAsync(await this.first.parseAsync(value));
+    const intermediate = await this.first.parseAsync(value);
+    try {
+      return await this.second.parseAsync(intermediate);
+    } catch (error) {
+      throw this.outputError(error);
+    }
   }
 
   safeParse(value: unknown): ParseResult<TOutput> {
@@ -3717,6 +3741,43 @@ forwardWrappedSchemaApi(
 // ============================================
 type SimpleItemMode = 'string' | 'number' | 'boolean' | undefined;
 
+// Zod length checks have their own applicability test. A wrong-type value
+// with a numeric length can therefore also fail a size check.
+export function checkForeignLength(
+  issues: VldIssue[],
+  input: unknown,
+  kind: string,
+  bound: number,
+  error?: ErrorParam,
+  schema?: TypeErrorParam
+) {
+  const length =
+    typeof input === 'string'
+      ? codePointLength(input)
+      : (input as { length?: unknown } | null)?.length;
+  if (typeof length !== 'number') return;
+  const small = length < bound;
+  const exact = kind === 'length';
+  if (!(exact ? length !== bound : kind === 'min' ? small : length > bound)) return;
+  const string = typeof input === 'string';
+  const origin = string ? 'string' : Array.isArray(input) ? 'array' : 'unknown';
+  const limit = (exact ? 'exactly ' : small ? '>=' : '<=') + bound;
+  const text =
+    origin === 'unknown'
+      ? 'unknown to be ' + limit
+      : origin + ' to have ' + limit + (string ? ' characters' : ' items');
+  const issue: VldIssue = {
+    code: small ? 'too_small' : 'too_big',
+    origin,
+    path: [],
+    inclusive: true,
+    ...(small ? { minimum: bound } : { maximum: bound }),
+    message: (small ? 'Too small: expected ' : 'Too big: expected ') + text,
+  };
+  if (exact) issue.exact = true;
+  issues.push(applyStringCheckMessage(issue, input, error, schema));
+}
+
 function createArrayError(message: string): VldError {
   return new VldError([{ code: 'invalid_array', path: [], message }]);
 }
@@ -3825,14 +3886,30 @@ export class VldArray<T, I = unknown> extends VldBase<I[], T[]> {
    */
   parse(value: unknown): T[] {
     if (!Array.isArray(value)) {
-      throw new VldError([
+      const c = this.config;
+      const issues = [
         createTypeIssue(
           'array',
           value,
-          this.config.typeError,
+          c.typeError,
           isEnglishMessages() ? undefined : getMessages().invalidArray
         ),
-      ]);
+      ];
+      for (const kind of ['min', 'max', 'length'] as const) {
+        const bound = kind === 'length' ? c.exactLength : c[`${kind}Length`];
+        if (bound === undefined) continue;
+        const msg = c[`${kind}Message`];
+        checkForeignLength(
+          issues,
+          value,
+          kind,
+          bound,
+          (c[`${kind}MessageFn`] as ErrorParam | undefined) ??
+            (typeof msg === 'string' ? msg : undefined),
+          c.typeError
+        );
+      }
+      throw new VldError(issues);
     }
 
     return this.parseArrayValue(value);
@@ -3846,35 +3923,40 @@ export class VldArray<T, I = unknown> extends VldBase<I[], T[]> {
     return this.parseArrayValue(value);
   }
 
+  // Upper bounds gate element parsing. Lower bounds append to element errors.
+  private checkSize(value: unknown[], lower: boolean, issues?: VldIssue[], parsed?: T[]) {
+    const c = this.config;
+    const exact = c.exactLength;
+    const size = value.length;
+    const kind =
+      exact !== undefined && (lower ? size < exact : size > exact)
+        ? 'length'
+        : lower
+          ? 'min'
+          : 'max';
+    const bound = kind === 'length' ? exact : lower ? c.minLength : c.maxLength;
+    if (bound === undefined || (lower ? size >= bound : size <= bound)) return;
+    const issue = arraySizeIssue(
+      lower ? 'too_small' : 'too_big',
+      bound,
+      c[`${kind}Message`] ||
+        (kind === 'length'
+          ? getMessages().arrayLength(bound)
+          : lower
+            ? getMessages().arrayMin(bound)
+            : getMessages().arrayMax(bound)),
+      c[`${kind}MessageFn`],
+      value,
+      kind === 'length'
+    );
+    // Only the lower bound runs after a complete, successful item parse.
+    if (parsed && !issues?.length) partialObjects.set(issue, parsed);
+    if (issues) issues.push(issue);
+    else throw new VldError([issue]);
+  }
+
   private parseArrayValue(value: unknown[]): T[] {
-    const { exactLength, minLength, maxLength } = this.config;
-
-    // Zod 4.6.6+: an array over its upper size bound fails before any element is
-    // parsed, so no element issue is reported alongside the size issue.
-    if (exactLength !== undefined && value.length > exactLength) {
-      throw new VldError([
-        arraySizeIssue(
-          'too_big',
-          exactLength,
-          this.config.lengthMessage || getMessages().arrayLength(exactLength),
-          this.config.lengthMessageFn,
-          value,
-          true
-        ),
-      ]);
-    }
-    if (maxLength !== undefined && value.length > maxLength) {
-      throw new VldError([
-        arraySizeIssue(
-          'too_big',
-          maxLength,
-          this.config.maxMessage || getMessages().arrayMax(maxLength),
-          this.config.maxMessageFn,
-          value
-        ),
-      ]);
-    }
-
+    this.checkSize(value, false);
     const length = value.length;
     const result = new Array<T>(length);
     const simpleItemMode = this._simpleItemMode;
@@ -3915,32 +3997,7 @@ export class VldArray<T, I = unknown> extends VldBase<I[], T[]> {
       }
     }
 
-    // Lower bounds run after element parsing (Zod): an undersized array reports
-    // its size issue alongside (not instead of) any element issue.
-    if (exactLength !== undefined && length < exactLength) {
-      throw new VldError([
-        arraySizeIssue(
-          'too_small',
-          exactLength,
-          this.config.lengthMessage || getMessages().arrayLength(exactLength),
-          this.config.lengthMessageFn,
-          value,
-          true
-        ),
-      ]);
-    }
-    if (minLength !== undefined && length < minLength) {
-      throw new VldError([
-        arraySizeIssue(
-          'too_small',
-          minLength,
-          this.config.minMessage || getMessages().arrayMin(minLength),
-          this.config.minMessageFn,
-          value
-        ),
-      ]);
-    }
-
+    this.checkSize(value, true, undefined, result);
     // Check uniqueness if required - optimized with Map-based approach
     if (this.config.unique) {
       this.checkUnique(result);
@@ -3967,29 +4024,7 @@ export class VldArray<T, I = unknown> extends VldBase<I[], T[]> {
         issues.push(...nestIssues(item.error, i, (message) => message));
       }
     }
-    const { exactLength, minLength } = this.config;
-    if (exactLength !== undefined && value.length < exactLength) {
-      issues.push(
-        arraySizeIssue(
-          'too_small',
-          exactLength,
-          this.config.lengthMessage || getMessages().arrayLength(exactLength),
-          this.config.lengthMessageFn,
-          value,
-          true
-        )
-      );
-    } else if (minLength !== undefined && value.length < minLength) {
-      issues.push(
-        arraySizeIssue(
-          'too_small',
-          minLength,
-          this.config.minMessage || getMessages().arrayMin(minLength),
-          this.config.minMessageFn,
-          value
-        )
-      );
-    }
+    this.checkSize(value, true, issues);
     throw new VldError(issues);
   }
 
@@ -4012,31 +4047,7 @@ export class VldArray<T, I = unknown> extends VldBase<I[], T[]> {
     if (!Array.isArray(value)) {
       return this.parse(value);
     }
-    const { exactLength, minLength, maxLength } = this.config;
-    // Zod 4.6.6+: upper bounds gate before any element is parsed.
-    if (exactLength !== undefined && value.length > exactLength) {
-      throw new VldError([
-        arraySizeIssue(
-          'too_big',
-          exactLength,
-          this.config.lengthMessage!,
-          this.config.lengthMessageFn,
-          value,
-          true
-        ),
-      ]);
-    }
-    if (maxLength !== undefined && value.length > maxLength) {
-      throw new VldError([
-        arraySizeIssue(
-          'too_big',
-          maxLength,
-          this.config.maxMessage!,
-          this.config.maxMessageFn,
-          value
-        ),
-      ]);
-    }
+    this.checkSize(value, false);
     const result = new Array<T>(value.length);
     const issues: VldIssue[] = [];
     for (let i = 0; i < value.length; i++) {
@@ -4044,29 +4055,7 @@ export class VldArray<T, I = unknown> extends VldBase<I[], T[]> {
       if (item.success) result[i] = item.data;
       else issues.push(...nestIssues(item.error, i, (message) => message));
     }
-    // Lower bounds run after element parsing (Zod): appended alongside element issues.
-    if (exactLength !== undefined && value.length < exactLength) {
-      issues.push(
-        arraySizeIssue(
-          'too_small',
-          exactLength,
-          this.config.lengthMessage!,
-          this.config.lengthMessageFn,
-          value,
-          true
-        )
-      );
-    } else if (minLength !== undefined && value.length < minLength) {
-      issues.push(
-        arraySizeIssue(
-          'too_small',
-          minLength,
-          this.config.minMessage!,
-          this.config.minMessageFn,
-          value
-        )
-      );
-    }
+    this.checkSize(value, true, issues, result);
     if (issues.length > 0) throw new VldError(issues);
     if (this.config.unique) this.checkUnique(result);
     return result;
@@ -4082,11 +4071,7 @@ export class VldArray<T, I = unknown> extends VldBase<I[], T[]> {
   }
 
   override safeEncode(value: T[]): ParseResult<I[]> {
-    try {
-      return { success: true, data: this.encode(value) };
-    } catch (error) {
-      return { success: false, error: createArrayError((error as Error).message) };
-    }
+    return safeEncodeVia(this, value);
   }
 
   override async encodeAsync(value: T[]): Promise<I[]> {
@@ -4098,27 +4083,14 @@ export class VldArray<T, I = unknown> extends VldBase<I[], T[]> {
     return result;
   }
 
-  override async safeEncodeAsync(value: T[]): Promise<ParseResult<I[]>> {
-    try {
-      return { success: true, data: await this.encodeAsync(value) };
-    } catch (error) {
-      return { success: false, error: createArrayError((error as Error).message) };
-    }
+  override safeEncodeAsync(value: T[]): Promise<ParseResult<I[]>> {
+    return safeEncodeAsyncVia(this, value);
   }
 
   private validateEncodedArray(value: T[]): void {
-    if (!Array.isArray(value)) {
-      this.parse(value);
-    }
-    if (this.config.exactLength !== undefined && value.length !== this.config.exactLength) {
-      throw new Error(messageText(this.config.lengthMessage!));
-    }
-    if (this.config.minLength !== undefined && value.length < this.config.minLength) {
-      throw new Error(messageText(this.config.minMessage!));
-    }
-    if (this.config.maxLength !== undefined && value.length > this.config.maxLength) {
-      throw new Error(messageText(this.config.maxMessage!));
-    }
+    if (!Array.isArray(value)) this.parse(value);
+    this.checkSize(value, false);
+    this.checkSize(value, true);
     if (this.config.unique) {
       this.checkUnique(value);
     }

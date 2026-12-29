@@ -171,7 +171,7 @@ describe('branch coverage - custom messages, option objects and V2 plain-error w
     }
   });
 
-  it('leaf V2 safeParse wraps plain Errors thrown by refinements', async () => {
+  it('leaf V2 safeParse propagates user exceptions from refinements', async () => {
     const boom = (): never => {
       throw new Error('refine boom');
     };
@@ -190,19 +190,13 @@ describe('branch coverage - custom messages, option objects and V2 plain-error w
             : schema === schemas[1]
               ? 1
               : 'x';
-      const result = schema.safeParse(input);
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.error.issues[0]).toEqual(
-          expect.objectContaining({ code: 'custom', message: 'refine boom' })
-        );
-      }
+      expect(() => schema.safeParse(input)).toThrow('refine boom');
     }
-    // the same through the async path for one of them
-    const asyncResult = await V.stringV2()
-      .refine(boom as any)
-      .safeParseAsync('x');
-    expect(asyncResult.success).toBe(false);
+    await expect(
+      V.stringV2()
+        .refine(boom as any)
+        .safeParseAsync('x')
+    ).rejects.toThrow('refine boom');
   });
 
   it('recordV2 simple modes include symbol and unknown validators', () => {

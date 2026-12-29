@@ -132,13 +132,15 @@ describe('Coercion Validators - 100% Coverage', () => {
       expect(result.success).toBe(false);
       if (!result.success) {
         expect(result.error.issues[0] && result.error.issues[0].message).toBe(
-          'Cannot coerce undefined to number'
+          'Invalid input: expected number, received symbol'
         );
       }
     });
 
     it('should wrap native Number conversion failures as coercion errors', () => {
-      expect(() => validator.parse(Symbol('number'))).toThrow('Cannot coerce undefined to number');
+      expect(() => validator.parse(Symbol('number'))).toThrow(
+        'Invalid input: expected number, received symbol'
+      );
     });
 
     it('should match Number coercion for empty and nullable values', () => {

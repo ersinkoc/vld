@@ -384,7 +384,7 @@ export class VldStringFormat extends VldBase<unknown, string> {
     const issue: VldIssue = {
       code: 'invalid_format',
       path: [],
-      ...(this._format === 'url' ? {} : { origin: 'string' }),
+      ...(this._format === 'url' || this._format === 'ipv6' ? {} : { origin: 'string' }),
       format: this._format,
       message:
         this._errorMessage ||
@@ -394,7 +394,7 @@ export class VldStringFormat extends VldBase<unknown, string> {
             ? getMessages().stringUrl
             : `Invalid ${this._format}`),
     };
-    if (this._pattern) issue.pattern = this._pattern.toString();
+    if (this._pattern && this._format !== 'ipv6') issue.pattern = this._pattern.toString();
     if (problem) Object.assign(issue, problem);
     applyIssueMessage(issue, this._messageFn, value);
     return this._abort ? markAborted(issue) : issue;
@@ -542,15 +542,15 @@ export const ipv4 = (): VldStringFormat =>
   VldStringFormat.create(
     'ipv4',
     (value) => testRegex(REGEXES.ipv4, value),
+    'Invalid IPv4 address',
     undefined,
-    undefined,
-    REGEXES.ipv4.source
+    REGEXES.ipv4
   );
 export const ipv6 = (): VldStringFormat =>
   VldStringFormat.create(
     'ipv6',
     isValidIPv6Address,
-    undefined,
+    'Invalid IPv6 address',
     undefined,
     '^(([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,7}:|([0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|([0-9a-fA-F]{1,4}:){1,5}(:[0-9a-fA-F]{1,4}){1,2}|([0-9a-fA-F]{1,4}:){1,4}(:[0-9a-fA-F]{1,4}){1,3}|([0-9a-fA-F]{1,4}:){1,3}(:[0-9a-fA-F]{1,4}){1,4}|([0-9a-fA-F]{1,4}:){1,2}(:[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:((:[0-9a-fA-F]{1,4}){1,6})|:((:[0-9a-fA-F]{1,4}){1,7}|:))$'
   );

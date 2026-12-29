@@ -27,7 +27,7 @@ describe('Zod subpath compatibility entrypoints', () => {
     });
     expect(mini.partial(base).parse({})).toEqual({});
     expect(() => mini.required(base).parse({ id: '1', name: 'Ada' })).toThrow(
-      /Invalid field .*count/
+      'Invalid input: expected nonoptional, received undefined'
     );
 
     const extended = mini.extend(base, { active: mini.boolean() });
@@ -47,7 +47,7 @@ describe('Zod subpath compatibility entrypoints', () => {
     const catchall = mini.catchall(base, mini.number());
     expect(catchall.parse({ id: '1', name: 'Ada', extra: 1 })).toMatchObject({ extra: 1 });
     expect(() => catchall.parse({ id: '1', name: 'Ada', extra: 'bad' })).toThrow(
-      /Invalid field .*extra/
+      'Invalid input: expected number, received string'
     );
   });
 

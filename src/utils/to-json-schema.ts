@@ -282,6 +282,7 @@ function booleanExclusiveBounds(definition: JSONSchemaDefinition): void {
 }
 
 interface CycleContext {
+  inputTransforms: number;
   external: Map<AnyVldSchema, string> | undefined;
   readonly root: AnyVldSchema;
   readonly active: Set<AnyVldSchema>;
@@ -303,6 +304,7 @@ function schemaToJSONSchema(
   const ctx = cycleContext;
   if (ctx === undefined) {
     const root: CycleContext = {
+      inputTransforms: 0,
       external,
       root: schema,
       active: new Set(),
@@ -572,6 +574,7 @@ function convertSchemaToJSONSchema(
     schema.constructor.name === 'VldTransform'
   ) {
     if (options.io === 'input' && schemaAny.baseValidator) {
+      cycleContext!.inputTransforms++;
       return withMetadata(schema, schemaToJSONSchema(schemaAny.baseValidator, options), options);
     }
     return unrepresentable(schema, options, 'Transforms', () =>
@@ -608,6 +611,9 @@ function convertSchemaToJSONSchema(
 
   // Handle default/catch types
   if (schema.constructor.name === 'VldDefault' || schema.constructor.name === 'VldCatch') {
+    // A transform default is already an output value. It need not be a
+    // valid input. Count transforms only while rendering this subtree.
+    const before = cycleContext!.inputTransforms;
     const inner = schemaToJSONSchema(unwrapInner(schemaAny), options);
     const defaultValue =
       schema.constructor.name === 'VldDefault'
@@ -615,7 +621,10 @@ function convertSchemaToJSONSchema(
         : catchDefault(schemaAny.fallbackValue);
     return withMetadata(
       schema,
-      defaultValue === undefined ? inner : { default: defaultValue, ...inner },
+      defaultValue === undefined ||
+        (schema.constructor.name === 'VldDefault' && cycleContext!.inputTransforms !== before)
+        ? inner
+        : { default: defaultValue, ...inner },
       options
     );
   }
@@ -734,7 +743,7 @@ function buildV2Schema(
       return schemaToJSONSchema(def.inner, options);
     case 'nullable':
     case 'nullish':
-      return withNull(schemaToJSONSchema(def.inner, options));
+      return withNull(schemaToJSONSchema(def.inner, options), options);
     case 'refine':
       return schemaToJSONSchema(def.inner, options);
     case 'transform':
@@ -854,7 +863,12 @@ function buildStringSchema(_target: string, schema?: any): JSONSchemaDefinition 
     if (hints.minLength !== undefined) result.minLength = hints.minLength;
     if (hints.maxLength !== undefined) result.maxLength = hints.maxLength;
   }
-  if (hints.format) result.format = jsonFormatName(hints.format);
+  if (hints.format) {
+    const lastFormat = schema.config.checkMetas?.findLast(
+      (m: { kind: string }) => m.kind === 'format' || m.kind === 'regex'
+    );
+    if (lastFormat?.kind !== 'regex') result.format = jsonFormatName(hints.format);
+  }
   const patterns: string[] = hints.pattern ? [hints.pattern] : [];
   for (const affix of (hints.affixes ?? []) as Array<{ kind: string; value: string }>) {
     const literal = escapeRegex(affix.value);
@@ -884,10 +898,19 @@ function buildNumberSchema(schema: any, _target: string): JSONSchemaDefinition {
 
   const result: JSONSchemaDefinition = { type: hints.type || 'number' };
 
-  if (hints.minimum !== undefined) result.minimum = hints.minimum;
-  if (hints.maximum !== undefined) result.maximum = hints.maximum;
-  if (hints.exclusiveMinimum !== undefined) result.exclusiveMinimum = hints.exclusiveMinimum;
-  if (hints.exclusiveMaximum !== undefined) result.exclusiveMaximum = hints.exclusiveMaximum;
+  // The tighter bound wins, including the safe range introduced by int().
+  if (
+    hints.exclusiveMinimum !== undefined &&
+    (hints.minimum === undefined || hints.exclusiveMinimum >= hints.minimum)
+  )
+    result.exclusiveMinimum = hints.exclusiveMinimum;
+  else if (hints.minimum !== undefined) result.minimum = hints.minimum;
+  if (
+    hints.exclusiveMaximum !== undefined &&
+    (hints.maximum === undefined || hints.exclusiveMaximum <= hints.maximum)
+  )
+    result.exclusiveMaximum = hints.exclusiveMaximum;
+  else if (hints.maximum !== undefined) result.maximum = hints.maximum;
   if (hints.multipleOf !== undefined) result.multipleOf = hints.multipleOf;
 
   if (Object.keys(hints).length > 0) {
@@ -1292,16 +1315,19 @@ function buildNullableSchema(schema: any, options: ToJSONSchemaOptions): JSONSch
   const inner = unwrapInner(schema);
   if (!inner) return { type: 'null' };
 
-  return withNull(schemaToJSONSchema(inner, options));
+  return withNull(schemaToJSONSchema(inner, options), options);
 }
 
-/**
- * Allow `null` in addition to a schema. Type-specific keywords (minLength,
- * properties, items, ...) ignore null, so widening `type` keeps them;
- * const/enum apply to every value, so those need an anyOf branch.
- */
-function withNull(result: JSONSchemaDefinition): JSONSchemaDefinition {
-  if (result.const === undefined && result.enum === undefined) {
+// Zod only folds bare types into a type array. Constraints stay inside
+// the non-null branch, so annotations and defaults keep their scope.
+function withNull(
+  result: JSONSchemaDefinition,
+  options: ToJSONSchemaOptions
+): JSONSchemaDefinition {
+  if (
+    Object.keys(result).length === 1 ||
+    (options.target === 'openapi-3.0' && result.const === undefined && result.enum === undefined)
+  ) {
     if (result.type === 'null') return result;
     if (typeof result.type === 'string') {
       return { ...result, type: [result.type, 'null'] };
@@ -1320,7 +1346,7 @@ function buildNullishSchema(schema: any, options: ToJSONSchemaOptions): JSONSche
   const inner = unwrapInner(schema);
   if (!inner) return {};
 
-  return withNull(schemaToJSONSchema(inner, options));
+  return withNull(schemaToJSONSchema(inner, options), options);
 }
 
 /**

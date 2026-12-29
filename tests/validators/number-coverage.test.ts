@@ -171,7 +171,7 @@ describe('VldNumber Coverage Tests', () => {
         'Too small: expected number to be >=2'
       );
       expect(() => v.number().min(0).max(10).int().parseKnownNumber(1.5)).toThrow(
-        'Number must be an integer'
+        'Invalid input: expected int, received number'
       );
     });
 

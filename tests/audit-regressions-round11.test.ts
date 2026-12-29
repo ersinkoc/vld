@@ -98,18 +98,18 @@ describe('F268: a refinement that throws after a non-fatal issue reaches the cal
     throw new Error('user boom');
   };
 
-  it('refine: parse throws it, safeParse reports it, as on the success path', async () => {
+  it('refine: parsing propagates user exceptions as in Zod', async () => {
     const schema = v.string().min(5).refine(boom);
     expect(() => schema.parse('ab')).toThrow('user boom');
-    const sync = schema.safeParse('ab');
-    expect(!sync.success && sync.error.issues.map((i) => i.message)).toEqual(['user boom']);
+    expect(() => schema.safeParse('ab')).toThrow('user boom');
     await expect(schema.parseAsync('ab')).rejects.toThrow('user boom');
-    const async = await v
-      .string()
-      .min(5)
-      .refine(async () => boom())
-      .safeParseAsync('ab');
-    expect(!async.success && async.error.issues.map((i) => i.message)).toEqual(['user boom']);
+    await expect(
+      v
+        .string()
+        .min(5)
+        .refine(async () => boom())
+        .safeParseAsync('ab')
+    ).rejects.toThrow('user boom');
   });
 
   it('superRefine: parse and parseAsync throw it', async () => {

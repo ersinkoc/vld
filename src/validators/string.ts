@@ -10,6 +10,7 @@ import {
   applyStringCheckMessage,
   fieldChecks,
   createTypeIssue,
+  checkForeignLength,
   abortOf,
   markAborted,
 } from './base';
@@ -349,12 +350,21 @@ export class VldString extends VldBase<string, string> {
     return this.config.checkMetas ?? [];
   }
 
+  private typeFailure(value: unknown) {
+    const issues = [createTypeIssue('string', value, this.config.typeError)];
+    for (const meta of this._checkMetas ?? []) {
+      if (meta.value !== undefined)
+        checkForeignLength(issues, value, meta.kind, meta.value, meta.error, this.config.typeError);
+    }
+    return new VldError(issues);
+  }
+
   /**
    * Parse and validate a string value without allocating intermediate result objects.
    */
   parse(value: unknown): string {
     if (typeof value !== 'string') {
-      throw new VldError([createTypeIssue('string', value, this.config.typeError)]);
+      throw this.typeFailure(value);
     }
 
     if (this._isSimple) {
@@ -429,7 +439,7 @@ export class VldString extends VldBase<string, string> {
     if (typeof value !== 'string') {
       return {
         success: false,
-        error: new VldError([createTypeIssue('string', value, this.config.typeError)]),
+        error: this.typeFailure(value),
       };
     }
 

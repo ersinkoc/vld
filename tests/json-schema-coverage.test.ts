@@ -60,10 +60,10 @@ describe('toJSONSchema - VLD -> JSON Schema', () => {
         type: 'integer',
         minimum: 1,
         maximum: 100,
-        exclusiveMinimum: 0,
-        exclusiveMaximum: 101,
         multipleOf: 2,
       });
+      expect(result).not.toHaveProperty('exclusiveMinimum');
+      expect(result).not.toHaveProperty('exclusiveMaximum');
     });
 
     it('converts VldNumber via check-string analysis (no hints)', () => {

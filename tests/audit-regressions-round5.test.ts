@@ -81,7 +81,7 @@ describe('audit regressions round 5: validators/base wrappers', () => {
       });
     expect(() => thrower.parse('ab')).toThrow('boom');
     await expect(thrower.parseAsync('ab')).rejects.toThrow('boom');
-    expect(codes(await thrower.safeParseAsync('ab'))).toBe('custom');
+    await expect(thrower.safeParseAsync('ab')).rejects.toThrow('boom');
     const superThrower = V.string()
       .min(5)
       .superRefine(() => {

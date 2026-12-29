@@ -202,7 +202,7 @@ describe('Zod 4 error issue coverage', () => {
         const issue = firstIssue(r as any);
         expect(issue.code).toBe('invalid_type');
         expect(issue.expected).toBe('int');
-        expect(issue.message).toContain('Number');
+        expect(issue.message).toBe('Invalid input: expected int, received number');
       }
     });
 

@@ -733,7 +733,7 @@ describe('VldObject Coverage Tests', () => {
       expect(result.success).toBe(false);
       if (!result.success) {
         expect(result.error.message).toContain('name');
-        expect(result.error.message).toContain('Invalid string');
+        expect(result.error.message).toContain('Invalid input: expected string, received number');
       }
     });
 
@@ -1076,6 +1076,10 @@ describe('VldObject Coverage Tests', () => {
       const originalErr = new VldError([{ code: 'custom', path: ['a'], message: 'err' }]);
       const res = schema.createSafeParseError(originalErr);
       expect(res).toBe(originalErr);
+      const explicitUndefined = v.object({ value: v.undefined() }) as any;
+      expect(
+        explicitUndefined.createSafeParseError(new Error('bad value'), 'value').issues[0]
+      ).toMatchObject({ expected: 'undefined', path: ['value'] });
 
       const noPathErr = new VldError([{ code: 'custom', message: 'no path' } as any]);
       const res2 = schema.createSafeParseError(noPathErr, 'field');

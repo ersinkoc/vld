@@ -622,7 +622,7 @@ describe('Zod 4 parity additions', () => {
       value: { id: 'a', count: 1 },
     });
     expect(standard['~standard'].validate({ id: 'a', count: 1.5 })).toMatchObject({
-      issues: [{ message: expect.stringContaining('count') }],
+      issues: [{ path: ['count'], message: 'Invalid input: expected int, received number' }],
     });
   });
 

@@ -26,7 +26,7 @@ import { VldEnum } from './enum';
 import { VldNull } from './null';
 import { VldUndefined } from './undefined';
 import { VldUnion, type UnionMemberOutput } from './union';
-import { VldError, createInvalidTypeIssue, getTypeName, stringifyForMessage } from '../errors-core';
+import { VldError, createInvalidTypeIssue, getTypeName } from '../errors-core';
 import type { ParseResult } from './base';
 
 /** Inner schema of a wrapper that does not change which values are accepted. */
@@ -180,7 +180,7 @@ export class VldDiscriminatedUnion<
         : this._discriminatorMap.get(discriminatorValue);
 
     if (!matchedSchema) {
-      throw this.noMatchError(discriminatorValue);
+      throw this.noMatchError();
     }
 
     try {
@@ -220,25 +220,19 @@ export class VldDiscriminatedUnion<
   }
 
   private notObjectError(value: unknown): VldError {
-    return new VldError([
-      createInvalidTypeIssue(
-        'object',
-        getTypeName(value),
-        `Expected object, received ${value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value}`
-      ),
-    ]);
+    return new VldError([createInvalidTypeIssue('object', getTypeName(value))]);
   }
 
   /** Zod-shaped: invalid_union at the discriminator path. */
-  private noMatchError(discriminatorValue: unknown): VldError {
+  private noMatchError(): VldError {
     return new VldError([
       {
         code: 'invalid_union',
         path: [this._discriminator],
         message:
-          `Invalid discriminator value for "${this._discriminator}". ` +
-          `Expected one of: ${stringifyForMessage(this._validValues)}, ` +
-          `received: ${stringifyForMessage(discriminatorValue)}`,
+          'Invalid discriminator value. Expected ' +
+          this._validValues.map((value) => "'" + String(value) + "'").join(' | '),
+        options: [...this._validValues],
         errors: [],
         note: 'No matching discriminator',
         discriminator: this._discriminator,
@@ -262,7 +256,7 @@ export class VldDiscriminatedUnion<
         : this._discriminatorMap.get(discriminatorValue);
 
     if (!matchedSchema) {
-      return { success: false, error: this.noMatchError(discriminatorValue) };
+      return { success: false, error: this.noMatchError() };
     }
 
     try {
@@ -292,7 +286,7 @@ export class VldDiscriminatedUnion<
         ? this._stringDiscriminatorMap[discriminatorValue]
         : this._discriminatorMap.get(discriminatorValue);
     if (!matchedSchema) {
-      throw this.noMatchError(discriminatorValue);
+      throw this.noMatchError();
     }
     return matchedSchema.parseAsync(value) as any;
   }

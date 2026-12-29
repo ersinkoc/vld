@@ -641,7 +641,9 @@ describe('Locale System Tests', () => {
         };
         expect(coerceResult.success).toBe(false);
         expect((coerceResult.error as any).issues[0].message).toBe(
-          messages.coercionFailed('number', 'not a number')
+          locale === 'en'
+            ? 'Invalid input: expected number, received NaN'
+            : messages.coercionFailed('number', 'not a number')
         );
       });
     });

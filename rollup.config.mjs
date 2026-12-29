@@ -46,7 +46,9 @@ const createTypescriptPlugin = (options = {}) =>
 // validatorType fallback for half of them; mangling breaks toJSONSchema on
 // the published (minified) build even though the jest suite (unminified src)
 // stays green. Everything else stays mangled.
-const productionPlugins = isProduction ? [terser({ mangle: { keep_classnames: /^Vld/ } })] : [];
+const productionPlugins = isProduction
+  ? [terser({ compress: { passes: 3 }, mangle: { keep_classnames: /^Vld/ } })]
+  : [];
 
 // ============================================
 // Entry Points

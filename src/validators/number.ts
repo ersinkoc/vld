@@ -322,7 +322,6 @@ export class VldNumber extends VldBase<number, number> {
           path: [],
           expected: 'int',
           format: 'safeint',
-          received: 'number',
           message: messageText(message || 'Invalid input: expected int, received number'),
         };
       case 'multiple_of':

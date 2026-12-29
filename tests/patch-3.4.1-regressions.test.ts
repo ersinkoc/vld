@@ -437,13 +437,11 @@ describe('3.4.1: factory-level error params (v.string("msg") / v.string({ error 
     expect(messages(v.tuple([v.boolean('bool!')]).safeParse(['x']))).toEqual(['bool!']);
     expect(messages(v.record(v.string(), v.string('str!')).safeParse({ a: 1 }))).toEqual(['str!']);
     expect(messages(v.object({ b: v.boolean({ error: 'bool!' }) }).safeParse({ b: 1 }))).toEqual([
-      'Invalid field "b": bool!',
+      'bool!',
     ]);
-    expect(messages(v.object({ n: v.bigint('big!') }).safeParse({ n: 1 }))).toEqual([
-      'Invalid field "n": big!',
-    ]);
+    expect(messages(v.object({ n: v.bigint('big!') }).safeParse({ n: 1 }))).toEqual(['big!']);
     expect(messages(v.object({ d: v.date('date!') }).safeParse({ d: new Date('x') }))).toEqual([
-      'Invalid field "d": date!',
+      'date!',
     ]);
     expect(messages(z.string('z!').optional().safeParse(1))).toEqual(['z!']);
   });

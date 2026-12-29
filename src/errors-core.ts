@@ -55,6 +55,7 @@ export interface VldIssue {
   divisor?: number | bigint;
   /** Discriminator key of a discriminated-union failure. */
   discriminator?: string;
+  options?: unknown[];
   /** Extra context, e.g. "No matching discriminator". */
   note?: string;
   /** Nested issues of an `invalid_key` / `invalid_element` issue (Zod map entries). */

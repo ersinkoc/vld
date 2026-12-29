@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Match JSON Schema nullable branches, number bounds, regex format precedence and input defaults under transforms.
+- Align invalid object fields, discriminator options, number coercion, IP errors and length checks on wrong-type inputs with Zod 4.6.7.
+- Preserve array size issues on encode. Run refinements on parsed arrays after lower-bound failures and propagate exceptions thrown by refinement callbacks.
 - Use `Invalid input` as the default message for schema `.refine()` failures.
 - Continue refinements after nonfatal string format failures, preserving transformed values.
 - Match Zod URL cleanup, normalization order, and hostname and protocol issues.

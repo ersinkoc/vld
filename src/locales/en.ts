@@ -22,7 +22,7 @@ export const en: LocaleMessages = {
   invalidNumber: 'Invalid number',
   numberMin: (min: number) => `Too small: expected number to be >=${min}`,
   numberMax: (max: number) => `Too big: expected number to be <=${max}`,
-  numberInt: 'Number must be an integer',
+  numberInt: 'Invalid input: expected int, received number',
   numberPositive: 'Too small: expected number to be >0',
   numberNegative: 'Too big: expected number to be <0',
   numberNonnegative: 'Too small: expected number to be >=0',

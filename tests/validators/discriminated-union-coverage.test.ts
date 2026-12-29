@@ -116,8 +116,8 @@ describe('Discriminated Union Coverage Tests', () => {
         v.object({ type: v.literal('a'), val: v.number() })
       );
 
-      expect(() => schema.parse(null)).toThrow('Expected object, received null');
-      expect(() => schema.parse('not an object')).toThrow('Expected object');
+      expect(() => schema.parse(null)).toThrow('Invalid input: expected object, received null');
+      expect(() => schema.parse('not an object')).toThrow('Invalid input: expected object');
     });
 
     it('should throw from parse on unknown discriminator values', () => {
@@ -152,7 +152,7 @@ describe('Discriminated Union Coverage Tests', () => {
       const result = schema.safeParse('not an object');
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.message).toContain('Expected object');
+        expect(result.error.message).toContain('Invalid input: expected object');
       }
     });
 
