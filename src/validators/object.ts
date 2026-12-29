@@ -7,6 +7,10 @@ import {
   VldCatch,
   VLD_VALIDATOR_TYPES,
   failureOf,
+  fieldChecks,
+  delegateFor,
+  partialObjects,
+  isAborted,
   settleFailure,
   applyTypeError,
   resolveErrorMessage,
@@ -194,18 +198,48 @@ export class VldObject<
     };
   }
 
+  private fieldIssue(issue: VldIssue, key: string | number, replacePrefix: boolean): VldIssue {
+    const check = fieldChecks.get(issue);
+    const prefix = fieldWrapperLength(issue.message);
+    const preserve = issue.code === 'custom' || check?.explicit || (!replacePrefix && prefix > 0);
+    const nested = {
+      ...issue,
+      path: [key, ...(issue.path ?? [])],
+      message: preserve
+        ? issue.message
+        : getMessages().objectField(String(key), issue.message.slice(prefix)),
+    };
+    if (check && !isAborted(issue)) fieldChecks.set(nested, check);
+    return nested;
+  }
+
+  // Keep successful siblings as parsed (including defaults and transforms).
+  // Only continue when every failed field has a known, checked scalar value.
+  private objectError(issues: VldIssue[], result: Record<string, unknown>): VldError {
+    for (const issue of issues) {
+      const key = issue.path[0];
+      const check = fieldChecks.get(issue);
+      if (!check || issue.path.length !== 1 || typeof key !== 'string') return new VldError(issues);
+      const field = delegateFor(this._config.shape[key], check.value) as
+        | VldBase<any, any>
+        | undefined;
+      if (
+        !field ||
+        (field.validatorType !== VLD_VALIDATOR_TYPES.STRING &&
+          field.validatorType !== VLD_VALIDATOR_TYPES.NUMBER)
+      )
+        return new VldError(issues);
+      setResultField(result, key, check.value);
+    }
+    partialObjects.set(issues[0]!, result);
+    return new VldError(issues);
+  }
+
   private createSafeParseError(messageOrError: unknown, fieldKey?: string | number): VldError {
     if (messageOrError instanceof VldError) {
       if (fieldKey !== undefined) {
         return new VldError(
-          messageOrError.issues.map((iss) => ({
-            ...iss,
-            path: iss.path ? [fieldKey, ...iss.path] : [fieldKey],
-            message:
-              iss.code === 'custom' || fieldWrapperLength(iss.message) > 0
-                ? iss.message
-                : getMessages().objectField(String(fieldKey), iss.message),
-          }))
+          messageOrError.issues.map((iss) => this.fieldIssue(iss, fieldKey, false))
         );
       }
       return messageOrError;
@@ -232,19 +266,7 @@ export class VldObject<
    */
   private fieldParseError(error: unknown, fieldKey: string): VldError {
     if (error instanceof VldError) {
-      return new VldError(
-        error.issues.map((iss) => ({
-          ...iss,
-          path: iss.path ? [fieldKey, ...iss.path] : [fieldKey],
-          message:
-            iss.code === 'custom'
-              ? iss.message
-              : getMessages().objectField(
-                  fieldKey,
-                  iss.message.slice(fieldWrapperLength(iss.message))
-                ),
-        }))
-      );
+      return new VldError(error.issues.map((iss) => this.fieldIssue(iss, fieldKey, true)));
     }
     const message = error instanceof Error ? error.message : String(error);
     return new VldError([
@@ -1124,6 +1146,13 @@ export class VldObject<
     return result as T;
   }
 
+  /** @internal A fail-fast parse would miss later fields and their defaults. */
+  override parseForRefinement(value: unknown): T {
+    const parsed = this.safeParse(value);
+    if (!parsed.success) throw parsed.error;
+    return parsed.data;
+  }
+
   /**
    * Safely parse and validate an object value
    * Optimized version using pre-computed keys
@@ -1399,7 +1428,7 @@ export class VldObject<
     }
 
     if (issues.length > 0) {
-      return { success: false, error: new VldError(issues) };
+      return { success: false, error: this.objectError(issues, result) };
     }
 
     return { success: true, data: result as T };
@@ -1491,7 +1520,7 @@ export class VldObject<
     }
 
     if (issues.length > 0) {
-      throw new VldError(issues);
+      throw this.objectError(issues, result);
     }
     return result as T;
   }

@@ -116,3 +116,58 @@ describe('Zod application compatibility', () => {
     expect(z.toJSONSchema(registry)).toEqual({ schemas: {} });
   });
 });
+
+describe('Zod object check failures', () => {
+  it('continues a cross-field check with the parsed siblings after a range failure', async () => {
+    const schema = z.object({ a: z.number().min(30), b: z.number() }).superRefine((value, ctx) => {
+      if (value.b === 4) ctx.addIssue({ code: 'custom', path: ['b'], message: 'bad b' });
+    });
+    const data = { a: 5, b: 4 };
+    for (const result of [schema.safeParse(data), await schema.safeParseAsync(data)]) {
+      expect(result.error?.issues.map((issue) => issue.path)).toEqual([['a'], ['b']]);
+      expect(result.error?.issues[1]?.message).toBe('bad b');
+    }
+    expect(() => schema.parse(data)).toThrow('bad b');
+    expect(schema.safeParse({ a: '5', b: 4 }).error?.issues).toHaveLength(1);
+  });
+
+  it('uses defaults and transformed fields once and skips aborted checks', () => {
+    let calls = 0;
+    const schema = z
+      .object({
+        a: z.number().min(30).default(60),
+        b: z.number().default(4),
+        c: z.string().transform((s) => {
+          calls++;
+          return s.length;
+        }),
+      })
+      .superRefine((value, ctx) => {
+        if (value.a === 5 && value.b === 4 && value.c === 1) ctx.addIssue('combined');
+      });
+    expect(schema.safeParse({ a: 5, c: 'x' }).error?.issues).toHaveLength(2);
+    expect(calls).toBe(1);
+    const aborted = z
+      .object({ a: z.string().min(3, { abort: true }) })
+      .superRefine((_, ctx) => ctx.addIssue('unexpected'));
+    expect(aborted.safeParse({ a: 'x' }).error?.issues).toHaveLength(1);
+  });
+
+  it('keeps explicit check messages unchanged across nested object paths', async () => {
+    const release = z
+      .object({ version: z.string().regex(/^\d+[a-z0-9._-]*$/, 'A release tag') })
+      .strict();
+    const schema = z.object({ release });
+    const data = { release: { version: 'latest' } };
+    for (const result of [schema.safeParse(data), await schema.safeParseAsync(data)]) {
+      expect(result.error?.issues[0]).toMatchObject({
+        path: ['release', 'version'],
+        message: 'A release tag',
+      });
+    }
+    expect(
+      z.object({ a: z.number().min(30, { error: () => 'too low' }) }).safeParse({ a: 1 }).error
+        ?.issues[0]?.message
+    ).toBe('too low');
+  });
+});

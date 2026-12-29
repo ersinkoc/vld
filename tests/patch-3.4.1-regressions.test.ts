@@ -141,7 +141,7 @@ describe('3.4.1: message functions receive the issue (Zod error-map shape)', () 
           .object({ age: v.number().min(18, { error: (iss) => `min ${iss.minimum}` }) })
           .safeParse({ age: 3 })
       )
-    ).toEqual(['Invalid field "age": min 18']);
+    ).toEqual(['min 18']);
   });
 
   it('string checks: code / origin / format / input', () => {

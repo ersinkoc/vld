@@ -131,7 +131,7 @@ export function settleFailure<E>(
 }
 
 /** The schema whose parse(value)/safeParse(value) `schema` runs unchanged. */
-function delegateFor(schema: unknown, value: unknown): unknown {
+export function delegateFor(schema: unknown, value: unknown): unknown {
   for (let depth = 0; depth < 64; depth++) {
     const inner = passThroughOf(schema, value);
     if (inner === undefined) return schema;
@@ -661,11 +661,16 @@ const FATAL_ISSUE_CODES = new Set([
 ]);
 const CONTINUABLE_BASE_TYPES = new Set<string>(['string', 'number', 'bigint', 'boolean', 'date']);
 
+// Keep failed check values off the public issue shape. A typed scalar can
+// still participate in a cross-field check, unlike an invalid_type failure.
+export const fieldChecks = new WeakMap<VldIssue, { value: unknown; explicit: boolean }>();
+export const partialObjects = new WeakMap<VldIssue, object>();
+
 /**
  * Zod keeps running refinements after non-fatal check failures (min, another
  * refine): the value had the right type, so the next check can still judge it.
- * Only for refine chains over a primitive without transforms, where the input
- * is exactly the value the refinement would have received. @internal
+ * Objects supply their parsed fields separately. For primitives the input
+ * must be exactly the value the refinement would have received. @internal
  */
 export function canContinueAfter(schema: VldBase<any, any>, error: VldError): boolean {
   if (
@@ -683,6 +688,7 @@ export function canContinueAfter(schema: VldBase<any, any>, error: VldError): bo
   while (node instanceof VldRefine || node instanceof VldSuperRefine) {
     node = node instanceof VldRefine ? node.baseValidator : node._inner;
   }
+  if (partialObjects.has(error.issues[0]!)) return true;
   return CONTINUABLE_BASE_TYPES.has(node?.validatorType) && !node?._transforms?.length;
 }
 
@@ -803,8 +809,14 @@ function callMessageFn<F extends Message>(
 export function applyIssueMessage<I extends VldIssue>(
   issue: I,
   fn: IssueMessageFn | undefined,
-  input: unknown
+  input: unknown,
+  check?: { message: Message | undefined }
 ): I {
+  if (check)
+    fieldChecks.set(issue, {
+      value: input,
+      explicit: typeof check.message === 'string' || fn !== undefined,
+    });
   if (fn !== undefined) {
     const { message, ...fields } = issue;
     issue.message = callMessageFn(fn, { ...fields, input }, message);
@@ -1092,6 +1104,11 @@ export abstract class VldBase<TInput, TOutput = TInput> {
    * @throws {Error} If validation fails
    */
   abstract parse(value: unknown): TOutput;
+
+  /** @internal Object schemas finish all fields before a refinement runs. */
+  parseForRefinement(value: unknown): TOutput {
+    return this.parse(value);
+  }
 
   /**
    * Safely parse and validate a value, returning a result object
@@ -2102,7 +2119,7 @@ export class VldRefine<TInput, TBase, TOutput extends TBase = TBase> extends Vld
   parse(value: unknown): TOutput {
     let baseResult: TBase;
     try {
-      baseResult = this.baseValidator.parse(value);
+      baseResult = this.baseValidator.parseForRefinement(value);
     } catch (error) {
       throw this.continueAfterBaseFailure(value, error);
     }
@@ -2136,6 +2153,7 @@ export class VldRefine<TInput, TBase, TOutput extends TBase = TBase> extends Vld
     } else if (!canContinueAfter(this.baseValidator, baseError)) {
       return error;
     }
+    value = partialObjects.get(baseError.issues[0]!) ?? value;
     // A throwing predicate reaches the caller, as on the success path (and in Zod).
     const passed = this.predicate(value as TBase);
     if (isPromiseLike(passed)) {
@@ -2228,6 +2246,7 @@ export class VldRefine<TInput, TBase, TOutput extends TBase = TBase> extends Vld
     } else if (!canContinueAfter(this.baseValidator, baseError)) {
       return error;
     }
+    value = partialObjects.get(baseError.issues[0]!) ?? value;
     // A rejecting predicate reaches the caller, as on the success path (and in Zod).
     if (await this.predicate(value as TBase)) return error;
     return new VldError([...baseError.issues, this._createIssue(value as TBase)]);
@@ -3244,7 +3263,7 @@ export class VldSuperRefine<TInput, TOutput> extends VldBase<TInput, TOutput> {
   parse(value: unknown): TOutput {
     let result: TOutput;
     try {
-      result = this._inner.parse(value);
+      result = this._inner.parseForRefinement(value);
     } catch (error) {
       const reported = this.continueAfterInnerFailure(value, error);
       // safeParse() applies the same continuation to the inner failure.
@@ -3280,6 +3299,7 @@ export class VldSuperRefine<TInput, TOutput> extends VldBase<TInput, TOutput> {
   private continueAfterInnerFailure(value: unknown, error: unknown): unknown {
     const innerError = ensureVldError(error);
     if (!canContinueAfter(this._inner, innerError)) return error;
+    value = partialObjects.get(innerError.issues[0]!) ?? value;
     const { ctx, issues } = createIssueContext(value);
     // A throwing refinement reaches the caller, as on the success path (and in Zod).
     const maybePromise = this._refinement(value as TOutput, ctx);
@@ -3382,6 +3402,7 @@ export class VldSuperRefine<TInput, TOutput> extends VldBase<TInput, TOutput> {
   private async continueAfterInnerFailureAsync(value: unknown, error: unknown): Promise<unknown> {
     const innerError = ensureVldError(error);
     if (!canContinueAfter(this._inner, innerError)) return error;
+    value = partialObjects.get(innerError.issues[0]!) ?? value;
     const { ctx, issues } = createIssueContext(value);
     // A rejecting refinement reaches the caller, as on the success path (and in Zod).
     await this._refinement(value as TOutput, ctx);

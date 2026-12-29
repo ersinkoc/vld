@@ -366,7 +366,7 @@ export class VldNumber extends VldBase<number, number> {
         : meta.kind === 'int'
           ? this._intIssue(value, meta.message)
           : this._createCheckIssue(meta.kind, meta.value, meta.message);
-    return applyIssueMessage(issue, meta.messageFn, value);
+    return applyIssueMessage(issue, meta.messageFn, value, meta);
   }
 
   /** Numeric formats fail as Zod's do: not an int, below the range, or above it. */

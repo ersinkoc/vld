@@ -253,7 +253,7 @@ export class VldString extends VldBase<string, string> {
    * Build the Zod 4-compatible VldIssue for a failed check at the given index.
    */
   private _createCheckIssue(meta: StringCheckMeta, value?: string): VldIssue {
-    return applyIssueMessage(this._buildCheckIssue(meta, value), meta.messageFn, value);
+    return applyIssueMessage(this._buildCheckIssue(meta, value), meta.messageFn, value, meta);
   }
 
   private _buildCheckIssue(meta: StringCheckMeta, value?: string): VldIssue {
