@@ -585,7 +585,11 @@ describe('Locale System Tests', () => {
           error: Error;
         };
         expect(recordResult.success).toBe(false);
-        expect((recordResult.error as any).issues[0].message).toBe(messages.invalidRecord);
+        expect((recordResult.error as any).issues[0].message).toBe(
+          locale === 'en'
+            ? 'Invalid input: expected record, received string'
+            : messages.invalidRecord
+        );
 
         // Test Set validation
         const setResult = v.set(v.string()).safeParse('not set') as {

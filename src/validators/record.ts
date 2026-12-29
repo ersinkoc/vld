@@ -4,18 +4,12 @@ import {
   VLD_VALIDATOR_TYPES,
   failureOf,
   registerParseFailureMapper,
-  applyTypeError,
+  createTypeIssue,
   type TypeErrorParam,
 } from './base';
-import { getMessages } from '../locales/runtime';
+import { getMessages, isEnglishMessages } from '../locales/runtime';
 import { isDangerousKey, isProtoKey } from '../utils/security';
-import {
-  VldError,
-  nestIssues,
-  type VldIssue,
-  createInvalidTypeIssue,
-  getTypeName,
-} from '../errors-core';
+import { VldError, nestIssues, type VldIssue } from '../errors-core';
 
 /**
  * Zod's record input check (isPlainObject): plain / null-prototype objects and
@@ -170,10 +164,11 @@ export class VldRecord<T, K extends PropertyKey = string> extends VldBase<unknow
   parse(value: unknown): Record<K, T> {
     if (!isRecordLike(value)) {
       throw new VldError([
-        applyTypeError(
-          createInvalidTypeIssue('record', getTypeName(value), getMessages().invalidRecord),
-          this.errorMessage || undefined,
-          value
+        createTypeIssue(
+          'record',
+          value,
+          this.errorMessage,
+          isEnglishMessages() ? undefined : getMessages().invalidRecord
         ),
       ]);
     }
@@ -685,7 +680,12 @@ class VldLooseRecord<T, K extends PropertyKey = string> extends VldBase<unknown,
   parse(value: unknown): Record<K, T> {
     if (!isRecordLike(value)) {
       throw new VldError([
-        createInvalidTypeIssue('record', getTypeName(value), getMessages().invalidRecord),
+        createTypeIssue(
+          'record',
+          value,
+          undefined,
+          isEnglishMessages() ? undefined : getMessages().invalidRecord
+        ),
       ]);
     }
 

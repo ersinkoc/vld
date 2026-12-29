@@ -201,7 +201,7 @@ describe('F261: deepPartial keeps container config', () => {
     expect(messages(schema, { tags: [{}] })).toBe('OK');
     expect(messages(schema, { s: new Set() })).toEqual(['Invalid field "s": one item']);
     expect(messages(schema, { m: new Map([['k', {}]]) })).toEqual(['Invalid field "m": empty map']);
-    expect(messages(schema, { r: 'x' })).toEqual(['Invalid field "r": Need record']);
+    expect(messages(schema, { r: 'x' })).toEqual(['Need record']);
   });
 });
 

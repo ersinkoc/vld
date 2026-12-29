@@ -13,7 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `trim()` checks the original input, while later refinements see the trimmed value.
 - Preserve schema error messages on string format checks and invalid inputs.
   A message set on an individual check takes precedence.
-- Keep string type errors consistent at the root and inside objects.
+- Report the received type on object and record errors. Preserve string,
+  object and record type messages when adding nested field paths.
 
 ## [3.6.8] - 2026-12-29
 

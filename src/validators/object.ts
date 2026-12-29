@@ -13,19 +13,13 @@ import {
   isAborted,
   settleFailure,
   applyTypeError,
-  resolveErrorMessage,
+  createTypeIssue,
   type TypeErrorParam,
 } from './base';
 import { getMessages, fieldWrapperLength, isEnglishMessages } from '../locales/runtime';
 import { VldEnum } from './enum';
 import { isDangerousKey, isProtoKey } from '../utils/security';
-import {
-  VldError,
-  type VldIssue,
-  stringifyForMessage,
-  createInvalidTypeIssue,
-  getTypeName,
-} from '../errors-core';
+import { VldError, type VldIssue, stringifyForMessage } from '../errors-core';
 import { isRecordLike } from './record';
 import {
   buildObjectParser,
@@ -208,7 +202,10 @@ export class VldObject<
     const keepMessage =
       isEnglishMessages() &&
       (bound ||
-        (issue.code === 'invalid_type' && issue.expected === 'string') ||
+        (issue.code === 'invalid_type' &&
+          (issue.expected === 'string' ||
+            issue.expected === 'object' ||
+            issue.expected === 'record')) ||
         issue.format === 'regex' ||
         issue.format === 'email');
     const preserve =
@@ -862,6 +859,17 @@ export class VldObject<
     return new VldObject(params === undefined ? { shape } : { shape, errorMessage: params });
   }
 
+  private invalidObject(value: unknown): VldError {
+    return new VldError([
+      createTypeIssue(
+        'object',
+        value,
+        this._config.errorMessage,
+        isEnglishMessages() ? undefined : getMessages().invalidObject
+      ),
+    ]);
+  }
+
   /**
    * Parse and validate an object value
    * Ultra-optimized with inline type checks and minimal overhead
@@ -869,13 +877,7 @@ export class VldObject<
   parse(value: unknown): T {
     // Fast type check
     if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-      throw new VldError([
-        applyTypeError(
-          createInvalidTypeIssue('object', getTypeName(value), getMessages().invalidObject),
-          this._config.errorMessage || undefined,
-          value
-        ),
-      ]);
+      throw this.invalidObject(value);
     }
 
     return this.parseObject(value as Record<string, unknown>);
@@ -1173,13 +1175,7 @@ export class VldObject<
     if (typeof value !== 'object' || value === null || Array.isArray(value)) {
       return {
         success: false,
-        error: new VldError([
-          applyTypeError(
-            createInvalidTypeIssue('object', getTypeName(value), getMessages().invalidObject),
-            this._config.errorMessage || undefined,
-            value
-          ),
-        ]),
+        error: this.invalidObject(value),
       };
     }
 
@@ -1538,9 +1534,7 @@ export class VldObject<
 
   override encode(value: T): I {
     if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-      throw new Error(
-        resolveErrorMessage(this._config.errorMessage || undefined, getMessages().invalidObject)
-      );
+      throw this.invalidObject(value);
     }
     return this.encodeObjectSync(value) as I;
   }
@@ -1549,15 +1543,13 @@ export class VldObject<
     try {
       return { success: true, data: this.encode(value) };
     } catch (error) {
-      return { success: false, error: this.createSafeParseError((error as Error).message) };
+      return { success: false, error: this.createSafeParseError(error) };
     }
   }
 
   override async encodeAsync(value: T): Promise<I> {
     if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-      throw new Error(
-        resolveErrorMessage(this._config.errorMessage || undefined, getMessages().invalidObject)
-      );
+      throw this.invalidObject(value);
     }
     return this.encodeObjectAsync(value) as Promise<I>;
   }
@@ -1566,7 +1558,7 @@ export class VldObject<
     try {
       return { success: true, data: await this.encodeAsync(value) };
     } catch (error) {
-      return { success: false, error: this.createSafeParseError((error as Error).message) };
+      return { success: false, error: this.createSafeParseError(error) };
     }
   }
 

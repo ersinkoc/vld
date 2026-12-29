@@ -137,9 +137,11 @@ describe('New Advanced Features Tests', () => {
     it('should reject non-objects', () => {
       const schema = v.record(v.string());
 
-      expect(() => schema.parse('not-object')).toThrow('Invalid record');
-      expect(() => schema.parse([])).toThrow('Invalid record');
-      expect(() => schema.parse(null)).toThrow('Invalid record');
+      expect(() => schema.parse('not-object')).toThrow(
+        'Invalid input: expected record, received string'
+      );
+      expect(() => schema.parse([])).toThrow('Invalid input: expected record, received array');
+      expect(() => schema.parse(null)).toThrow('Invalid input: expected record, received null');
     });
 
     it('should work with safeParse', () => {

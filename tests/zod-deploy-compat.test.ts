@@ -398,3 +398,32 @@ it('resolves check errors only at failure and falls back when a callback has no 
   const ref = reference.email('address').max(3, { error: () => undefined });
   expect(email.safeParse('xxxx').error?.issues).toEqual(ref.safeParse('xxxx').error?.issues);
 });
+
+describe('Zod object and record type errors', () => {
+  it.each([null, undefined, false, 42, 'abc', []].map((input) => ({ input })))(
+    'matches invalid input #%#',
+    async ({ input }) => {
+      for (const [schema, ref] of [
+        [z.object({}), reference.object({})],
+        [
+          z.record(z.string(), z.string()),
+          reference.record(reference.string(), reference.string()),
+        ],
+        [
+          z.object({}, { error: (i) => (i.input === undefined ? 'missing' : 'wrong') }),
+          reference.object({}, { error: (i) => (i.input === undefined ? 'missing' : 'wrong') }),
+        ],
+      ] as const) {
+        const expected = ref.safeParse(input).error!.issues;
+        expect(schema.safeParse(input).error?.issues).toEqual(expected);
+        expect((await schema.safeParseAsync(input)).error?.issues).toEqual(expected);
+        expect(schema.safeEncode(input as never).error?.issues).toEqual(expected);
+        expect((await schema.safeEncodeAsync(input as never)).error?.issues).toEqual(expected);
+        const data = { child: input };
+        expect(z.object({ child: schema }).safeParse(data).error?.issues).toEqual(
+          reference.object({ child: ref }).safeParse(data).error?.issues
+        );
+      }
+    }
+  );
+});
