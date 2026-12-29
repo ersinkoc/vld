@@ -206,8 +206,8 @@ export class VldObject<
           (issue.expected === 'string' ||
             issue.expected === 'object' ||
             issue.expected === 'record')) ||
-        issue.format === 'regex' ||
-        issue.format === 'email');
+        issue.code === 'invalid_format' ||
+        issue.code === 'invalid_value');
     const preserve =
       issue.code === 'custom' || check?.explicit || keepMessage || (!replacePrefix && prefix > 0);
     const nested = {

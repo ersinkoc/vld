@@ -143,3 +143,15 @@ export function regexMessage(pattern: RegExp): LocalizedMessage {
     m === en ? `Invalid string: must match pattern ${pattern}` : m.stringRegex
   );
 }
+
+/** Render the allowed values on Zod's English invalid_value issues. */
+export function expectedValuesMessage(values: readonly unknown[]): string {
+  const options = values.map((value) => {
+    if (typeof value === 'string') return `"${value}"`;
+    if (typeof value === 'bigint') return `${value}n`;
+    return String(value);
+  });
+  return options.length === 1
+    ? `Invalid input: expected ${options[0]}`
+    : `Invalid option: expected one of ${options.join('|')}`;
+}

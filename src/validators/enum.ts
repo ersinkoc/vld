@@ -5,7 +5,7 @@ import {
   applyTypeError,
   type TypeErrorParam,
 } from './base';
-import { getMessages } from '../locales/runtime';
+import { expectedValuesMessage, getMessages, isEnglishMessages } from '../locales/runtime';
 import { VldError, type VldIssue, stringifyForMessage } from '../errors-core';
 
 /**
@@ -31,11 +31,14 @@ export class VldEnum<T extends readonly [EnumValue, ...EnumValue[]]> extends Vld
   }
 
   private createError(value: unknown): VldError {
+    const values = [...new Set(this._values)];
     const issue: VldIssue = {
       code: 'invalid_value',
       path: [],
-      values: [...this._values],
-      message: getMessages().enumExpected([...this._values], stringifyForMessage(value)),
+      values,
+      message: isEnglishMessages()
+        ? expectedValuesMessage(values)
+        : getMessages().enumExpected([...this._values], stringifyForMessage(value)),
     };
     // Schema-level error param (`v.enum(values, { error })`), per issue with the input.
     return new VldError([applyTypeError(issue, this.errorMessage || undefined, value)]);

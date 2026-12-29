@@ -427,3 +427,51 @@ describe('Zod object and record type errors', () => {
     }
   );
 });
+
+describe('Zod choice and format errors', () => {
+  it.each([
+    [z.enum(['a', 'b']), reference.enum(['a', 'b'])],
+    [z.enum(['a', 'a']), reference.enum(['a', 'a'])],
+    [z.literal(3n), reference.literal(3n)],
+    [z.literal(['abc', 'xyz']), reference.literal(['abc', 'xyz'])],
+    [z.literal(null), reference.literal(null)],
+    [z.url(), reference.url()],
+    [z.iso.date(), reference.iso.date()],
+    [z.iso.datetime(), reference.iso.datetime()],
+    [z.iso.time(), reference.iso.time()],
+    [z.iso.duration(), reference.iso.duration()],
+  ] as const)('reports matching issues #%#', async (schema, ref) => {
+    const value = 'invalid';
+    expect(schema.safeParse(value).error?.issues).toEqual(ref.safeParse(value).error?.issues);
+    const data = { field: value };
+    expect((await z.object({ field: schema }).safeParseAsync(data)).error?.issues).toEqual(
+      reference.object({ field: ref }).safeParse(data).error?.issues
+    );
+  });
+  it.each(['date', 'datetime', 'time', 'duration'] as const)('emits ISO %s patterns', (format) => {
+    expect(z.toJSONSchema(z.iso[format]())).toEqual(
+      reference.toJSONSchema(reference.iso[format]())
+    );
+  });
+});
+
+it('keeps localized enum and literal messages after switching locale', () => {
+  const saved = getLocale();
+  const choice = z.enum(['red', 'blue']);
+  const literal = z.literal(3n);
+  const multiple = z.literal(['red', 'blue']);
+  try {
+    setLocale('tr');
+    expect(choice.safeParse('green').error?.issues[0]?.message).toBe(
+      tr.enumExpected(['red', 'blue'], '"green"')
+    );
+    expect(literal.safeParse(undefined).error?.issues[0]?.message).toBe(
+      tr.literalExpected('"3"', 'undefined')
+    );
+    expect(multiple.safeParse('green').error?.issues[0]?.message).toBe(
+      tr.literalExpected('["red","blue"]', '"green"')
+    );
+  } finally {
+    setLocale(saved);
+  }
+});

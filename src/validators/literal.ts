@@ -5,7 +5,7 @@ import {
   applyTypeError,
   type TypeErrorParam,
 } from './base';
-import { getMessages } from '../locales/runtime';
+import { expectedValuesMessage, getMessages, isEnglishMessages } from '../locales/runtime';
 import { VldError, type VldIssue } from '../errors-core';
 
 function stringifyLiteral(value: unknown): string {
@@ -88,7 +88,9 @@ export class VldLiteral<T extends LiteralValue> extends VldBase<T, T> {
       code: 'invalid_value',
       path: [],
       values: [...this._values],
-      message: getMessages().literalExpected(this.expectedDisplay, stringifyLiteral(value)),
+      message: isEnglishMessages()
+        ? expectedValuesMessage(this._values)
+        : getMessages().literalExpected(this.expectedDisplay, stringifyLiteral(value)),
     };
     // Schema-level error param (`v.literal(value, { error })`), per issue with the input.
     return new VldError([applyTypeError(issue, this.errorMessage || undefined, value)]);

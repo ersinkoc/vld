@@ -386,11 +386,15 @@ export class VldStringFormat extends VldBase<unknown, string> {
     const issue: VldIssue = {
       code: 'invalid_format',
       path: [],
-      origin: 'string',
+      ...(this._format === 'url' ? {} : { origin: 'string' }),
       format: this._format,
       message:
         this._errorMessage ||
-        (this._format === 'email' ? getMessages().stringEmail : `Invalid ${this._format}`),
+        (this._format === 'email'
+          ? getMessages().stringEmail
+          : this._format === 'url'
+            ? getMessages().stringUrl
+            : `Invalid ${this._format}`),
     };
     if (this._pattern) issue.pattern = this._pattern.toString();
     applyIssueMessage(issue, this._messageFn, value);
@@ -683,32 +687,30 @@ export const currencyCode = (params?: { message?: string }): VldStringFormat =>
 export const base64Charset = /^[0-9a-zA-Z+/]*={0,2}$/;
 export const base64urlCharset = /^[A-Za-z0-9_-]*$/;
 
+function isoSchema(
+  format: 'date' | 'time' | 'datetime' | 'duration',
+  pattern: RegExp
+): VldStringFormat {
+  return VldStringFormat.create(
+    format,
+    (value) => testRegex(pattern, value),
+    `Invalid ISO ${format}`,
+    undefined,
+    pattern
+  );
+}
+
 export const iso = {
   ZodISODate: VldStringFormat,
   ZodISODateTime: VldStringFormat,
   ZodISODuration: VldStringFormat,
   ZodISOTime: VldStringFormat,
-  date: () =>
-    VldStringFormat.create(
-      'date',
-      (value) => testRegex(REGEXES.date, value),
-      undefined,
-      undefined,
-      REGEXES.date.source
-    ),
-  time: (options: ISOTimeOptions = {}) => {
-    const pattern = REGEXES.time(options);
-    return VldStringFormat.create('time', (value) => testRegex(pattern, value));
-  },
-  datetime: (options: ISODateTimeOptions = {}) => {
-    const pattern = isoDateTimeRegex(options);
-    return VldStringFormat.create('datetime', (value) => testRegex(pattern, value));
-  },
-  dateTime: (options: ISODateTimeOptions = { local: true }) => {
-    const pattern = isoDateTimeRegex(options);
-    return VldStringFormat.create('datetime', (value) => testRegex(pattern, value));
-  },
-  duration: () => VldStringFormat.create('duration', (value) => testRegex(REGEXES.duration, value)),
+  date: () => isoSchema('date', REGEXES.date),
+  time: (options: ISOTimeOptions = {}) => isoSchema('time', REGEXES.time(options)),
+  datetime: (options: ISODateTimeOptions = {}) => isoSchema('datetime', isoDateTimeRegex(options)),
+  dateTime: (options: ISODateTimeOptions = { local: true }) =>
+    isoSchema('datetime', isoDateTimeRegex(options)),
+  duration: () => isoSchema('duration', REGEXES.duration),
 } as const;
 
 export const stringFormat = (

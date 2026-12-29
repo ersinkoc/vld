@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Match Zod 4 English enum, literal, URL and ISO format errors. Include
+  ISO patterns in JSON Schema output.
 - Run string checks and transforms in declaration order. A bound before
   `trim()` checks the original input, while later refinements see the trimmed value.
 - Preserve schema error messages on string format checks and invalid inputs.

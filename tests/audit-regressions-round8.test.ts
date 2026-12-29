@@ -44,9 +44,7 @@ describe('F253: Zod-style schema-level error params', () => {
     const fn = (iss: { input?: unknown }) =>
       iss.input === undefined ? 'Required' : `Bad ${JSON.stringify(iss.input)}`;
     expect(messages(z.enum(['a'], { error: fn }), 'b')).toEqual(['Bad "b"']);
-    expect(messages(z.object({ role: z.enum(['a'], { error: fn }) }), {})).toEqual([
-      'Invalid field "role": Required',
-    ]);
+    expect(messages(z.object({ role: z.enum(['a'], { error: fn }) }), {})).toEqual(['Required']);
     expect(messages(z.union([z.string()], { error: fn }), 1)).toEqual(['Bad 1']);
   });
 
