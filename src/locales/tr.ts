@@ -3,8 +3,8 @@ import { type LocaleMessages } from './types';
 export const tr: LocaleMessages = {
   // String validation messages
   invalidString: 'Geçersiz metin',
-  stringMin: (min: number) => `Metin en az ${min} karakter olmalı`,
-  stringMax: (max: number) => `Metin en fazla ${max} karakter olmalı`,
+  stringMin: (min: number) => `Çok küçük: beklenen string >=${min} karakter`,
+  stringMax: (max: number) => `Çok büyük: beklenen string <=${max} karakter`,
   stringLength: (length: number) => `Metin tam olarak ${length} karakter olmalı`,
   stringEmail: 'Geçersiz e-posta adresi',
   stringUrl: 'Geçersiz URL',
@@ -20,8 +20,8 @@ export const tr: LocaleMessages = {
 
   // Number validation messages
   invalidNumber: 'Geçersiz sayı',
-  numberMin: (min: number) => `Sayı en az ${min} olmalı`,
-  numberMax: (max: number) => `Sayı en fazla ${max} olmalı`,
+  numberMin: (min: number) => `Çok küçük: beklenen number >=${min}`,
+  numberMax: (max: number) => `Çok büyük: beklenen number <=${max}`,
   numberInt: 'Sayı tam sayı olmalı',
   numberPositive: 'Sayı pozitif olmalı',
   numberNegative: 'Sayı negatif olmalı',
@@ -46,8 +46,8 @@ export const tr: LocaleMessages = {
 
   // Array validation messages
   invalidArray: 'Geçersiz dizi',
-  arrayMin: (min: number) => `Dizi en az ${min} eleman içermeli`,
-  arrayMax: (max: number) => `Dizi en fazla ${max} eleman içermeli`,
+  arrayMin: (min: number) => `Çok küçük: beklenen array >=${min} öğe`,
+  arrayMax: (max: number) => `Çok büyük: beklenen array <=${max} öğe`,
   arrayLength: (length: number) => `Dizi tam olarak ${length} eleman içermeli`,
   arrayEmpty: 'Dizi boş olmamalı',
   arrayItem: (index: number, error: string) => `${index} indeksindeki eleman geçersiz: ${error}`,
@@ -110,7 +110,7 @@ export const tr: LocaleMessages = {
   // Generic type error messages
   expectedString: 'Expected string',
   stringExpected: (received: string, expected: string) =>
-    `Beklenen: ${expected}, alınan: ${received}`,
+    `Geçersiz değer: beklenen ${expected}, alınan ${received}`,
   stringBoolExpected: (validValues: string, received: string) =>
     `Geçersiz boolean string. Şunlardan biri olmalı: ${validValues}, alınan: "${received}"`,
   invalidJson: 'Geçersiz JSON',

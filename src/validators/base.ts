@@ -679,6 +679,9 @@ const CONTINUABLE_BASE_TYPES = new Set<string>([
 // Keep failed check values off the public issue shape. A typed scalar can
 // still participate in a cross-field check, unlike an invalid_type failure.
 export const fieldChecks = new WeakMap<VldIssue, { value: unknown; explicit: boolean }>();
+// Functional length helpers double as standalone string validators. When used
+// as checks they apply to the payload's length without asserting a string type.
+export const lengthChecks = new WeakMap<object, (issues: VldIssue[], input: unknown) => void>();
 const pipeOutputFailures = new WeakMap<VldIssue, object>();
 export const partialObjects = new WeakMap<VldIssue, object>();
 
@@ -1582,6 +1585,11 @@ export abstract class VldBase<TInput, TOutput = TInput> {
       schemas.length > 0
         ? (payload) => {
             for (const checkSchema of schemas) {
+              const length = lengthChecks.get(checkSchema);
+              if (length && typeof payload.value !== 'string') {
+                length(payload.issues as VldIssue[], payload.value);
+                continue;
+              }
               const result = checkSchema.safeParse(payload.value);
               if (!result.success) {
                 for (const issue of result.error.issues) payload.issues.push({ ...issue });

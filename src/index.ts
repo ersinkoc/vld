@@ -34,7 +34,7 @@ import { rootCoreSurface } from './v4/core/root-surface';
 import { type VldError, expandNestedIssues, type VldIssue } from './errors-core';
 
 // Import validators
-import { VldString } from './validators/string';
+import { VldString, lengthCheck } from './validators/string';
 import { VldStringV2, VldCoerceStringV2 } from './validators/string-v2';
 import { VldNumberV2, VldCoerceNumberV2 } from './validators/number-v2';
 import { VldDateV2 } from './validators/date-v2';
@@ -213,6 +213,7 @@ type NativeEnumLike = Record<string, string | number>;
 type Constructor<T = unknown> = abstract new (...args: any[]) => T;
 type RefinementMessage = string | { error?: string; message?: string };
 type GlobalConfig = {
+  localeError?: unknown;
   customError?: unknown;
   errorMap?: unknown;
   locale?: unknown;
@@ -227,6 +228,9 @@ const sharedGlobalState = (globalStateHost[GLOBAL_STATE_KEY] ??= { config: {} })
 function configure(config?: GlobalConfig): GlobalConfig {
   if (config === undefined) {
     return { ...sharedGlobalState.config };
+  }
+  if (typeof config.localeError === 'function' && typeof config.locale === 'string') {
+    localeNamespace.setLocale(config.locale as localeNamespace.Locale);
   }
   sharedGlobalState.config = { ...sharedGlobalState.config, ...config };
   if ('customError' in config) {
@@ -1389,9 +1393,9 @@ export const v = {
   },
   stringFormat: (name: string, validator: ((val: string) => boolean) | RegExp) =>
     stringFormats.stringFormat(name, validator),
-  minLength: (value: number, message?: ErrorParam) => VldString.create().min(value, message),
-  maxLength: (value: number, message?: ErrorParam) => VldString.create().max(value, message),
-  length: (value: number, message?: ErrorParam) => VldString.create().length(value, message),
+  minLength: (value: number, message?: ErrorParam) => lengthCheck('min', value, message),
+  maxLength: (value: number, message?: ErrorParam) => lengthCheck('max', value, message),
+  length: (value: number, message?: ErrorParam) => lengthCheck('length', value, message),
   regex: (pattern: RegExp, message?: ErrorParam) => VldString.create().regex(pattern, message),
   startsWith: (value: string, message?: ErrorParam) =>
     VldString.create().startsWith(value, message),
@@ -1847,6 +1851,9 @@ export const {
   check,
   superRefine,
   property,
+  minLength,
+  maxLength,
+  length,
   config,
   setErrorMap,
   getErrorMap,
@@ -1966,12 +1973,6 @@ export function map(first: unknown, second: unknown): unknown {
   return mapResult(first as never, second as never);
 }
 
-export const minLength = (value: number, message?: ErrorParam): VldString =>
-  v.string().min(value, message);
-export const maxLength = (value: number, message?: ErrorParam): VldString =>
-  v.string().max(value, message);
-export const length = (value: number, message?: ErrorParam): VldString =>
-  v.string().length(value, message);
 export const regex = (pattern: RegExp, message?: ErrorParam): VldString =>
   v.string().regex(pattern, message);
 export const startsWith = (value: string, message?: ErrorParam): VldString =>

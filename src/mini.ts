@@ -166,7 +166,7 @@ export const stringbool = (options?: {
 // --- Complex Validators ---
 
 /** Create an array validator */
-export const array = <T>(item: VldBase<unknown, T>, params?: TypeErrorParam) =>
+export const array = <T, I>(item: VldBase<I, T>, params?: TypeErrorParam) =>
   VldArray.create(item, schemaParams(params));
 
 /** Create an object validator */

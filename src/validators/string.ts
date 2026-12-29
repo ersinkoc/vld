@@ -11,6 +11,7 @@ import {
   fieldChecks,
   createTypeIssue,
   checkForeignLength,
+  lengthChecks,
   abortOf,
   markAborted,
 } from './base';
@@ -1069,4 +1070,13 @@ export class VldString extends VldBase<string, string> {
       ],
     });
   }
+}
+
+/** @internal Build a functional length check that can also parse strings. */
+export function lengthCheck(kind: 'min' | 'max' | 'length', value: number, message?: ErrorParam) {
+  const schema = VldString.create()[kind](value, message);
+  lengthChecks.set(schema, (issues, input) =>
+    checkForeignLength(issues, input, kind, value, message)
+  );
+  return schema;
 }

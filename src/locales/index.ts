@@ -365,3 +365,5 @@ export { getLocale, getMessages, registerLocale };
 
 // Re-export types
 export type { Locale, LocaleMessages } from './types';
+
+export * from '../v4/locales';

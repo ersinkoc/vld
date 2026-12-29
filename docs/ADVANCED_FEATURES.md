@@ -435,7 +435,7 @@ import { v, setLocale, setLocaleAsync, getLocale } from '@oxog/vld';
 
 setLocale('tr');
 const r = v.string().min(5).safeParse('hi');
-if (!r.success) console.log(r.error.message); // 'Metin en az 5 karakter olmalı'
+if (!r.success) console.log(r.error.issues[0]?.message); // Turkish length error
 
 // Lazy load
 await setLocaleAsync('ja');

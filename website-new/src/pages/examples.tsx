@@ -589,7 +589,7 @@ const result = schema.safeParse({
 if (!result.success) {
   console.log(prettifyError(result.error))
   // Output in Turkish:
-  // ✖ "isim" alanı geçersiz: Metin en az 2 karakter olmalı
+  // ✖ "isim" alanı geçersiz: Çok küçük: beklenen string >=2 karakter
   //   → at isim
   // ✖ "email" alanı geçersiz: Geçersiz e-posta adresi
   //   → at email
@@ -772,7 +772,7 @@ if (!result.success) {
 setLocale("tr")
 const short = vV2.string().min(5).email().safeParse("xx")
 if (!short.success) {
-  console.log(short.error.issues[0].message) // "Metin en az 5 karakter olmalı"
+  console.log(short.error.issues[0].message) // "Çok küçük: beklenen string >=5 karakter"
 }`
   },
 ]

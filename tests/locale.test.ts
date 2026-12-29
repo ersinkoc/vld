@@ -117,7 +117,7 @@ describe('Locale System Tests', () => {
       expect(error.issues[0]).toMatchObject({
         code: 'invalid_type',
         expected: 'string',
-        message: 'Beklenen: string, alınan: number',
+        message: 'Geçersiz değer: beklenen string, alınan number',
       });
     });
 
@@ -273,7 +273,7 @@ describe('Locale System Tests', () => {
       const result = v.string().min(5).safeParse('Hi') as { success: false; error: Error };
       expect(result.success).toBe(false);
       expect((result.error as any).issues[0] && (result.error as any).issues[0].message).toBe(
-        'Metin en az 5 karakter olmalı'
+        'Çok küçük: beklenen string >=5 karakter'
       );
     });
 

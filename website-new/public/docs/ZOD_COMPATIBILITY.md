@@ -68,18 +68,18 @@ community `zod-to-json-schema` package is effectively zod-v3-only (it
 returns an empty schema for real zod v4 objects too); use the built-in
 `toJSONSchema()` instead.
 
-The `@oxog/vld/mini` entry is chainable-by-design (the same classes as the
-main entry, tree-shakable), so its check semantics match `zod`'s main chain
-APIs. Two upstream quirks in `zod/mini`'s own functional surface are NOT
-emulated: `zm.array(s, { maxLength })` does not apply Zod 4.6.6's size gate
-(while `zm.array(s, { checks: [zm.maxLength(n)] })` does - `zod/mini` is
-inconsistent with itself), and `zm._default(value, schema)` uses a
-params-object convention unlike `z.string().default(value)`. VLD's
-`.max(n)` / `.default(v)` follow the main-chain (and `checks:`-form)
-semantics.
+The Mini entry point also supports chaining. Use the typed Zod 4.6.7 APIs
+`zm.array(zm.string()).check(zm.maxLength(2))` and
+`zm._default(zm.string(), 'fallback')`. The array factory's second argument
+is for error customization. Raw internal `checks` arrays are outside its
+public TypeScript signature. Standalone Zod Mini can use generic error text
+where VLD uses its active locale. Supply a check message for stable wording.
 
-Message **text** also differs in the translated locales: translated
-summaries keep their own wording (e.g. union messages).
+Use `setLocale('tr')` to select Turkish. The test branch also accepts
+`z.config(z.locales.tr())` and exposes all 63 Zod locale factory names.
+The locale error callback handles type errors, email and common size bounds.
+Other issues, including unions, can have different wording or fall back to
+VLD's own messages.
 
 Closed in 3.6.4: member-level Zod 4 surface parity. `string().format` is a `string | null` getter (the internal helper no longer shadows it), string `format` / `minLength` / `maxLength` aggregate over chained checks (`length(7).min(9)` reports 9, `max(10).length(7)` reports max 7), top-level format schemas expose `format` / `minLength` / `maxLength` (`v.httpUrl()` reports format `url`), `refine()` / `superRefine()` / `check()` forward every string format method and getter (Zod returns the same schema type there), `catch()` has `unwrap()` / `removeCatch()`, pipes / transforms / preprocessors / codecs / `stringbool()` have `in` / `out`, `xor()` has `options`, and wrapper forwarding covers `safe()` / `safeExtend()` / `unwrap()`. Known difference: `v.NEVER` stays VLD's always-failing schema (`v.never()`), not Zod's `{ status: 'aborted' }` sentinel. Use `v.never()` for the schema and a returning-`never` transform for aborting.
 
