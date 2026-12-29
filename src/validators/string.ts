@@ -514,8 +514,7 @@ export class VldString extends VldBase<string, string> {
       jsonSchema: {
         ...this.config.jsonSchema,
         format: 'email',
-        pattern:
-          "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+        pattern: FORMAT_REGEXES.email.source,
       },
       checkMetas: [
         ...this._metasForExistingChecks(),
@@ -524,6 +523,7 @@ export class VldString extends VldBase<string, string> {
           abort: abortOf(message),
           kind: 'format',
           format: 'email',
+          pattern: FORMAT_REGEXES.email.toString(),
           message: resolveErrorMessage(message, localized.stringEmail),
         },
       ],

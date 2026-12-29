@@ -306,9 +306,10 @@ describe('VldObject Coverage Tests', () => {
         schema.parse({ email: 'invalid', age: 36 });
         throw new Error('expected validation failure');
       } catch (e) {
-        expect(String((e as any).issues?.[0]?.message ?? (e as Error).message)).toContain(
-          'Invalid field "email"'
-        );
+        expect((e as any).issues[0]).toMatchObject({
+          path: ['email'],
+          message: 'Invalid email address',
+        });
       }
       const invalid = schema.safeParse({ email: 'ada@example.com', age: -1 });
       expect(invalid.success).toBe(false);

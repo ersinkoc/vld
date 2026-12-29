@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Match Zod 4 English messages for string, array and number bounds. Exact
   string length issues now report `exact: true` and the numeric limit in
   `minimum` or `maximum`. Regex issues include the delimiters and flags.
+- Report the same email message and pattern for `z.email()` and `z.string().email()`.
+- Pass normalized strings to refinements after recoverable check failures,
+  preserving both the original check issue and the refinement issue.
 
 ## [3.6.7] - 2026-12-29
 

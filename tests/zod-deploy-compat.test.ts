@@ -255,3 +255,67 @@ it('resolves length and regex messages in the active locale at parse time', () =
     setLocale(saved);
   }
 });
+
+describe('Zod format and normalized field failures', () => {
+  it('keeps the email pattern, default message and size issue on nested optional fields', async () => {
+    const data = { email: 'x'.repeat(260) };
+    const schema = z.object({ email: z.email().max(255).optional() });
+    const ref = reference.object({ email: reference.email().max(255).optional() });
+    const expected = ref.safeParse(data).error!.issues;
+    expect(schema.safeParse(data).error?.issues).toEqual(expected);
+    expect((await schema.safeParseAsync(data)).error?.issues).toEqual(expected);
+    expect(z.string().email().safeParse('x').error?.issues).toEqual(
+      reference.string().email().safeParse('x').error?.issues
+    );
+    const custom = z.email({ pattern: /abc/i, error: 'bad address' }).max(5);
+    const customRef = reference.email({ pattern: /abc/i, error: 'bad address' }).max(5);
+    expect(custom.safeParse('x').error?.issues).toEqual(customRef.safeParse('x').error?.issues);
+    expect(z.toJSONSchema(custom).pattern).toBe('abc');
+  });
+
+  it('passes the normalized value once to the refinement after a failed maximum', async () => {
+    const data = '  ' + 'x'.repeat(260) + '  ';
+    const seen: string[] = [];
+    const schema = z
+      .string()
+      .trim()
+      .max(200)
+      .refine((v) => {
+        seen.push(v);
+        return false;
+      }, 'bad');
+    const ref = reference
+      .string()
+      .trim()
+      .max(200)
+      .refine(() => false, 'bad');
+    const issues = ref.safeParse(data).error!.issues;
+    expect(schema.safeParse(data).error?.issues).toEqual(issues);
+    expect((await schema.safeParseAsync(data)).error?.issues).toEqual(issues);
+    expect(seen).toEqual([data.trim(), data.trim()]);
+    const aborted = z
+      .string()
+      .trim()
+      .max(2, { abort: true })
+      .refine(() => false, 'bad');
+    expect(aborted.safeParse(data).error?.issues).toHaveLength(1);
+    expect(schema.safeParse(1).error?.issues).toHaveLength(1);
+    expect(seen).toHaveLength(2);
+  });
+
+  it('passes an empty normalized string to sync and async superRefine', async () => {
+    const schema = z
+      .string()
+      .trim()
+      .min(1)
+      .superRefine((v, ctx) => {
+        if (v === '') ctx.addIssue('empty');
+      });
+    for (const result of [schema.safeParse(' '), await schema.safeParseAsync(' ')]) {
+      expect(result.error?.issues.map((i) => i.message)).toEqual([
+        'Too small: expected string to have >=1 characters',
+        'empty',
+      ]);
+    }
+  });
+});

@@ -114,7 +114,7 @@ export class VldStringFormat extends VldBase<unknown, string> {
     public readonly _validator: (value: string) => boolean,
     public readonly _errorMessage?: string,
     private readonly _normalize: (value: string) => string = (value) => value,
-    private readonly _patternSource?: string,
+    private readonly _pattern?: string | RegExp,
     private readonly _checks: ReadonlyArray<FormatCheck> = NO_CHECKS,
     private readonly _transforms: ReadonlyArray<FormatTransform> = NO_TRANSFORMS,
     /** Message function of the format's error param, called per issue with the input. */
@@ -127,6 +127,11 @@ export class VldStringFormat extends VldBase<unknown, string> {
     private readonly _maxLength: number | null = null
   ) {
     super(VLD_VALIDATOR_TYPES.STRING_FORMAT);
+  }
+
+  /** JSON Schema uses the source only. Issues retain delimiters and flags. */
+  get _patternSource(): string | undefined {
+    return this._pattern instanceof RegExp ? this._pattern.source : this._pattern;
   }
 
   /** Zod: the format name (e.g. 'email', 'uuid', 'date'). */
@@ -149,7 +154,7 @@ export class VldStringFormat extends VldBase<unknown, string> {
     validator: (value: string) => boolean,
     errorMessage?: string,
     normalize?: (value: string) => string,
-    patternSource?: string
+    patternSource?: string | RegExp
   ): VldStringFormat {
     return new VldStringFormat(format, validator, errorMessage, normalize, patternSource);
   }
@@ -173,7 +178,7 @@ export class VldStringFormat extends VldBase<unknown, string> {
           this._validator,
           message || this._errorMessage,
           this._normalize,
-          this._patternSource,
+          this._pattern,
           this._checks,
           this._transforms,
           messageFn,
@@ -215,7 +220,7 @@ export class VldStringFormat extends VldBase<unknown, string> {
       this._validator,
       this._errorMessage,
       this._normalize,
-      this._patternSource,
+      this._pattern,
       [...this._checks, run],
       this._transforms,
       this._messageFn,
@@ -231,7 +236,7 @@ export class VldStringFormat extends VldBase<unknown, string> {
       this._validator,
       this._errorMessage,
       this._normalize,
-      this._patternSource,
+      this._pattern,
       this._checks,
       [...this._transforms, transform],
       this._messageFn,
@@ -406,9 +411,11 @@ export class VldStringFormat extends VldBase<unknown, string> {
       path: [],
       origin: 'string',
       format: this._format,
-      message: this._errorMessage || `Invalid ${this._format}`,
+      message:
+        this._errorMessage ||
+        (this._format === 'email' ? getMessages().stringEmail : `Invalid ${this._format}`),
     };
-    if (this._patternSource) issue.pattern = this._patternSource;
+    if (this._pattern) issue.pattern = this._pattern.toString();
     applyIssueMessage(issue, this._messageFn, value);
     return this._abort ? markAborted(issue) : issue;
   }
@@ -481,7 +488,7 @@ export const email = (options?: { pattern?: RegExp }): VldStringFormat => {
     (value) => testRegex(pattern, value),
     undefined,
     undefined,
-    pattern.source
+    pattern
   );
 };
 

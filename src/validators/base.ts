@@ -696,7 +696,20 @@ export function canContinueAfter(schema: VldBase<any, any>, error: VldError): bo
     node = node instanceof VldRefine ? node.baseValidator : node._inner;
   }
   if (partialObjects.has(error.issues[0]!)) return true;
-  return CONTINUABLE_BASE_TYPES.has(node?.validatorType) && !node?._transforms?.length;
+  return (
+    CONTINUABLE_BASE_TYPES.has(node?.validatorType) &&
+    (!node._transforms?.length || fieldChecks.has(error.issues[0]!))
+  );
+}
+
+// A checked scalar may have been normalized before a check failed (e.g. trim).
+function refinementValue(error: VldError, input: unknown): unknown {
+  const first = error.issues[0]!;
+  return (
+    partialObjects.get(first) ??
+    (first?.path.length === 0 ? fieldChecks.get(first)?.value : undefined) ??
+    input
+  );
 }
 
 /** Issues of a refinement created with `abort: true` (Zod) or `fatal: true`: nothing after them runs. */
@@ -2160,7 +2173,7 @@ export class VldRefine<TInput, TBase, TOutput extends TBase = TBase> extends Vld
     } else if (!canContinueAfter(this.baseValidator, baseError)) {
       return error;
     }
-    value = partialObjects.get(baseError.issues[0]!) ?? value;
+    value = refinementValue(baseError, value);
     // A throwing predicate reaches the caller, as on the success path (and in Zod).
     const passed = this.predicate(value as TBase);
     if (isPromiseLike(passed)) {
@@ -2253,7 +2266,7 @@ export class VldRefine<TInput, TBase, TOutput extends TBase = TBase> extends Vld
     } else if (!canContinueAfter(this.baseValidator, baseError)) {
       return error;
     }
-    value = partialObjects.get(baseError.issues[0]!) ?? value;
+    value = refinementValue(baseError, value);
     // A rejecting predicate reaches the caller, as on the success path (and in Zod).
     if (await this.predicate(value as TBase)) return error;
     return new VldError([...baseError.issues, this._createIssue(value as TBase)]);
@@ -3306,7 +3319,7 @@ export class VldSuperRefine<TInput, TOutput> extends VldBase<TInput, TOutput> {
   private continueAfterInnerFailure(value: unknown, error: unknown): unknown {
     const innerError = ensureVldError(error);
     if (!canContinueAfter(this._inner, innerError)) return error;
-    value = partialObjects.get(innerError.issues[0]!) ?? value;
+    value = refinementValue(innerError, value);
     const { ctx, issues } = createIssueContext(value);
     // A throwing refinement reaches the caller, as on the success path (and in Zod).
     const maybePromise = this._refinement(value as TOutput, ctx);
@@ -3409,7 +3422,7 @@ export class VldSuperRefine<TInput, TOutput> extends VldBase<TInput, TOutput> {
   private async continueAfterInnerFailureAsync(value: unknown, error: unknown): Promise<unknown> {
     const innerError = ensureVldError(error);
     if (!canContinueAfter(this._inner, innerError)) return error;
-    value = partialObjects.get(innerError.issues[0]!) ?? value;
+    value = refinementValue(innerError, value);
     const { ctx, issues } = createIssueContext(value);
     // A rejecting refinement reaches the caller, as on the success path (and in Zod).
     await this._refinement(value as TOutput, ctx);
