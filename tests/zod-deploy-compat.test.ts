@@ -503,3 +503,69 @@ it('propagates non-validation exceptions from fields during encoding', async () 
   expect(() => schema.encode(data)).toThrow(failure);
   await expect(schema.encodeAsync(data)).rejects.toBe(failure);
 });
+
+describe('URL output and format bounds', () => {
+  const filters = { hostname: /^example\.com$/, protocol: /^https$/ };
+  it.each([
+    [z.url(), reference.url()],
+    [z.string().url(), reference.string().url()],
+    [z.httpUrl(), reference.httpUrl()],
+    [z.url({ protocol: /^https?$/ }), reference.url({ protocol: /^https?$/ })],
+    [z.url(filters), reference.url(filters)],
+    [z.string().url(filters), reference.string().url(filters)],
+    [
+      z.url({ ...filters, abort: true }).min(50),
+      reference.url({ ...filters, abort: true }).min(50),
+    ],
+    [
+      z
+        .string()
+        .url({ ...filters, abort: true })
+        .min(50),
+      reference
+        .string()
+        .url({ ...filters, abort: true })
+        .min(50),
+    ],
+    [z.url({ normalize: true }).max(20), reference.url({ normalize: true }).max(20)],
+    [
+      z.string().url({ normalize: true }).max(20),
+      reference.string().url({ normalize: true }).max(20),
+    ],
+  ] as const)('matches URL results and nested issues #%#', async (schema, ref) => {
+    const actual = z.object({ issuerUrl: schema.nullable().optional() });
+    const expected = reference.object({ issuerUrl: ref.nullable().optional() });
+    for (const issuerUrl of [
+      '  https://EXAMPLE.com/path/  ',
+      ' https://exa\nmple.\tcom\r ',
+      'ftp://example.com',
+      'http://example.org',
+      'https:example.com',
+      'invalid',
+      'https://example.com',
+    ]) {
+      const input = { issuerUrl };
+      const baseline = expected.safeParse(input);
+      for (const result of [actual.safeParse(input), await actual.safeParseAsync(input)]) {
+        expect(result.data).toEqual(baseline.data);
+        expect(result.error?.issues).toEqual(baseline.error?.issues);
+      }
+    }
+  });
+  it('applies bounds to the URL returned at that point in the chain', () => {
+    const input = '  https://example.com  ';
+    for (const schema of [z.string().url().max(19), z.url().max(19)]) {
+      expect(schema.validate(input)).toBe(true);
+      expect(schema.parse(input)).toBe(input.trim());
+    }
+    expect(z.string().max(19).url().safeParse(input).success).toBe(false);
+  });
+  it('emits URI format and chained length bounds', () => {
+    expect(z.toJSONSchema(z.url().max(2048))).toEqual(
+      reference.toJSONSchema(reference.url().max(2048))
+    );
+    expect(z.toJSONSchema(z.email().min(4).max(255))).toEqual(
+      reference.toJSONSchema(reference.email().min(4).max(255))
+    );
+  });
+});

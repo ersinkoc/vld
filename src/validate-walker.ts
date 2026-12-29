@@ -76,7 +76,11 @@ function isWalkable(schema: VldBase<any, any>, seen: Set<object>): boolean {
 
   switch (kindOf(schema)) {
     case 'VldString':
-      return !anySchema._transforms?.length;
+      // URL checks can rewrite the value before the next constraint.
+      return (
+        !anySchema._transforms?.length &&
+        !anySchema._checks?.some((check: { parseUrl?: unknown }) => check.parseUrl)
+      );
     case 'VldNumber':
     case 'VldBoolean':
     case 'VldBigInt':

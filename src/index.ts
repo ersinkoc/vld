@@ -205,7 +205,7 @@ configureToJSONSchema(
 // format options merged with `message` / `error`.
 type FormatParams<T extends object = object> =
   | string
-  | (T & { message?: string; error?: ErrorParam });
+  | (T & { message?: string; error?: ErrorParam; abort?: boolean });
 const formatOptions = <T extends object>(params: FormatParams<T> | undefined): T | undefined =>
   typeof params === 'object' && params !== null ? params : undefined;
 

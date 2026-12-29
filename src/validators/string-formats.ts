@@ -42,11 +42,8 @@ import type { ParseResult } from './base';
 
 export type UUIDVersion = 'v1' | 'v2' | 'v3' | 'v4' | 'v5' | 'v6' | 'v7' | 'v8';
 
-export interface URLFormatOptions {
-  hostname?: RegExp;
-  normalize?: boolean;
-  protocol?: RegExp;
-}
+import { urlCheck, type UrlParser, type UrlProblem, type URLFormatOptions } from './url';
+export type { URLFormatOptions } from './url';
 
 export { isValidJwtToken, isoDateTimeRegex, isoFormatOptions, regexes } from './regexes';
 export type { ISODateTimeOptions, ISOTimeOptions, RegexNamespace } from './regexes';
@@ -382,7 +379,7 @@ export class VldStringFormat extends VldBase<unknown, string> {
     );
   }
 
-  private _createFormatIssue(value: string): VldIssue {
+  private _createFormatIssue(value: string, problem?: UrlProblem): VldIssue {
     const issue: VldIssue = {
       code: 'invalid_format',
       path: [],
@@ -397,13 +394,22 @@ export class VldStringFormat extends VldBase<unknown, string> {
             : `Invalid ${this._format}`),
     };
     if (this._pattern) issue.pattern = this._pattern.toString();
+    if (problem) Object.assign(issue, problem);
     applyIssueMessage(issue, this._messageFn, value);
     return this._abort ? markAborted(issue) : issue;
   }
 
   private _run(value: string): { readonly issues: VldIssue[] } | { readonly value: string } {
     let issues: VldIssue[] | null = null;
-    if (!this._validator(value)) {
+    const parseUrl = (this._validator as { parseUrl?: UrlParser }).parseUrl;
+    if (parseUrl) {
+      const parsed = parseUrl(value);
+      if (parsed.problems) {
+        issues = parsed.problems.map((problem) => this._createFormatIssue(value, problem));
+        if (this._abort) return { issues };
+      }
+      value = parsed.value;
+    } else if (!this._validator(value)) {
       issues = [this._createFormatIssue(value)];
       if (this._abort || (this._checks.length === 0 && this._transforms.length === 0))
         return { issues };
@@ -480,32 +486,8 @@ export const email = (options?: { pattern?: RegExp }): VldStringFormat => {
   );
 };
 
-// Zod returns an accepted URL trimmed and without ASCII tabs / newlines (which
-// the URL parser ignores anyway), or its normalized href with `normalize`.
-const cleanUrl = (value: string): string => value.trim().replace(/[\t\n\r]/g, '');
-
-export const url = (options: URLFormatOptions = {}): VldStringFormat => {
-  const parseUrl = (value: string): URL | undefined => {
-    try {
-      return new URL(value);
-    } catch {
-      return undefined;
-    }
-  };
-  return VldStringFormat.create(
-    'url',
-    (value) => {
-      const parsed = parseUrl(value);
-      return (
-        parsed !== undefined &&
-        (!options.hostname || testRegex(options.hostname, parsed.hostname)) &&
-        (!options.protocol || testRegex(options.protocol, parsed.protocol.slice(0, -1)))
-      );
-    },
-    undefined,
-    options.normalize ? (value) => new URL(value).href : cleanUrl
-  );
-};
+export const url = (options: URLFormatOptions = {}): VldStringFormat =>
+  VldStringFormat.create('url', urlCheck(options));
 
 /**
  * string().url(): any URL the WHATWG parser accepts (Zod accepts every
@@ -595,12 +577,7 @@ export const guid = (): VldStringFormat =>
 const HTTP_URL_DOMAIN =
   /^(?=.{1,253}$)([a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$/;
 export const httpUrl = (): VldStringFormat =>
-  VldStringFormat.create(
-    'url',
-    url({ protocol: /^https?$/, hostname: HTTP_URL_DOMAIN })._validator,
-    undefined,
-    cleanUrl
-  );
+  url({ protocol: /^https?$/, hostname: HTTP_URL_DOMAIN });
 export const ksuid = (): VldStringFormat =>
   VldStringFormat.create('ksuid', (value) => testRegex(REGEXES.ksuid, value));
 

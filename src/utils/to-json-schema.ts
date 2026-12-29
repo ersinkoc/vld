@@ -648,6 +648,8 @@ function convertSchemaToJSONSchema(
         : formatSchema._patternSource
           ? { type: 'string', format, pattern: formatSchema._patternSource }
           : { type: 'string', format };
+    if (formatSchema.minLength !== null) definition.minLength = formatSchema.minLength;
+    if (formatSchema.maxLength !== null) definition.maxLength = formatSchema.maxLength;
     return withMetadata(schema, definition, options);
   }
 
@@ -803,6 +805,7 @@ const KNOWN_METADATA_KEYS = new Set([
 
 /** JSON Schema names for VLD's internal string format ids. */
 function jsonFormatName(format: string): string {
+  if (format === 'url') return 'uri';
   return format === 'datetime' ? 'date-time' : format;
 }
 

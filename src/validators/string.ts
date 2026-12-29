@@ -1,3 +1,4 @@
+import { urlCheck, type UrlParser, type UrlProblem, type URLFormatOptions } from './url';
 import {
   VldBase,
   type ParseResult,
@@ -106,7 +107,7 @@ export const COMPILABLE_FORMATS: Record<
 /**
  * Type for string validation check functions
  */
-type StringCheck = (value: string) => boolean;
+type StringCheck = ((value: string) => boolean) & { parseUrl?: UrlParser };
 
 /**
  * Type for string transformation functions
@@ -255,13 +256,10 @@ export class VldString extends VldBase<string, string> {
   /**
    * Build the Zod 4-compatible VldIssue for a failed check at the given index.
    */
-  private _createCheckIssue(meta: StringCheckMeta, value?: string): VldIssue {
-    const issue = applyStringCheckMessage(
-      this._buildCheckIssue(meta, value),
-      value,
-      meta.error,
-      this.config.typeError
-    );
+  private _createCheckIssue(meta: StringCheckMeta, value?: string, problem?: UrlProblem): VldIssue {
+    const base = this._buildCheckIssue(meta, value);
+    if (problem) Object.assign(base, problem);
+    const issue = applyStringCheckMessage(base, value, meta.error, this.config.typeError);
     fieldChecks.set(issue, {
       value,
       explicit: meta.error !== undefined || this.config.typeError !== undefined,
@@ -385,7 +383,21 @@ export class VldString extends VldBase<string, string> {
         value = transforms[next++]!(value);
       }
       if (i === checks.length) break;
-      if (checks[i]!(value)) continue;
+      const check = checks[i]!;
+      if (check.parseUrl) {
+        const { value: cleaned, problems } = check.parseUrl(value);
+        if (problems) {
+          const meta = this._checkMetas![i]!;
+          for (const problem of problems) {
+            const issue = this._createCheckIssue(meta, value, problem);
+            (issues ??= []).push(meta.abort ? markAborted(issue) : issue);
+          }
+          if (meta.abort) break;
+        }
+        value = cleaned;
+        continue;
+      }
+      if (check(value)) continue;
       const meta = this._checkMetas?.[i] ?? this._fallbackMeta();
       const issue = this._createCheckIssue(meta, value);
       (issues ??= []).push(issue);
@@ -397,7 +409,7 @@ export class VldString extends VldBase<string, string> {
     if (issues) {
       // Error callbacks see the value at the failed step. Later refinements
       // and object checks receive the final normalized value.
-      if (next) for (const issue of issues) fieldChecks.get(issue)!.value = value;
+      for (const issue of issues) fieldChecks.get(issue)!.value = value;
       throw new VldError(issues);
     }
     return value;
@@ -532,29 +544,15 @@ export class VldString extends VldBase<string, string> {
   /**
    * Create a new validator that checks for valid URL format
    */
-  url(params?: ErrorParam | { hostname?: RegExp; protocol?: RegExp; message?: string }): VldString {
-    // Zod accepts every WHATWG-parseable scheme, with optional hostname and
-    // protocol constraints.
-    const options =
-      params !== null &&
-      typeof params === 'object' &&
-      ('hostname' in params || 'protocol' in params)
-        ? params
-        : undefined;
-    const message = options?.message ?? (params as ErrorParam);
-    const check = (value: string): boolean => {
-      let parsed: URL | undefined;
-      try {
-        parsed = new URL(value);
-      } catch {
-        return false;
-      }
-      return (
-        parsed !== undefined &&
-        (!options?.hostname || options.hostname.test(parsed.hostname)) &&
-        (!options?.protocol || options.protocol.test(parsed.protocol.slice(0, -1)))
-      );
-    };
+  url(
+    params?:
+      | ErrorParam
+      | (URLFormatOptions & { message?: string; error?: string | ErrorMap; abort?: boolean })
+  ): VldString {
+    const message = params as ErrorParam | undefined;
+    const check = urlCheck(
+      typeof params === 'object' && params ? (params as URLFormatOptions) : {}
+    );
     return this.derive({
       checks: [...this.config.checks, check],
       transforms: this.config.transforms,

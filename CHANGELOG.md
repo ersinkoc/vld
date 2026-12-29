@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Match Zod URL cleanup, normalization order, and hostname and protocol issues.
+  Emit `uri` and preserve length bounds for string formats in JSON Schema.
 - Match Zod 4 English enum, literal, URL and ISO format errors. Include
   ISO patterns in JSON Schema output.
 - Run string checks and transforms in declaration order. A bound before
